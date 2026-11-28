@@ -40,15 +40,17 @@ ACTIVE_DOCS = {
     "docs/development/navigation-unknown-routes.md",
     "docs/development/share-clipboard-native-contexts.md",
     "docs/testing/adaptive-controls-native-matrix.md", "docs/testing/android-camera-callback-substitution.md",
+    "docs/testing/cupertino-icon-accessibility.md", "docs/testing/ios-range-highlighting.md",
     "docs/testing/ios-camera-ownership-native-routing.md", "docs/testing/ios-popover-geometry.md",
     "docs/testing/native-license-schema4.md", "docs/testing/nativecmpkit-physical-device-verification.md",
+    "docs/testing/native-mobile-alert-journey.md", "docs/testing/openjfx-source-qualification.md",
     "docs/testing/ui-drag-shader-lifecycle.md",
     "docs/testing/webview-content-policy.md", "docs/testing/webview-content-policy-native-routing.md",
     "docs/testing/nativecmpkit-webview-content-policy-focuses.json",
 }
 SOURCE_SUFFIXES = {".kt", ".kts", ".java", ".rs", ".swift", ".c", ".cc", ".cpp", ".h", ".mm", ".js", ".mjs", ".cjs"}
 CONFIG_SUFFIXES = {".py", ".toml", ".lock", ".yaml", ".yml", ".json", ".properties", ".xml", ".plist",
-                   ".pbxproj", ".sh", ".bat", ".html", ".css", ".pro", ".def", ".gradle", ".xcconfig"}
+                   ".pbxproj", ".sh", ".ps1", ".bat", ".html", ".css", ".pro", ".def", ".gradle", ".xcconfig"}
 # Avoid treating longer ordinary words as names when matching camel-case symbols.
 OLD_IDENTITY = re.compile(
     r"com[./_]mohamedrejeb[./_](?:calf|nativecmpkit)(?:[./_]|\b)|\b(?i:calf)[-_]|\b(?:Experimental)?Calf[A-Z]|\bcalf[A-Z]"
@@ -74,7 +76,9 @@ def main():
             continue
         if relative.startswith(("tests/consumer/binary/", "scripts/ci/fixtures/")):
             continue
-        current_doc = relative in ACTIVE_DOCS or (relative.startswith("docs/ui/") and path.suffix == ".md")
+        current_doc = relative in ACTIVE_DOCS or (
+            relative.startswith(("docs/ui/", "docs/platforms/")) and path.suffix == ".md"
+        )
         if not (root in ACTIVE_ROOTS or root.startswith("nativecmpkit-") or len(path.parts) == 1 or current_doc):
             continue
         if path.suffix not in SOURCE_SUFFIXES | CONFIG_SUFFIXES and not current_doc:

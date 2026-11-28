@@ -1,9 +1,11 @@
 # IO, picker and Coil implementation record
 
-Scope: **IO-001–IO-026**, `calf-io`, `calf-file-picker` (Kotlin and Rust), and
-`calf-file-picker-coil`. The [baseline findings](../audit/findings/IO.json) and
-[audit report](../audit/io-and-file-picker.md) remain immutable. Current
-dispositions, tests and remaining work are in [resolutions/IO.json](resolutions/IO.json).
+The **IO-001–IO-026** findings cover `nativecmpkit-io`, `nativecmpkit-file-picker`
+(Kotlin and Rust), and `nativecmpkit-file-picker-coil`.
+[Baseline findings](../audit/findings/IO.json) · [Audit report](../audit/io-and-file-picker.md)
+
+The resolution records track the status, tests, and remaining work.
+[IO resolutions](resolutions/IO.json)
 An `implemented` disposition means a source change, **not** that native behavior,
 consumer compatibility or release readiness has been demonstrated.
 `partially-verified` names the target/scenario actually exercised while retaining
@@ -194,7 +196,7 @@ consumers finish. Call `memoryCache.clear()`/`imageLoader.shutdown()` only when 
 application owns that cache/loader and all its consumers have finished, not after
 each UI request or on a shared loader owned elsewhere.
 
-The [desktop cache-policy regression](../../calf-file-picker-coil/src/desktopTest/kotlin/com/mohamedrejeb/calf/picker/coil/KmpFileCachePolicyAcceptanceTest.kt)
+The [desktop cache-policy regression](../../nativecmpkit-file-picker-coil/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/coil/KmpFileCachePolicyAcceptanceTest.kt)
 uses the actual default decoder and memory cache, unchanged-key hits, controlled
 same-length replacement/new revisions, unknown-revision refetches and transferred
 source closure. Linux additionally checks actual device/inode descriptor counts.

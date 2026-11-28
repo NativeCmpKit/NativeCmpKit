@@ -1,5 +1,11 @@
 # Verification and testing knowledge base
 
+Current NativeCmpKit verification covers the namespace, hosted Android and
+iPhone alert journeys, and physical-device release checks.
+[Namespace migration](../development/nativecmpkit-identity-migration.md) ·
+[Hosted alert journey](native-mobile-alert-journey.md) ·
+[Physical-device procedure](nativecmpkit-physical-device-verification.md)
+
 ## Current offline-tooling integration — 2026-11-04
 
 Use the [activation guide](offline-tooling-activation.md) for the explicit

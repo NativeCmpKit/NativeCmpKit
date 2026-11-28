@@ -1,5 +1,8 @@
 # Native features: current implementation and verification ledger
 
+The full-source OpenJFX build and its Desktop WebView verification have a
+separate record. [OpenJFX source qualification](../testing/openjfx-source-qualification.md)
+
 ## 2026-11-02: explicit private JavaFX full-JAR library candidate
 
 [273–282](evidence/current-platform-recovery-20261101/javafx-full-candidate273-282/README.md)
@@ -629,9 +632,9 @@ and JNI declarations separately from this runtime extraction mechanism.
 
 ## Incomplete modules (035)
 
-`calf-maps` remains included but has **no implementation/API** and no publication
-plugin. `calf-media` and `calf-notifications` remain excluded experiments; their
-stale Gradle/scripts are not turned into release artifacts. Notification
+`nativecmpkit-maps` remains a build-only module. The `nativecmpkit-media` and
+`nativecmpkit-notifications` experiments sit outside the Gradle project list and
+produce zero release artifacts. Notification
 permission modules are a separate supported code path, not a scheduler. Enabling
 these experiments requires fresh design, build configuration, actual platform
 implementations, privacy/setup documentation and tests. Documenting that status

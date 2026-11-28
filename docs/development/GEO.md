@@ -13,10 +13,9 @@ of the frozen baseline findings or their defect-reproducing probes. Baseline:
 `af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6`. Work began only after the lead verified
 the current-open-upstream synchronization on 2026-10-24 at 18:43:24Z.
 
-Scope: `calf-geo` only. No source/package rename, publishing plugin, new native
-backend, sample substitution, GitHub mutation, or permission prompt was added.
-The module remains unpublished. Shared Gradle/dependency edits are integrated by
-the build owner, not this area reviewer.
+This October audit covered Geo before the namespace migration. The migrated
+publication root is `nativecmpkit-geo`.
+[Current identity manifest](../migration/current-identity.json)
 
 ## Contract and compatibility
 
@@ -504,7 +503,7 @@ lead authorized exactly two source files:
   binary field while breaking Java source access. This exposes a deprecated
   Kotlin property too; no coordinate algorithm, numerical model, constructor,
   tracker behavior, units or publication configuration changes.
-- [LatLngJvmCompatibilityTest.kt](../../calf-geo/src/desktopTest/kotlin/com/mohamedrejeb/calf/geo/LatLngJvmCompatibilityTest.kt)
+- [LatLngJvmCompatibilityTest.kt](../../nativecmpkit-geo/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/geo/LatLngJvmCompatibilityTest.kt)
   adds one Desktop test using public `getField`, with no accessibility override.
   It requires the original declaring class, primitive double type, exact
   PUBLIC/STATIC/FINAL flags, a non-synthetic field and runtime value 6371.0.
