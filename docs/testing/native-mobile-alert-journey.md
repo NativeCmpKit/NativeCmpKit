@@ -1,13 +1,13 @@
 # Hosted NativeCmpKit alert journey
 
 The NativeCmpKit sample runs on an owned Android API 35 phone emulator and an
-owned iPhone simulator. The tests use the verified UI Test Actions v4.2.1 commit
-`16d9dd505b6e5423971be15d0250bc510c604c15` through its Python SDK. A single client
+owned iPhone simulator. The tests use the verified UI Test Actions v4.2.2 commit
+`b26ae05859d24b771ccc52aaaa2c38e434bc3870` through its Python SDK. A single client
 uses a pooled runner-local HTTP connection with per-device ownership. The Android
 accessibility daemon observes the UI and injects taps. The iOS simulator uses the
 native accessibility bridge or its persistent AXe fallback. The repository's
 allowlisted checkout action fetches the source at the verified commit.
-[UI Test Actions release](https://github.com/ui-test-actions/ui-test-actions/releases/tag/v4.2.1)
+[UI Test Actions release](https://github.com/ui-test-actions/ui-test-actions/releases/tag/v4.2.2)
 
 Use the `identity-linux-sample-automation` or `identity-apple-sample-automation`
 profile in the manual native verification workflow. Both profiles build the

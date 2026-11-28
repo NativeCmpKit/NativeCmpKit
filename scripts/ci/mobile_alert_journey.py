@@ -15,7 +15,7 @@ import time
 from urllib.parse import urlsplit
 
 
-RELEASE = "16d9dd505b6e5423971be15d0250bc510c604c15"
+RELEASE = "b26ae05859d24b771ccc52aaaa2c38e434bc3870"
 APP = "io.github.apdelrahman1911.nativecmpkit.sample"
 HOME = "NativeCmpKit"
 SCREEN = "Adaptive Alert Dialog"
@@ -121,7 +121,7 @@ def exercise(ui, output, platform, device):
 def run(upstream, platform, device, output, axe):
     actual = subprocess.check_output(["git", "-C", str(upstream), "rev-parse", "HEAD"], text=True).strip()
     if actual != RELEASE:
-        raise ValueError("UI Test Actions must match the verified v4.2.1 release commit")
+        raise ValueError("UI Test Actions must match the verified v4.2.2 release commit")
     sys.path.insert(0, str(upstream))
     from lease import HoldLease
     from ui_sdk import LiveUI

@@ -4,7 +4,7 @@
 KEY_WAIT_PANIC_LINE = 67
 
 APPKIT_INPUTS = {
-    ".github/workflows/build-native-libs.yml": "4099d4717254090b9d2e03eecc660f941035c347f9e4073e08621b2e9b8d4043",
+    ".github/workflows/build-native-libs.yml": "74426ae5506fc589368b3e7937ff97d192d9d3b6d6cdea62efb2f975b3ea44be",
     ".github/workflows/gradle.yml": "370e60e916226e7d019e8e1135e61d639e77370c6975867b4e93dd0f2b4c576c",
     "convention-plugins/src/main/kotlin/NativeLibraries.kt": "45d4651e7f3a9532917ac87997ab9f011ec80ed12397f6586eee231233b6de79",
     "docs/testing/macos-share-key-wait-observation.md": "539efcfa88bc0e4f5e5b16bae07b2ec8303b0f3c27f73ab00efec62463aa8ee1",
