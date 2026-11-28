@@ -53,6 +53,7 @@ def main() -> None:
     parser.add_argument("--job", required=True)
     parser.add_argument("--allow-device", action="store_true")
     parser.add_argument("--tablet-rows", action="store_true")
+    parser.add_argument("--flows", default="")
     args = parser.parse_args()
 
     result = json.loads(args.functional.read_text(encoding="utf-8"))
@@ -67,7 +68,10 @@ def main() -> None:
         )
     document = json.loads(args.coverage.read_text(encoding="utf-8"))
     rows = {row["id"]: row for row in document["rows"]}
+    only_flows = {item.strip() for item in args.flows.split(",") if item.strip()}
     for flow in result.get("flows", []):
+        if only_flows and flow["id"] not in only_flows:
+            continue
         for row_id in FLOW_ROWS.get(flow["id"], []):
             row = rows[row_id]
             if args.tablet_rows and row.get("windowClass") != "tablet":

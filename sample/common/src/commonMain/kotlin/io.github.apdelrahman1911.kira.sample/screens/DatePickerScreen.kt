@@ -113,6 +113,19 @@ fun DatePickerScreen(
     SampleScreenScaffold(
         title = "Adaptive Date Picker",
         navigateBack = navigateBack,
+        actions = {
+            AdaptiveButton(
+                onClick = {
+                    inlineState.displayMode = if (inlineState.displayMode == DisplayMode.Input) {
+                        DisplayMode.Picker
+                    } else {
+                        DisplayMode.Input
+                    }
+                },
+            ) {
+                Text(if (inlineState.displayMode == DisplayMode.Input) "Input" else "Picker")
+            }
+        },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -129,19 +142,6 @@ fun DatePickerScreen(
             )
 
             Spacer(modifier = Modifier.height(16.dp))
-
-            AdaptiveButton(
-                onClick = {
-                    inlineState.displayMode = if (inlineState.displayMode == DisplayMode.Input) {
-                        DisplayMode.Picker
-                    } else {
-                        DisplayMode.Input
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("Inline display: ${if (inlineState.displayMode == DisplayMode.Input) "Input" else "Picker"}")
-            }
 
             Text(
                 text = "Selectable range",
