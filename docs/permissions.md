@@ -1,12 +1,12 @@
 ---
 render_macros: true
 ---
-<!-- Modified for nativeCmpkit migration (2026-10-24): independent coordinates / project references; inherited APIs retained. -->
+<!-- Modified for NativeCmpKit migration (2026-10-24): independent coordinates / project references; inherited APIs retained. -->
 # Permissions
 
-> **nativeCmpkit migration:** new coordinates are **unpublished**. See [installation](installation.md) and the [source audit](audit/README.md). Historical NativeCmpKit version claims are preserved, not certified as nativeCmpkit releases.
+> **NativeCmpKit migration:** new coordinates are **unpublished**. See [installation](installation.md) and the [source audit](audit/README.md). Historical NativeCmpKit version claims are preserved, not certified as NativeCmpKit releases.
 
-nativeCmpkit Permissions provides a Compose Multiplatform API for requesting and observing runtime permissions on Android and iOS.
+NativeCmpKit Permissions provides a Compose Multiplatform API for requesting and observing runtime permissions on Android and iOS.
 
 ## Why Modular Permissions?
 

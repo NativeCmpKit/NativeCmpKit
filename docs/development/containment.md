@@ -1,5 +1,17 @@
 # Contained development with authorized verification CI
 
+## Current verification policy — 2026-11-28
+
+`NativeCmpKit/NativeCmpKit` uses a selected Actions allowlist and requires full
+commit SHA pins. Verification jobs use minimum read-only permissions and
+disable persisted checkout credentials. Run Gradle and native builds on GitHub
+Actions and coordinate at most two combined hosted-heavy reservations, including
+pending and queued work. The tag preflight checks all 23 migrated publication
+roots. Packages, releases, Pages and deployments require the applicable release,
+security and physical-device verification.
+
+The dated sections below retain decisions made earlier in the migration.
+
 ## Delegated-agent model decision — 2026-11-06
 
 The owner explicitly requests **Astra at max reasoning** for delegated agents.
@@ -10,7 +22,7 @@ and closure. If delegates are unavailable/rate-limited, the lead may continue
 from their saved proposals without repeating completed work. This changes no
 Actions, permission, concurrency, test-evidence, security or publishing gate.
 
-## Current overlapping related-patch amendment — 2026-11-04
+## Overlapping related-patch amendment — 2026-11-04
 
 The owner explicitly reauthorizes agents and asks for the next independent
 related-issue patch to start on a separate branch while the preceding batch's CI
@@ -37,7 +49,7 @@ reserve; at most two combined hosted-heavy reservations include queued work.
 Related-patch important tests and immediate verified-subset closures remain the
 execution order. Publishing, security, Pages, `main` and history gates are unchanged.
 
-## Current reviewed workflow entry points — 2026-11-02
+## Reviewed workflow entry points — 2026-11-02
 
 There are now exactly four active read-only verification workflows. `gradle.yml`
 and `build-native-libs.yml` remain manual. `javafx-dependency-regression.yml` and
@@ -52,7 +64,7 @@ The later dated observation of two workflows describes2026-10-26, not current
 inventory. [Owning policy regression evidence](evidence/current-platform-recovery-20261101/platform-preflight300-305/README.md)
 retains the stale fixture failure and adversarial scope checks.
 
-## Current owner decisions — 2026-10-26–27
+## Owner decisions — 2026-10-26–27
 
 The owner explicitly enabled **Allow all actions and reusable workflows** and
 authorized that configuration **without mandatory SHA pinning**, automatic CI
@@ -94,7 +106,7 @@ unverified members. Read back and document the exact closed subset afterward.
 The original single-agent requirement is historical; all publishing/security
 restrictions remain, with the current overlapping related-patch amendment above applicable.
 
-### Authorized now
+### Authorization recorded in this checkpoint
 
 - The finite failed-image-profile recovery may ad-hoc sign its **owned disposable
   test app only** with one explicit debug prerequisite, exact signed readback and

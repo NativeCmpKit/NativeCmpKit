@@ -1,4 +1,4 @@
-<!-- Modified for nativeCmpkit migration (2026-10-24). -->
+<!-- Modified for NativeCmpKit migration (2026-10-24). -->
 # Installation and source development
 
 ## Publication status

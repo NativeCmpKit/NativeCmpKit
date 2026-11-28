@@ -1,6 +1,6 @@
-# Modified for nativeCmpkit migration (2026-10-24); source module paths retained.
+# Modified for the NativeCmpKit migration (2026-10-24).
 name: Bug Report
-description: Report a bug in nativeCmpkit
+description: Report a bug in NativeCmpKit
 title: "[Bug]: "
 labels: ["bug", "triage"]
 body:
@@ -33,7 +33,7 @@ body:
     id: module
     attributes:
       label: Module
-      description: Which nativeCmpkit source module is affected? Existing nativecmpkit-* paths are retained.
+      description: Which NativeCmpKit module is affected?
       options:
         - nativecmpkit-ui
         - nativecmpkit-file-picker
@@ -72,7 +72,7 @@ body:
     id: version
     attributes:
       label: Commit or Library Version
-      description: nativeCmpkit is currently unpublished. Provide the checkout SHA; identify the original Calf version if reporting historical behavior.
-      placeholder: nativeCmpkit main at <commit SHA>
+      description: Provide the checkout SHA or release version.
+      placeholder: <commit SHA or release version>
     validations:
       required: true

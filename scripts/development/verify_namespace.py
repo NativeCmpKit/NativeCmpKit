@@ -30,7 +30,7 @@ ARCHIVED_CARRIAGE_METADATA = (
 ANDROID_PACKAGE_FIXTURE = "nativecmpkit-webview/src/androidHostTest/kotlin/android/webkit/NativeCmpKitControlledResourceError.kt"
 ACTIVE_ROOTS = {"sample", "scripts", "tests", "tools", "gradle", "convention-plugins", ".github"}
 ACTIVE_DOCS = {
-    "README.md", "CONTRIBUTING.md", "NOTICE", "THIRD_PARTY_NOTICES.md", "docs/index.md",
+    "README.md", "CONTRIBUTING.md", "SECURITY.md", "NOTICE", "THIRD_PARTY_NOTICES.md", "docs/index.md",
     "docs/installation.md", "docs/ui.md", "docs/webview.md", "docs/filepicker.md", "docs/share.md",
     "docs/sf-symbols.md", "docs/permissions.md",
     "docs/development/android-io-default-decode.md", "docs/development/android-io-named-system-providers.md",
