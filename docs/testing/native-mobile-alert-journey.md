@@ -1,12 +1,13 @@
 # Hosted NativeCmpKit alert journey
 
 The NativeCmpKit sample runs on an owned Android API 35 phone emulator and an
-owned iPhone simulator. The tests use the verified UI Test Actions v4.1.0 commit
-`e22f6c35fe6ca50a83890f54e4a6ec29ef0e2951` through its Python SDK. The job uses a
-runner-local listener and per-device ownership. The Android accessibility daemon
-and persistent iOS AXe driver provide the semantic observations. The repository's
+owned iPhone simulator. The tests use the verified UI Test Actions v4.2.0 commit
+`92b60e169c5a5b4919c57cc5f83b00e5992e9167` through its Python SDK. A single client
+uses a pooled runner-local HTTP connection with per-device ownership. The Android
+accessibility daemon observes the UI and injects taps. The iOS simulator uses the
+native accessibility bridge or its persistent AXe fallback. The repository's
 allowlisted checkout action fetches the source at the verified commit.
-[UI Test Actions release](https://github.com/ui-test-actions/ui-test-actions/releases/tag/v4.1.0)
+[UI Test Actions release](https://github.com/ui-test-actions/ui-test-actions/releases/tag/v4.2.0)
 
 Use the `identity-linux-sample-automation` or `identity-apple-sample-automation`
 profile in the manual native verification workflow. Both profiles build the
@@ -18,7 +19,9 @@ four outcomes.
 3. Open the single-button alert and verify that no Cancel control is present. Confirm and check the screen is still usable.
 4. Restart the app, reenter the sample, and verify that the previously closed alert remains closed.
 
-The SDK settles after mutations and requests snapshot diffs. The artifact
+The SDK settles after mutations and requests snapshot diffs. A server-side
+batch checks that the underlying button is actionable after each dismissal
+and that the dialog message is absent. The artifact
 retains the compact alert observation, a snapshot-bound screenshot, action
 timings, device provenance, and the exact NativeCmpKit and driver revisions.
 The screenshot, its `alert-evidence.json` receipt, and completed action diffs

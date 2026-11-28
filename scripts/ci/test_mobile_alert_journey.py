@@ -14,7 +14,7 @@ PNG = b"\x89PNG\r\n\x1a\n"
 class MobileAlertJourneyTests(unittest.TestCase):
     def setUp(self):
         self.ui = Mock(spec=["capabilities", "device_info", "wait_ready", "settle", "click", "wait",
-                             "assert_element", "inspect", "screenshot", "action"])
+                             "assert_element", "inspect", "screenshot", "action", "batch"])
         self.ui.capabilities.return_value = {"commands": {
             "app.restart", "app.wait_ready", "device.info", "element.assert", "element.click", "element.wait",
             "screenshot.capture", "tree.diff", "tree.snapshot", "ui.settle",
@@ -22,7 +22,8 @@ class MobileAlertJourneyTests(unittest.TestCase):
         self.ui.device_info.return_value = {"ok": True, "result": {
             "platform": "android", "device_id": "emulator-5554", "form_factor_hardware": "emulator",
         }}
-        self.ui.click.return_value = {"ok": True, "result": {"mode": "diff"}}
+        self.ui.click.return_value = {"ok": True, "result": {"method": "daemon_inject", "diff": {}}}
+        self.ui.batch.return_value = {"ok": True, "completed": 3, "total": 3}
         self.ui.inspect.side_effect = [
             {"ok": True, "result": {"nodes": [{"ref": "@e3", "label": "Adaptive Alert Dialog · Native alert"}]}},
             {"ok": True, "result": {"performance": {"engine": "a11y_daemon"}}},
@@ -43,9 +44,25 @@ class MobileAlertJourneyTests(unittest.TestCase):
         self.assertEqual([call.kwargs["ref"] for call in clicks if "ref" in call.kwargs], ["@e3", "@e7"])
         self.assertTrue(all(call.kwargs["return_diff"] for call in clicks))
         self.assertTrue(all(call.kwargs["settle"] == "normal" for call in clicks))
-        actionable = [call.args[0]["label"] for call in self.ui.wait.call_args_list
-                      if call.kwargs["state"] == "actionable"]
-        self.assertEqual(actionable, ["Show Alert Dialog"] * 3)
+        self.assertEqual(self.ui.batch.call_count, 3)
+        for batch in self.ui.batch.call_args_list:
+            self.assertEqual(batch.kwargs["policy"], "stop_on_error")
+            steps = batch.args[0]
+            self.assertEqual([step["command"] for step in steps], ["ui.settle", "element.wait", "element.wait"])
+            self.assertEqual([step["params"]["state"] for step in steps[1:]], ["actionable", "absent"])
+
+    def test_incomplete_dismissal_batch_stops_before_reopening(self):
+        self.ui.batch.return_value = {"ok": False, "completed": 2, "total": 3}
+        with TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(ValueError, "did not pass all dismissal checks"):
+                exercise(self.ui, Path(folder), "android", "emulator-5554")
+        self.assertEqual(self.ui.click.call_count, 3)
+
+    def test_android_fallback_taps_do_not_count_as_native_driver_acceptance(self):
+        self.ui.click.return_value = {"ok": True, "result": {"diff": {}}}
+        with TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(ValueError, "accessibility daemon to inject taps"):
+                exercise(self.ui, Path(folder), "android", "emulator-5554")
 
     def test_unbound_screenshot_does_not_pass_the_journey(self):
         del self.ui.screenshot.return_value["snapshot_id"]
@@ -61,7 +78,7 @@ class MobileAlertJourneyTests(unittest.TestCase):
         }
         self.ui.inspect.side_effect = [
             {"result": {"nodes": [{"ref": "@e3", "label": label}, {"ref": None, "label": "Adaptive Alert Dialog"}]}},
-            {"result": {"performance": {"engine": "axe_serve"}}},
+            {"result": {"performance": {"engine": "ios_sim_bridge"}}},
             {"result": {"nodes": [{"ref": "@e9", "label": label}]}},
         ]
         with TemporaryDirectory() as folder:

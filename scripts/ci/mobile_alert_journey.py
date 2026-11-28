@@ -15,7 +15,7 @@ import time
 from urllib.parse import urlsplit
 
 
-RELEASE = "e22f6c35fe6ca50a83890f54e4a6ec29ef0e2951"
+RELEASE = "92b60e169c5a5b4919c57cc5f83b00e5992e9167"
 APP = "io.github.apdelrahman1911.nativecmpkit.sample"
 HOME = "NativeCmpKit"
 SCREEN = "Adaptive Alert Dialog"
@@ -28,7 +28,7 @@ def selector(label):
 
 
 def capture_bound_screenshot(ui, output, name):
-    screenshot = ui.screenshot(wait_stable_ms=200, bind_snapshot=True)
+    screenshot = ui.screenshot(wait_stable_ms=200, bind_snapshot=True, timeout_ms=8000)
     png = screenshot.pop("png")
     if (not png.startswith(b"\x89PNG\r\n\x1a\n") or not screenshot.get("snapshot_id") or
             screenshot.get("sha256") != hashlib.sha256(png).hexdigest()):
@@ -72,17 +72,22 @@ def exercise(ui, output, platform, device):
 
     def assert_closed(message):
         target = selector("Show Alert Dialog")
-        ui.settle(mode="target", target_selector=target, timeout_ms=7000)
-        ui.wait(target, state="actionable", timeout_ms=7000)
-        ui.wait(selector(message), state="absent", timeout_ms=7000)
+        steps = [
+            {"command": "ui.settle", "params": {"mode": "target", "target_selector": target, "timeout_ms": 7000}},
+            {"command": "element.wait", "params": {"selector": target, "state": "actionable", "timeout_ms": 7000}},
+            {"command": "element.wait", "params": {"selector": selector(message), "state": "absent", "timeout_ms": 7000}},
+        ]
+        result = ui.batch(steps, policy="stop_on_error", timeout_ms=26000)
+        if not result["ok"] or result["completed"] != len(steps):
+            raise ValueError("The native dialog did not pass all dismissal checks")
 
     open_sample()
     click("Show Alert Dialog")
     ui.wait(selector(ALERT_MESSAGE), state="visible", timeout_ms=8000)
     dialog = ui.inspect(format="compact", visible_only=True)["result"]
-    engine = "a11y_daemon" if platform == "android" else "axe_serve"
-    if dialog.get("performance", {}).get("engine") != engine:
-        raise ValueError(f"The alert was not observed through the persistent {engine} engine")
+    engines = {"a11y_daemon"} if platform == "android" else {"ios_sim_bridge", "axe_serve"}
+    if dialog.get("performance", {}).get("engine") not in engines:
+        raise ValueError(f"The alert was not observed through a persistent native engine: {sorted(engines)}")
     screenshot = capture_bound_screenshot(ui, output, "alert")
     alert_evidence = {"device": info, "dialog_snapshot": dialog, "screenshot": screenshot}
     (output / "alert-evidence.json").write_text(json.dumps(alert_evidence, indent=2) + "\n", encoding="utf-8")
@@ -104,6 +109,8 @@ def exercise(ui, output, platform, device):
     ui.wait(selector(HOME), state="visible", timeout_ms=10000)
     open_sample()
     ui.assert_element(selector(ALERT_MESSAGE), state="absent")
+    if platform == "android" and any(event["observation"].get("method") != "daemon_inject" for event in events):
+        raise ValueError("The Android journey must use the persistent accessibility daemon to inject taps")
     return {"cases_passed": ["cancel", "confirm_after_reopen", "confirm_without_cancel", "restart_and_reenter"],
             **alert_evidence, "actions": events}
 
@@ -111,7 +118,7 @@ def exercise(ui, output, platform, device):
 def run(upstream, platform, device, output, axe):
     actual = subprocess.check_output(["git", "-C", str(upstream), "rev-parse", "HEAD"], text=True).strip()
     if actual != RELEASE:
-        raise ValueError("UI Test Actions must match the verified v4.1.0 release commit")
+        raise ValueError("UI Test Actions must match the verified v4.2.0 release commit")
     sys.path.insert(0, str(upstream))
     from lease import HoldLease
     from ui_sdk import LiveUI
@@ -165,26 +172,26 @@ def run(upstream, platform, device, output, axe):
                 address = urlsplit(metadata["url"])
                 if metadata["transport"] != "local" or address.scheme != "http" or address.hostname != "127.0.0.1":
                     raise ValueError("The native UI journey requires a runner-local listener")
-                ui = LiveUI.open(connection, token_file)
-                try:
-                    result = exercise(ui, output, platform, device)
-                except Exception:
+                with LiveUI.open(connection, token_file) as ui:
                     try:
-                        observed = ui.inspect(format="compact", visible_only=True, limit=80, force_refresh=True)
-                        (output / "failure-observation.json").write_text(
-                            json.dumps(observed, indent=2) + "\n", encoding="utf-8"
-                        )
-                    except Exception as diagnostic:
-                        print(f"Unable to capture a compact failure observation: {diagnostic}", file=sys.stderr)
-                    try:
-                        screenshot = capture_bound_screenshot(ui, output, "failure")
-                        (output / "failure-screenshot.json").write_text(
-                            json.dumps(screenshot, indent=2) + "\n", encoding="utf-8"
-                        )
-                    except Exception as diagnostic:
-                        print(f"Unable to capture a bound failure screenshot: {diagnostic}", file=sys.stderr)
-                    raise
-                ui.close_session()
+                        result = exercise(ui, output, platform, device)
+                    except Exception:
+                        try:
+                            observed = ui.inspect(format="compact", visible_only=True, limit=80, force_refresh=True)
+                            (output / "failure-observation.json").write_text(
+                                json.dumps(observed, indent=2) + "\n", encoding="utf-8"
+                            )
+                        except Exception as diagnostic:
+                            print(f"Unable to capture a compact failure observation: {diagnostic}", file=sys.stderr)
+                        try:
+                            screenshot = capture_bound_screenshot(ui, output, "failure")
+                            (output / "failure-screenshot.json").write_text(
+                                json.dumps(screenshot, indent=2) + "\n", encoding="utf-8"
+                            )
+                        except Exception as diagnostic:
+                            print(f"Unable to capture a bound failure screenshot: {diagnostic}", file=sys.stderr)
+                        raise
+                    ui.close_session()
                 (control / "stop").touch()
                 if server.wait(timeout=20) != 0 or (control / "outcome").read_text() != "success":
                     raise RuntimeError("The owned native UI session did not close cleanly")
