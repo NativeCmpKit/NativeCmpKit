@@ -65,6 +65,8 @@ def _unique(pairs):
 
 
 def _document():
+    from macos_share_ci668_composition import archived_module_path
+
     metadata = SPEC_PATH.lstat()
     if (not stat.S_ISREG(metadata.st_mode) or metadata.st_nlink != 1 or
             not 0 < metadata.st_size <= MAX_SPEC_BYTES):
@@ -80,11 +82,15 @@ def _document():
     if (type(document) is not dict or set(document) != {
                 "schema_version", "scope", "bindings", "added_inputs", "unchanged_inputs"} or
             type(document["schema_version"]) is not int or document["schema_version"] != 1 or
-            document["scope"] != "Exact local AppKit failure-only late-snapshot source custody; no compiler/native acceptance" or
-            type(document["bindings"]) is not dict or set(document["bindings"]) != BOUND_PATHS or
-            type(document["added_inputs"]) is not dict or set(document["added_inputs"]) != ADDED_PATHS or
-            type(document["unchanged_inputs"]) is not dict or set(document["unchanged_inputs"]) != UNCHANGED_PATHS):
+            document["scope"] != "Exact local AppKit failure-only late-snapshot source custody; no compiler/native acceptance"):
         raise ValueError("The exact finite AppKit late-snapshot manifest schema is required")
+    for section, current_paths in (("bindings", BOUND_PATHS), ("added_inputs", ADDED_PATHS),
+                                   ("unchanged_inputs", UNCHANGED_PATHS)):
+        archived = {archived_module_path(path): path for path in current_paths}
+        if (len(archived) != len(current_paths) or type(document[section]) is not dict or
+                set(document[section]) != set(archived)):
+            raise ValueError("The exact finite AppKit late-snapshot manifest paths are required")
+        document[section] = {archived[name]: row for name, row in document[section].items()}
     for row in document["bindings"].values():
         if (type(row) is not dict or set(row) != {
                     "before_sha256", "after_sha256", "before_bytes", "after_bytes", "fragments"} or
@@ -113,12 +119,14 @@ def _identity(relative, payload):
 def source_before_key_wait(relative, payload):
     """Complete exact inverse or one complete preimage; never shared/current admission."""
     _identity(relative, payload)
-    payload = appkit_only.peel_appkit_only_for_history(relative, payload, ROOT)
     row = _document()["bindings"].get(relative)
     if row is None:
-        return payload  # Unlisted bytes remain uncertified.
+        return appkit_only.peel_appkit_only_for_history(relative, payload, ROOT)
     if not 0 < len(payload) <= MAX_SOURCE_BYTES:
         raise ValueError("Bounded complete AppKit late-snapshot source is required")
+    endpoints = {(row["before_sha256"], row["before_bytes"]), (row["after_sha256"], row["after_bytes"])}
+    if (sha(payload), len(payload)) not in endpoints:
+        payload = appkit_only.peel_appkit_only_for_history(relative, payload, ROOT)
     if sha(payload) == row["before_sha256"] and len(payload) == row["before_bytes"]:
         return payload
     if sha(payload) != row["after_sha256"] or len(payload) != row["after_bytes"]:
@@ -156,8 +164,11 @@ def current_source_before_key_wait(relative, payload):
 def peel_key_wait_for_history(relative, payload):
     """Only a complete exact local afterimage is peeled; unknown still needs old pins."""
     _identity(relative, payload)
-    payload = appkit_only.peel_appkit_only_for_history(relative, payload, ROOT)
     row = _document()["bindings"].get(relative)
+    if row is not None and (sha(payload), len(payload)) in {
+            (row["before_sha256"], row["before_bytes"]), (row["after_sha256"], row["after_bytes"])}:
+        return source_before_key_wait(relative, payload)
+    payload = appkit_only.peel_appkit_only_for_history(relative, payload, ROOT)
     if row is not None and sha(payload) == row["after_sha256"]:
         return source_before_key_wait(relative, payload)
     return payload

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""NEW source/mock controls: no Cargo, JNI, AppKit, SDK, Git or sample execution."""
+"""Source and mock controls for the AppKit recovery and its archived inputs."""
 from __future__ import annotations
 
 import contextlib
@@ -17,6 +17,7 @@ import macos_share_appkit_lifecycle as runner
 import macos_share_missing_only as recovery
 import macos_share_key_wait_observation as key_wait
 from test_macos_share_appkit_lifecycle_runner import artifact, cargo_stdout, execution, make_reports, markers
+from test_macos_share_key_wait_observation import archived_key_wait_input
 
 
 class MissingSelection(unittest.TestCase):
@@ -342,7 +343,7 @@ class JniSourceAndPolicy(unittest.TestCase):
 
     def test_fixed_native_source_diagnostic_pins_are_unchanged_and_not_native_certification(self):
         self.assertEqual(recovery.CASES_SHA, hashlib.sha256(key_wait.source_before_key_wait(
-            recovery.CASES_SOURCE, (runner.ROOT / recovery.CASES_SOURCE).read_bytes())).hexdigest())
+            recovery.CASES_SOURCE, archived_key_wait_input(key_wait, recovery.CASES_SOURCE))).hexdigest())
         self.assertEqual(recovery.OPERATION_SHA, hashlib.sha256((runner.ROOT / recovery.OPERATION_SOURCE).read_bytes()).hexdigest())
         self.assertTrue(recovery.recovery_reference()["original_failures_unwaived"])
         self.assertFalse(recovery.recovery_reference()["release_readiness_certified"])

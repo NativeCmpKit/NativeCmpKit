@@ -6,6 +6,7 @@ import ast
 import hashlib
 import importlib
 import importlib.util
+import subprocess
 import json
 from pathlib import Path
 import tempfile
@@ -24,6 +25,20 @@ SOURCE_REASON = "Owned AppKit window did not become key"
 
 def sha(raw):
     return hashlib.sha256(raw).hexdigest()
+
+
+def archived_key_wait_input(owner, name):
+    from macos_share_ci668_composition import archived_module_path
+
+    row = owner._document()["bindings"][name]
+    revision = "086224e97cf74c1cc30277b4c6b321867de725df"
+    payload = subprocess.check_output(["git", "show", f"{revision}:{archived_module_path(name)}"], cwd=ROOT)
+    expected = row["after_sha256"], row["after_bytes"]
+    if (sha(payload), len(payload)) != expected:
+        payload = owner.appkit_only.source_before_appkit_only(name, payload, ROOT)
+    if (sha(payload), len(payload)) != expected:
+        raise ValueError(f"Historical AppKit source does not match the sealed manifest for {name}")
+    return payload
 
 
 class KeyWaitPostFailureControls(unittest.TestCase):
@@ -58,7 +73,7 @@ class KeyWaitPostFailureControls(unittest.TestCase):
             target.write_bytes((ROOT / name).read_bytes())
 
     def test01_original_readiness_lines_predicate_deadline_and_every_old_body_are_exact(self):
-        owner = self.owner(); current = (ROOT / CASES).read_bytes()
+        owner = self.owner(); current = archived_key_wait_input(owner, CASES)
         prior = owner.source_before_key_wait(CASES, current)
         self.assertEqual(original.CASES_SHA, sha(prior))
         lines = current.decode().splitlines()
@@ -113,8 +128,8 @@ class KeyWaitPostFailureControls(unittest.TestCase):
         self.assertEqual(owner.BOUND_PATHS, set(document["bindings"]))
         self.assertEqual(4, len(document["bindings"]))
         for name, row in document["bindings"].items():
-            current = (ROOT / name).read_bytes()
-            old = owner.current_source_before_key_wait(name, current)
+            current = archived_key_wait_input(owner, name)
+            old = owner.source_before_key_wait(name, current)
             self.assertEqual((row["before_sha256"], row["before_bytes"]), (sha(old), len(old)))
             self.assertIs(old, owner.source_before_key_wait(name, old))
             self.assertIs(old, owner.peel_key_wait_for_history(name, old))
@@ -137,7 +152,7 @@ class KeyWaitPostFailureControls(unittest.TestCase):
     def test05_displaced_partial_duplicate_fragment_and_manifest_file_custody_refuse(self):
         owner = self.owner()
         for name, row in owner._document()["bindings"].items():
-            raw = (ROOT / name).read_bytes(); fragment = row["fragments"][0]["after"].encode()
+            raw = archived_key_wait_input(owner, name); fragment = row["fragments"][0]["after"].encode()
             for bad in (raw.replace(fragment, b"", 1), raw + fragment, raw.replace(fragment, b"", 1) + fragment):
                 with self.subTest(name=name), self.assertRaises(ValueError): owner.source_before_key_wait(name, bad)
         raw = owner.SPEC_PATH.read_bytes()
@@ -290,7 +305,7 @@ class KeyWaitPostFailureControls(unittest.TestCase):
                    "scripts/ci/test_macos_share_missing_only.py": {
                     "test_fixed_native_source_diagnostic_pins_are_unchanged_and_not_native_certification"}}
         for name, affected in changed.items():
-            current = (ROOT / name).read_bytes(); before = owner.source_before_key_wait(name, current)
+            current = archived_key_wait_input(owner, name); before = owner.source_before_key_wait(name, current)
             old = {node.name: node for node in ast.walk(ast.parse(before)) if isinstance(node, ast.FunctionDef)}
             new = {node.name: node for node in ast.walk(ast.parse(current)) if isinstance(node, ast.FunctionDef)}
             self.assertEqual(set(old), set(new))

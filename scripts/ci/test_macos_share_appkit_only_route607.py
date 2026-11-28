@@ -1,10 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""NEW AppKit6-only source/model controls; ZERO compiler/native/JNI/network.
-
-Mach-O headers, runtimes, PIDs, GitHub context, logs and XML below are explicitly
-synthetic ordinary fixture data. No old accepted test body is invoked. Tests
-inspect only the new owning hooks and do not import the library/native runners.
-"""
+"""AppKit verification controls with synthetic receipts and sealed Git inputs."""
 from __future__ import annotations
 
 import argparse
@@ -35,10 +30,19 @@ if str(ROOT / "scripts/ci") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts/ci"))
 import macos_share_appkit_only_route as route
 import macos_share_appkit_only_source_projection as source
+import macos_share_key_wait_observation as key_wait
+from macos_share_ci668_composition import archived_module_path
+from test_macos_share_key_wait_observation import archived_key_wait_input
+
+APPKIT_SOURCE_REVISION = "086224e97cf74c1cc30277b4c6b321867de725df"
 
 
 def digest(payload):
     return hashlib.sha256(payload).hexdigest()
+
+
+def archived_source(name, revision=APPKIT_SOURCE_REVISION):
+    return subprocess.check_output(["git", "show", f"{revision}:{archived_module_path(name)}"], cwd=ROOT)
 
 
 def identity(path):
@@ -271,8 +275,8 @@ class AppKitOnly607Tests(unittest.TestCase):
         manifest = source._document(ROOT)
         self.assertEqual(set(manifest["bindings"]), source.BOUND)
         for name, row in manifest["bindings"].items():
-            raw = (ROOT / name).read_bytes()
-            before = source.current_source_before_appkit_only(name, raw, ROOT)
+            raw = archived_source(name)
+            before = source.source_before_appkit_only(name, raw, ROOT)
             self.assertEqual(digest(before), row["before_sha256"])
             forward = before
             for fragment in row["fragments"]:
@@ -280,15 +284,19 @@ class AppKitOnly607Tests(unittest.TestCase):
                 forward = forward.replace(fragment["before"].encode(), fragment["after"].encode(), 1)
             self.assertEqual(forward, raw)
         import macos_share_ci668_composition as latest
-        for name in (".github/workflows/gradle.yml", "scripts/ci/workflow_matrix.py", "nativecmpkit-share/native/tests/appkit_lifecycle/cases.rs"):
-            self.assertIn(name, manifest["unchanged_inputs"])
-            raw = (ROOT / name).read_bytes()
-            qualified = latest.current_source_in_view(name, raw, latest.SHARE_VIEW, ROOT)
-            self.assertEqual(digest(qualified), manifest["unchanged_inputs"][name])
+        workflow = ".github/workflows/gradle.yml"
+        raw = archived_source(workflow, "d968257ff8dd3340f6b4cda2f1b890044679635f")
+        qualified = latest.current_source_in_view(workflow, raw, latest.SHARE_VIEW, ROOT)
+        self.assertEqual(digest(qualified), manifest["unchanged_inputs"][workflow])
+        matrix = "scripts/ci/workflow_matrix.py"
+        self.assertEqual(digest(archived_source(matrix, "97b3013e033ce64b6cc3d5dd3bf24bfbe405cb68")),
+                         manifest["unchanged_inputs"][matrix])
+        cases = key_wait.CASES_SOURCE
+        self.assertEqual(digest(archived_source(cases)), manifest["unchanged_inputs"][archived_module_path(cases)])
 
     def test03_old_is_history_not_current_and_unknown_does_not_get_certified(self):
         for name, row in source._document(ROOT)["bindings"].items():
-            raw = (ROOT / name).read_bytes(); before = source.source_before_appkit_only(name, raw, ROOT)
+            raw = archived_source(name); before = source.source_before_appkit_only(name, raw, ROOT)
             self.assertEqual(source.peel_appkit_only_for_history(name, before, ROOT), before)
             self.assertEqual(source.source_before_appkit_only(name, before, ROOT), before)
             with self.assertRaises(ValueError):
@@ -309,34 +317,38 @@ class AppKitOnly607Tests(unittest.TestCase):
         old = json.loads((ROOT / "scripts/ci/fixtures/macos-share-key-wait-observation-source-inverse.json").read_bytes())
         self.assertEqual(document["predecessor609"]["manifest_sha256"], digest((ROOT / "scripts/ci/fixtures/macos-share-key-wait-observation-source-inverse.json").read_bytes()))
         self.assertFalse(document["predecessor609"]["native_readiness_fix_included"])
-        cases = "nativecmpkit-share/native/tests/appkit_lifecycle/cases.rs"
-        self.assertEqual(digest((ROOT / cases).read_bytes()), old["bindings"][cases]["after_sha256"])
-        self.assertIn('pump_until("Owned AppKit window did not become key", || {', (ROOT / cases).read_text())
-        self.assertIn('assert!(Instant::now() < deadline, "{reason}");', (ROOT / cases).read_text())
-        self.assertIn('let deadline = Instant::now() + Duration::from_secs(10);', (ROOT / cases).read_text())
-        self.assertEqual(old["bindings"][cases]["before_sha256"], "9e038b83b4e2e4d3d4718869ec05c9eaa198ce1f3c886a38b97b7c13ff83842b")
+        cases = key_wait.CASES_SOURCE
+        payload = archived_key_wait_input(key_wait, cases)
+        row = old["bindings"][archived_module_path(cases)]
+        self.assertEqual(digest(payload), row["after_sha256"])
+        text = payload.decode("utf-8")
+        self.assertIn('pump_until("Owned AppKit window did not become key", || {', text)
+        self.assertIn('assert!(Instant::now() < deadline, "{reason}");', text)
+        self.assertIn('let deadline = Instant::now() + Duration::from_secs(10);', text)
+        self.assertEqual(row["before_sha256"], "9e038b83b4e2e4d3d4718869ec05c9eaa198ce1f3c886a38b97b7c13ff83842b")
         workflow = (ROOT / ".github/workflows/gradle.yml").read_text()
         self.assertEqual(workflow.count("--missing-only-share630 --output"), 1)
         self.assertIn("JNI timeout below remains independent", workflow)  # Dated comment explicitly corrected in new docs.
 
     def test06_new_derivative_owner_and_union_preserve_old_observation_manifest(self):
         name = "scripts/ci/macos_share_key_wait_observation.py"
-        tree = ast.parse((ROOT / name).read_text())
-        old = json.loads((ROOT / "scripts/ci/fixtures/macos-share-key-wait-observation-source-inverse.json").read_bytes())
-        namespace = {"ROOT": ROOT, "OWNER_RELATIVE": name, "SPEC_RELATIVE": "scripts/ci/fixtures/macos-share-key-wait-observation-source-inverse.json",
-                     "SPEC_SHA256": source._document(ROOT)["predecessor609"]["manifest_sha256"], "MAX_SOURCE_BYTES": 4 * 1024 * 1024,
-                     "sha": digest, "appkit_only": source, "Path": Path, "_ordinary_bytes": lambda root, name: source.ordinary_bytes(root, name),
-                     "_document": lambda: old}
-        selected = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in
-                    {"_identity", "source_before_key_wait", "current_source_before_key_wait", "peel_key_wait_for_history", "validate_current_sources", "fixture_inputs"}]
-        owner = next(node for node in tree.body if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id == "OWNER_SHA256" for target in node.targets))
-        exec(compile(ast.fix_missing_locations(ast.Module(body=[owner, *selected], type_ignores=[])), "NEW607-derivative-hooks-only", "exec"), namespace)
-        self.assertEqual(namespace["OWNER_SHA256"], source._document(ROOT)["bindings"][name]["before_sha256"])
-        self.assertTrue(namespace["validate_current_sources"](ROOT))
-        self.assertTrue(source.fixture_inputs(ROOT) <= namespace["fixture_inputs"]())
-        path = "scripts/ci/macos_share_appkit_lifecycle.py"; raw = (ROOT / path).read_bytes()
-        self.assertEqual(digest(namespace["current_source_before_key_wait"](path, raw)), old["bindings"][path]["before_sha256"])
-        self.assertEqual(namespace["peel_key_wait_for_history"](path, raw), namespace["source_before_key_wait"](path, raw))
+        archived = archived_source(name)
+        tree = ast.parse(archived)
+        owner = next(node for node in tree.body if isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Name) and target.id == "OWNER_SHA256" for target in node.targets))
+        manifest = source._document(ROOT)
+        prior = source.source_before_appkit_only(name, archived, ROOT)
+        self.assertEqual(ast.unparse(owner.value), "sha(appkit_only.peel_appkit_only_for_history("
+                         "OWNER_RELATIVE, _ordinary_bytes(ROOT, OWNER_RELATIVE)[0], ROOT))")
+        self.assertEqual(source.peel_appkit_only_for_history(name, archived, ROOT), prior)
+        self.assertEqual(digest(prior), manifest["bindings"][name]["before_sha256"])
+        self.assertTrue(source.validate_migrated_sources(ROOT))
+        self.assertTrue(source.fixture_inputs(ROOT) <= key_wait.fixture_inputs())
+        path = "scripts/ci/macos_share_appkit_lifecycle.py"
+        raw = archived_key_wait_input(key_wait, path)
+        self.assertEqual(digest(key_wait.source_before_key_wait(path, raw)),
+                         key_wait._document()["bindings"][path]["before_sha256"])
+        self.assertEqual(key_wait.peel_key_wait_for_history(path, raw), key_wait.source_before_key_wait(path, raw))
 
     def test07_only_exact_library_cli_hook_redirects_to_passive_route(self):
         tree = ast.parse((ROOT / "scripts/ci/library_tests.py").read_text())
