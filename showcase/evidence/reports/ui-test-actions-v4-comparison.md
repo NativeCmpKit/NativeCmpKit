@@ -1,0 +1,66 @@
+# ui-test-actions v4.1 upgrade — before/after verification
+
+Compares the previously reported limitations (revision
+`0c818c5d72e8c30c59bd1287c330a40392bf8e89`) with the upgraded stack
+(`v4.0.0` = `1c0d90de…`, `v4.1.0` = `e22f6c35fe6ca50a83890f54e4a6ec29ef0e2951`)
+as observed in the NativeCmpKit Showcase.
+
+All results are from hosted Android/iOS sessions; no claim is made from the
+release notes alone.
+
+## Verified resolved
+
+| Previous limitation | v4/v4.1 mechanism | Independent evidence |
+| --- | --- | --- |
+| Switch/chip/slider state not selectable | Normalised semantics, `element.toggle`, `element.adjust`, `properties` (`checked`, `checkable`, `adjustable`) | Wi-Fi switch flow passes on Android/iPhone/iPad; iOS slider moved 50 % → 77 % with `element.adjust` and the flow passed (`UI-SLIDER-001` passed, run 46171012787) |
+| No iOS rotation | `device.rotate` on the AXe/XCTest path | `nav-restore` passed on iPhone (run 46180867216) and iPad (run 46152315681); `NAV-003` is no longer blocked |
+| No scroll-into-view | `element.scroll_into_view` | Sheet veto and date display became reachable; sheet-veto passed on Android and iPhone (runs 46175788688, 46180867216) |
+| Popover/modal blindness | `ui.windows`, `alert.present/dismiss` | iPad ActionSheet popover detected and dismissed by outside tap; `UI-ALERT-006` passed (run 46152315681) |
+| Stale snapshot clicks | selector-based `element.click` / `element.toggle` | Android suites 24–26 flows passed after replacing id+snapshot clicks (run 46178459059) |
+| Lost action outcome | action ledger + `recover_action` | the driver now recovers `action_outcome_unknown` instead of aborting the flow |
+| Android slow dumps | persistent Accessibility daemon (default on) | Android queries and the 32-flow suite completed within a 20-minute session (run 46178459059) |
+
+## Partially resolved / still limited
+
+| Limitation | Observation | Status |
+| --- | --- | --- |
+| Double tap | `pointer.double_tap` and `element.click count=2` do not increment the Compose `Double` counter on iOS; Android double tap passes | **open**; `UI-CLICK-001` iOS recorded `blocked` |
+| Native pickers | The v4.1 XCTest runner builds and the session starts with it, but file/photo picker selection was not completed before session time ran out | **unverified**; file/photo/saver/camera flows remain `blocked` |
+| System share sheet | Not yet driven to a recipient | **blocked** |
+| Date display mode | A plain button/row toggles on Android in isolation, but the automated flow still cannot observe `Inline display: Input` reliably at phone width | **open**; `UI-DATE-006` failed on both phones |
+| WebView second page on iOS | Tapping the labelled toolbar item does not change `pageTitle`; the page remains `Kira WebView Demo` | **likely NativeCmpKit WKWebView defect** (unconfirmed); `WEB-002` remains `captured` |
+| Liquid Glass click | Screen opens, but the scroll helper could not reach `Glass click 0` on iPhone | retest pending; `UI-LIQUID-*` captured |
+
+## New issues introduced or exposed by v4.1
+
+1. **Rapid-snapshot stale/ambiguous errors.** The persistent daemon invalidates
+   snapshots quickly; id + `snapshot_id` clicks intermittently raise
+   `409 stale_snapshot` or `409 ambiguous_selector` (`role: text` matched 32
+   nodes). Selector-based clicks are required. Reproduced on Android run
+   46178459059. This is a migration pattern issue, not a functional regression.
+2. **One client per session.** A second concurrent client receives
+   `429 session_busy`; driver code must not open two connections to the same
+   session. Reproduced during a probe.
+3. **Session end still returns transport errors.** Late-session actions surface
+   `HTTP 530`; incremental result files are required. Our driver writes after
+   every flow.
+4. **iOS XCTest runner is required for cross-process pickers,** and its build
+   adds several minutes to the iOS job. It built successfully in run
+   46180867216 (step “Build the iOS XCTest runner”: success).
+
+## Measurement notes
+
+- Android: 32-flow suite completed inside a 20-minute session; previous v3 runs
+  needed ~30–40 minutes. No formal latency benchmark was captured, so the
+  release’s 100× extraction figure is not independently reproduced here.
+- Token consumption was not instrumented; the compact observation API is
+  available but the driver still uses full snapshots for assertions.
+- All qualification is on emulator/simulator; no physical-device testing.
+
+## Evidence
+
+- Runs: 46175788688, 46178459059, 46180867216, 46171012787, 46152315681
+- Coverage: `showcase/coverage.json` (Android 26 passed / 1 failed;
+  iOS 23 passed / 1 failed / 1 blocked at the time of writing)
+- Screenshots: `screenshots/android/functional/`, `screenshots/ios/functional/`
+- Logs: `showcase/evidence/logs/`
