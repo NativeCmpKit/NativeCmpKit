@@ -63,10 +63,12 @@ Android tablet: run [46107087160](https://github.com/NativeCmpKit/NativeCmpKit/a
 
 ## Final contract state
 
-- Android: 26 passed, 41 captured, 1 failed, 20 not-applicable (88 rows).
+- Android: **35 passed**, 33 captured, 0 failed, 20 not-applicable (88 rows).
 - iOS: 23 passed, 55 captured, 1 failed, 9 not-applicable, 1 blocked.
-- The remaining failed row on both platforms is `UI-DATE-006`; the blocked iOS
-  row is `UI-CLICK-001` (double tap), with single/long press verified.
+- Android now also verifies the real document picker, photo picker, share sheet
+  and camera capture (runs 46193526066 / 46196314435 era).
+- The remaining failed row is `UI-DATE-006` on iOS only; `UI-CLICK-001` iOS is
+  blocked on double tap (single/long verified).
 
 ## Outstanding verification
 

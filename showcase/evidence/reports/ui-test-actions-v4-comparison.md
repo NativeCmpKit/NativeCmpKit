@@ -25,8 +25,9 @@ release notes alone.
 | Limitation | Observation | Status |
 | --- | --- | --- |
 | Double tap | `pointer.double_tap` and `element.click count=2` do not increment the Compose `Double` counter on iOS; Android double tap passes | **open**; `UI-CLICK-001` iOS recorded `blocked` |
-| Native pickers | The v4.1 XCTest runner builds and the session starts with it, but file/photo picker selection was not completed before session time ran out | **unverified**; file/photo/saver/camera flows remain `blocked` |
-| System share sheet | Not yet driven to a recipient | **blocked** |
+| Native pickers | v4.2 `ui.windows` exposed DocumentsUI; the seeded `kira-fixture.txt` was selected and the app readout asserted (`file-picker` passed). The Android photo picker selected the seeded photo (`image-picker` passed) | **resolved on Android**; iOS picker still unverified |
+| System share sheet | v4.2 exposed `com.android.intentresolver`; the sheet asserted “Sharing text”/“Copy” and was dismissed with BACK (`share-sheet` passed) | **resolved on Android**; iOS unverified |
+| Camera | Permission dialog → Camera2 → Shutter → Done → app `Name:` readout (`camera` passed) | **resolved on Android emulator**; iOS simulator camera unsupported |
 | Date display mode | A plain button/row toggles on Android in isolation, but the automated flow still cannot observe `Inline display: Input` reliably at phone width | **open**; `UI-DATE-006` failed on both phones |
 | WebView second page on iOS | Tapping the labelled toolbar item does not change `pageTitle`; the page remains `Kira WebView Demo` | **likely NativeCmpKit WKWebView defect** (unconfirmed); `WEB-002` remains `captured` |
 | Liquid Glass click | Screen opens, but the scroll helper could not reach `Glass click 0` on iPhone | retest pending; `UI-LIQUID-*` captured |
