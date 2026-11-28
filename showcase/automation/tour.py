@@ -117,6 +117,8 @@ def click_text(ui, text: str):
         {"role": "button", "label": text},
         {"properties": {"clickable": True}, "has_child": {"label": text}},
         {"properties": {"clickable": True}, "has_child": {"text": text}},
+        {"properties": {"clickable": True}, "has_child": {"name": text}},
+        {"role": "button", "name": text},
         {"text": text},
         {"label": text},
         {"name": text},
@@ -128,6 +130,18 @@ def click_text(ui, text: str):
             return
         except Exception as error:  # noqa: BLE001 - try the next shape
             last = error
+    observation = soft_find(ui, {"text_contains": text}, timeout_ms=2000)
+    nodes = observation.get("nodes", [])
+    if not nodes:
+        observation = soft_find(ui, {"label_contains": text}, timeout_ms=1500)
+        nodes = observation.get("nodes", [])
+    bounds = next((node.get("bounds") for node in nodes if node.get("bounds")), None)
+    if bounds:
+        ui.action("pointer.click", {
+            "x": bounds["x"] + bounds["width"] // 2,
+            "y": bounds["y"] + bounds["height"] // 2,
+        })
+        return
     raise RuntimeError(f"No clickable element for {text!r}: {last}")
 
 

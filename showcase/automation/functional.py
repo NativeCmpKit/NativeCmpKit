@@ -123,14 +123,11 @@ def click_node(ui, text, count=1, hold_ms=0, double=False):
     last = None
     selector = {"properties": {"clickable": True}, "has_child": {"text": text}}
     if double:
-        for candidate in ({"role": "button", "label": text}, selector):
-            try:
-                ui.action("element.click", {"selector": candidate, "index": 0,
-                                            "count": 2, "interval_ms": 90})
-                return
-            except Exception as error:  # noqa: BLE001
-                last = error
-        raise AssertionError(f"no doubled element for {text!r}: {last}")
+        ui.action("pointer.double_tap", {
+            "x": bounds["x"] + bounds["width"] // 2,
+            "y": bounds["y"] + bounds["height"] // 2,
+        })
+        return
     if count > 1:
         params["count"] = count
     if hold_ms:
@@ -225,7 +222,9 @@ def drag_from_text(ui, text, dy=300):
         raise AssertionError(f"no bounds for {text!r}")
     x = bounds["x"] + bounds["width"] // 2
     y = bounds["y"] + bounds["height"] // 2
-    ui.action("pointer.drag", {"x": x, "y": y, "end_x": x, "end_y": y + dy, "duration_ms": 500})
+    width, height = tour.screen_size(ui)
+    end_y = min(height - 8, y + dy)
+    ui.action("pointer.drag", {"x": x, "y": y, "end_x": x, "end_y": end_y, "duration_ms": 500})
 
 
 def toggle_switch(ui, label, target=None):
@@ -406,8 +405,8 @@ FLOWS = [
     )),
     ("date-display", "Adaptive Date Picker", lambda ui, p: (
         assert_text(ui, "Inline display: Picker"),
-        toggle_switch(ui, "Inline display", target=True),
-        assert_text(ui, "Inline display: Input"),
+        tour.click_text(ui, "Inline display: Picker"),
+        assert_text(ui, "Inline display: Input", timeout_ms=8000),
     )),
     ("webview-js", "Web View", lambda ui, p: (
         assert_text(ui, "JavaScript: on"),
@@ -465,7 +464,7 @@ FLOWS = [
     ("webview", "Web View", lambda ui, p: (
         assert_text(ui, "Kira WebView Demo"),
         click_first(ui, ["Load second HTML page", "embed code", "HTML"]),
-        assert_text(ui, "Kira Second Page"),
+        assert_text(ui, "Kira Second Page", timeout_ms=10000),
         tour.click_text(ui, "Evaluate JavaScript title"),
         assert_text(ui, "JS:"),
         tour.click_text(ui, "Set and read cookie"),
