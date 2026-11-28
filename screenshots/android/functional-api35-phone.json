@@ -1,7 +1,7 @@
 {
-  "captured_at": "2026-11-28T13:51:22.173969+00:00",
+  "captured_at": "2026-11-28T19:21:15.920600+00:00",
   "target": "android",
-  "session": "fe3e7222dbe80becb9bb00bd",
+  "session": "ca6ca5b3408aab1b6627e715",
   "device": "api35-phone",
   "flows": [
     {
@@ -117,7 +117,24 @@
       "status": "failed",
       "before": "screenshots/android/functional/date-display/api35-phone-before.png",
       "after": "screenshots/android/functional/date-display/api35-phone-failed-after.png",
-      "error": "AssertionError(\"missing visible text 'Inline display: Input'\")"
+      "error": "ClientError('HTTP 404 (element_not_found)')",
+      "error_payload": {
+        "request_id": "a8605b1b2b4d41e0950119a5a7a30827",
+        "command": "element.scroll_into_view",
+        "ok": false,
+        "error": {
+          "code": "element_not_found",
+          "message": "Target element could not be scrolled into view within budget.",
+          "details": {
+            "selector": {
+              "text": "Inline display: Input"
+            },
+            "scrolls": 12,
+            "snapshot_id": "3fdfe7519278e6a63ef66101",
+            "matched_hidden": 0
+          }
+        }
+      }
     },
     {
       "id": "webview-js",
@@ -242,5 +259,5 @@
     "failed": 1,
     "blocked": 5
   },
-  "updated_at": "2026-11-28T13:52:46.301020+00:00"
+  "updated_at": "2026-11-28T19:21:58.879597+00:00"
 }
