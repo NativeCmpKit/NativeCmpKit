@@ -336,9 +336,19 @@ def native_abi_floor(inventory, target, architecture):
     ordinary = STOCK_ABI_FLOORS[target, architecture]
     # A zero patch component does not increase the compatibility floor.
     padded_ordinary = ordinary + (0,) * max(0, len(current) - len(ordinary))
-    return {"measurement": kind, "target": target, "architecture": architecture,
-            "ordinary_openjfx_version": "21.0.13", "ordinary_maximum": list(ordinary), "source_maximum": list(current),
-            "source_within_ordinary_floor": current <= padded_ordinary}
+    result = {"measurement": kind, "target": target, "architecture": architecture,
+              "ordinary_openjfx_version": "21.0.13", "ordinary_maximum": list(ordinary), "source_maximum": list(current),
+              "source_within_ordinary_floor": current <= padded_ordinary}
+    if target == "linux":
+        # The stock Linux classifiers require no shared GCC or C++ runtime.
+        compiler_libraries = sorted(set(re.findall(
+            r"\(NEEDED\).*Shared library: \[((?:libstdc\+\+|libgcc_s)\.so(?:\.\d+)*)\]", inventory,
+        )))
+        compiler_versions = sorted(set(re.findall(r"\bName: ((?:GLIBCXX|CXXABI|GCC)_[A-Za-z0-9_.]+)\b", inventory)))
+        result["source_compiler_runtime_libraries"] = compiler_libraries
+        result["source_compiler_runtime_versions"] = compiler_versions
+        result["source_within_ordinary_floor"] &= not (compiler_libraries or compiler_versions)
+    return result
 
 
 def verify_sdk_notices(sdk_legal, output):
