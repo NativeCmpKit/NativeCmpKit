@@ -58,6 +58,18 @@ class MobileAlertJourneyTests(unittest.TestCase):
                 exercise(self.ui, Path(folder), "android", "emulator-5554")
         self.assertEqual(self.ui.click.call_count, 3)
 
+    def test_post_action_error_is_preserved_without_repeating_the_applied_tap(self):
+        observation = {"method": "daemon_inject", "mutation_applied": True,
+                       "post_action_errors": {"diff": {"phase": "diff", "code": "post_action_observation_failed"}}}
+        self.ui.click.return_value = {"ok": True, "result": observation}
+        with TemporaryDirectory() as folder:
+            output = Path(folder)
+            with self.assertRaisesRegex(ValueError, "did not complete the observation"):
+                exercise(self.ui, output, "android", "emulator-5554")
+            recorded = (output / "actions.jsonl").read_text(encoding="utf-8").splitlines()
+        self.assertEqual([json.loads(event)["observation"] for event in recorded], [observation])
+        self.ui.click.assert_called_once()
+
     def test_android_fallback_taps_do_not_count_as_native_driver_acceptance(self):
         self.ui.click.return_value = {"ok": True, "result": {"diff": {}}}
         with TemporaryDirectory() as folder:

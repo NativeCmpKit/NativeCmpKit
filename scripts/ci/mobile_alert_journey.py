@@ -15,7 +15,7 @@ import time
 from urllib.parse import urlsplit
 
 
-RELEASE = "92b60e169c5a5b4919c57cc5f83b00e5992e9167"
+RELEASE = "16d9dd505b6e5423971be15d0250bc510c604c15"
 APP = "io.github.apdelrahman1911.nativecmpkit.sample"
 HOME = "NativeCmpKit"
 SCREEN = "Adaptive Alert Dialog"
@@ -59,6 +59,9 @@ def exercise(ui, output, platform, device):
         events.append(event)
         with (output / "actions.jsonl").open("a", encoding="utf-8") as trace:
             trace.write(json.dumps(event) + "\n")
+        observation = event["observation"]
+        if observation.get("post_action_errors") or "diff" not in observation:
+            raise ValueError(f"UI Test Actions did not complete the observation after tapping {label}")
 
     def open_sample():
         snapshot = ui.inspect(format="compact", visible_only=True)["result"]
@@ -118,7 +121,7 @@ def exercise(ui, output, platform, device):
 def run(upstream, platform, device, output, axe):
     actual = subprocess.check_output(["git", "-C", str(upstream), "rev-parse", "HEAD"], text=True).strip()
     if actual != RELEASE:
-        raise ValueError("UI Test Actions must match the verified v4.2.0 release commit")
+        raise ValueError("UI Test Actions must match the verified v4.2.1 release commit")
     sys.path.insert(0, str(upstream))
     from lease import HoldLease
     from ui_sdk import LiveUI

@@ -515,12 +515,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Check out the verified UI Test Actions v4.2.0 source
+      - name: Check out the verified UI Test Actions v4.2.1 source
         if: endsWith(inputs.profile, '-sample-automation')
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: ui-test-actions/ui-test-actions
-          ref: 92b60e169c5a5b4919c57cc5f83b00e5992e9167
+          ref: 16d9dd505b6e5423971be15d0250bc510c604c15
           path: build/ci-ui-test-actions
           persist-credentials: false
       - name: Set up the isolated UI Test Actions Python environment
