@@ -111,12 +111,17 @@ def click_node(ui, text, count=1, hold_ms=0, double=False):
     if not bounds:
         raise AssertionError(f"no bounds for {text!r}")
     params = {"x": bounds["x"] + bounds["width"] // 2, "y": bounds["y"] + bounds["height"] // 2}
+    last = None
+    selector = {"properties": {"clickable": True}, "has_child": {"text": text}}
     if double:
-        ui.action("element.click", {
-            "id": node["id"], "snapshot_id": observation["snapshot_id"],
-            "count": 2, "interval_ms": 90,
-        })
-        return
+        for candidate in ({"role": "button", "label": text}, selector):
+            try:
+                ui.action("element.click", {"selector": candidate, "index": 0,
+                                            "count": 2, "interval_ms": 90})
+                return
+            except Exception as error:  # noqa: BLE001
+                last = error
+        raise AssertionError(f"no doubled element for {text!r}: {last}")
     if count > 1:
         params["count"] = count
     if hold_ms:

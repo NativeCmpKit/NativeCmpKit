@@ -113,15 +113,22 @@ def click_first(ui, labels):
 
 
 def click_text(ui, text: str):
-    observation = soft_find(ui, {"text": text})
-    if not observation.get("satisfied"):
-        observation = soft_find(ui, {"label": text})
-    if not observation.get("satisfied"):
-        observation = soft_find(ui, {"name": text})
-    if not observation.get("satisfied") or not observation.get("nodes"):
-        raise RuntimeError(f"No visible element for {text!r}")
-    node = choose_clickable(observation, observation["nodes"])
-    ui.action("element.click", {"id": node["id"], "snapshot_id": observation["snapshot_id"]})
+    selectors = (
+        {"role": "button", "label": text},
+        {"properties": {"clickable": True}, "has_child": {"label": text}},
+        {"properties": {"clickable": True}, "has_child": {"text": text}},
+        {"text": text},
+        {"label": text},
+        {"name": text},
+    )
+    last = None
+    for selector in selectors:
+        try:
+            ui.action("element.click", {"selector": selector, "index": 0})
+            return
+        except Exception as error:  # noqa: BLE001 - try the next shape
+            last = error
+    raise RuntimeError(f"No clickable element for {text!r}: {last}")
 
 
 def soft_find(ui, selector: dict, timeout_ms: int = 2500):
@@ -157,8 +164,7 @@ def click_result(ui, text: str):
     ]
     if not nodes:
         raise RuntimeError(f"No non-editable result for {text!r}")
-    node = choose_clickable(observation, nodes)
-    ui.action("element.click", {"id": node["id"], "snapshot_id": observation["snapshot_id"]})
+    click_text(ui, text)
 
 
 _SCREEN = None
@@ -205,7 +211,10 @@ def ensure_home(ui):
             break
         if home_visible(ui):
             return
-    ui.action("app.restart", {"id": ANDROID_APP_ID})
+    try:
+        ui.action("app.restart", {"id": ANDROID_APP_ID, "wait_ready": True, "timeout_ms": 20000})
+    except Exception:
+        ui.action("app.restart", {"id": ANDROID_APP_ID})
     if not wait_home(ui):
         find(ui, {"text_contains": "component screens"}, timeout_ms=10000)
 
@@ -234,14 +243,12 @@ def _open_screen_once(ui, title: str, use_search: bool = True):
     scroll_to_top(ui)
     search = find_search(ui)
     if search and not use_search:
-        node = search["nodes"][0]
-        ui.action("element.click", {"id": node["id"], "snapshot_id": search["snapshot_id"]})
+        ui.action("element.click", {"selector": {"properties": {"editable": True}}, "index": 0})
         ui.action("text.insert", {"text": "", "replace": True})
         ui.action("keyboard.press", {"keys": ["ESC"]})
         search = None
     if search:
-        node = search["nodes"][0]
-        ui.action("element.click", {"id": node["id"], "snapshot_id": search["snapshot_id"]})
+        ui.action("element.click", {"selector": {"properties": {"editable": True}}, "index": 0})
         ui.action("text.insert", {"text": title, "replace": True})
         try:
             click_result(ui, title)
@@ -253,8 +260,7 @@ def _open_screen_once(ui, title: str, use_search: bool = True):
         observation = soft_find(ui, {"text_contains": title}, timeout_ms=800)
         nodes = observation.get("nodes", [])
         if observation.get("satisfied") and nodes:
-            node = choose_clickable(observation, nodes)
-            ui.action("element.click", {"id": node["id"], "snapshot_id": observation["snapshot_id"]})
+            click_text(ui, title)
             find(ui, {"text_contains": "component screens"}, state="absent", timeout_ms=10000)
             return
         scroll_list(ui, 3)
@@ -278,7 +284,10 @@ def back(ui, platform: str):
             ui.action("pointer.drag", {"x": 4, "y": 420, "end_x": 300, "end_y": 420, "duration_ms": 300})
     if home_visible(ui):
         return
-    ui.action("app.restart", {"id": ANDROID_APP_ID})
+    try:
+        ui.action("app.restart", {"id": ANDROID_APP_ID, "wait_ready": True, "timeout_ms": 20000})
+    except Exception:
+        ui.action("app.restart", {"id": ANDROID_APP_ID})
     if not wait_home(ui):
         find(ui, {"text_contains": "component screens"}, timeout_ms=10000)
 
@@ -334,9 +343,12 @@ def main() -> None:
 
     # Home is the index and the reset entry point.
     if not home_visible(ui):
-        ui.action("app.restart", {"id": ANDROID_APP_ID})
-    if not wait_home(ui):
-        find(ui, {"text_contains": "component screens"}, timeout_ms=10000)
+        try:
+            ui.action("app.restart", {"id": ANDROID_APP_ID, "wait_ready": True, "timeout_ms": 20000})
+        except Exception:
+            ui.action("app.restart", {"id": ANDROID_APP_ID})
+        if not wait_home(ui):
+            find(ui, {"text_contains": "component screens"}, timeout_ms=10000)
     scroll_to_top(ui)
     shot("home", "index")
 
