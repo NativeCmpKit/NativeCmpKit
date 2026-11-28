@@ -442,9 +442,9 @@ FLOWS = [
         assert_absent(ui, "Allow swipe to hide"),
     )),
     ("date-display", "Adaptive Date Picker", lambda ui, p: (
-        assert_text(ui, "Picker"),
-        tour.click_text(ui, "Picker"),
-        assert_text(ui, "Input", timeout_ms=8000),
+        assert_text(ui, "Inline display: Picker"),
+        tour.click_text(ui, "Inline display: Picker"),
+        assert_text(ui, "Inline display: Input", timeout_ms=8000),
     )),
     ("webview-js", "Web View", lambda ui, p: (
         assert_text(ui, "JavaScript: on"),

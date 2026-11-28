@@ -4,6 +4,7 @@ package io.github.apdelrahman1911.kira.sample.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -113,27 +114,19 @@ fun DatePickerScreen(
     SampleScreenScaffold(
         title = "Adaptive Date Picker",
         navigateBack = navigateBack,
-        actions = {
-            AdaptiveButton(
-                onClick = {
-                    inlineState.displayMode = if (inlineState.displayMode == DisplayMode.Input) {
-                        DisplayMode.Picker
-                    } else {
-                        DisplayMode.Input
-                    }
-                },
-            ) {
-                Text(if (inlineState.displayMode == DisplayMode.Input) "Input" else "Picker")
-            }
-        },
     ) { padding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(screenScroll)
-                .padding(16.dp)
+                .padding(padding),
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(screenScroll)
+                    .padding(16.dp)
+                    .padding(top = 56.dp),
+            ) {
             Text(
                 text = "Inline, compact and range date pickers backed by the native iOS controls " +
                     "and the Material3 pickers. The controls below restrict every picker on this screen.",
@@ -270,6 +263,27 @@ fun DatePickerScreen(
                 AdaptiveDatePicker(
                     state = wheelsState,
                     colors = sampleDatePickerColors(),
+                )
+            }
+            }
+            AdaptiveButton(
+                onClick = {
+                    inlineState.displayMode = if (inlineState.displayMode == DisplayMode.Input) {
+                        DisplayMode.Picker
+                    } else {
+                        DisplayMode.Input
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp),
+            ) {
+                Text(
+                    if (inlineState.displayMode == DisplayMode.Input) {
+                        "Inline display: Input"
+                    } else {
+                        "Inline display: Picker"
+                    }
                 )
             }
         }
