@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.apdelrahman1911.kira.sample.components.SampleScreenScaffold
 import io.github.apdelrahman1911.kira.sample.currentPlatform
+import io.github.apdelrahman1911.kira.ui.button.AdaptiveButton
 import io.github.apdelrahman1911.kira.ui.datepicker.AdaptiveCompactDatePicker
 import io.github.apdelrahman1911.kira.ui.datepicker.AdaptiveDatePicker
 import io.github.apdelrahman1911.kira.ui.datepicker.AdaptiveDateRangePicker
@@ -129,28 +130,17 @@ fun DatePickerScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        inlineState.displayMode = if (inlineState.displayMode == DisplayMode.Input) {
-                            DisplayMode.Picker
-                        } else {
-                            DisplayMode.Input
-                        }
-                    },
+            AdaptiveButton(
+                onClick = {
+                    inlineState.displayMode = if (inlineState.displayMode == DisplayMode.Input) {
+                        DisplayMode.Picker
+                    } else {
+                        DisplayMode.Input
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(
-                    text = "Inline display: ${if (inlineState.displayMode == DisplayMode.Input) "Input" else "Picker"}",
-                    modifier = Modifier.weight(1f),
-                )
-                AdaptiveSwitch(
-                    checked = inlineState.displayMode == DisplayMode.Input,
-                    onCheckedChange = {
-                        inlineState.displayMode = if (it) DisplayMode.Input else DisplayMode.Picker
-                    },
-                )
+                Text("Inline display: ${if (inlineState.displayMode == DisplayMode.Input) "Input" else "Picker"}")
             }
 
             Text(

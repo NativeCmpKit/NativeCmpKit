@@ -102,16 +102,10 @@ fun BottomSheetScreen(
                     item {
                         Text("Bottom Sheet")
                         Spacer(modifier = Modifier.height(8.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
+                        AdaptiveButton(
+                            onClick = { allowHide = !allowHide },
                         ) {
-                            AdaptiveSwitch(
-                                checked = allowHide,
-                                onCheckedChange = {
-                                    allowHide = it
-                                }
-                            )
-                            Text("Allow swipe to hide")
+                            Text("Allow swipe to hide: ${if (allowHide) "on" else "off"}")
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         AdaptiveButton(
