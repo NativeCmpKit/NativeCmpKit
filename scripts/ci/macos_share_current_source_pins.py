@@ -4,7 +4,7 @@
 KEY_WAIT_PANIC_LINE = 67
 
 APPKIT_INPUTS = {
-    ".github/workflows/build-native-libs.yml": "2c2061fb70870bcd8f019b61c79c32ede2dd68e7dc3ef097fc109098e1bce3d4",
+    ".github/workflows/build-native-libs.yml": "1328a83639fa2e5528193321cb7e491a11d22e63b850fba6043458b268062f2d",
     ".github/workflows/gradle.yml": "370e60e916226e7d019e8e1135e61d639e77370c6975867b4e93dd0f2b4c576c",
     "convention-plugins/src/main/kotlin/NativeLibraries.kt": "45d4651e7f3a9532917ac87997ab9f011ec80ed12397f6586eee231233b6de79",
     "docs/testing/macos-share-key-wait-observation.md": "539efcfa88bc0e4f5e5b16bae07b2ec8303b0f3c27f73ab00efec62463aa8ee1",
@@ -27,7 +27,7 @@ APPKIT_INPUTS = {
     "scripts/ci/fixtures/macos-share-missing-ci-source-inverse.json": "79fa2b0394b10026402bef72992385c38684f19b70414606ed1833b40e3178b9",
     "scripts/ci/fresh-tests.init.gradle.kts": "9f49a87337d3314c89efeb572c029bb12bf8c876a2ceb5d893a7d686f4780abc",
     "scripts/ci/ios_popover_anchor_plan.py": "fd02ad32b0df43fc86b6fcdc3efee8f686db3e484e7c69d7e6ed1c3c10e70205",
-    "scripts/ci/library_tests.py": "bf6f6fa6b7a183a920a9136e5ec49d93c18a1463ea0f399bea928f3f70d85fca",
+    "scripts/ci/library_tests.py": "7e86c3cd311e5741f28e31a0e2d89ced0b9fdac38c0ec4e2b8f2c4cb3fcab608",
     "scripts/ci/macos_share_appkit_lifecycle.py": "ce8d5eb556b60408467195b24186255d069a1948c26774b940447071e0135e91",
     "scripts/ci/macos_share_appkit_only_route.py": "d8619b0124fc96b38c7679942fece3e2647c6911de69be35bca74e9fd4b0befb",
     "scripts/ci/macos_share_appkit_only_source_projection.py": "b6b28d9b1c6addafcdf8a73db9551a19a90123b648c9fc2138b1731535ac1bfd",
