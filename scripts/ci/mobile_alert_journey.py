@@ -62,8 +62,9 @@ def exercise(ui, output, platform, device):
 
     def open_sample():
         snapshot = ui.inspect(format="compact", visible_only=True)["result"]
+        grouped_labels = (f"{SCREEN} · ", f"{SCREEN}, Navigate, ")
         references = [node["ref"] for node in snapshot["nodes"] if node.get("ref") and
-                      (node.get("label") or "").split(" · ", 1)[0] == SCREEN]
+                      (node.get("label") == SCREEN or (node.get("label") or "").startswith(grouped_labels))]
         if len(references) != 1:
             raise ValueError("Expected one actionable Adaptive Alert Dialog entry in the current sample menu")
         click(SCREEN, ref=references[0])
