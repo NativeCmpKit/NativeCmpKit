@@ -234,6 +234,7 @@ jobs:
           $status | Set-Content "$evidence/build-exit.txt"
           exit $status
       - name: Inspect SDK binaries and run the real WebView cancellation cases
+        id: sdk-inspection
         run: python3 -B "$SOURCE_CHECK" verify --source "$SOURCE_DIR" --output "$EVIDENCE_DIR" --platform "$SOURCE_OS" --arch "$SOURCE_ARCH"
       - name: Provision the library consumer build SDK
         uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
@@ -257,6 +258,7 @@ jobs:
             -Sdk "$env:SOURCE_DIR/build/sdk" -VisualStudio "$env:OPENJFX_VISUAL_STUDIO" `
             -Report "$env:EVIDENCE_DIR/windows-runtime-provenance.json"
       - name: Require the stock-runtime ABI floor after collecting runtime evidence
+        if: ${{ !cancelled() && steps.sdk-inspection.outcome == 'success' }}
         run: |
           python3 -B - "$EVIDENCE_DIR/native-abi-floor.json" <<'PY'
           import json, sys

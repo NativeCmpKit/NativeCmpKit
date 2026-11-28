@@ -13,6 +13,7 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
@@ -35,16 +36,18 @@ class PublishedWebViewCancellationTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val navigator = WebViewNavigator(scope)
         val state = WebViewState(WebContent.Data("<html><title>Ready</title></html>"))
+        val created = CountDownLatch(1)
         val panel = onEdt { ComposePanel() }
         val frame = onEdt {
             JFrame("NativeCmpKit packaged cancellation").apply {
                 contentPane.add(panel)
                 setSize(480, 320)
-                panel.setContent { WebView(state, navigator = navigator) }
+                panel.setContent { WebView(state, navigator = navigator, onCreated = created::countDown) }
                 isVisible = true
             }
         }
         try {
+            assertTrue(created.await(15, TimeUnit.SECONDS), "The packaged WebView must finish native creation")
             await { onFx { state.pageTitle == "Ready" && state.loadingState == LoadingState.Finished } }
             val original = onFx { assertNotNull(state.webView) }
             HeldPeer().use { peer ->

@@ -66,6 +66,26 @@ The stock Linux x64 baseline uses glibc 2.17 and supplies eight. Qualification
 continues with the compatibility build, the multiplexed HTTP/2 and performance
 checks, and the independent packaged consumer on every supported Desktop target.
 
+## Portable Linux x64 result
+
+On `64cfc5dfd6d51d6b7d4aad4c432cb1768d48c4d6`, the compatibility build exited
+0 after all 148 tasks in 2h37m03s. The SDK contains eight JavaFX JARs and 22
+ELF libraries, including all eight media plugin variants. Its maximum glibc
+requirement is 2.17, and its ELF inventory contains no shared GCC or C++ runtime
+requirement. Four public WebEngine cancellation cases passed. The lifecycle
+probe observed 16 repeated peer closures with 22 file descriptors both before
+and after. On one HTTP/2 connection, stream 1 reset with `CANCEL`, and streams
+3 and 5 completed. The 40 timed small navigations per runtime showed no
+regressions above the specified margins.
+[Hosted SDK evidence](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46166437535/artifacts/15277757502)
+
+The separately staged Gradle metadata consumer passed its two existing cases.
+Its cancellation test exited at `Platform.runLater` before the observed
+asynchronous JavaFX creation completed. The fixture now waits for the packaged
+WebView's public `onCreated` callback before it submits the first FX action.
+The transport assertions in both Gradle metadata modes and a clean source
+reproduction remain to be verified.
+
 ## Production qualification
 
 Production qualification additionally requires a repeatable image and toolchain, matching native corresponding sources and notices for every shipped classifier, dependency provenance and security review, and ABI and packaged consumer results on Linux x64, Linux ARM64, macOS x64, macOS ARM64 and Windows x64. Verify public Stop, repeated loads, navigation replacement and disposal while work is pending. Observe peer termination, resource accounting after repeated use, concurrent isolation, and performance against the ordinary dependency. The physical-device and publication gates are required independently.
