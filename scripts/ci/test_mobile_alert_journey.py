@@ -42,6 +42,10 @@ class MobileAlertJourneyTests(unittest.TestCase):
         clicks = self.ui.click.call_args_list
         self.assertEqual([call.kwargs["ref"] for call in clicks if "ref" in call.kwargs], ["@e3", "@e7"])
         self.assertTrue(all(call.kwargs["return_diff"] for call in clicks))
+        self.assertTrue(all(call.kwargs["settle"] == "normal" for call in clicks))
+        actionable = [call.args[0]["label"] for call in self.ui.wait.call_args_list
+                      if call.kwargs["state"] == "actionable"]
+        self.assertEqual(actionable, ["Show Alert Dialog"] * 3)
 
     def test_unbound_screenshot_does_not_pass_the_journey(self):
         del self.ui.screenshot.return_value["snapshot_id"]
@@ -59,8 +63,10 @@ class MobileAlertJourneyTests(unittest.TestCase):
                 exercise(self.ui, output, "android", "emulator-5554")
             evidence = json.loads((output / "alert-evidence.json").read_text(encoding="utf-8"))
             captured = (output / "alert.png").read_bytes()
+            actions = [json.loads(line)["action"] for line in (output / "actions.jsonl").read_text().splitlines()]
         self.assertEqual(evidence["screenshot"]["sha256"], hashlib.sha256(captured).hexdigest())
         self.assertEqual(evidence["screenshot"]["snapshot_id"], "alert-snapshot")
+        self.assertEqual(actions, ["Adaptive Alert Dialog", "Show Alert Dialog"])
 
     def test_an_unexpected_device_is_refused_before_mutation(self):
         self.ui.device_info.return_value["result"]["form_factor_hardware"] = "physical"

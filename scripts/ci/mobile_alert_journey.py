@@ -27,6 +27,16 @@ def selector(label):
     return {"label": label, "visible": True}
 
 
+def capture_bound_screenshot(ui, output, name):
+    screenshot = ui.screenshot(wait_stable_ms=200, bind_snapshot=True)
+    png = screenshot.pop("png")
+    if (not png.startswith(b"\x89PNG\r\n\x1a\n") or not screenshot.get("snapshot_id") or
+            screenshot.get("sha256") != hashlib.sha256(png).hexdigest()):
+        raise ValueError(f"Expected a PNG matching its bound {name} screenshot metadata")
+    (output / f"{name}.png").write_bytes(png)
+    return screenshot
+
+
 def exercise(ui, output, platform, device):
     commands = ui.capabilities()["commands"]
     required = {"app.restart", "app.wait_ready", "device.info", "element.assert", "element.click", "element.wait",
@@ -44,8 +54,11 @@ def exercise(ui, output, platform, device):
     def click(label, *, ref=None):
         target = {"ref": ref} if ref else {"selector": selector(label)}
         since = time.monotonic()
-        change = ui.click(**target, settle="fast", return_diff=True)
-        events.append({"action": label, "elapsed_seconds": time.monotonic() - since, "observation": change["result"]})
+        change = ui.click(**target, settle="normal", return_diff=True)
+        event = {"action": label, "elapsed_seconds": time.monotonic() - since, "observation": change["result"]}
+        events.append(event)
+        with (output / "actions.jsonl").open("a", encoding="utf-8") as trace:
+            trace.write(json.dumps(event) + "\n")
 
     def open_sample():
         snapshot = ui.inspect(format="compact", visible_only=True)["result"]
@@ -57,8 +70,10 @@ def exercise(ui, output, platform, device):
         ui.wait(selector("Show Alert Dialog"), state="visible", timeout_ms=8000)
 
     def assert_closed(message):
+        target = selector("Show Alert Dialog")
+        ui.settle(mode="target", target_selector=target, timeout_ms=7000)
+        ui.wait(target, state="actionable", timeout_ms=7000)
         ui.wait(selector(message), state="absent", timeout_ms=7000)
-        ui.assert_element(selector("Show Alert Dialog"), state="visible")
 
     open_sample()
     click("Show Alert Dialog")
@@ -67,12 +82,7 @@ def exercise(ui, output, platform, device):
     engine = "a11y_daemon" if platform == "android" else "axe_serve"
     if dialog.get("performance", {}).get("engine") != engine:
         raise ValueError(f"The alert was not observed through the persistent {engine} engine")
-    screenshot = ui.screenshot(wait_stable_ms=200, bind_snapshot=True)
-    png = screenshot.pop("png")
-    if (not png.startswith(b"\x89PNG\r\n\x1a\n") or not screenshot.get("snapshot_id") or
-            screenshot.get("sha256") != hashlib.sha256(png).hexdigest()):
-        raise ValueError("Expected a PNG matching its bound alert screenshot metadata")
-    (output / "alert.png").write_bytes(png)
+    screenshot = capture_bound_screenshot(ui, output, "alert")
     alert_evidence = {"device": info, "dialog_snapshot": dialog, "screenshot": screenshot}
     (output / "alert-evidence.json").write_text(json.dumps(alert_evidence, indent=2) + "\n", encoding="utf-8")
     click("Cancel")
@@ -159,12 +169,19 @@ def run(upstream, platform, device, output, axe):
                     result = exercise(ui, output, platform, device)
                 except Exception:
                     try:
-                        observed = ui.inspect(format="compact", visible_only=True, limit=80)
+                        observed = ui.inspect(format="compact", visible_only=True, limit=80, force_refresh=True)
                         (output / "failure-observation.json").write_text(
                             json.dumps(observed, indent=2) + "\n", encoding="utf-8"
                         )
                     except Exception as diagnostic:
                         print(f"Unable to capture a compact failure observation: {diagnostic}", file=sys.stderr)
+                    try:
+                        screenshot = capture_bound_screenshot(ui, output, "failure")
+                        (output / "failure-screenshot.json").write_text(
+                            json.dumps(screenshot, indent=2) + "\n", encoding="utf-8"
+                        )
+                    except Exception as diagnostic:
+                        print(f"Unable to capture a bound failure screenshot: {diagnostic}", file=sys.stderr)
                     raise
                 ui.close_session()
                 (control / "stop").touch()
