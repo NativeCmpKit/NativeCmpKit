@@ -46,6 +46,15 @@ def text_value(ui, needle: str) -> str:
     raise AssertionError(f"no text containing {needle!r}")
 
 
+def tap_text(ui, text):
+    observation = find_any(ui, text, timeout_ms=3000)
+    nodes = observation.get("nodes", [])
+    bounds = next((node.get("bounds") for node in nodes if node.get("bounds")), None)
+    if not bounds:
+        raise AssertionError(f"no tappable bounds for {text!r}")
+    ui.action("element.click", {"selector": {"text": text}, "index": 0})
+
+
 def click_any(ui, labels):
     for label in labels:
         try:
@@ -396,10 +405,8 @@ FLOWS = [
         assert_absent(ui, "Allow swipe to hide"),
     )),
     ("date-display", "Adaptive Date Picker", lambda ui, p: (
-        # The compact date field grabs focus on launch and the column scrolls
-        # down; reset to the top before reading or tapping the switch.
         assert_text(ui, "Inline display: Picker"),
-        click_switch_near(ui, "Inline display: Picker"),
+        toggle_switch(ui, "Inline display", target=True),
         assert_text(ui, "Inline display: Input"),
     )),
     ("webview-js", "Web View", lambda ui, p: (
@@ -585,6 +592,7 @@ def main() -> None:
             entry["status"] = "passed"
         except Exception as error:  # noqa: BLE001
             entry["error"] = repr(error)
+            entry["error_payload"] = getattr(error, "payload", None)
             try:
                 entry["after"] = save(flow_id, "failed-after", screenshot(ui))
             except Exception:

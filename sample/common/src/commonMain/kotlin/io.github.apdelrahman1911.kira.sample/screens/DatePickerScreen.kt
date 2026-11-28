@@ -130,17 +130,20 @@ fun DatePickerScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            AdaptiveButton(
-                onClick = {
-                    inlineState.displayMode = if (inlineState.displayMode == DisplayMode.Input) {
-                        DisplayMode.Picker
-                    } else {
-                        DisplayMode.Input
-                    }
-                },
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Inline display: ${if (inlineState.displayMode == DisplayMode.Input) "Input" else "Picker"}")
+                Text(
+                    text = "Inline display: ${if (inlineState.displayMode == DisplayMode.Input) "Input" else "Picker"}",
+                    modifier = Modifier.weight(1f),
+                )
+                AdaptiveSwitch(
+                    checked = inlineState.displayMode == DisplayMode.Input,
+                    onCheckedChange = {
+                        inlineState.displayMode = if (it) DisplayMode.Input else DisplayMode.Picker
+                    },
+                )
             }
 
             Text(
