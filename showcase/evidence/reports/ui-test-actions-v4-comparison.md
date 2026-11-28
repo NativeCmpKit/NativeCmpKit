@@ -2,7 +2,8 @@
 
 Compares the previously reported limitations (revision
 `0c818c5d72e8c30c59bd1287c330a40392bf8e89`) with the upgraded stack
-(`v4.0.0` = `1c0d90de…`, `v4.1.0` = `e22f6c35fe6ca50a83890f54e4a6ec29ef0e2951`)
+(`v4.0.0` = `1c0d90de…`, `v4.1.0` = `e22f6c35…`, `v4.2.0` = `92b60e16…`,
+`v4.2.1` = `16d9dd50…`, the current pin)
 as observed in the NativeCmpKit Showcase.
 
 All results are from hosted Android/iOS sessions; no claim is made from the
@@ -51,9 +52,10 @@ release notes alone.
 
 ## Measurement notes
 
-- Android: 32-flow suite completed inside a 20-minute session; previous v3 runs
-  needed ~30–40 minutes. No formal latency benchmark was captured, so the
-  release’s 100× extraction figure is not independently reproduced here.
+- Android: the 33-flow suite completed inside a 20-minute session; v4.2 adds
+  keep-alive/gzip and native daemon input. No formal latency benchmark was
+  captured, so the published extraction figures are not independently
+  reproduced here.
 - Token consumption was not instrumented; the compact observation API is
   available but the driver still uses full snapshots for assertions.
 - All qualification is on emulator/simulator; no physical-device testing.

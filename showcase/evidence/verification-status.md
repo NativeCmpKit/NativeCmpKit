@@ -63,7 +63,9 @@ Android tablet: run [46107087160](https://github.com/NativeCmpKit/NativeCmpKit/a
 
 ## Final contract state
 
-- Android: **35 passed**, 33 captured, 0 failed, 20 not-applicable (88 rows).
+- Android: **35 passed**, 33 captured, 0 failed, 20 not-applicable (88 rows),
+  including the real document picker, photo picker, share sheet and camera
+  capture.
 - iOS: 23 passed, 55 captured, 1 failed, 9 not-applicable, 1 blocked.
 - Android now also verifies the real document picker, photo picker, share sheet
   and camera capture (runs 46193526066 / 46196314435 era).
