@@ -53,7 +53,7 @@ class KeyWaitPostFailureControls(unittest.TestCase):
 
     def fixture(self, root):
         owner = self.owner()
-        for name in owner.fixture_inputs():
+        for name in owner.appkit_only.validate_migrated_sources(ROOT):
             target = root / name; target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes((ROOT / name).read_bytes())
 
@@ -169,20 +169,21 @@ class KeyWaitPostFailureControls(unittest.TestCase):
 
     def test07_ordinary_current_leaf_and_added_inputs_are_required_not_symlink_or_hardlink(self):
         owner = self.owner()
+        validate_sources = owner.appkit_only.validate_migrated_sources
         with tempfile.TemporaryDirectory(prefix="appkit-keywait-source-only-") as name:
             root = Path(name); self.fixture(root)
-            self.assertTrue(owner.validate_current_sources(root))
+            self.assertTrue(validate_sources(root))
             for relative in (CASES, "scripts/ci/macos_share_key_wait_observation.py", owner.SPEC_RELATIVE):
                 target = root / relative; raw = target.read_bytes(); target.unlink()
                 with self.subTest(relative=relative), self.assertRaises((OSError, ValueError)):
-                    owner.validate_current_sources(root)
+                    validate_sources(root)
                 target.symlink_to(ROOT / relative)
-                with self.assertRaises(ValueError): owner.validate_current_sources(root)
+                with self.assertRaises(ValueError): validate_sources(root)
                 target.unlink(); backing = target.with_name(target.name + ".backing"); backing.write_bytes(raw)
                 target.hardlink_to(backing)
-                with self.assertRaises(ValueError): owner.validate_current_sources(root)
+                with self.assertRaises(ValueError): validate_sources(root)
                 target.unlink(); backing.unlink(); target.write_bytes(raw + b"\n")
-                with self.assertRaises(ValueError): owner.validate_current_sources(root)
+                with self.assertRaises(ValueError): validate_sources(root)
                 target.write_bytes(raw)
 
     def test08_fixed_late_fields_are_not_the_original_operand_or_native_cause_or_recipient_proof(self):

@@ -99,7 +99,7 @@ def model(*, workspace_bundle=False):
     """Independent fixture authoring; no native processes, real runtime or keys."""
     with tempfile.TemporaryDirectory(prefix="appkit607-model-") as folder:
         root = Path(folder).resolve()
-        source_names = source.validate_migrated_sources(ROOT) if workspace_bundle else source.fixture_inputs(ROOT)
+        source_names = source.validate_migrated_sources(ROOT)
         for name in sorted(source_names):
             target = root / name
             target.parent.mkdir(parents=True, exist_ok=True)
