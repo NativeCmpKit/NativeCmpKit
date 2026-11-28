@@ -29,6 +29,20 @@ Everything below was observed on those runs unless explicitly marked
 
 ---
 
+## 0a. v4.1.0 addendum (supersedes several findings)
+
+The limitations below were reproduced on `0c818c5d…`. On v4.0.0/v4.1.0 the
+following were fixed and independently verified in this project: semantic
+`element.toggle`/`element.adjust`/`checked` selectors, `element.scroll_into_view`,
+iOS `device.rotate`, `ui.windows` + `alert.present/dismiss`, stable screenshots,
+action-history recovery, and the Android accessibility daemon. Remaining/new:
+double tap is still not reproducible on iOS; rapid snapshots cause
+`409 stale_snapshot`/`409 ambiguous_selector` unless clicks are selector-based;
+one client per session (`429 session_busy`); native file/photo picker selection is
+unverified here even with the XCTest runner built. See
+[ui-test-actions-v4-comparison.md](ui-test-actions-v4-comparison.md) and the
+v4.1 backlog addendum at the end of this document.
+
 ## 0. Executive summary
 
 `ui-test-actions` is a capable "one app, tap and read text" harness. It was

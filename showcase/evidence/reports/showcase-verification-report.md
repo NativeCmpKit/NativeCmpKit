@@ -9,8 +9,24 @@
   `0c818c5d72e8c30c59bd1287c330a40392bf8e89`
 - **Companion report**: [ui-test-actions-limitations.md](ui-test-actions-limitations.md)
 
-Everything in this report is bound to a workflow run, a screenshot path or a
-manifest row. Statuses are evidence, not intent:
+## 0. v4.1.0 update (current state)
+
+This report was first written against ui-test-actions v3 (`0c818c5d…`). The
+Showcase now runs **ui-test-actions v4.1.0**
+(`e22f6c35fe6ca50a83890f54e4a6ec29ef0e2951`) and the current contract state is:
+
+- Android: **26 passed / 1 failed / 41 captured / 20 not-applicable**.
+- iOS: **23 passed / 1 failed / 1 blocked / 55 captured / 9 not-applicable**.
+
+Resolved by the upgrade (independently tested): semantic switch/slider control,
+iOS rotation (`NAV-003`), scroll-into-view (`UI-SHEET-002`), native modal/popover
+dismissal (`UI-ALERT-006`), selector-based clicking after rapid daemon snapshots,
+and iOS XCTest picker runner availability. Still open: `UI-DATE-006`
+(display-mode toggle on phone widths) and iOS double-tap (`UI-CLICK-001`,
+blocked). The full before/after is in
+[ui-test-actions-v4-comparison.md](ui-test-actions-v4-comparison.md).
+
+The statuses below are evidence, not intent:
 
 - **passed** — a functional flow drove a control and asserted observable state.
 - **captured** — a live screenshot exists; behaviour was not driven.
