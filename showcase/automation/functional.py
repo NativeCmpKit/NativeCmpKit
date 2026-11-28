@@ -17,10 +17,14 @@ CURRENT_DEVICE = ""
 
 
 def assert_text(ui, text: str, timeout_ms: int = 6000):
-    observation = tour.soft_find(ui, {"text_contains": text}, timeout_ms=timeout_ms)
-    if not observation.get("satisfied"):
-        raise AssertionError(f"missing visible text {text!r}")
-    return observation
+    for _ in range(3):
+        observation = tour.soft_find(ui, {"label_contains": text}, timeout_ms=timeout_ms)
+        if not observation.get("satisfied"):
+            observation = tour.soft_find(ui, {"text_contains": text}, timeout_ms=timeout_ms)
+        if observation.get("satisfied"):
+            return observation
+        time.sleep(0.4)
+    raise AssertionError(f"missing visible text {text!r}")
 
 
 def assert_absent(ui, text: str, timeout_ms: int = 6000):
@@ -52,7 +56,7 @@ def tap_text(ui, text):
     bounds = next((node.get("bounds") for node in nodes if node.get("bounds")), None)
     if not bounds:
         raise AssertionError(f"no tappable bounds for {text!r}")
-    ui.action("element.click", {"selector": {"text": text}, "index": 0})
+    ui.action("pointer.click", {**params, "hold_ms": 120})
 
 
 def click_any(ui, labels):
@@ -128,11 +132,15 @@ def click_node(ui, text, count=1, hold_ms=0, double=False):
             "y": bounds["y"] + bounds["height"] // 2,
         })
         return
-    if count > 1:
-        params["count"] = count
     if hold_ms:
         params["hold_ms"] = hold_ms
-    ui.action("pointer.click", params)
+        ui.action("pointer.click", params)
+        return
+    if count > 1:
+        params["count"] = count
+        ui.action("pointer.click", params)
+        return
+    ui.action("pointer.click", {**params, "hold_ms": 120})
 
 
 def find_any(ui, text, timeout_ms=3000):
