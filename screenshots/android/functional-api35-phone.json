@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-11-28T22:07:30.395110+00:00",
+  "captured_at": "2026-11-28T22:19:11.237211+00:00",
   "target": "android",
   "session": "215133b677bf5b28cbb408fe",
   "device": "api35-phone",
@@ -82,6 +82,34 @@
       "reason": "sample section is ios-only",
       "before": null,
       "after": null
+    },
+    {
+      "id": "camera",
+      "screen": "Camera Picker",
+      "status": "passed",
+      "before": "screenshots/android/functional/camera/api35-phone-before.png",
+      "after": "screenshots/android/functional/camera/api35-phone-after.png"
+    },
+    {
+      "id": "image-picker",
+      "screen": "Image Picker",
+      "status": "passed",
+      "before": "screenshots/android/functional/image-picker/api35-phone-before.png",
+      "after": "screenshots/android/functional/image-picker/api35-phone-after.png"
+    },
+    {
+      "id": "share-sheet",
+      "screen": "Content Sharing",
+      "status": "passed",
+      "before": "screenshots/android/functional/share-sheet/api35-phone-before.png",
+      "after": "screenshots/android/functional/share-sheet/api35-phone-after.png"
+    },
+    {
+      "id": "file-picker",
+      "screen": "File Picker",
+      "status": "passed",
+      "before": "screenshots/android/functional/file-picker/api35-phone-before.png",
+      "after": "screenshots/android/functional/file-picker/api35-phone-after.png"
     },
     {
       "id": "permissions-sms-rows",
@@ -204,42 +232,18 @@
       "after": null
     },
     {
-      "id": "file-picker",
-      "screen": "File Picker",
-      "status": "blocked",
-      "reason": "system document picker; no seeded file selection in this run",
-      "before": null,
-      "after": null
-    },
-    {
       "id": "file-saver",
       "screen": "File Saver",
       "status": "blocked",
       "reason": "system export dialog; no save destination in this run",
       "before": null,
       "after": null
-    },
-    {
-      "id": "share",
-      "screen": "Content Sharing",
-      "status": "blocked",
-      "reason": "system share sheet; no external recipient",
-      "before": null,
-      "after": null
-    },
-    {
-      "id": "camera",
-      "screen": "Camera Picker",
-      "status": "blocked",
-      "reason": "emulator camera source is not seeded",
-      "before": null,
-      "after": null
     }
   ],
   "summary": {
-    "passed": 25,
+    "passed": 29,
     "failed": 0,
-    "blocked": 5
+    "blocked": 2
   },
-  "updated_at": "2026-11-28T22:07:52.312869+00:00"
+  "updated_at": "2026-11-28T22:19:32.446523+00:00"
 }

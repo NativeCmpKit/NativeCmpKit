@@ -7,7 +7,7 @@ Regenerate both files with `python3 showcase/generate_coverage.py`.
 
 Statuses: **passed** = a functional flow asserted observable state; **captured** = a reviewed screenshot only; **failed** = flow ran and the assertion failed; **blocked** = the pinned harness cannot drive the surface; **not-run** = no hosted evidence yet; **not-applicable** = the API or sample section does not exist on that platform.
 
-- android: 41 captured, 20 not-applicable, 27 passed
+- android: 33 captured, 20 not-applicable, 35 passed
 - ios: 1 blocked, 55 captured, 1 failed, 9 not-applicable, 22 passed
 
 Functional flow evidence lives under [evidence/](evidence/) and `screenshots/<platform>/functional-<device>.json`.
@@ -49,12 +49,12 @@ Functional flow evidence lives under [evidence/](evidence/) and `screenshots/<pl
 | UI-ICON-002 | SFSymbol and UIKitImage | system name and vector | unsupported | supported | TopBarDemo | not-applicable | captured (46114716852) |
 | UI-ICON-003 | CupertinoIcon | size and content description | supported | supported | CupertinoIconsCatalog | captured (46114711444) | captured (46114716852) |
 | IO-CTX-001 | LocalPlatformContext | host context smoke | supported | supported | FilePicker | captured (46114711444) | captured (46114716852) |
-| IO-FILE-001 | KmpFile | read, stream, name and path | supported | supported | FilePicker | captured (46114711444) | captured (46114716852) |
-| IO-PICK-001 | rememberFilePickerLauncher | single selection | supported | supported | FilePicker | captured (46114711444) | captured (46114716852) |
-| IO-PICK-002 | rememberFilePickerLauncher | multiple with limit | supported | supported | FilePicker | captured (46114711444) | captured (46114716852) |
+| IO-FILE-001 | KmpFile | read, stream, name and path | supported | supported | FilePicker | passed (46193526066) | captured (46114716852) |
+| IO-PICK-001 | rememberFilePickerLauncher | single selection | supported | supported | FilePicker | passed (46193526066) | captured (46114716852) |
+| IO-PICK-002 | rememberFilePickerLauncher | multiple with limit | supported | supported | FilePicker | passed (46193526066) | captured (46114716852) |
 | IO-PICK-003 | FilePickerFileType.Folder | folder and cancel | supported | supported | FilePicker | captured (46114711444) | captured (46114716852) |
 | IO-SAVE-001 | rememberFileSaverLauncher | bytes save and reopen | supported | supported | ProfilePicture | captured (46114711444) | captured (46114716852) |
-| IO-COIL-001 | KmpFileFetcher and AsyncImage | preview success | supported | supported | ImagePicker | captured (46114711444) | captured (46114716852) |
+| IO-COIL-001 | KmpFileFetcher and AsyncImage | preview success | supported | supported | ImagePicker | passed (46193526066) | captured (46114716852) |
 | IO-CAMERA-001 | rememberCameraPickerLauncher | capture or fallback | supported | supported | CameraPickerScreen | captured (46114711444) | captured (46114716852) |
 | PERM-SINGLE-001 | rememberPermissionState | camera grant and deny | supported | supported | Permission | captured (46114711444) | captured (46114716852) |
 | PERM-BULK-001 | rememberMultiplePermissionsState | camera and microphone | supported | supported | Permission | passed (46193526066) | passed (46108448068) |
@@ -65,9 +65,9 @@ Functional flow evidence lives under [evidence/](evidence/) and `screenshots/<pl
 | PERM-BT-001 | Bluetooth and Wi-Fi leaves | scan/connect and nearby | supported | supported | Permission | captured (46114711444) | captured (46114716852) |
 | PERM-CORE-001 | storage, call and SMS leaves | legacy routes | supported | supported | Permission | captured (46114711444) | captured (46114716852) |
 | PERM-STUB-001 | desktop and web permission stubs | unavailable | unsupported | unsupported | Limitations | not-applicable | not-applicable |
-| SHARE-001 | ShareContent.Text | native share sheet | supported | supported | Share | captured (46114711444) | captured (46114716852) |
-| SHARE-002 | ShareContent.Url | native share sheet | supported | supported | Share | captured (46114711444) | captured (46114716852) |
-| SHARE-003 | ShareContent.File and Files | single and mixed files | supported | supported | Share | captured (46114711444) | captured (46114716852) |
+| SHARE-001 | ShareContent.Text | native share sheet | supported | supported | Share | passed (46193526066) | captured (46114716852) |
+| SHARE-002 | ShareContent.Url | native share sheet | supported | supported | Share | passed (46193526066) | captured (46114716852) |
+| SHARE-003 | ShareContent.File and Files | single and mixed files | supported | supported | Share | passed (46193526066) | captured (46114716852) |
 | WEB-001 | WebViewState | deterministic HTML load | supported | supported | WebView | passed (46193526066) | captured (46114716852) |
 | WEB-002 | WebViewNavigator | URL load, back and forward | supported | supported | WebView | passed (46193526066) | captured (46114716852) |
 | WEB-003 | WebViewState.errorsForCurrentRequest | bad destination | supported | supported | WebView | passed (46193526066) | captured (46114716852) |
@@ -95,7 +95,7 @@ Functional flow evidence lives under [evidence/](evidence/) and `screenshots/<pl
 | UI-BAR-006 | UIKitTabBarConfiguration | selected and unselected tint | unsupported | supported | NavigationBar | not-applicable | captured (46114716852) |
 | UI-BAR-007 | UIKitUIBarButtonItem | system item, fixed and flexible space | unsupported | supported | Toolbar | not-applicable | captured (46114716852) |
 | WEB-006 | WebSettings | JavaScript off and on | supported | supported | WebView | passed (46193526066) | passed (46108448068) |
-| IO-PICK-004 | FilePickerFileType.Custom/Extension | filter modes | supported | supported | FilePicker | captured (46114711444) | captured (46114716852) |
+| IO-PICK-004 | FilePickerFileType.Custom/Extension | filter modes | supported | supported | FilePicker | passed (46193526066) | captured (46114716852) |
 | IO-SAVE-002 | FileSaverLauncher | file and stream save | supported | supported | ProfilePicture | captured (46114711444) | captured (46114716852) |
 | NAV-003 | rememberNavController | saveable state restoration | supported | supported | Home | passed (46193526066) | passed (46180867216) |
 | GEO-003 | ExtendedLocation types | altitude, speed, azimuth | supported | supported | Geo | captured (46114711444) | captured (46114716852) |

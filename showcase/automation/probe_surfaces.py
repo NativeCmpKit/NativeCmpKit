@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -42,17 +43,19 @@ def probe(ui, platform):
     ui.action("app.restart", {"id": tour.ANDROID_APP_ID, "wait_ready": True})
     tour.find(ui, {"text_contains": "component screens"}, timeout_ms=15000)
 
-    tour.open_screen(ui, "File Picker", use_search=False)
+    tour.open_screen(ui, "File Picker", use_search=platform == "android")
     tour.click_text(ui, "Pick Files")
+    time.sleep(2.5)
     dump(ui, "file picker")
     tour.back(ui, platform)
 
-    tour.open_screen(ui, "Image Picker", use_search=False)
+    tour.open_screen(ui, "Image Picker", use_search=platform == "android")
     tour.click_text(ui, "Pick Image")
+    time.sleep(2.5)
     dump(ui, "image picker")
     tour.back(ui, platform)
 
-    tour.open_screen(ui, "Content Sharing", use_search=False)
+    tour.open_screen(ui, "Content Sharing", use_search=platform == "android")
     tour.click_text(ui, "Share Text")
     dump(ui, "share sheet")
     try:
@@ -60,7 +63,7 @@ def probe(ui, platform):
     except Exception:
         tour.back(ui, platform)
 
-    tour.open_screen(ui, "Camera Picker", use_search=False)
+    tour.open_screen(ui, "Camera Picker", use_search=platform == "android")
     tour.click_text(ui, "Open Camera")
     dump(ui, "camera")
     try:

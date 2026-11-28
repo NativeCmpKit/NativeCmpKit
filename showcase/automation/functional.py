@@ -385,6 +385,36 @@ FLOWS = [
         _ios_action_sheet(ui) if p == "ios" else
         (assert_text(ui, "Confirm"), tour.click_text(ui, "Confirm")),
     )),
+    ("camera", "Camera Picker", lambda ui, p: (
+        tour.click_text(ui, "Open Camera"),
+        (tour.click_text(ui, "While using the app")
+         if tour.soft_find(ui, {"text_contains": "take pictures"}, timeout_ms=8000).get("satisfied") else None),
+        tour.find(ui, {"label_contains": "Shutter"}, timeout_ms=12000),
+        ui.action("element.click", {"selector": {"label": "Shutter"}, "index": 0}),
+        tour.find(ui, {"label": "Done"}, timeout_ms=10000),
+        ui.action("element.click", {"selector": {"label": "Done"}, "index": 0}),
+        assert_text(ui, "Name:", timeout_ms=20000),
+    )),
+    ("image-picker", "Image Picker", lambda ui, p: (
+        tour.click_text(ui, "Pick Image"),
+        tour.find(ui, {"text_contains": "Photo taken"}, timeout_ms=10000),
+        ui.action("element.click", {"selector": {"text_contains": "Photo taken"}, "index": 0}),
+        assert_absent(ui, "No images selected", timeout_ms=10000),
+    )),
+    ("share-sheet", "Content Sharing", lambda ui, p: (
+        tour.click_text(ui, "Share Text"),
+        assert_text(ui, "Sharing text", timeout_ms=10000),
+        assert_text(ui, "Copy"),
+        (ui.action("keyboard.press", {"keys": ["BACK"]}) if p == "android"
+         else ui.action("alert.dismiss", {"timeout_ms": 5000})),
+        assert_absent(ui, "Sharing text", timeout_ms=8000),
+    )),
+    ("file-picker", "File Picker", lambda ui, p: (
+        tour.click_text(ui, "Pick Files"),
+        tour.find(ui, {"text_contains": "kira-fixture.txt"}, timeout_ms=10000),
+        ui.action("element.click", {"selector": {"text": "kira-fixture.txt"}, "index": 0}),
+        assert_text(ui, "kira-fixture.txt", timeout_ms=8000),
+    )),
     ("permissions-sms-rows", "Permissions", lambda ui, p: (
         assert_text(ui, "ReadSms"),
         assert_text(ui, "ReceiveSms"),
@@ -491,10 +521,7 @@ PLATFORM_ONLY = {
 
 BLOCKED = [
     ("permission-camera", "Permissions", "OS permission dialog targeting is not enabled in the baseline"),
-    ("file-picker", "File Picker", "system document picker; no seeded file selection in this run"),
     ("file-saver", "File Saver", "system export dialog; no save destination in this run"),
-    ("share", "Content Sharing", "system share sheet; no external recipient"),
-    ("camera", "Camera Picker", "emulator camera source is not seeded"),
 ]
 
 
