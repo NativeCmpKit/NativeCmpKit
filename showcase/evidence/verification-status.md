@@ -17,8 +17,8 @@ rows (`UI-ALERT-006`, `NAV-004`, `UI-BAR-008`, `UI-SHEET-003`).
 
 | Platform | Device | Run | Result | Record |
 | --- | --- | --- | --- | --- |
-| Android | Pixel 6 API 35, 1080×2400 | [46099102700](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46099102700) | **23 passed / 2 failed / 5 blocked** (`date-display`, `webview-js`) | `screenshots/android/functional-api35-phone.json` |
-| iOS | iPhone 17 Pro, iOS 26.5, 402×874 | [46108448068](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46108448068) | **19 passed / 3 failed / 0 blocked** (`slider`, `sheet-veto`, `date-display`) | `screenshots/ios/functional-iphone-simulator.json` |
+| Android | Pixel 6 API 35, 1080×2400 | [46178459059](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46178459059) | **26 passed / 1 failed / 5 blocked** (`date-display`) | `screenshots/android/functional-api35-phone.json` |
+| iOS | iPhone 17 Pro, iOS 26.5, 402×874 | [46180867216](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46180867216) | **23 passed / 1 failed / 1 blocked** (`date-display` failed; double tap blocked) | `screenshots/ios/functional-iphone-simulator.json` |
 | iPad | iPad Pro 13-inch (M4), iOS 26.5 | [46099392157](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46099392157) | tour: 30 captures + 3 manual recaptures; functional: **18 passed / 8 failed / 5 blocked** | `screenshots/ios/functional-ipad-simulator.json` |
 
 Machine-readable results: `screenshots/android/functional-api35-phone.json`
@@ -63,8 +63,10 @@ Android tablet: run [46107087160](https://github.com/NativeCmpKit/NativeCmpKit/a
 
 ## Final contract state
 
-- Android: 25 passed, 41 captured, 2 failed, 20 not-applicable (88 rows).
-- iOS: 19 passed, 55 captured, 4 failed, 9 not-applicable, 1 blocked.
+- Android: 26 passed, 41 captured, 1 failed, 20 not-applicable (88 rows).
+- iOS: 23 passed, 55 captured, 1 failed, 9 not-applicable, 1 blocked.
+- The remaining failed row on both platforms is `UI-DATE-006`; the blocked iOS
+  row is `UI-CLICK-001` (double tap), with single/long press verified.
 
 ## Outstanding verification
 
@@ -76,9 +78,9 @@ Android tablet: run [46107087160](https://github.com/NativeCmpKit/NativeCmpKit/a
    - iPhone `slider` and `sheet-veto`: slider is an unnamed AX group; the sheet
      switch is not exposed.
    - iPad `action-sheet`: no Cancel action (recorded as a defect for `UI-ALERT-006`).
-2. `NAV-003` on iOS is **blocked** by the pinned harness: `AxeSimulator`
-   exposes no `device.rotate`/`device.orientation`, so the configuration-change
-   assertion can only run on Android. It is no longer `not-run`.
+2. `NAV-003` on iOS now **passes** with ui-test-actions v4.1.0: the iPhone
+   rotation assertion ran in run `46180867216` and the same flow passed on iPad
+   in `46152315681`.
 
 ## Blocked, not passed
 
