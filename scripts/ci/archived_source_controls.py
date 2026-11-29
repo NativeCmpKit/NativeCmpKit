@@ -158,6 +158,11 @@ HISTORICAL_METHODS = {
             "test_changed_controller_keeps_capture_compile_revalidation_and_native_order",
         ),
     ),
+    "test_android_camera_live_task_refusal_observation": (
+        PRE_MIGRATION_SOURCE, "LiveLeafSourceScopeControls", (
+            "test_dispatch_leaf_is_unlisted_by_all_existing_source_bindings_and_original_actions_are_unchanged",
+        ),
+    ),
     "test_android_permission_demo_selector": (
         PRE_MIGRATION_SOURCE, "AndroidPermissionDemoSelectorGuards", (
             "test_removing_only_selection_metadata_restores_every_original_source_byte",
