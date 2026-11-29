@@ -66,7 +66,8 @@ jobs:
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
           distribution: temurin
-          java-version: '17.0.21+9'
+          # Adoptium's SemVer for the 17.0.21.1+2 security update.
+          java-version: '17.0.21+100000002'
           verify-signature: true
           overwrite-settings: false
       - name: Install and record the hosted Linux build environment
@@ -109,7 +110,7 @@ jobs:
             pkg-config --modversion gtk+-3.0
             dpkg-query -W
           } > "$EVIDENCE_DIR/toolchain.txt" 2>&1
-          grep -F 'Temurin-17.0.21+9' "$EVIDENCE_DIR/toolchain.txt"
+          grep -F 'Temurin-17.0.21.1+2' "$EVIDENCE_DIR/toolchain.txt"
           available_kib=$(df -Pk . | awk 'NR == 2 {print $4}')
           test "$available_kib" -ge $((12 * 1024 * 1024))
       - name: Verify and record the hosted macOS build environment
@@ -134,7 +135,7 @@ jobs:
             ruby --version
             gperf --version
           } > "$EVIDENCE_DIR/toolchain.txt" 2>&1
-          grep -F 'Temurin-17.0.21+9' "$EVIDENCE_DIR/toolchain.txt"
+          grep -F 'Temurin-17.0.21.1+2' "$EVIDENCE_DIR/toolchain.txt"
           grep -F 'cmake version 3.31.12' "$EVIDENCE_DIR/toolchain.txt"
           available_kib=$(df -Pk . | awk 'NR == 2 {print $4}')
           test "$available_kib" -ge $((12 * 1024 * 1024))
@@ -209,7 +210,7 @@ jobs:
           $vsTools = Join-Path $vs 'VC/Auxiliary/Build'
           $msvc = (Get-Content "$vsTools/Microsoft.VCToolsVersion.default.txt" -TotalCount 1).Trim()
           $jdk = (& java -version 2>&1) -join "`n"
-          if ($LASTEXITCODE -ne 0 -or $jdk -notmatch 'Temurin-17\.0\.21\+9') { throw 'Expected the pinned Temurin boot JDK' }
+          if ($LASTEXITCODE -ne 0 -or $jdk -notmatch 'Temurin-17\.0\.21\.1\+2') { throw 'Expected the pinned Temurin boot JDK' }
           $windowsPath = "$cmake/cmake-3.31.12-windows-x86_64/bin;$cygwin/bin"
           $env:Path = "$windowsPath;$env:Path"
           $gem = (& "$cygwin/bin/cygpath.exe" -u "$evidence/sources/getoptlong-0.2.1.gem").Trim()
@@ -369,7 +370,8 @@ jobs:
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
           distribution: temurin
-          java-version: '17.0.21+9'
+          # Adoptium's SemVer for the 17.0.21.1+2 security update.
+          java-version: '17.0.21+100000002'
           verify-signature: true
           overwrite-settings: false
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
