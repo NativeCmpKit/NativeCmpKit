@@ -31,7 +31,7 @@ class MobileAlertJourneyTests(unittest.TestCase):
             {"ok": True, "result": {"nodes": [{"ref": "@e7", "label": "Adaptive Alert Dialog · Native alert"}]}},
         ]
         self.ui.screenshot.return_value = {"png": PNG, "snapshot_id": "alert-snapshot",
-                                           "sha256": hashlib.sha256(PNG).hexdigest()}
+                                           "sha256": hashlib.sha256(PNG).hexdigest(), "viewport": [420, 912]}
 
     def test_bound_screenshot_and_fresh_menu_references_follow_the_sdk_contract(self):
         with TemporaryDirectory() as folder:
@@ -124,6 +124,22 @@ class MobileAlertJourneyTests(unittest.TestCase):
                 self.ui.screenshot.return_value = screenshot.copy()
                 result = exercise(self.ui, Path(folder), "ios", "iphone-test-id", xctest=True, axe=True)
                 self.assertEqual(len(result["cases_passed"]), 4)
+
+    def test_legacy_standalone_xctest_viewport_refuses_the_tap_and_retains_the_screenshot(self):
+        self.ui.device_info.return_value["result"] = {
+            "platform": "ios", "device_id": "iphone-test-id", "form_factor_hardware": "simulator",
+        }
+        menu = {"result": {"nodes": [{"ref": "@e3", "label": "Adaptive Alert Dialog"}]}}
+        self.ui.inspect.side_effect = [menu, {"result": {"performance": {"engine": "ios_xctest"}}}]
+        self.ui.screenshot.return_value["viewport"] = [320, 480]
+        with TemporaryDirectory() as folder:
+            output = Path(folder)
+            with self.assertRaisesRegex(ValueError, "invalid iPhone viewport"):
+                exercise(self.ui, output, "ios", "iphone-test-id", xctest=True)
+            evidence = json.loads((output / "alert-evidence.json").read_text(encoding="utf-8"))
+            self.assertEqual(evidence["screenshot"]["viewport"], [320, 480])
+            self.assertEqual((output / "alert.png").read_bytes(), PNG)
+        self.assertEqual(self.ui.click.call_count, 2)
 
     def test_axe_startup_waits_for_an_accessibility_tree_on_the_selected_device(self):
         command = ["/tools/axe", "describe-ui", "--udid", "owned-iphone"]

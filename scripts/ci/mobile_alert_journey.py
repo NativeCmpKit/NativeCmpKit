@@ -16,7 +16,8 @@ import time
 from urllib.parse import urlsplit
 
 
-RELEASE = "b26ae05859d24b771ccc52aaaa2c38e434bc3870"
+RELEASE_VERSION = "v4.2.4"
+RELEASE = "ba613cfd496c4bac706ce012fa6f0672e6cb7890"
 APP = "io.github.apdelrahman1911.nativecmpkit.sample"
 HOME = "NativeCmpKit"
 SCREEN = "Adaptive Alert Dialog"
@@ -97,6 +98,12 @@ def exercise(ui, output, platform, device, *, xctest=False, axe=False):
     screenshot = capture_bound_screenshot(ui, output, "alert")
     alert_evidence = {"device": info, "dialog_snapshot": dialog, "screenshot": screenshot}
     (output / "alert-evidence.json").write_text(json.dumps(alert_evidence, indent=2) + "\n", encoding="utf-8")
+    if xctest and not axe:
+        viewport = screenshot.get("viewport")
+        if (not isinstance(viewport, list) or len(viewport) != 2
+                or any(type(dimension) is not int or dimension <= 0 for dimension in viewport)
+                or viewport == [320, 480]):
+            raise ValueError(f"Standalone XCTest returned an invalid iPhone viewport: {viewport}")
     click("Cancel")
     assert_closed(ALERT_MESSAGE)
 
@@ -144,12 +151,21 @@ def wait_for_axe_tree(axe, device, environment, timeout=30):
 def run(upstream, platform, device, output, axe, *, xctest=False):
     actual = subprocess.check_output(["git", "-C", str(upstream), "rev-parse", "HEAD"], text=True).strip()
     if actual != RELEASE:
-        raise ValueError("UI Test Actions must match the verified v4.2.2 release commit")
+        raise ValueError(f"UI Test Actions must match the verified {RELEASE_VERSION} release commit")
     sys.path.insert(0, str(upstream))
     from lease import HoldLease
     from ui_sdk import LiveUI
 
     output.mkdir(parents=True)
+    configuration = {
+        "repository_revision": os.environ["GITHUB_SHA"], "ui_test_actions_revision": actual,
+        "ui_test_actions_version": RELEASE_VERSION, "platform": platform, "device_id": device, "transport": "local",
+    }
+    if platform == "ios":
+        configuration["ios_backends_configured"] = ((["axe"] if axe is not None else [])
+                                                     + (["xctest"] if xctest else []))
+        configuration["axe_tree_preflight"] = axe is not None and xctest
+    (output / "driver-configuration.json").write_text(json.dumps(configuration, indent=2) + "\n", encoding="utf-8")
     with (TemporaryDirectory(prefix="nativecmpkit-ui-", dir=os.environ["RUNNER_TEMP"]) as scratch,
           ExitStack() as resources):
         control = Path(scratch)
@@ -184,7 +200,9 @@ def run(upstream, platform, device, output, axe, *, xctest=False):
             subprocess.run(["xcrun", "simctl", "launch", device, APP], check=True, timeout=30, env=env)
             env["UI_TEST_IOS_XCTEST_URL"] = f"http://127.0.0.1:{client.port}"
             env["UI_TEST_IOS_XCTEST_TOKEN"] = runner.token
-        if axe is not None:
+        # The AXe-only regression runs without a tree warm-up to exercise the
+        # released driver's handling of an initially unavailable viewport.
+        if axe is not None and xctest:
             wait_for_axe_tree(axe, device, env)
         done = threading.Event()
 
@@ -237,10 +255,7 @@ def run(upstream, platform, device, output, axe, *, xctest=False):
                 (control / "stop").touch()
                 if server.wait(timeout=20) != 0 or (control / "outcome").read_text() != "success":
                     raise RuntimeError("The owned native UI session did not close cleanly")
-                result.update(repository_revision=os.environ["GITHUB_SHA"], ui_test_actions_revision=actual,
-                              platform=platform, transport="local", elapsed_seconds=time.monotonic() - started)
-                if platform == "ios":
-                    result["ios_backends_configured"] = (["axe"] if axe is not None else []) + (["xctest"] if xctest else [])
+                result.update(configuration, elapsed_seconds=time.monotonic() - started)
                 (output / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
             finally:
                 (control / "stop").touch()

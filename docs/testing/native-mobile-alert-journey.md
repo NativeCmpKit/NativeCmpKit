@@ -1,13 +1,13 @@
 # Hosted NativeCmpKit alert journey
 
 The NativeCmpKit sample runs on an owned Android API 35 phone emulator and an
-owned iPhone simulator. The tests use the verified UI Test Actions v4.2.2 commit
-`b26ae05859d24b771ccc52aaaa2c38e434bc3870` through its Python SDK. A single client
+owned iPhone simulator. The tests use the verified UI Test Actions v4.2.4 commit
+`ba613cfd496c4bac706ce012fa6f0672e6cb7890` through its Python SDK. A single client
 uses a pooled runner-local HTTP connection with per-device ownership. The Android
 accessibility daemon observes the UI and injects taps. The iOS simulator uses the
 native accessibility bridge or its persistent AXe fallback. The repository's
 allowlisted checkout action fetches the source at the verified commit.
-[UI Test Actions release](https://github.com/ui-test-actions/ui-test-actions/releases/tag/v4.2.2)
+[UI Test Actions release](https://github.com/ui-test-actions/ui-test-actions/releases/tag/v4.2.4)
 
 Use the `identity-linux-sample-automation` or `identity-apple-sample-automation`
 profile in the manual native verification workflow. Both profiles build the
@@ -25,19 +25,27 @@ starting the persistent session. The released `UitaXCTestRunner` is attached to
 that same simulator. UI Test Actions chooses its native accessibility backend and
 escalates observation to XCTest for system sheets when appropriate. The receipt
 records the configured backends and the engine that observed the alert. Hosted
-verification of this alert journey with both backends is pending.
-[Released iOS integration guide](https://github.com/ui-test-actions/ui-test-actions/blob/b26ae05859d24b771ccc52aaaa2c38e434bc3870/docs/automation.md#optional-ios-simulator-accessibility)
+verification with v4.2.4 is pending.
+[Released iOS integration guide](https://github.com/ui-test-actions/ui-test-actions/blob/ba613cfd496c4bac706ce012fa6f0672e6cb7890/docs/automation.md#optional-ios-simulator-accessibility)
 
-Use `ios_automation_backend=axe` to select the persistent bridge and AXe without
-XCTest. Use `ios_automation_backend=xctest` for standalone XCTest. This selection
-requires `ios_xctest` observations. The startup error in the earlier AXe session
-remains tracked upstream. [UI Test Actions issue #20](https://github.com/ui-test-actions/ui-test-actions/issues/20)
+Set `ios_automation_backend=retest` to run the journey with standalone XCTest,
+AXe only, and AXe with XCTest in one hosted job. Each run uses a fresh owned
+iPhone simulator and has its own artifact subdirectory. An automation failure
+marks the job failed after the other configurations run. The profiles also
+accept the individual selections `xctest`, `axe`, and `axe-xctest`.
+
+The AXe-only journey starts its session directly after app launch to exercise
+the retry behavior introduced upstream in v4.2.3. The combined journey follows
+the documented AXe readiness procedure.
+[UI Test Actions issue #20](https://github.com/ui-test-actions/ui-test-actions/issues/20)
 
 The first hosted XCTest route reached the alert on an iPhone Air with iOS 26.5.
 The bound screenshot showed **Ok** and **Cancel**. The driver reported a
 320 × 480 viewport, and the semantic tap on **Cancel** failed with
-`element_not_found`. The XCTest failure path now retains a bounded full
-observation, including offscreen nodes, for further diagnosis.
+`element_not_found`. UI Test Actions v4.2.3 fixed the viewport that standalone
+XCTest uses. The current journey requires XCTest observations and a valid
+viewport, then verifies Cancel against the visible alert. A failure retains
+the viewport and a bounded full observation, including offscreen nodes.
 [UI Test Actions issue #22](https://github.com/ui-test-actions/ui-test-actions/issues/22) · [Hosted evidence](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46214353028/artifacts/15292012232)
 
 The SDK settles after mutations and requests snapshot diffs. A post-action

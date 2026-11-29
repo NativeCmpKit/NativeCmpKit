@@ -12,9 +12,9 @@ on:
         default: all
         options: [identity-linux, identity-linux-picker, identity-linux-picker-mime, identity-linux-webview, identity-linux-android, identity-linux-android-recovery, identity-linux-android-webview-device, identity-linux-android-webview-restore, identity-linux-android-consumer-webview, identity-linux-android-ownership, identity-linux-android-remote-io, identity-linux-android-remote-io-cancel, identity-linux-browser, identity-linux-browser-camera, identity-linux-package, identity-linux-arm64-package, identity-linux-consumer, identity-apple, identity-apple-app, identity-apple-ui, identity-apple-ui-pre26, identity-apple-ui-pre26-diagnostic, identity-apple-main-ui, identity-apple-ui-date-range, identity-apple-ui-bitmap-raster, identity-apple-ui-action-sheet, identity-apple-ui-ipad-popover, identity-apple-ui-ipad-rotation, identity-apple-camera, identity-apple-camera-disposal, identity-apple-ownership, identity-apple-appkit-share, identity-apple-webview, identity-apple-webview-restore, identity-apple-framework, identity-apple-sample, identity-linux-sample-automation, identity-apple-sample-automation, identity-apple-package, identity-apple-intel-package, identity-apple-consumer-package, identity-apple-consumer-desktop-package, identity-apple-consumer-wkwebview, identity-windows, identity-windows-share, identity-windows-package, openjfx-source-linux-x64, openjfx-source-linux-x64-compiler, openjfx-source-linux-arm64, openjfx-source-macos-x64, openjfx-source-macos-arm64, openjfx-source-windows-x64, all, picker-jni-macos-domain, native-lock-reproducibility, native-lock-windows-source]
       ios_automation_backend:
-        description: Native iPhone backend for the sample automation profile
+        description: Native iPhone backend or a retest of all three configurations
         type: choice
-        options: [axe-xctest, axe, xctest]
+        options: [axe-xctest, axe, xctest, retest]
         default: axe-xctest
 permissions:
   contents: read
@@ -551,12 +551,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Check out the verified UI Test Actions v4.2.2 source
+      - name: Check out the verified UI Test Actions v4.2.4 source
         if: endsWith(inputs.profile, '-sample-automation')
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: ui-test-actions/ui-test-actions
-          ref: b26ae05859d24b771ccc52aaaa2c38e434bc3870
+          ref: ba613cfd496c4bac706ce012fa6f0672e6cb7890 # v4.2.4
           path: build/ci-ui-test-actions
           persist-credentials: false
       - name: Set up the isolated UI Test Actions Python environment
@@ -1098,42 +1098,62 @@ jobs:
           python3 -B scripts/ci/runtime_context.py --expected-arch arm64 --apple --select-simulator iphone \
             --output build/ci-identity/simulator.json
           read -r template device_type simulator_runtime < <(python3 -c 'import json; s = json.load(open("build/ci-identity/simulator.json"))["simulator"]; print(s["udid"], s["device_type"], s["runtime_identifier"])')
-          device="$(xcrun simctl create "NativeCmpKit Sample $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$device_type" "$simulator_runtime")"
-          [[ "$device" =~ ^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$ && "$device" != "$template" ]]
-          trap 'if ! xcrun simctl delete "$device"; then exit 1; fi' EXIT
+          create_iphone() {
+            local udid
+            udid=$(xcrun simctl create "NativeCmpKit $1 $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$device_type" "$simulator_runtime") || return
+            [[ "$udid" =~ ^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$ && "$udid" != "$template" ]] || return 1
+            printf '%s\n' "$udid"
+          }
+          device="$(create_iphone Sample)"
+          trap 'if [[ -n "$device" ]] && ! xcrun simctl delete "$device"; then exit 1; fi' EXIT
           python3 -B scripts/ci/sample_platform_verification.py run --mode apple --build-only \
             --simulator "$device" --timeout 3600 --xcode-timeout 1200
           if [[ "$IDENTITY_PROFILE" == identity-apple-sample-automation ]]; then
             case "$IOS_AUTOMATION_BACKEND" in
-              axe|axe-xctest)
-                axe_dir="$RUNNER_TEMP/nativecmpkit-axe"
-                mkdir "$axe_dir"
-                asset=AXe-macOS-v2.1.1-universal.tar.gz
-                curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
-                  --output "$axe_dir/$asset" "https://github.com/cameroncooke/AXe/releases/download/v2.1.1/$asset"
-                printf '%s  %s\n' 8788838b1b32059d143cf06541b72fcaead85c16274457cdbff086510a5b17fa "$axe_dir/$asset" | shasum -a 256 -c -
-                tar -xzf "$axe_dir/$asset" -C "$axe_dir"
-                axe=$(find "$axe_dir" -type f -name axe -print -quit)
-                test -x "$axe"
-                native_backend=(--axe "$axe")
-                if [[ "$IOS_AUTOMATION_BACKEND" == axe-xctest ]]; then
-                  native_backend+=(--ios-xctest)
-                fi
-                ;;
-              xctest) native_backend=(--ios-xctest) ;;
+              axe|axe-xctest|xctest) backends=("$IOS_AUTOMATION_BACKEND") ;;
+              retest) backends=(xctest axe axe-xctest) ;;
               *) printf 'Unknown iPhone automation backend: %s\n' "$IOS_AUTOMATION_BACKEND" >&2; exit 2 ;;
             esac
+            if [[ "$IOS_AUTOMATION_BACKEND" != xctest ]]; then
+              axe_dir="$RUNNER_TEMP/nativecmpkit-axe"
+              mkdir "$axe_dir"
+              asset=AXe-macOS-v2.1.1-universal.tar.gz
+              curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+                --output "$axe_dir/$asset" "https://github.com/cameroncooke/AXe/releases/download/v2.1.1/$asset"
+              printf '%s  %s\n' 8788838b1b32059d143cf06541b72fcaead85c16274457cdbff086510a5b17fa "$axe_dir/$asset" | shasum -a 256 -c -
+              tar -xzf "$axe_dir/$asset" -C "$axe_dir"
+              axe=$(find "$axe_dir" -type f -name axe -print -quit)
+              test -x "$axe"
+            fi
             app=build/ci-sample-xcode/Build/Products/Debug-iphonesimulator/NativeCmpKit.app
             codesign --force --deep --sign - "$app"
-            xcrun simctl bootstatus "$device" -b
-            if [[ "$IOS_AUTOMATION_BACKEND" != xctest ]]; then
-              open -a Simulator --args -CurrentDeviceUDID "$device"
-            fi
-            xcrun simctl install "$device" "$app"
-            xcrun simctl launch "$device" io.github.apdelrahman1911.nativecmpkit.sample
-            "$RUNNER_TEMP/nativecmpkit-ui-python/bin/python" -B scripts/ci/mobile_alert_journey.py \
-              --upstream build/ci-ui-test-actions --platform ios --device "$device" "${native_backend[@]}" \
-              --output build/ci-verification/native-mobile-alert-journey
+            result=0
+            for backend in "${backends[@]}"; do
+              if [[ -z "$device" ]]; then
+                device="$(create_iphone "$backend")"
+              fi
+              output=build/ci-verification/native-mobile-alert-journey
+              if [[ "$IOS_AUTOMATION_BACKEND" == retest ]]; then
+                output="$output/$backend"
+              fi
+              case "$backend" in
+                axe-xctest) native_backend=(--axe "$axe" --ios-xctest) ;;
+                axe) native_backend=(--axe "$axe") ;;
+                xctest) native_backend=(--ios-xctest) ;;
+              esac
+              xcrun simctl bootstatus "$device" -b
+              if [[ "$backend" != xctest ]]; then
+                open -a Simulator --args -CurrentDeviceUDID "$device"
+              fi
+              xcrun simctl install "$device" "$app"
+              xcrun simctl launch "$device" io.github.apdelrahman1911.nativecmpkit.sample
+              "$RUNNER_TEMP/nativecmpkit-ui-python/bin/python" -B scripts/ci/mobile_alert_journey.py \
+                --upstream build/ci-ui-test-actions --platform ios --device "$device" "${native_backend[@]}" \
+                --output "$output" || result=1
+              xcrun simctl delete "$device"
+              device=
+            done
+            exit "$result"
           fi
       - name: Retain bounded Xcode sample failure diagnostics
         if: ${{ failure() && startsWith(inputs.profile, 'identity-apple-sample') }}
