@@ -49,12 +49,16 @@ HISTORICAL_MODULES = {
         "4cc34cf2e0a58eef50c583a24a157b1f2487be59", "AndroidPermissionLifecycleFixtureAdmissionTests", 9, 180),
     "test_apple_image_launcher_source_projection": (
         "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "ImageLauncherSourceProjectionControls", 12, 120),
+    "test_arm64_stop_candidate_source_projection": (
+        "c5bc917a5e56d0249383ae2e3e8f0cd65b60ba58", "Arm64StopHistoryTests", 6, 120),
     "test_camera_home571_fixture_recovery": (
         PRE_MIGRATION_SOURCE, "Home571FixtureRecoveryControls", 4, 120),
     "test_camera_home_affinity_source_projection": (
         PRE_MIGRATION_SOURCE, "HomeAffinitySourceProjectionControls", 6, 120),
     "test_camera_home_baseline_source_projection": (
         "ecb6559dfd8a76f438fdcc034c99b8a8f49fd422", "HomeBaselineHistoryTests", 8, 120),
+    "test_camera_tooling566_source_projection": (
+        "4ae49b6e23d13dac4d4da3c869ebb53ba86212c8", "CameraTooling566Controls", 8, 120),
     "test_calendar_share_selector_source_projection": (
         "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "CalendarShareSelectorSourceControls", 6, 120),
     "test_ci245_terminal_source_bridge": (
@@ -85,6 +89,8 @@ HISTORICAL_MODULES = {
         PRE_MIGRATION_SOURCE, "SheetRepeatFixtureRecoveryControls", 3, 120),
     "test_ios_ui_related_source_projection": (
         "afc0a727f60a9278c96cf9721157ba7413229c10", "UiRelatedSourceProjectionControls", 11, 180),
+    "test_macos_share_missing_source_projection": (
+        "ecff7df2b46fd15fb67ec2c077c301da2799fe64", "MissingShare630SourceControls", 4, 120),
     "test_producer698_batch_source_fixture_recovery": (
         "2ee751a203f488249839873bfe6590edd73b65ea", "Producer698BatchSourceFixtureRecoveryControls", 8, 180),
     "test_producer698_shared_fixture_recovery676": (
