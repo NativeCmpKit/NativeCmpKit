@@ -225,8 +225,28 @@ jobs:
           $msvc = (Get-Content "$vsTools/Microsoft.VCToolsVersion.default.txt" -TotalCount 1).Trim()
           $jdk = (& java -version 2>&1) -join "`n"
           if ($LASTEXITCODE -ne 0 -or $jdk -notmatch 'Temurin-17\.0\.21\.1\+2') { throw 'Expected the pinned Temurin boot JDK' }
+          $nativePython = & python.exe -c 'import sys; print(sys.executable)'
+          if ($LASTEXITCODE -ne 0 -or !$nativePython -or !(Test-Path -LiteralPath $nativePython -PathType Leaf)) {
+            throw 'Could not locate the hosted native Python interpreter'
+          }
+          $env:Python3_ROOT_DIR = (Split-Path -Parent $nativePython).Replace('\', '/')
           $windowsPath = "$cmake/cmake-3.31.12-windows-x86_64/bin;$cygwin/bin"
           $env:Path = "$windowsPath;$env:Path"
+          # WebKit gives its generator native drive paths, which Cygwin Python cannot open.
+          $pythonProbe = Join-Path $env:RUNNER_TEMP 'openjfx-webkit-python.cmake'
+          @'
+          cmake_minimum_required(VERSION 3.28)
+          find_package(Python3 3.8.0 REQUIRED)
+          find_package(Python3 COMPONENTS Interpreter REQUIRED)
+          set(script "${CMAKE_CURRENT_LIST_DIR}/openjfx-webkit-python.py")
+          file(WRITE "${script}" "import sys\nraise SystemExit(sys.platform != 'win32')\n")
+          execute_process(COMMAND "${Python3_EXECUTABLE}" "${script}" RESULT_VARIABLE result)
+          if(NOT result EQUAL 0)
+            message(FATAL_ERROR "WebKit needs native Python for the Windows generator paths")
+          endif()
+          '@ | Set-Content -LiteralPath $pythonProbe -Encoding utf8
+          & cmake -P $pythonProbe
+          if ($LASTEXITCODE -ne 0) { throw 'CMake did not select native Python for WebKit' }
           $gem = (& "$cygwin/bin/cygpath.exe" -u "$evidence/sources/getoptlong-0.2.1.gem").Trim()
           & "$cygwin/bin/bash.exe" -lc "gem install --local --ignore-dependencies --no-document '$gem'"
           if ($LASTEXITCODE -ne 0) { throw 'Installing the verified Ruby option parser failed' }
@@ -237,6 +257,7 @@ jobs:
             (& cmake --version)
             (& clang-cl --version)
             (& ninja --version)
+            "Native Python root: $env:Python3_ROOT_DIR"
             (& "$cygwin/bin/bash.exe" -lc 'ruby --version && python3 --version && gperf --version && bison --version')
             (Get-PSDrive $PWD.Drive.Name | Format-Table | Out-String)
           ) | Set-Content "$evidence/toolchain.txt"
@@ -246,7 +267,7 @@ jobs:
           "OPENJFX_VISUAL_STUDIO=$vs" >> $env:GITHUB_ENV
           "VS150COMNTOOLS=$vsTools" >> $env:GITHUB_ENV
           "WINDOWS_CRT_VER=143" >> $env:GITHUB_ENV
-          "Python3_ROOT_DIR=$cygwin" >> $env:GITHUB_ENV
+          "Python3_ROOT_DIR=$env:Python3_ROOT_DIR" >> $env:GITHUB_ENV
       - name: Build the complete Windows SDK and native WebKit from source
         id: windows_sdk
         if: runner.os == 'Windows'
