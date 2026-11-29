@@ -85,7 +85,7 @@ iOS Simulator through ui-test-actions. Host renders and mockups are not used.
 | `functional/liquidglass` | functional | See coverage.json | ![functional liquidglass](android/functional/liquidglass/api35-tablet-before.png) |
 | `functional/nav-restore` | functional | The route stack is restored / Popped destination state is dropped | ![functional nav-restore](android/functional/nav-restore/api35-phone-after.png) |
 | `functional/nav-restore` | functional | See coverage.json | ![functional nav-restore](android/functional/nav-restore/api35-phone-before.png) |
-| `functional/nav-restore` | functional | See coverage.json | ![functional nav-restore](android/functional/nav-restore/api35-tablet-after.png) |
+| `functional/nav-restore` | functional | Cards stay readable without clipping / Search and category filters remain usable | ![functional nav-restore](android/functional/nav-restore/api35-tablet-after.png) |
 | `functional/nav-restore` | functional | See coverage.json | ![functional nav-restore](android/functional/nav-restore/api35-tablet-before.png) |
 | `functional/navbar` | functional | The selected tab changes / No selection is possible with an invalid index | ![functional navbar](android/functional/navbar/api35-phone-after.png) |
 | `functional/navbar` | functional | See coverage.json | ![functional navbar](android/functional/navbar/api35-phone-before.png) |
@@ -102,7 +102,7 @@ iOS Simulator through ui-test-actions. Host renders and mockups are not used.
 | `functional/permissions-sms-rows` | functional | See coverage.json | ![functional permissions-sms-rows](android/functional/permissions-sms-rows/api35-tablet-before.png) |
 | `functional/scaffold-tab` | functional | Content is not obscured by the bars / The tab selection changes | ![functional scaffold-tab](android/functional/scaffold-tab/api35-phone-after.png) |
 | `functional/scaffold-tab` | functional | See coverage.json | ![functional scaffold-tab](android/functional/scaffold-tab/api35-phone-before.png) |
-| `functional/scaffold-tab` | functional | See coverage.json | ![functional scaffold-tab](android/functional/scaffold-tab/api35-tablet-after.png) |
+| `functional/scaffold-tab` | functional | Bars span the window / Tab content updates without clipping | ![functional scaffold-tab](android/functional/scaffold-tab/api35-tablet-after.png) |
 | `functional/scaffold-tab` | functional | See coverage.json | ![functional scaffold-tab](android/functional/scaffold-tab/api35-tablet-before.png) |
 | `functional/share-sheet` | functional | The native share sheet opens / iOS reports Dismissed on cancel / Android reports Success when the chooser opens, not delivery | ![functional share-sheet](android/functional/share-sheet/api35-phone-after.png) |
 | `functional/share-sheet` | functional | See coverage.json | ![functional share-sheet](android/functional/share-sheet/api35-phone-before.png) |
@@ -111,7 +111,7 @@ iOS Simulator through ui-test-actions. Host renders and mockups are not used.
 | `functional/share-sheet` | functional | See coverage.json | ![functional share-sheet](android/functional/share-sheet/api35-tablet-before.png) |
 | `functional/sheet` | functional | The sheet presents with a drag handle / Dismissal reports back / The iOS inset/shape parameters are ignored | ![functional sheet](android/functional/sheet/api35-phone-after.png) |
 | `functional/sheet` | functional | See coverage.json | ![functional sheet](android/functional/sheet/api35-phone-before.png) |
-| `functional/sheet` | functional | See coverage.json | ![functional sheet](android/functional/sheet/api35-tablet-after.png) |
+| `functional/sheet` | functional | The sheet uses the wide presentation / Close dismisses it | ![functional sheet](android/functional/sheet/api35-tablet-after.png) |
 | `functional/sheet` | functional | See coverage.json | ![functional sheet](android/functional/sheet/api35-tablet-before.png) |
 | `functional/sheet-veto` | functional | The vetoed dismissal keeps the sheet / The close button dismisses it | ![functional sheet-veto](android/functional/sheet-veto/api35-phone-after.png) |
 | `functional/sheet-veto` | functional | See coverage.json | ![functional sheet-veto](android/functional/sheet-veto/api35-phone-before.png) |
@@ -176,7 +176,7 @@ iOS Simulator through ui-test-actions. Host renders and mockups are not used.
 | `ui-adaptive-bottom-sheet/expanded` | ui-adaptive-bottom-sheet | See coverage.json | ![ui-adaptive-bottom-sheet expanded](android/ui-adaptive-bottom-sheet/expanded/api35-phone.png) |
 | `ui-adaptive-bottom-sheet/expanded` | ui-adaptive-bottom-sheet | See coverage.json | ![ui-adaptive-bottom-sheet expanded](android/ui-adaptive-bottom-sheet/expanded/api35-tablet.png) |
 | `ui-adaptive-bottom-sheet/overview` | ui-adaptive-bottom-sheet | See coverage.json | ![ui-adaptive-bottom-sheet overview](android/ui-adaptive-bottom-sheet/overview/api35-phone.png) |
-| `ui-adaptive-bottom-sheet/overview` | ui-adaptive-bottom-sheet | The sheet uses the wide presentation / Close dismisses it | ![ui-adaptive-bottom-sheet overview](android/ui-adaptive-bottom-sheet/overview/api35-tablet.png) |
+| `ui-adaptive-bottom-sheet/overview` | ui-adaptive-bottom-sheet | See coverage.json | ![ui-adaptive-bottom-sheet overview](android/ui-adaptive-bottom-sheet/overview/api35-tablet.png) |
 | `ui-adaptive-button/overview` | ui-adaptive-button | The label is visible / The leading icon has a non-empty content description where supplied | ![ui-adaptive-button overview](android/ui-adaptive-button/overview/api35-phone.png) |
 | `ui-adaptive-button/overview` | ui-adaptive-button | See coverage.json | ![ui-adaptive-button overview](android/ui-adaptive-button/overview/api35-tablet.png) |
 | `ui-adaptive-clickable/overview` | ui-adaptive-clickable | See coverage.json | ![ui-adaptive-clickable overview](android/ui-adaptive-clickable/overview/api35-phone.png) |
@@ -191,7 +191,7 @@ iOS Simulator through ui-test-actions. Host renders and mockups are not used.
 | `ui-adaptive-progress/overview` | ui-adaptive-progress | All three indeterminate indicators render and animate / No determinate progress control is advertised | ![ui-adaptive-progress overview](android/ui-adaptive-progress/overview/api35-phone.png) |
 | `ui-adaptive-progress/overview` | ui-adaptive-progress | See coverage.json | ![ui-adaptive-progress overview](android/ui-adaptive-progress/overview/api35-tablet.png) |
 | `ui-adaptive-scaffold/overview` | ui-adaptive-scaffold | See coverage.json | ![ui-adaptive-scaffold overview](android/ui-adaptive-scaffold/overview/api35-phone.png) |
-| `ui-adaptive-scaffold/overview` | ui-adaptive-scaffold | Bars span the window / Tab content updates without clipping | ![ui-adaptive-scaffold overview](android/ui-adaptive-scaffold/overview/api35-tablet.png) |
+| `ui-adaptive-scaffold/overview` | ui-adaptive-scaffold | See coverage.json | ![ui-adaptive-scaffold overview](android/ui-adaptive-scaffold/overview/api35-tablet.png) |
 | `ui-adaptive-slider/overview` | ui-adaptive-slider | Values snap to the stepped positions / Tick marks are visible on iOS below 26 | ![ui-adaptive-slider overview](android/ui-adaptive-slider/overview/api35-phone.png) |
 | `ui-adaptive-slider/overview` | ui-adaptive-slider | See coverage.json | ![ui-adaptive-slider overview](android/ui-adaptive-slider/overview/api35-tablet.png) |
 | `ui-adaptive-switch/overview` | ui-adaptive-switch | The 51x31 track and thumb render on every target / The disabled switch cannot be toggled | ![ui-adaptive-switch overview](android/ui-adaptive-switch/overview/api35-phone.png) |
@@ -242,7 +242,7 @@ iOS Simulator through ui-test-actions. Host renders and mockups are not used.
 | `functional/action-sheet` | functional | The action sheet is a centred popover with Ok/Remove / UIKit omits the cancel action in a popover, so an outside tap dismisses it | ![functional action-sheet](ios/functional/action-sheet/ipad-simulator-after.png) |
 | `functional/action-sheet` | functional | See coverage.json | ![functional action-sheet](ios/functional/action-sheet/ipad-simulator-before.png) |
 | `functional/action-sheet` | functional | See coverage.json | ![functional action-sheet](ios/functional/action-sheet/ipad-simulator-failed-after.png) |
-| `functional/action-sheet` | functional | See coverage.json | ![functional action-sheet](ios/functional/action-sheet/iphone-simulator-after.png) |
+| `functional/action-sheet` | functional | iPhone presents a bottom action sheet / iPad presents a centred popover because no public anchor API exists | ![functional action-sheet](ios/functional/action-sheet/iphone-simulator-after.png) |
 | `functional/action-sheet` | functional | See coverage.json | ![functional action-sheet](ios/functional/action-sheet/iphone-simulator-before.png) |
 | `functional/alert-cancel` | functional | See coverage.json | ![functional alert-cancel](ios/functional/alert-cancel/ipad-simulator-after.png) |
 | `functional/alert-cancel` | functional | See coverage.json | ![functional alert-cancel](ios/functional/alert-cancel/ipad-simulator-before.png) |
@@ -287,7 +287,9 @@ iOS Simulator through ui-test-actions. Host renders and mockups are not used.
 | `functional/icons-category` | functional | See coverage.json | ![functional icons-category](ios/functional/icons-category/ipad-simulator-before.png) |
 | `functional/icons-category` | functional | See coverage.json | ![functional icons-category](ios/functional/icons-category/iphone-simulator-after.png) |
 | `functional/icons-category` | functional | See coverage.json | ![functional icons-category](ios/functional/icons-category/iphone-simulator-before.png) |
+| `functional/image-picker` | functional | See coverage.json | ![functional image-picker](ios/functional/image-picker/ipad-simulator-after.png) |
 | `functional/image-picker` | functional | See coverage.json | ![functional image-picker](ios/functional/image-picker/ipad-simulator-before.png) |
+| `functional/image-picker` | functional | See coverage.json | ![functional image-picker](ios/functional/image-picker/ipad-simulator-failed-after.png) |
 | `functional/image-picker` | functional | The preview renders / The fetcher streams rather than copying the whole file | ![functional image-picker](ios/functional/image-picker/iphone-simulator-after.png) |
 | `functional/image-picker` | functional | See coverage.json | ![functional image-picker](ios/functional/image-picker/iphone-simulator-before.png) |
 | `functional/image-picker` | functional | See coverage.json | ![functional image-picker](ios/functional/image-picker/iphone-simulator-failed-after.png) |
@@ -295,11 +297,12 @@ iOS Simulator through ui-test-actions. Host renders and mockups are not used.
 | `functional/limitations` | functional | See coverage.json | ![functional limitations](ios/functional/limitations/ipad-simulator-before.png) |
 | `functional/limitations` | functional | See coverage.json | ![functional limitations](ios/functional/limitations/iphone-simulator-after.png) |
 | `functional/limitations` | functional | See coverage.json | ![functional limitations](ios/functional/limitations/iphone-simulator-before.png) |
+| `functional/liquidglass` | functional | See coverage.json | ![functional liquidglass](ios/functional/liquidglass/ipad-simulator-after.png) |
 | `functional/liquidglass` | functional | See coverage.json | ![functional liquidglass](ios/functional/liquidglass/ipad-simulator-before.png) |
 | `functional/liquidglass` | functional | See coverage.json | ![functional liquidglass](ios/functional/liquidglass/ipad-simulator-failed-after.png) |
 | `functional/liquidglass` | functional | See coverage.json | ![functional liquidglass](ios/functional/liquidglass/iphone-simulator-before.png) |
 | `functional/liquidglass` | functional | See coverage.json | ![functional liquidglass](ios/functional/liquidglass/iphone-simulator-failed-after.png) |
-| `functional/nav-restore` | functional | See coverage.json | ![functional nav-restore](ios/functional/nav-restore/ipad-simulator-after.png) |
+| `functional/nav-restore` | functional | Cards stay readable without clipping / Search and category filters remain usable | ![functional nav-restore](ios/functional/nav-restore/ipad-simulator-after.png) |
 | `functional/nav-restore` | functional | See coverage.json | ![functional nav-restore](ios/functional/nav-restore/ipad-simulator-before.png) |
 | `functional/nav-restore` | functional | The route stack is restored / Popped destination state is dropped | ![functional nav-restore](ios/functional/nav-restore/iphone-simulator-after.png) |
 | `functional/nav-restore` | functional | See coverage.json | ![functional nav-restore](ios/functional/nav-restore/iphone-simulator-before.png) |
@@ -315,14 +318,14 @@ iOS Simulator through ui-test-actions. Host renders and mockups are not used.
 | `functional/permissions-sms-rows` | functional | See coverage.json | ![functional permissions-sms-rows](ios/functional/permissions-sms-rows/ipad-simulator-before.png) |
 | `functional/permissions-sms-rows` | functional | See coverage.json | ![functional permissions-sms-rows](ios/functional/permissions-sms-rows/iphone-simulator-after.png) |
 | `functional/permissions-sms-rows` | functional | See coverage.json | ![functional permissions-sms-rows](ios/functional/permissions-sms-rows/iphone-simulator-before.png) |
-| `functional/scaffold-tab` | functional | See coverage.json | ![functional scaffold-tab](ios/functional/scaffold-tab/ipad-simulator-after.png) |
+| `functional/scaffold-tab` | functional | Bars span the window / Tab content updates without clipping | ![functional scaffold-tab](ios/functional/scaffold-tab/ipad-simulator-after.png) |
 | `functional/scaffold-tab` | functional | See coverage.json | ![functional scaffold-tab](ios/functional/scaffold-tab/ipad-simulator-before.png) |
 | `functional/scaffold-tab` | functional | See coverage.json | ![functional scaffold-tab](ios/functional/scaffold-tab/iphone-simulator-after.png) |
 | `functional/scaffold-tab` | functional | See coverage.json | ![functional scaffold-tab](ios/functional/scaffold-tab/iphone-simulator-before.png) |
 | `functional/share-sheet` | functional | See coverage.json | ![functional share-sheet](ios/functional/share-sheet/ipad-simulator-failed-after.png) |
 | `functional/share-sheet` | functional | See coverage.json | ![functional share-sheet](ios/functional/share-sheet/iphone-simulator-before.png) |
 | `functional/share-sheet` | functional | See coverage.json | ![functional share-sheet](ios/functional/share-sheet/iphone-simulator-failed-after.png) |
-| `functional/sheet` | functional | See coverage.json | ![functional sheet](ios/functional/sheet/ipad-simulator-after.png) |
+| `functional/sheet` | functional | The sheet uses the wide presentation / Close dismisses it | ![functional sheet](ios/functional/sheet/ipad-simulator-after.png) |
 | `functional/sheet` | functional | See coverage.json | ![functional sheet](ios/functional/sheet/ipad-simulator-before.png) |
 | `functional/sheet` | functional | See coverage.json | ![functional sheet](ios/functional/sheet/iphone-simulator-after.png) |
 | `functional/sheet` | functional | See coverage.json | ![functional sheet](ios/functional/sheet/iphone-simulator-before.png) |
@@ -353,6 +356,7 @@ iOS Simulator through ui-test-actions. Host renders and mockups are not used.
 | `functional/topbar` | functional | See coverage.json | ![functional topbar](ios/functional/topbar/ipad-simulator-failed-after.png) |
 | `functional/topbar` | functional | See coverage.json | ![functional topbar](ios/functional/topbar/iphone-simulator-after.png) |
 | `functional/topbar` | functional | See coverage.json | ![functional topbar](ios/functional/topbar/iphone-simulator-before.png) |
+| `functional/webview` | functional | See coverage.json | ![functional webview](ios/functional/webview/ipad-simulator-after.png) |
 | `functional/webview` | functional | See coverage.json | ![functional webview](ios/functional/webview/ipad-simulator-before.png) |
 | `functional/webview` | functional | See coverage.json | ![functional webview](ios/functional/webview/ipad-simulator-failed-after.png) |
 | `functional/webview` | functional | See coverage.json | ![functional webview](ios/functional/webview/iphone-simulator-before.png) |
@@ -386,7 +390,7 @@ iOS Simulator through ui-test-actions. Host renders and mockups are not used.
 | `ui-adaptive-alert-dialog/simple` | ui-adaptive-alert-dialog | Cancel closes without a confirmation / Ok closes and records the confirmation | ![ui-adaptive-alert-dialog simple](ios/ui-adaptive-alert-dialog/simple/iphone-simulator.png) |
 | `ui-adaptive-bottom-sheet/expanded` | ui-adaptive-bottom-sheet | See coverage.json | ![ui-adaptive-bottom-sheet expanded](ios/ui-adaptive-bottom-sheet/expanded/ipad-simulator.png) |
 | `ui-adaptive-bottom-sheet/expanded` | ui-adaptive-bottom-sheet | The sheet presents with a drag handle / Dismissal reports back / The iOS inset/shape parameters are ignored | ![ui-adaptive-bottom-sheet expanded](ios/ui-adaptive-bottom-sheet/expanded/iphone-simulator.png) |
-| `ui-adaptive-bottom-sheet/overview` | ui-adaptive-bottom-sheet | The sheet uses the wide presentation / Close dismisses it | ![ui-adaptive-bottom-sheet overview](ios/ui-adaptive-bottom-sheet/overview/ipad-simulator.png) |
+| `ui-adaptive-bottom-sheet/overview` | ui-adaptive-bottom-sheet | See coverage.json | ![ui-adaptive-bottom-sheet overview](ios/ui-adaptive-bottom-sheet/overview/ipad-simulator.png) |
 | `ui-adaptive-bottom-sheet/overview` | ui-adaptive-bottom-sheet | See coverage.json | ![ui-adaptive-bottom-sheet overview](ios/ui-adaptive-bottom-sheet/overview/iphone-simulator.png) |
 | `ui-adaptive-button/overview` | ui-adaptive-button | See coverage.json | ![ui-adaptive-button overview](ios/ui-adaptive-button/overview/ipad-simulator.png) |
 | `ui-adaptive-button/overview` | ui-adaptive-button | Counter increments from 0 to 1 / The disabled button stays visible and unchanged | ![ui-adaptive-button overview](ios/ui-adaptive-button/overview/iphone-simulator.png) |
@@ -402,7 +406,7 @@ iOS Simulator through ui-test-actions. Host renders and mockups are not used.
 | `ui-adaptive-navigation-bar/overview` | ui-adaptive-navigation-bar | The selected tab changes / No selection is possible with an invalid index | ![ui-adaptive-navigation-bar overview](ios/ui-adaptive-navigation-bar/overview/iphone-simulator.png) |
 | `ui-adaptive-progress/overview` | ui-adaptive-progress | See coverage.json | ![ui-adaptive-progress overview](ios/ui-adaptive-progress/overview/ipad-simulator.png) |
 | `ui-adaptive-progress/overview` | ui-adaptive-progress | All three indeterminate indicators render and animate / No determinate progress control is advertised | ![ui-adaptive-progress overview](ios/ui-adaptive-progress/overview/iphone-simulator.png) |
-| `ui-adaptive-scaffold/overview` | ui-adaptive-scaffold | Bars span the window / Tab content updates without clipping | ![ui-adaptive-scaffold overview](ios/ui-adaptive-scaffold/overview/ipad-simulator.png) |
+| `ui-adaptive-scaffold/overview` | ui-adaptive-scaffold | See coverage.json | ![ui-adaptive-scaffold overview](ios/ui-adaptive-scaffold/overview/ipad-simulator.png) |
 | `ui-adaptive-scaffold/overview` | ui-adaptive-scaffold | Content is not obscured by the bars / The tab selection changes | ![ui-adaptive-scaffold overview](ios/ui-adaptive-scaffold/overview/iphone-simulator.png) |
 | `ui-adaptive-slider/overview` | ui-adaptive-slider | See coverage.json | ![ui-adaptive-slider overview](ios/ui-adaptive-slider/overview/ipad-simulator.png) |
 | `ui-adaptive-slider/overview` | ui-adaptive-slider | Values snap to the stepped positions / Tick marks are visible on iOS below 26 | ![ui-adaptive-slider overview](ios/ui-adaptive-slider/overview/iphone-simulator.png) |
@@ -501,10 +505,10 @@ iOS Simulator through ui-test-actions. Host renders and mockups are not used.
 
 ## Functional flows
 
-- `android/functional-api35-phone.json` — device `api35-phone`: **29 passed**, 0 failed, 2 blocked, 33 flows. Runs: [45993784178](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/45993784178), [46099102700](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46099102700), [46178459059](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46178459059), [46189106451](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46189106451), [46193526066](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46193526066).
-- `android/functional-api35-tablet.json` — device `api35-tablet`: **28 passed**, 1 failed, 2 blocked, 33 flows. Runs: [45993784178](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/45993784178), [46099102700](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46099102700), [46178459059](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46178459059), [46189106451](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46189106451), [46193526066](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46193526066).
-- `ios/functional-ipad-simulator.json` — device `ipad-simulator`: **22 passed**, 7 failed, 4 blocked, 33 flows. Runs: [46014167086](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46014167086), [46108448068](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46108448068), [46152315681](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46152315681), [46171012787](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46171012787), [46180867216](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46180867216), [46201911669](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46201911669).
-- `ios/functional-iphone-simulator.json` — device `iphone-simulator`: **18 passed**, 11 failed, 4 blocked, 33 flows. Runs: [46014167086](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46014167086), [46108448068](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46108448068), [46152315681](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46152315681), [46171012787](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46171012787), [46180867216](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46180867216), [46201911669](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46201911669).
+- `android/functional-api35-phone.json` — device `api35-phone`: **29 passed**, 0 failed, 2 blocked, 33 flows. Runs: [45993784178](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/45993784178), [46099102700](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46099102700), [46107087160](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46107087160), [46178459059](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46178459059), [46189106451](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46189106451), [46193526066](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46193526066).
+- `android/functional-api35-tablet.json` — device `api35-tablet`: **28 passed**, 1 failed, 2 blocked, 33 flows. Runs: [45993784178](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/45993784178), [46099102700](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46099102700), [46107087160](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46107087160), [46178459059](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46178459059), [46189106451](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46189106451), [46193526066](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46193526066).
+- `ios/functional-ipad-simulator.json` — device `ipad-simulator`: **25 passed**, 3 failed, 2 blocked, 33 flows. Runs: [46014167086](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46014167086), [46108448068](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46108448068), [46152315681](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46152315681), [46171012787](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46171012787), [46180867216](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46180867216), [46201911669](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46201911669), [46268994724](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46268994724), [46290611454](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46290611454), [46300862991](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46300862991), [46306469084](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46306469084).
+- `ios/functional-iphone-simulator.json` — device `iphone-simulator`: **18 passed**, 11 failed, 4 blocked, 33 flows. Runs: [46014167086](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46014167086), [46108448068](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46108448068), [46152315681](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46152315681), [46171012787](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46171012787), [46180867216](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46180867216), [46201911669](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46201911669), [46268994724](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46268994724), [46290611454](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46290611454), [46300862991](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46300862991), [46306469084](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46306469084).
 
 ## Status
 
