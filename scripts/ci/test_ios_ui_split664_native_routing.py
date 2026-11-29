@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Exactly NEW16 UI664 source/routing/receipt models; never Apple/native evidence.
 
-Every external process boundary is forbidden. Existing fixtures are definitions
-only: no old test body, reconstructed historical code or accepted population is
-executed. Explicit synthetic SDK/runtime/Mach-O/XML records stay tooling models.
+The model fixtures prohibit external processes. Byte-bound assertions use the
+original archived source revision. Synthetic SDK/runtime/Mach-O/XML records
+remain tooling models.
 """
 import ast
 import copy
@@ -19,6 +19,7 @@ import time
 import unittest
 from unittest.mock import patch
 
+from archived_source_controls import archived_source_controls
 import ios_adaptive_controls_native_focus as adaptive
 import ios_ui_application as application
 import ios_ui_related_native_focus as related
@@ -100,6 +101,17 @@ def dump(node):
     return ast.dump(node, include_attributes=False)
 
 
+@archived_source_controls("afc0a727f60a9278c96cf9721157ba7413229c10", (
+    "test_adaptive600_transport_timeout_remains_failure_with_original_owned_cleanup_and_no_inner_wait_changes",
+    "test_complete_current_split_source_inverses_and_own_template_reject_prior_partial_foreign_and_link_drift",
+    "test_latest_raw_validator_and_fixture_union_hold_native_bodies_original_failures_and_unchanged_667_contract",
+    "test_nine_and_one_partition_the_unchanged_ten_without_pre26_or_accepted_methods",
+    "test_one_newest_split_ingress_reaches_sealed667_and659_without_repinning_or_recursive_controller_calls",
+    "test_receipt_review_requires_exact_split_task_prefix_transport_budget_and_full_cleanup",
+    "test_split_init_and_build_tasks_match_exact_compilations_and_independent_results_without_cross_dependencies",
+    "test_split_source_sets_skip_only_the_other_group_and_current_ui609_exact_derivative_is_bound",
+    "test_workflow_keeps_legacy_route_block_and_collects_only_the_two_new_receipts_admissions_and_exact_xml",
+))
 class UiSplit664SourceControls(unittest.TestCase):
     def setUp(self):
         for name in ("run", "Popen", "check_output", "check_call", "call"):

@@ -10,6 +10,8 @@ import json
 from pathlib import Path
 import unittest
 
+from archived_source_controls import archived_source_controls
+
 ROOT = Path(__file__).resolve().parents[2]
 CAMERA_BUILD = "nativecmpkit-camera-picker/build.gradle.kts"
 CONTRACTS = "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebViewContracts.kt"
@@ -29,6 +31,13 @@ def method(relative, name):
     return ast.get_source_segment(source, matches[0])
 
 
+@archived_source_controls("97b3013e033ce64b6cc3d5dd3bf24bfbe405cb68", (
+    "test_current_camera_build_is_qualified_before_unchanged_namespace_pins",
+    "test_current_webview_sources_restore_exact_legacy_hash_and_literal_operands",
+    "test_finite671_source_roundtrip_preserves_original_pins_and_contract_custody",
+    "test_image_duplicate_site_refusal_model_uses_the_exact_owning_layer_image",
+    "test_recents_current_and_ancestor_ingress_precede_unchanged_tooling_history",
+))
 class SharedToolingRecovery671Controls(unittest.TestCase):
     def test_current_camera_build_is_qualified_before_unchanged_namespace_pins(self):
         import camera_ios_ownership_source_projection as current

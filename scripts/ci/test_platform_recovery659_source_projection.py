@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import ast
+from contextlib import contextmanager
 from copy import deepcopy
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -11,6 +13,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from archived_source_controls import archived_source_controls
 import ci_source_recovery740_742 as recovery
 import camera_ios_ownership_source_projection as camera
 import platform_recovery659_source_projection as newest
@@ -40,6 +43,31 @@ def copy_fixture(root):
         target.write_bytes((ROOT / name).read_bytes())
 
 
+@contextmanager
+def platform_extra_fixture(root):
+    """Model the ten platform inputs after the independent metadata check."""
+    import macos_share_ci668_composition as joint
+
+    bindings = {}
+    for name in sorted(newest.PLATFORM_EXTRA_CURRENT_PATHS743):
+        payload = f"Reviewed synthetic platform source for {name}\n".encode()
+        target = root / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(payload)
+        bindings[name] = {"after_sha256": hashlib.sha256(payload).hexdigest()}
+
+    with patch.object(joint, "_source_projection_metadata_refusal743") as metadata, \
+            patch.object(newest, "_document", return_value={"bindings": bindings}), \
+            patch.object(contract_history, "source_before_contract667", side_effect=lambda name, payload: payload):
+        yield metadata
+
+
+@archived_source_controls("30db3ed785e13013b5de3939fdd6eb70b6d4b25a", (
+    "test_manifest_exact_schema_and_raw_image_fixture_operand_do_not_double_peel_or_certify_pass_through",
+    "test_nonrecursive_camera_hooks_peel_actual_raw_guards_before_original_validation_without_rewriting_pins",
+    "test_one_complete_outer_inverse_restores4697_and_rejects_old_partial_displaced_foreign_and_type_drift",
+    "test_raw_finite_inputs_own_guard_singleton_template_and_new_controls_refuse_missing_drift_links_and_old_images",
+))
 class PlatformRecovery659SourceProjectionControls(unittest.TestCase):
     def setUp(self):
         def forbidden(*args, **kwargs):
@@ -277,24 +305,23 @@ class PlatformRecovery659SourceProjectionControls(unittest.TestCase):
 
 
     def test_new743_invalid_platform_extra_refuses_before_ancestor_without_remote_growth(self):
-        from ios_popover_anchor_plan import _ordinary_bytes
         import macos_share_ci668_composition as joint
         self.assertEqual(10, len(newest.PLATFORM_EXTRA_CURRENT_PATHS743))
         self.assertTrue(newest.PLATFORM_EXTRA_CURRENT_PATHS743 <= newest.BOUND_PATHS)
-        self.assertFalse(newest.PLATFORM_EXTRA_CURRENT_PATHS743 & joint.fixture_inputs(ROOT))
+        remote_manifest = (ROOT / joint.SPEC).read_bytes()
+        self.assertEqual(joint.SPEC_SHA256, hashlib.sha256(remote_manifest).hexdigest())
+        remote_inputs = set(json.loads(remote_manifest)["raw_inputs"]) | {joint.OWNER, joint.SPEC}
+        self.assertFalse(newest.PLATFORM_EXTRA_CURRENT_PATHS743 & remote_inputs)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
-            for name in sorted(newest.PLATFORM_EXTRA_CURRENT_PATHS743):
-                target = root / name
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(_ordinary_bytes(ROOT, name)[0])
-            changed = sorted(newest.PLATFORM_EXTRA_CURRENT_PATHS743)[0]
-            target = root / changed
-            target.write_bytes(target.read_bytes() + b"\n")
-            with patch.object(contract_history, "validate_current_sources",
-                              side_effect=AssertionError("An invalid owning extra must not enter ancestors")) as ancestor:
+            with platform_extra_fixture(root) as metadata, \
+                    patch.object(contract_history, "validate_current_sources",
+                                 side_effect=AssertionError("An invalid owning extra must not enter ancestors")) as ancestor:
+                target = root / min(newest.PLATFORM_EXTRA_CURRENT_PATHS743)
+                target.write_bytes(b"-" + target.read_bytes()[1:])
                 with self.assertRaisesRegex(ValueError, "Current platform-recovery659 input differs"):
                     newest.validate_current_sources(root)
+            metadata.assert_called_once_with(root)
             ancestor.assert_not_called()
 
     def test_new743_valid_platform_extras_reach_ancestor_and_keep_original_tail(self):
@@ -303,14 +330,12 @@ class PlatformRecovery659SourceProjectionControls(unittest.TestCase):
             pass
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
-            for name in sorted(newest.PLATFORM_EXTRA_CURRENT_PATHS743):
-                target = root / name
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(_ordinary_bytes(ROOT, name)[0])
-            with patch.object(contract_history, "validate_current_sources",
-                              side_effect=AncestorReached("fresh owning prefix reached unchanged ancestor")) as ancestor:
+            with platform_extra_fixture(root) as metadata, \
+                    patch.object(contract_history, "validate_current_sources",
+                                 side_effect=AncestorReached("fresh owning prefix reached unchanged ancestor")) as ancestor:
                 with self.assertRaises(AncestorReached):
                     newest.validate_current_sources(root)
+            metadata.assert_called_once_with(root)
             ancestor.assert_called_once_with(root)
         # AST conservation is source-only, not a second native/full pass.
         source = _ordinary_bytes(ROOT, newest.SOURCE_RELATIVE)[0].decode()
