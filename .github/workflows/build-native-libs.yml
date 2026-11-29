@@ -47,8 +47,16 @@ jobs:
           ref: refs/tags/21.0.13.1+1
           path: build/openjfx-source
           persist-credentials: false
+      - name: Set up the OpenJFX verification Python on Linux ARM64
+        if: inputs.profile == 'openjfx-source-linux-arm64'
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12.16'
+          architecture: arm64
       - name: Bind OpenJFX source and build materials before compilation
-        run: python3 -B "$SOURCE_CHECK" prepare --source "$SOURCE_DIR" --output "$EVIDENCE_DIR" --platform "$SOURCE_OS" --arch "$SOURCE_ARCH"
+        run: |
+          python3 --version
+          python3 -B "$SOURCE_CHECK" prepare --source "$SOURCE_DIR" --output "$EVIDENCE_DIR" --platform "$SOURCE_OS" --arch "$SOURCE_ARCH"
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
           distribution: temurin
