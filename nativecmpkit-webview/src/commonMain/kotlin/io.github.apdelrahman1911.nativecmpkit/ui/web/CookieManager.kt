@@ -18,6 +18,9 @@ public expect class CookieManager() {
     /**
      * Sets a cookie for the given URL.
      *
+     * On Desktop, initialize JavaFX first or construct the manager with a `CookieHandler`.
+     * The manager validates the cookie before passing it to the handler.
+     *
      * @param url The URL for which the cookie is to be set.
      * @param cookie The [Cookie] to set.
      */
@@ -25,6 +28,9 @@ public expect class CookieManager() {
 
     /**
      * Gets cookies applicable to a request URL, not an unfiltered storage inventory.
+     *
+     * On Desktop, the `CookieHandler` selects the applicable cookies. A generic handler may
+     * expose only their names and values.
      *
      * @param url The URL for which cookies are to be retrieved.
      * @return A list of [Cookie] objects associated with the URL.
