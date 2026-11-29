@@ -606,16 +606,39 @@ def original_kotlin_source(revision, relative):
     if (not re.fullmatch(r"[0-9a-f]{40}", revision) or path.is_absolute() or ".." in path.parts
             or path.suffix != ".kt" or not path.parts[0].startswith("nativecmpkit-")):
         raise ValueError("Expected an exact revision and a migrated Kotlin source path")
-    historical = path.as_posix().replace("nativecmpkit-", "calf-", 1)
-    historical = historical.replace("/io/github/apdelrahman1911/nativecmpkit/", "/com/mohamedrejeb/calf/")
+    module, *parts = path.parts
+    source_root = parts.index("kotlin") + 1
+    namespace = ["io", "github", "apdelrahman1911", "nativecmpkit"]
+    suffix_start = source_root + len(namespace)
+    if parts[source_root:suffix_start] != namespace:
+        raise ValueError("Expected a Kotlin path in the NativeCmpKit namespace")
+    source_set = "/".join(parts[:source_root])
+    suffix = "/".join(parts[suffix_start:])
+    roots = subprocess.check_output(["git", "ls-tree", "-d", "-z", "--name-only", revision], cwd=ROOT)
+    modules = [name for name in roots.decode("utf-8").split("\0")
+               if name.endswith("-" + module.removeprefix("nativecmpkit-"))]
+    if len(modules) != 1:
+        raise ValueError(f"Expected one original module for {module} at {revision}")
+    source_paths = subprocess.check_output(
+        ["git", "ls-tree", "-r", "-z", "--name-only", revision, "--", f"{modules[0]}/{source_set}"], cwd=ROOT,
+    )
+    entries = [name for name in source_paths.decode("utf-8").split("\0") if name.endswith("/" + suffix)]
+    if len(entries) != 1:
+        raise ValueError(f"Expected one original Kotlin path for {relative} at {revision}")
+    historical = entries[0]
     return subprocess.check_output(["git", "show", f"{revision}:{historical}"], cwd=ROOT).decode("utf-8")
 
 
 def migrated_kotlin_identity(source):
     """Apply only deliberate identity changes when comparing historical source."""
-    return (source.replace("com.mohamedrejeb.calf", "io.github.apdelrahman1911.nativecmpkit")
-            .replace("ExperimentalCalfUiApi", "ExperimentalNativeCmpKitUiApi")
-            .replace("CALF_IMAGE_PROFILE", "NATIVECMPKIT_IMAGE_PROFILE"))
+    package = re.search(r"(?m)^package ([\w.]+)$", source)
+    if package is None or len(package[1].split(".")) < 4:
+        raise ValueError("Expected a package declaration in the original Kotlin source")
+    original_namespace = ".".join(package[1].split(".")[:3])
+    original_brand = original_namespace.rsplit(".", 1)[1]
+    return (source.replace(original_namespace, "io.github.apdelrahman1911.nativecmpkit")
+            .replace(f"Experimental{original_brand.title()}UiApi", "ExperimentalNativeCmpKitUiApi")
+            .replace(f"{original_brand.upper()}_IMAGE_PROFILE", "NATIVECMPKIT_IMAGE_PROFILE"))
 
 
 def archived_source_controls(revision, methods=None, *, timeout=60, use_current_case=False):
