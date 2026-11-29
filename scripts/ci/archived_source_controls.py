@@ -101,6 +101,8 @@ HISTORICAL_MODULES = {
         "2d0af6e92fe0aba099afb8a199ff9351cc6142c3", "AlertContainerTimeoutNewSourceControls", 6, 120),
     "test_ui_alert_important_recovery": (
         "2d0af6e92fe0aba099afb8a199ff9351cc6142c3", "AlertImportantRecoveryNewOnlyTests", 19, 120),
+    "test_webview_current_contract667_source_projection": (
+        "044d9aa83ad19fa77ddf94f36a7700f3b52de4b1", "WebViewCurrentContract667Controls", 6, 120),
 }
 
 HISTORICAL_CLASSES = {
