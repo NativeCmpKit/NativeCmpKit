@@ -29,7 +29,7 @@ release notes alone.
 | Native pickers | v4.2 `ui.windows` exposed DocumentsUI; the seeded `kira-fixture.txt` was selected and the app readout asserted (`file-picker` passed). The Android photo picker selected the seeded photo (`image-picker` passed). On iPhone the PHPicker opened but its contents were a remote XPC view invisible to AX; tapping the first (seeded) tile by coordinate produced `1 image picked:` and the flow passed | **resolved on Android; iOS photo picker via coordinate + in-app readout**; iOS document picker unverified |
 | System share sheet | v4.2 exposed `com.android.intentresolver`; the sheet asserted “Sharing text”/“Copy” and was dismissed with BACK (`share-sheet` passed). iOS sheet is a remote XPC view not in `ui.windows`/AX; only a screenshot proves it | **resolved on Android; iOS blocked** |
 | Camera | Permission dialog → Camera2 → Shutter → Done → app `Name:` readout (`camera` passed) | **resolved on Android emulator**; iOS simulator camera unsupported |
-| Date display mode | Android passes with the top-bar button. On iPhone neither the Compose button nor a native `UIBarButtonItem` produces an observable change under automation (the calendar stays in Picker mode) | **blocked on iOS**, passed on Android |
+| Date display mode | `displayMode` is the **Material** property; UIKit uses a construction-time display mode, so there is no iOS behaviour to drive | **not applicable on iOS**, passed on Android |
 | WebView second page on iOS | Tapping the labelled toolbar item does not change `pageTitle`; the page remains `Kira WebView Demo` | **likely NativeCmpKit WKWebView defect** (unconfirmed); `WEB-002` remains `captured` |
 | Liquid Glass click | Screen opens, but the scroll helper could not reach `Glass click 0` on iPhone | retest pending; `UI-LIQUID-*` captured |
 
@@ -75,6 +75,12 @@ release notes alone.
 - Token consumption was not instrumented; the compact observation API is
   available but the driver still uses full snapshots for assertions.
 - All qualification is on emulator/simulator; no physical-device testing.
+
+## Filed upstream issues
+
+- #24 iOS double tap not observed: https://github.com/ui-test-actions/ui-test-actions/issues/24
+- #25 iOS remote XPC share/document/PHPicker views absent from windows/AX: https://github.com/ui-test-actions/ui-test-actions/issues/25
+- #26 iOS camera flow wedges the session: https://github.com/ui-test-actions/ui-test-actions/issues/26
 
 ## Evidence
 

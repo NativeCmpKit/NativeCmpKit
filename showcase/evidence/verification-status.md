@@ -66,18 +66,19 @@ Android tablet: run [46107087160](https://github.com/NativeCmpKit/NativeCmpKit/a
 - Android: **36 passed**, 32 captured, 0 failed, 20 not-applicable (88 rows),
   including the real document picker, photo picker, share sheet and camera
   capture.
-- iOS: **23 passed**, 54 captured, 0 failed, 2 blocked (`UI-DATE-006` display
-  toggle not observable; `UI-CLICK-001` double tap), 9 not-applicable.
+- iOS: **23 passed**, 54 captured, 0 failed, 1 blocked (`UI-CLICK-001` double
+  tap), 10 not-applicable. `UI-DATE-006` is Android-only by API semantics; iOS
+  uses a construction-time UIKit display mode.
 - Android now also verifies the real document picker, photo picker, share sheet
   and camera capture (runs 46193526066 / 46196314435 era).
 - The iOS photo picker passed with the seeded fixture (coordinate tile tap plus
   in-app `1 image picked:` assertion). iOS share sheet and document picker are
   remote XPC views whose contents are not exposed to the accessibility tree, so
   they remain unverified/blocked.
-- The two iOS blocked rows are automation-observability limits, not crashes:
-  the date display-mode toggle produces no observable change under either the
-  UIKit bar button or Compose button, and double-tap does not register. Android
-  passes both.
+- The single iOS blocked row is the double-tap gesture; upstream issue
+  https://github.com/ui-test-actions/ui-test-actions/issues/24 tracks it.
+- External blockers filed: #24 double tap, #25 remote XPC share/document
+  views, #26 iOS camera wedge.
 
 ## Outstanding verification
 

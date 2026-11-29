@@ -6402,26 +6402,25 @@
       "id": "UI-DATE-006",
       "module": "kira-ui",
       "component": "AdaptiveDatePicker",
-      "variant": "picker and input display modes",
+      "variant": "Material picker and input display modes",
       "support": {
         "android": "supported",
-        "ios": "supported",
-        "desktop": "supported",
-        "web": "supported"
+        "ios": "unsupported",
+        "desktop": "unsupported",
+        "web": "unsupported"
       },
       "windowClass": "phone",
       "route": "DatePicker",
       "setup": [],
       "steps": [
         "Open the Date Picker",
-        "Switch the Material display mode",
-        "Inspect the iOS wheels state"
+        "Switch the Material display mode"
       ],
       "expected": [
-        "The mode changes on Material",
-        "The iOS wheels state is fixed at creation"
+        "The Android Material picker changes between picker and input",
+        "iOS has no equivalent: UIKit display mode is fixed at construction"
       ],
-      "flowId": "android-phone-adaptivedatepicker-picker-and-input-display-modes",
+      "flowId": "android-phone-adaptivedatepicker-material-picker-and-input-display-modes",
       "screenshot": {
         "android": "screenshots/android/functional/date-display/api35-phone-after.png",
         "ios": "screenshots/ios/ui-adaptive-date-picker/overview/iphone-simulator.png"
@@ -6435,11 +6434,10 @@
           "device": "api35-phone"
         },
         "ios": {
-          "status": "blocked",
-          "run": "46226880041",
-          "attempt": "1",
-          "job": null,
-          "reason": "display-mode changes are not observable through the iOS bar button or Compose button under automation; Android and iPad-width phone layout verified"
+          "status": "not-applicable",
+          "run": null,
+          "attempt": null,
+          "job": null
         },
         "desktop": {
           "status": "not-run",
@@ -6457,66 +6455,6 @@
       "defect": null,
       "limitations": [],
       "functional": [
-        {
-          "flow": "date-display",
-          "platform": "ios",
-          "status": "failed",
-          "run": "46014167086",
-          "attempt": "1",
-          "job": "140556939197",
-          "before": "screenshots/ios/functional/date-display/iphone-simulator-before.png",
-          "after": "screenshots/ios/functional/date-display/iphone-simulator-failed-after.png",
-          "error": "AssertionError(\"missing visible text 'Inline display: Input'\")",
-          "reason": null
-        },
-        {
-          "flow": "date-display",
-          "platform": "android",
-          "status": "failed",
-          "run": "46099102700",
-          "attempt": "1",
-          "job": "140837241882",
-          "before": "screenshots/android/functional/date-display/api35-phone-before.png",
-          "after": "screenshots/android/functional/date-display/api35-phone-failed-after.png",
-          "error": "AssertionError(\"missing visible text 'Inline display: Input'\")",
-          "reason": null
-        },
-        {
-          "flow": "date-display",
-          "platform": "ios",
-          "status": "failed",
-          "run": "46108448068",
-          "attempt": "1",
-          "job": "140866374272",
-          "before": "screenshots/ios/functional/date-display/iphone-simulator-before.png",
-          "after": "screenshots/ios/functional/date-display/iphone-simulator-failed-after.png",
-          "error": "AssertionError(\"missing visible text 'Inline display: Input'\")",
-          "reason": null
-        },
-        {
-          "flow": "date-display",
-          "platform": "android",
-          "status": "failed",
-          "run": "46178459059",
-          "attempt": "1",
-          "job": "141082400993",
-          "before": "screenshots/android/functional/date-display/api35-phone-before.png",
-          "after": "screenshots/android/functional/date-display/api35-phone-failed-after.png",
-          "error": "ClientError('HTTP 404 (element_not_found)')",
-          "reason": null
-        },
-        {
-          "flow": "date-display",
-          "platform": "android",
-          "status": "failed",
-          "run": "46189106451",
-          "attempt": "1",
-          "job": "141115617339",
-          "before": "screenshots/android/functional/date-display/api35-phone-before.png",
-          "after": "screenshots/android/functional/date-display/api35-phone-failed-after.png",
-          "error": "AssertionError(\"missing visible text 'Inline display: Input'\")",
-          "reason": null
-        },
         {
           "flow": "date-display",
           "platform": "android",

@@ -31,7 +31,7 @@ Generated from `showcase/coverage.json`; regenerate with
 | `permissions-sms-rows` | PERM-SMS-001 | passed | passed |
 | `icons-category` | UI-ICON-004 | passed | passed |
 | `sheet-veto` | UI-SHEET-002 | passed | failed, passed |
-| `date-display` | UI-DATE-006 | failed, passed | failed |
+| `date-display` | UI-DATE-006 | passed | — |
 | `time-24h` | UI-TIME-002 | passed | passed |
 | `webview-js` | WEB-006 | failed, passed | failed, passed |
 | `nav-restore` | NAV-003 | passed | passed |

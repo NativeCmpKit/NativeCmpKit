@@ -8,7 +8,7 @@ Regenerate both files with `python3 showcase/generate_coverage.py`.
 Statuses: **passed** = a functional flow asserted observable state; **captured** = a reviewed screenshot only; **failed** = flow ran and the assertion failed; **blocked** = the pinned harness cannot drive the surface; **not-run** = no hosted evidence yet; **not-applicable** = the API or sample section does not exist on that platform.
 
 - android: 32 captured, 20 not-applicable, 36 passed
-- ios: 2 blocked, 54 captured, 9 not-applicable, 23 passed
+- ios: 1 blocked, 54 captured, 10 not-applicable, 23 passed
 
 Functional flow evidence lives under [evidence/](evidence/) and `screenshots/<platform>/functional-<device>.json`.
 
@@ -89,7 +89,7 @@ Functional flow evidence lives under [evidence/](evidence/) and `screenshots/<pl
 | UI-BAR-008 | AdaptiveScaffold | tablet tab and bar layout | supported | supported | Scaffold | captured (46207961160) | captured (46099392157) |
 | UI-SHEET-003 | AdaptiveBottomSheet | tablet presentation | supported | supported | BottomSheet | captured (46207961160) | captured (46099392157) |
 | UI-SHEET-002 | AdaptiveSheetState | detents, veto and dismissal | supported | supported | BottomSheet | passed (46193526066) | passed (46180867216) |
-| UI-DATE-006 | AdaptiveDatePicker | picker and input display modes | supported | supported | DatePicker | passed (46193526066) | blocked (46226880041) |
+| UI-DATE-006 | AdaptiveDatePicker | Material picker and input display modes | supported | unsupported | DatePicker | passed (46193526066) | not-applicable |
 | UI-TIME-002 | AdaptiveTimePicker | 24-hour state | supported | supported | TimePicker | passed (46193526066) | passed (46108448068) |
 | UI-BAR-005 | UIKitNavigationBarConfiguration | large titles and tint | unsupported | supported | TopBarDemo | not-applicable | captured (46114716852) |
 | UI-BAR-006 | UIKitTabBarConfiguration | selected and unselected tint | unsupported | supported | NavigationBar | not-applicable | captured (46114716852) |
