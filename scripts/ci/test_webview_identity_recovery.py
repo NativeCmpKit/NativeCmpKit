@@ -4,12 +4,13 @@ import copy
 import io
 import json
 from pathlib import Path
-import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
 from xml.etree import ElementTree as ET
+
 import android_device_tests as android
+from archived_source_controls import migrated_kotlin_identity, original_kotlin_source
 import library_tests as lt
 import workflow_matrix as matrix
 
@@ -183,8 +184,8 @@ class WebViewIdentityRecoveryTests(unittest.TestCase):
         revision = '5e2479b1d32a39eca026f1d4e1ed95068b6ccbed'
         for suite in ('desktop', 'android-device', 'js'):
             path = lt.WEBVIEW_IDENTITY_SPECS[suite]['source']
-            old = subprocess.check_output(['git', 'show', revision + ':' + path], cwd=lt.ROOT, text=True)
-            new = current_identity_source_for_history(suite, path)
+            old = migrated_kotlin_identity(original_kotlin_source(revision, path))
+            new = (lt.ROOT / path).read_text(encoding='utf-8')
             if suite == 'js':
                 self.assertEqual(old, new)
             elif suite == 'android-device':
@@ -198,6 +199,10 @@ class WebViewIdentityRecoveryTests(unittest.TestCase):
                 start = '    private fun evaluate'
                 self.assertEqual(old.split(start, 1)[1], new.split(start, 1)[1])
             else:
+                readiness = ('            // A fresh isolated worker must await genuine public onCreated, not test order.\n'
+                             '            host.awaitCreation(owner)\n')
+                self.assertEqual(1, new.count(readiness))
+                new = new.replace(readiness, '', 1)
                 for start, end in (('    @Test fun rapidReplacement', '    private suspend fun evaluate'),
                                    ('    private suspend fun evaluate', '        suspend fun awaitGeneration')):
                     # The new failure-only readiness method is inserted before awaitGeneration;
@@ -207,7 +212,7 @@ class WebViewIdentityRecoveryTests(unittest.TestCase):
                     new_section = new_section.split('        suspend fun awaitCreation', 1)[0]
                     self.assertEqual(old_section, new_section)
         path = lt.IOS_WEBVIEW_LIFECYCLE_SOURCE
-        old = subprocess.check_output(['git', 'show', '2fe53ffc6644920c7afc5c1ad4dcd6b8401b9ce9:' + path], cwd=lt.ROOT, text=True)
+        old = migrated_kotlin_identity(original_kotlin_source('2fe53ffc6644920c7afc5c1ad4dcd6b8401b9ce9', path))
         new = (lt.ROOT / path).read_text()
         # The source-only final-detach extension changes only the failed native method.
         for method in (lt.IOS_WEBVIEW_BRIDGE_METHOD, *lt.IOS_WEBVIEW_LIFECYCLE_METHODS[1:]):

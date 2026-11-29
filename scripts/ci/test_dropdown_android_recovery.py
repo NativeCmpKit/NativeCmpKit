@@ -3,12 +3,12 @@ from collections import Counter
 from copy import deepcopy
 import io
 from pathlib import Path
-import subprocess
 import tempfile
 import time
 import unittest
 from unittest.mock import patch
 
+from archived_source_controls import migrated_kotlin_identity, original_kotlin_source
 import library_tests as lt
 import workflow_matrix as wm
 
@@ -98,16 +98,17 @@ class DropdownAndroidRecoveryTests(unittest.TestCase):
         self.assertNotIn('--tests', command)
 
     def test_accepted_skiko_shared_material_and_wrapper_bytes_remain_unchanged(self):
+        revision = '36ec139b2a0e6ead1b161abcd72afef493d7665d'
         paths = [lt.DROPDOWN_SCENARIOS_SOURCE,
                  'nativecmpkit-ui/src/materialMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dropdown/AdaptiveDropDown.material.kt']
         for suite in ['desktop', 'js', 'wasm']:
             paths += [lt.dropdown_source(suite), lt.dropdown_platform_source(suite)]
         paths += [lt.dropdown_source('android-device')]
         for path in paths:
-            original = subprocess.check_output(['git', 'show', '36ec139b2a0e6ead1b161abcd72afef493d7665d:'+path], cwd=lt.ROOT)
-            self.assertEqual(original, (lt.ROOT/path).read_bytes())
+            original = migrated_kotlin_identity(original_kotlin_source(revision, path))
+            self.assertEqual(original.encode('utf-8'), (lt.ROOT/path).read_bytes())
         path = lt.dropdown_platform_source('android-device')
-        before = subprocess.check_output(['git', 'show', '36ec139b2a0e6ead1b161abcd72afef493d7665d:'+path], cwd=lt.ROOT, text=True)
+        before = migrated_kotlin_identity(original_kotlin_source(revision, path))
         actual = (lt.ROOT/path).read_text()
         self.assertEqual(before.split('internal actual fun dropdownPosition(',1)[1].split('internal actual fun ComposeUiTest.dropdownBack(',1)[0],
                          actual.split('internal actual fun dropdownPosition(',1)[1].split('internal actual fun ComposeUiTest.dropdownBack(',1)[0])

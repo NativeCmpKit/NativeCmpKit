@@ -327,6 +327,21 @@ HISTORICAL_METHODS = {
             "test_current_two_path_inverse_is_exact_and_old_worker_six23_pins_remain_immutable",
         ),
     ),
+    "test_ios_xctest_project_root_recovery": (
+        PRE_MIGRATION_SOURCE, "XCTestProjectRootRecoveryControls", (
+            "test_additive_one_line_inverse_keeps_the_six23_original_bindings_and_current_admission_strict",
+        ),
+    ),
+    "test_macos_share_missing_ci": (
+        "ecff7df2b46fd15fb67ec2c077c301da2799fe64", "MissingShare630CiControls", (
+            "test_workflow_keeps_jni_independent_and_only_adds_two_json_xml_artifact_globs",
+        ),
+    ),
+    "test_native_matrix_share_missing_aliases": (
+        PRE_MIGRATION_SOURCE, "NativeMatrixShareMissingAliasTests", (
+            "test_exact_historical_matrix_without_new_alias_never_reads_new_controller",
+        ),
+    ),
     "test_tooling656_fixture_recovery": (
         PRE_MIGRATION_SOURCE, "Tooling656FixtureRecoveryControls", (
             "test_one_complete_fixture_derivative_keeps_original_pin_and_refuses_stale_partial_and_type_drift",
@@ -458,6 +473,24 @@ def bind_archived_methods(module, binding, suite):
     if len(owners) != 1:
         raise ValueError(f"Historical methods no longer match one discovery class in {module}")
     archived_source_controls(revision, methods, timeout=120)(owners.pop())
+
+
+def original_kotlin_source(revision, relative):
+    """Read the original Git blob for a migrated Kotlin test or source file."""
+    path = Path(relative)
+    if (not re.fullmatch(r"[0-9a-f]{40}", revision) or path.is_absolute() or ".." in path.parts
+            or path.suffix != ".kt" or not path.parts[0].startswith("nativecmpkit-")):
+        raise ValueError("Expected an exact revision and a migrated Kotlin source path")
+    historical = path.as_posix().replace("nativecmpkit-", "calf-", 1)
+    historical = historical.replace("/io/github/apdelrahman1911/nativecmpkit/", "/com/mohamedrejeb/calf/")
+    return subprocess.check_output(["git", "show", f"{revision}:{historical}"], cwd=ROOT).decode("utf-8")
+
+
+def migrated_kotlin_identity(source):
+    """Apply only deliberate identity changes when comparing historical source."""
+    return (source.replace("com.mohamedrejeb.calf", "io.github.apdelrahman1911.nativecmpkit")
+            .replace("ExperimentalCalfUiApi", "ExperimentalNativeCmpKitUiApi")
+            .replace("CALF_IMAGE_PROFILE", "NATIVECMPKIT_IMAGE_PROFILE"))
 
 
 def archived_source_controls(revision, methods=None, *, timeout=60, use_current_case=False):

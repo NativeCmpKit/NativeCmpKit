@@ -5,12 +5,12 @@ import io
 import json
 import os
 from pathlib import Path
-import subprocess
 import sys
 import unittest
 from unittest.mock import Mock, patch
 
 import apple_image_profile as image
+from archived_source_controls import migrated_kotlin_identity, original_kotlin_source
 import ios_ui_application as app
 import library_tests as lt
 import workflow_matrix as matrix
@@ -244,8 +244,8 @@ for line in json.loads(sys.argv[3]): print(line,flush=True)
                        'import kotlinx.cinterop.addressOf', 'NATIVECMPKIT_IMAGE_PROFILE_READY',
                        '210.seconds', 'rounds < 4096', 'rounds > 0', 'GC.collect()', 'assertSrgb(image)'):
             self.assertIn(symbol, source)
-        original = subprocess.check_output(['git', 'show', 'b56ec9028747fdada79a124dea84379c2937d447:' + lt.IOS_IMAGE_MEMORY_SOURCE],
-                                           cwd=lt.ROOT, text=True)
+        original = migrated_kotlin_identity(original_kotlin_source(
+            'b56ec9028747fdada79a124dea84379c2937d447', lt.IOS_IMAGE_MEMORY_SOURCE))
         start = '    @Test fun ' + lt.IOS_IMAGE_MEMORY_METHODS[0]
         end = '    /**\n     * Real conversions'
         self.assertEqual(original.split(start, 1)[1].split(end, 1)[0], source.split(start, 1)[1].split(end, 1)[0],

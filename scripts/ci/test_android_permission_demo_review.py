@@ -6,6 +6,7 @@ import unittest
 import xml.etree.ElementTree as ET
 
 import android_permission_demo as demo
+from archived_source_controls import PRE_MIGRATION_SOURCE, migrated_kotlin_identity, original_kotlin_source
 import dependency_cache_inputs as cache
 from test_android_permission_demo_denial_absence import require_permission_absence_protocol
 
@@ -112,9 +113,11 @@ class AndroidPermissionDemoSourceReviewTest(unittest.TestCase):
         self.assertIn("check(!thread.isAlive)", close)
 
     def test_no_dialog_is_not_inferred_from_an_unknown_or_foreign_active_accessibility_window(self):
-        source = (ROOT / demo.KOTLIN / "PermissionDemoSystemUi.kt").read_text()
-        # Current approved ACTIVE/refresh/presence/owned-host protocol, not an old Boolean query.
-        require_permission_absence_protocol(source)
+        relative = Path(demo.KOTLIN) / "PermissionDemoSystemUi.kt"
+        source = (ROOT / relative).read_text()
+        original = original_kotlin_source(PRE_MIGRATION_SOURCE, relative)
+        require_permission_absence_protocol(original)
+        self.assertEqual(migrated_kotlin_identity(original), source)
         observation = source.split("fun permissionDialogObservation(deadline: Long)", 1)[1].split("private fun requireObservationDeadline", 1)[0]
         self.assertIn("val root = automation.rootInActiveWindow", observation)
         self.assertIn("val refreshed = root.refresh()", observation)
