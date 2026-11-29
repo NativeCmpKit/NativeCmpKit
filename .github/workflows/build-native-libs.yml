@@ -182,7 +182,8 @@ jobs:
           $evidence = (Resolve-Path $env:EVIDENCE_DIR).Path
           $cygwin = Join-Path $env:RUNNER_TEMP 'openjfx-cygwin'
           $cache = Join-Path $env:RUNNER_TEMP 'openjfx-cygwin-packages'
-          $mirror = 'https://sourceware.org/pub/cygwin'
+          # The Cygwin-listed kernel.org mirror serves the signed Gettext archives directly.
+          $mirror = 'https://mirrors.kernel.org/sourceware/cygwin'
           New-Item -ItemType Directory -Path $cache | Out-Null
           foreach ($inputFile in @('setup.xz', 'setup.xz.sig')) {
             & curl.exe --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 60 `
