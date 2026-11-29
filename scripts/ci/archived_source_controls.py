@@ -41,6 +41,10 @@ HISTORICAL_MODULES = {
         PRE_MIGRATION_SOURCE, "NamedSystemFixedCandidateQualificationControls", 22, 90),
     "test_android_io_named_system_resource_refusal": (
         PRE_MIGRATION_SOURCE, "NamedSystemResourceRefusalControls", 13, 90),
+    "test_android_permission_demo_denial_absence": (
+        PRE_MIGRATION_SOURCE, "AndroidPermissionDemoDenialAbsenceSourceGuards", 10, 120),
+    "test_android_permission_demo_timeout_review": (
+        PRE_MIGRATION_SOURCE, "AndroidPermissionDemoTimeoutReviewTests", 8, 120),
     "test_apple_image_launcher_source_projection": (
         "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "ImageLauncherSourceProjectionControls", 12, 120),
     "test_camera_home571_fixture_recovery": (
@@ -95,6 +99,10 @@ HISTORICAL_CLASSES = {
     ),
     "test_android_camera_settings_activity_boundary": (
         ("e16268a68e6582a4cceeed3c18335789d99646d0", "ActivityBoundarySourceGuard", 2, 120),
+    ),
+    "test_camera_recents_observation": (
+        (PRE_MIGRATION_SOURCE, "CameraRecentsSourceControls", 4, 120),
+        (PRE_MIGRATION_SOURCE, "CameraRecentsHistoricalCompositionControls", 3, 120),
     ),
     "test_macos_share_ci668_composition": (
         (SHARE_COMPOSITION_SOURCE, "ShareCi668CompositionTests", 24, 180),
