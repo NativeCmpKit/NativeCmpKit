@@ -18,6 +18,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 PROTECTED = "scripts/ci/test_javafx_ordinary_success_trace.py"
 PRE_MIGRATION_SOURCE = "d968257ff8dd3340f6b4cda2f1b890044679635f"
+SHARE_COMPOSITION_SOURCE = "086224e97cf74c1cc30277b4c6b321867de725df"
 EXCLUSIONS = (
     f":(exclude){PROTECTED}",
     ":(exclude)AGENTS.md",
@@ -72,9 +73,18 @@ HISTORICAL_MODULES = {
 
 HISTORICAL_CLASSES = {
     "test_android_camera_developer_prerequisite": (
-        "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "ControllerOwnershipModels", 8, 120),
+        ("ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "ControllerOwnershipModels", 8, 120),
+    ),
     "test_android_camera_settings_activity_boundary": (
-        "e16268a68e6582a4cceeed3c18335789d99646d0", "ActivityBoundarySourceGuard", 2, 120),
+        ("e16268a68e6582a4cceeed3c18335789d99646d0", "ActivityBoundarySourceGuard", 2, 120),
+    ),
+    "test_macos_share_ci668_composition": (
+        (SHARE_COMPOSITION_SOURCE, "ShareCi668CompositionTests", 24, 180),
+        (SHARE_COMPOSITION_SOURCE, "CookieShareCi668JointSuccessor607Tests", 7, 180),
+        (SHARE_COMPOSITION_SOURCE, "CookieShareProducerSourceSuccessor2eeTests", 5, 180),
+        (SHARE_COMPOSITION_SOURCE, "CookieShareBudget707SourceSuccessorTests", 4, 180),
+        ("626eba139830661cffe777301f83b923128fd5b7", "CookieShareFailure711SourceSuccessorTests", 6, 180),
+    ),
 }
 
 
@@ -139,7 +149,8 @@ def archived_module_suite(module, binding, loader, root=ROOT, *, whole_module=Tr
     classes = {}
     for owner in (node for node in tree.body if isinstance(node, ast.ClassDef)):
         methods = [node.name for node in owner.body
-                   if isinstance(node, ast.FunctionDef) and node.name.startswith("test_")]
+                   if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                   and node.name.startswith(loader.testMethodPrefix)]
         if methods:
             classes[owner.name] = methods
     names = classes.get(class_name, ())

@@ -49,7 +49,7 @@ def _discover(modules):
                 suite = archived_module_suite(module, binding, loader, root=ROOT)
             else:
                 suite = loader.loadTestsFromName(module)
-                if binding := HISTORICAL_CLASSES.get(module):
+                for binding in HISTORICAL_CLASSES.get(module, ()):
                     suite = replace_archived_class(module, binding, suite, loader, root=ROOT)
         except (Exception, SystemExit) as error:
             # Record a broken module as a failure while still running every other module.
