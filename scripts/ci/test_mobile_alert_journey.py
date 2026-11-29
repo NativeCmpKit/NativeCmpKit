@@ -59,6 +59,27 @@ class MobileAlertJourneyTests(unittest.TestCase):
                 exercise(self.ui, Path(folder), "android", "emulator-5554")
         self.assertEqual(self.ui.click.call_count, 3)
 
+    def test_failed_http_batch_retains_the_failing_step_without_retrying_cancel(self):
+        error = RuntimeError("HTTP 404 (http_error)")
+        error.status = 404
+        error.payload = {"steps": [
+            {"command": "ui.settle", "ok": True, "result": {"label": "private text"}},
+            {"command": "element.wait", "ok": False,
+             "error": {"code": "element_not_found", "message": "private text"}},
+        ]}
+        self.ui.batch.side_effect = error
+        with TemporaryDirectory() as folder:
+            output = Path(folder)
+            with self.assertRaises(RuntimeError) as caught:
+                exercise(self.ui, output, "android", "emulator-5554")
+            result = json.loads((output / "dismissal-batch-failure.json").read_text())
+        self.assertIs(caught.exception, error)
+        self.assertEqual(result, {"http_status": 404, "steps": [
+            {"command": "ui.settle", "ok": True},
+            {"command": "element.wait", "ok": False, "error_code": "element_not_found"},
+        ]})
+        self.assertEqual(self.ui.click.call_count, 3)
+
     def test_post_action_error_is_preserved_without_repeating_the_applied_tap(self):
         observation = {"method": "daemon_inject", "mutation_applied": True,
                        "post_action_errors": {"diff": {"phase": "diff", "code": "post_action_observation_failed"}}}

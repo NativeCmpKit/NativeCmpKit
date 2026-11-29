@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import subprocess
 import sys
@@ -37,6 +38,29 @@ def capture_bound_screenshot(ui, output, name):
         raise ValueError(f"Expected a PNG matching its bound {name} screenshot metadata")
     (output / f"{name}.png").write_bytes(png)
     return screenshot
+
+
+def retain_batch_failure(output, error, commands):
+    """Preserve the SDK's structured batch outcome without copying its raw response."""
+    payload = getattr(error, "payload", None)
+    steps = payload.get("steps") if isinstance(payload, dict) else None
+    if not isinstance(steps, list) or len(steps) > len(commands):
+        return
+    summarized = []
+    for step, command in zip(steps, commands):
+        if not isinstance(step, dict) or step.get("command") != command or type(step.get("ok")) is not bool:
+            return
+        row = {"command": command, "ok": step["ok"]}
+        details = step.get("error")
+        code = details.get("code") if isinstance(details, dict) else None
+        if isinstance(code, str) and re.fullmatch(r"[a-z][a-z0-9_]{0,63}", code):
+            row["error_code"] = code
+        summarized.append(row)
+    status = getattr(error, "status", None)
+    (output / "dismissal-batch-failure.json").write_text(json.dumps({
+        "http_status": status if type(status) is int and 100 <= status <= 599 else None,
+        "steps": summarized,
+    }, indent=2) + "\n", encoding="utf-8")
 
 
 def exercise(ui, output, platform, device, *, xctest=False, axe=False):
@@ -82,7 +106,14 @@ def exercise(ui, output, platform, device, *, xctest=False, axe=False):
             {"command": "element.wait", "params": {"selector": target, "state": "actionable", "timeout_ms": 7000}},
             {"command": "element.wait", "params": {"selector": selector(message), "state": "absent", "timeout_ms": 7000}},
         ]
-        result = ui.batch(steps, policy="stop_on_error", timeout_ms=26000)
+        try:
+            result = ui.batch(steps, policy="stop_on_error", timeout_ms=26000)
+        except Exception as error:
+            try:
+                retain_batch_failure(output, error, [step["command"] for step in steps])
+            except OSError:
+                print("Unable to retain the structured dismissal batch failure", file=sys.stderr)
+            raise
         if not result["ok"] or result["completed"] != len(steps):
             raise ValueError("The native dialog did not pass all dismissal checks")
 
