@@ -164,7 +164,7 @@ HISTORICAL_CLASSES = {
     ),
 }
 
-HISTORICAL_METHODS = {
+HISTORICAL_METHODS = {module: (binding,) for module, binding in {
     "test_android_camera_boot_busy": (
         "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "CameraBootBusyControls", (
             "test_exact_additive_history_roundtrip_refuses_old_drift_and_linked_manifest",
@@ -380,7 +380,26 @@ HISTORICAL_METHODS = {
             "test_ancestor_hooks_and_exact_image_operand_keep_every_original_method_and_assertion",
         ),
     ),
-}
+}.items()}
+
+# Separate historical stages and classes share this discovery module.
+HISTORICAL_METHODS["test_ci_fixture_successor730"] += (
+    (PRE_MIGRATION_SOURCE, "CiFixtureSuccessor730Controls", (
+        "test_new06_existing734_then_original711_620_and_inventory_guards_hold_without_owner_execution",
+        "test_new09_failed10_six_rows_keep_strict_raw_old_refusal_and_sealed_copy_split",
+        "test_new10_raw_ff_boundaries_qualify_once_then_existing_ancestor_data_refuses_old_and_drift",
+        "test_new11_copied777_current_custody_refuses_prior_drift_missing_and_alias_in_owned_finite_copy",
+        "test_new15_warm_serializer_and_helper_drift_use_original_uncached_behavior",
+        "test_new17_warm_manifest_hash_missing_symlink_and_hardlink_refuse_before_cache",
+    )),
+    (PRE_MIGRATION_SOURCE, "CiRawOperation743R5Controls", (
+        "test_new743_private_raw_rows_preserve_owner_root_documents_fresh_public_and_every_inverse_guard",
+        "test_new743_remote_platform_operand_precedes_sealed_history_with_fresh_public_custody",
+    )),
+    (PRE_MIGRATION_SOURCE, "JsonScalarMaterialization743Tests", (
+        "test_new08_original_filesystem_parser_shape_and_custody_guards_are_unchanged",
+    )),
+)
 
 
 @contextmanager
@@ -495,15 +514,18 @@ def replace_archived_class(module, binding, live, loader, root=ROOT):
     return loader.suiteClass(candidates)
 
 
-def bind_archived_methods(module, binding, suite):
-    """Keep the current fixture and run only its source-bound methods from history."""
-    revision, class_name, methods = binding
+def bind_archived_methods(module, bindings, suite):
+    """Keep current cases and bind each historical case to its own source revision."""
     cases = (case for group in suite if isinstance(group, unittest.TestSuite) for case in group)
-    owners = {type(case) for case in cases if isinstance(case, unittest.TestCase)
-              and type(case).__module__ == module and type(case).__name__ == class_name}
-    if len(owners) != 1:
-        raise ValueError(f"Historical methods no longer match one discovery class in {module}")
-    archived_source_controls(revision, methods, timeout=120)(owners.pop())
+    owners = {type(case).__name__: type(case) for case in cases
+              if isinstance(case, unittest.TestCase) and type(case).__module__ == module}
+    seen = set()
+    for revision, class_name, methods in bindings:
+        identities = {(class_name, name) for name in methods}
+        if class_name not in owners or seen & identities:
+            raise ValueError(f"Historical methods no longer match distinct discovery cases in {module}")
+        archived_source_controls(revision, methods, timeout=120)(owners[class_name])
+        seen.update(identities)
 
 
 def original_kotlin_source(revision, relative):
