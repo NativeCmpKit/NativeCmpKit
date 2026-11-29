@@ -25,6 +25,13 @@ standalone `UitaXCTestRunner` on the same owned simulator. The test requires
 available for retesting the separately reported startup behavior.
 [UI Test Actions issue #20](https://github.com/ui-test-actions/ui-test-actions/issues/20)
 
+The first hosted XCTest route reached the alert on an iPhone Air with iOS 26.5.
+The bound screenshot showed **Ok** and **Cancel**. The driver reported a
+320 × 480 viewport, and the semantic tap on **Cancel** failed with
+`element_not_found`. The XCTest failure path now retains a bounded full
+observation, including offscreen nodes, for further diagnosis.
+[UI Test Actions issue #22](https://github.com/ui-test-actions/ui-test-actions/issues/22) · [Hosted evidence](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46214353028/artifacts/15292012232)
+
 The SDK settles after mutations and requests snapshot diffs. A post-action
 observation error leaves the original tap recorded and fails the journey without
 repeating the tap. A server-side
@@ -34,7 +41,7 @@ retains the compact alert observation, a snapshot-bound screenshot, action
 timings, device provenance, and the exact NativeCmpKit and driver revisions.
 The screenshot, its `alert-evidence.json` receipt, and completed action diffs
 are available if a later interaction fails. A failure also requests a fresh
-compact snapshot and a bound screenshot of that state. Runtime counts come
+observation and a bound screenshot of that state. Runtime counts come
 from the completed assertions. The device
 tests for file providers, popover anchoring and permission dialogs, and the release's
 physical-device checklist retain their own procedures.

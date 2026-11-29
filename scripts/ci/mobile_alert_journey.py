@@ -193,12 +193,16 @@ def run(upstream, platform, device, output, axe, *, xctest=False):
                         result = exercise(ui, output, platform, device, xctest=xctest)
                     except Exception:
                         try:
-                            observed = ui.inspect(format="compact", visible_only=True, limit=80, force_refresh=True)
+                            # Retain offscreen nodes when diagnosing the XCTest viewport.
+                            if xctest:
+                                observed = ui.inspect(format="full", include_hidden=True, limit=160, force_refresh=True)
+                            else:
+                                observed = ui.inspect(format="compact", visible_only=True, limit=80, force_refresh=True)
                             (output / "failure-observation.json").write_text(
                                 json.dumps(observed, indent=2) + "\n", encoding="utf-8"
                             )
                         except Exception as diagnostic:
-                            print(f"Unable to capture a compact failure observation: {diagnostic}", file=sys.stderr)
+                            print(f"Unable to capture the failure observation: {diagnostic}", file=sys.stderr)
                         try:
                             screenshot = capture_bound_screenshot(ui, output, "failure")
                             (output / "failure-screenshot.json").write_text(
