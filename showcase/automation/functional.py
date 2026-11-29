@@ -78,6 +78,25 @@ def tap_until(ui, text, expected, tries=2):
                 raise
 
 
+def pick_image(ui, platform, device):
+    tour.click_text(ui, "Pick Image") if platform == "android" else tap_text(ui, "Pick Image")
+    if platform == "android":
+        tour.find(ui, {"text_contains": "Photo taken"}, timeout_ms=10000)
+        ui.action("element.click", {"selector": {"text_contains": "Photo taken"}, "index": 0})
+        assert_absent(ui, "No images selected", timeout_ms=10000)
+        return
+    try:
+        tour.find(ui, {"label_contains": "Kira fixture"}, timeout_ms=8000)
+        ui.action("element.click", {"selector": {"label": "Kira fixture"}, "index": 0})
+        assert_text(ui, "1 image picked:", timeout_ms=12000)
+        return
+    except Exception:
+        if "iphone" not in device:
+            raise
+    ui.action("pointer.click", {"x": 85, "y": 360})
+    assert_text(ui, "1 image picked:", timeout_ms=12000)
+
+
 def click_any(ui, labels):
     for label in labels:
         try:
@@ -430,15 +449,7 @@ FLOWS = [
         ui.action("element.click", {"selector": {"label": "Done"}, "index": 0}),
         assert_text(ui, "Name:", timeout_ms=20000),
     )),
-    ("image-picker", "Image Picker", lambda ui, p: (
-        (tap_text(ui, "Pick Image") if p == "ios" else tour.click_text(ui, "Pick Image")),
-        (tour.find(ui, {"label_contains": "Kira fixture"}, timeout_ms=12000),
-         ui.action("element.click", {"selector": {"label": "Kira fixture"}, "index": 0}),
-         assert_text(ui, "1 image picked:", timeout_ms=12000)) if p == "ios"
-        else (tour.find(ui, {"text_contains": "Photo taken"}, timeout_ms=10000),
-              ui.action("element.click", {"selector": {"text_contains": "Photo taken"}, "index": 0}),
-              assert_absent(ui, "No images selected", timeout_ms=10000)),
-    )),
+    ("image-picker", "Image Picker", lambda ui, p: pick_image(ui, p, CURRENT_DEVICE)),
     ("share-sheet", "Content Sharing", lambda ui, p: (
         tour.click_text(ui, "Share Text"),
         (assert_text(ui, "Sharing text", timeout_ms=10000) if p == "android"
