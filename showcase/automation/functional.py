@@ -20,6 +20,19 @@ class BlockedFlow(Exception):
     """A flow that the pinned harness/OS cannot drive reliably."""
 
 
+def dismiss_modal(ui):
+    present = ui.action("alert.present")["result"]
+    if not present.get("present"):
+        return
+    try:
+        ui.action("alert.dismiss", {"timeout_ms": 3000})
+    except Exception:
+        pass
+    present = ui.action("alert.present")["result"]
+    if present.get("present") and present.get("outside_tap_point"):
+        ui.action("pointer.click", present["outside_tap_point"])
+
+
 def assert_no_alert(ui, timeout_ms=6000):
     deadline = time.monotonic() + timeout_ms / 1000
     while True:
@@ -136,15 +149,8 @@ def _ios_action_sheet(ui):
         assert_absent(ui, "Cancel", timeout_ms=2000)
         present = ui.action("alert.present")["result"]
         assert present.get("present"), f"no modal reported: {present!r}"
-        try:
-            ui.action("alert.dismiss", {"timeout_ms": 5000})
-        except Exception:
-            pass
-        present = ui.action("alert.present")["result"].get("present")
-        if present:
-            ui.action("pointer.click", {"x": 8, "y": 220})
-            present = ui.action("alert.present")["result"].get("present")
-        assert not present, "iPad action sheet is still modal after dismissal"
+        dismiss_modal(ui)
+        assert_no_alert(ui)
         return
     assert_text(ui, "Cancel")
     tour.click_text(ui, "Cancel")
@@ -468,7 +474,7 @@ FLOWS = [
          else assert_text(ui, "Hello from Kira!", timeout_ms=12000)),
         (assert_text(ui, "Copy") if p == "android" else None),
         (ui.action("keyboard.press", {"keys": ["BACK"]}) if p == "android"
-         else ui.action("alert.dismiss", {"timeout_ms": 5000})),
+         else dismiss_modal(ui)),
         (assert_absent(ui, "Sharing text", timeout_ms=8000) if p == "android"
          else assert_no_alert(ui)),
     )),
