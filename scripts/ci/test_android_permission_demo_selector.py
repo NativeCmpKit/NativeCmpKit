@@ -70,7 +70,8 @@ def owning_environment():
     nodes += [permission_spec_extension(tree)]
     nodes += [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in functions]
     env = {"Path": Path, "re": re, "safe_path": lambda root, relative: root / relative,
-           "content_policy": types.SimpleNamespace(ANDROID_FOCUS="webview-content-policy-android"),
+           "content_policy": types.SimpleNamespace(ANDROID_FOCUS="webview-content-policy-android",
+               ANDROID_FOCUSES=("webview-content-policy-android", "webview-content-policy-android-restore")),
            "permission_lifecycle": permission_lifecycle_context(source)}
     compile_nodes(nodes, env)
     selected = ast.parse("def selected_source(root, focus, selected, result):\n    pass\n").body[0]

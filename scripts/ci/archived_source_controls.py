@@ -127,6 +127,18 @@ HISTORICAL_METHODS = {
             "test_changed_controller_keeps_capture_compile_revalidation_and_native_order",
         ),
     ),
+    "test_android_permission_demo_selector": (
+        PRE_MIGRATION_SOURCE, "AndroidPermissionDemoSelectorGuards", (
+            "test_removing_only_selection_metadata_restores_every_original_source_byte",
+        ),
+    ),
+    "test_tooling656_fixture_recovery": (
+        PRE_MIGRATION_SOURCE, "Tooling656FixtureRecoveryControls", (
+            "test_one_complete_fixture_derivative_keeps_original_pin_and_refuses_stale_partial_and_type_drift",
+            "test_latest_raw_admission_and_idempotent_recents_ancestor_are_distinct_domains",
+            "test_ancestor_hooks_and_exact_image_operand_keep_every_original_method_and_assertion",
+        ),
+    ),
 }
 
 

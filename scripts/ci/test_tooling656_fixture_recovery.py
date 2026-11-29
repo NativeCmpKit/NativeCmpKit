@@ -17,6 +17,9 @@ from unittest.mock import patch
 
 import camera_recents_source_projection as recents
 import webview_content_policy_source_projection as content_history
+from android_permission_selected_context import (
+    camera_callback_admission_context, permission_lifecycle_context, permission_spec_extension,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTENT_FOCUS = "webview-content-policy-android"
@@ -46,6 +49,8 @@ def selector_environment():
     names = ("function", "permission_branch", "compile_nodes", "owning_environment")
     namespace = {"ast": ast, "deepcopy": deepcopy, "Path": Path, "re": re, "types": types,
                  "CORE": PERMISSION_CORE, "PROFILE": PERMISSION_FOCUS,
+                 "permission_lifecycle_context": permission_lifecycle_context,
+                 "permission_spec_extension": permission_spec_extension,
                  "source": lambda relative: (ROOT / relative).read_text(encoding="utf-8")}
     nodes = [deepcopy(function(tree, name)) for name in names]
     exec(compile(ast.fix_missing_locations(ast.Module(body=nodes, type_ignores=[])),
@@ -144,7 +149,12 @@ class Tooling656FixtureRecoveryControls(unittest.TestCase):
                      "exact-owning-content-namespace-keyword-only", "exec"), api_env)
         self.assertIs(type(api_env["selected_content_policy"]), types.SimpleNamespace)
         self.assertEqual(CONTENT_FOCUS, api_env["selected_content_policy"].ANDROID_FOCUS)
-        api_env["lt"] = types.SimpleNamespace(content_policy=api_env["selected_content_policy"])
+        api_env["lt"] = types.SimpleNamespace(
+            content_policy=api_env["selected_content_policy"],
+            camera_callback=camera_callback_admission_context(
+                lambda relative: (ROOT / relative).read_text(encoding="utf-8")),
+            ANDROID_CAMERA_FOCUSES=("android-camera-callback-substitution",),
+        )
         owner = function(ast.parse((ROOT / "scripts/ci/android_device_tests.py").read_bytes()), "validate_api_selection")
         exec(compile(ast.Module(body=[owner], type_ignores=[]), "unchanged-owning-api-source-only", "exec"), api_env)
         self.assertIsNone(api_env["validate_api_selection"](35, ("nativecmpkit-webview",), CONTENT_FOCUS))
