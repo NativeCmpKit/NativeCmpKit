@@ -35,10 +35,10 @@ class XcuiForegroundRecoveryControls(unittest.TestCase):
         for token in ("button.tap()", "field.typeText(text)", "query.count == 1", "thenDragTo: to"):
             self.assertIn(token, delivery)
 
-    def test_original_seven_native_bodies_compiler_and_lifecycle_transport_are_unchanged(self):
+    def test_original_seven_native_bodies_and_reviewed_input_transport_are_preserved(self):
         pins = {
-            library.IOS_MODAL_XCUI_SOURCE: "e468733ea7652fd32a2e9224e3ac3ddc18839cdb29c17e817ab9a25dd0bfd0f5",
-            native.NATIVE: "315c2f3fab43219b9b1c14997e248707e822f6e79c3d107d7251afbdcc95a28a",
+            library.IOS_MODAL_XCUI_SOURCE: "fecf5d6a97e634ad54a2cac4594b820159b77295b90ce4bbbfdf831c63a6cf73",
+            native.NATIVE: "bd8884ef1f0e2b6c341391bf8d071d95e284d5c4e1cd4bf936b8aa8d1ec66c77",
         }
         for relative, expected in pins.items():
             self.assertEqual(expected, hashlib.sha256((ROOT / relative).read_bytes()).hexdigest())

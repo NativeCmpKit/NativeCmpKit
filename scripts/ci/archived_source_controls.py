@@ -293,6 +293,11 @@ HISTORICAL_METHODS = {
             "test_exact_additive_history_preserves_all_old_pins_without_recursive_readmission",
         ),
     ),
+    "test_ios_xcui_foreground_recovery": (
+        "ac5e1c4eea203ff521c01438151dd2da61db9ca7", "XcuiForegroundRecoveryControls", (
+            "test_current_two_path_inverse_is_exact_and_old_worker_six23_pins_remain_immutable",
+        ),
+    ),
     "test_tooling656_fixture_recovery": (
         PRE_MIGRATION_SOURCE, "Tooling656FixtureRecoveryControls", (
             "test_one_complete_fixture_derivative_keeps_original_pin_and_refuses_stale_partial_and_type_drift",
