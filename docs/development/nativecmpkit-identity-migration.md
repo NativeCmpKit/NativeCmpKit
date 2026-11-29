@@ -69,6 +69,18 @@ tag, with Git retaining the earlier release scripts, notes and coordinates.
 | Native packaging and versioned release | The current 23-root stage and independent artifact verifier cover the native identity, licenses and generated metadata. The former tag-triggered deployment cannot establish current release eligibility. The destination tag preflight remains read-only and checks the migrated coordinates. |
 | Desktop WebView runtime | The existing `main` dependency selects standard OpenJFX 21.0.13, where transport cancellation remains unresolved. Source and binary qualification runs separately until an adoptable dependency passes the matching desktop and independent consumer checks. |
 
+## Desktop Cookie source planning
+
+Run the migrated finite planner to check the current source inputs and get the
+exact four common and JDK Cookie test selectors.
+
+```sh
+python3 -B scripts/ci/cookie_common_jdk_plan.py --focus common-jdk4 --module nativecmpkit-webview
+```
+
+The plan requires two original JUnit reports from the Desktop task. Network
+cookie fixtures retain their own platform qualification and release gates.
+
 ## Android provider cancellation
 
 The API 35 remote IO cancellation fixture opens the granted tree URI through

@@ -6,6 +6,7 @@ import argparse
 from pathlib import Path
 import json
 
+from cookie_common_jdk_current_inputs import CURRENT_INPUTS
 import cookie_common_jdk_source_projection as history
 
 FOCUS = "common-jdk4"
@@ -53,7 +54,14 @@ def validate_native_exclusion_owner(module: str, arguments: list[str]) -> None:
 def plan(root: Path, focus: str = FOCUS, module: str = MODULE) -> dict:
     if type(focus) is not str or focus != FOCUS or type(module) is not str or module != MODULE:
         raise ValueError("Only exact common/JDK4 nativecmpkit-webview source plan is allowed")
-    hashes = history.validate_current_sources(root)
+    if CURRENT_INPUTS.keys() != history.fixture_inputs():
+        raise ValueError("The common/JDK4 source inventory differs from the reviewed inputs")
+    hashes = {}
+    for path, expected in CURRENT_INPUTS.items():
+        digest = history.sha(history.ordinary_bytes(root, path))
+        if digest != expected:
+            raise ValueError(f"The current common/JDK4 source changed: {path}")
+        hashes[path] = digest
     command = ["./gradlew", "--console=plain", "--no-parallel", "--max-workers=1",
                "--init-script", "scripts/ci/fresh-tests.init.gradle.kts",
                "-PnativecmpkitCookieCommonJdkFocus=" + FOCUS, TASK]
