@@ -134,11 +134,30 @@ def prepare(source, output, lock, materials):
     })
 
 
-def run_probe(sdk, classes, output, evidence_name, class_name, *options, java_options=()):
-    command = ["java", *java_options, "--module-path", str(sdk),
+def run_probe(sdk, classes, output, evidence_name, class_name, *options, java_options=(), benchmark=None):
+    java = "java"
+    if benchmark:
+        image, home = benchmark
+        need(platform.system() == "Linux" and platform.machine() == "aarch64" and
+             re.fullmatch(r"sha256:[a-f0-9]{64}", image), "Invalid Linux ARM64 benchmark environment")
+        jdk = Path(os.environ["JAVA_HOME"]).resolve(strict=True)
+        java = str(jdk / "bin/java")
+    command = [java, *java_options, "--module-path", str(sdk),
                "--add-modules", "javafx.controls,javafx.web,jdk.management", "-cp", str(classes), class_name, *options]
+    container = None
     if platform.system() == "Linux":
         command = ["timeout", "--kill-after=5s", "120s", "xvfb-run", "-a", *command]
+    if benchmark:
+        container = f"nativecmpkit-openjfx-{evidence_name}-{os.getpid()}"
+        docker = ["docker", "run", "--rm", "--pull", "never", "--name", container,
+                  "--network", "none", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+                  "--read-only", "--tmpfs", "/tmp:exec,mode=1777", "--shm-size", "256m",
+                  "--user", f"{os.getuid()}:{os.getgid()}", "--env", f"HOME={home}",
+                  "--env", "LC_ALL=C.UTF-8", "--env", "TZ=UTC", "--workdir", str(home)]
+        for path in (jdk, sdk, classes):
+            docker.extend(("--mount", f"type=bind,source={path},target={path},readonly"))
+        docker.extend(("--mount", f"type=bind,source={home},target={home}"))
+        command = [*docker, image, *command]
     started = time.monotonic()
     stdout_file = output / f"{evidence_name}.stdout"
     status, timed_out = None, False
@@ -150,6 +169,9 @@ def run_probe(sdk, classes, output, evidence_name, class_name, *options, java_op
             result.check_returncode()
         except subprocess.TimeoutExpired:
             timed_out = True
+            if container:
+                subprocess.run(["docker", "rm", "-f", container], stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL, timeout=10, check=False)
             raise
         finally:
             write_json(output / f"{evidence_name}-execution.json", {
@@ -227,31 +249,68 @@ def stage_stock_runtime_jar(directory, row):
     return mirror
 
 
-def compare_navigation_performance(module_path, classes, output, target, architecture):
+def stock_navigation_runtime(output, target, architecture, benchmark_image=None, *, reuse=False):
     _, classifier = CLASSIFIERS[target, architecture]
     stock = output / "ordinary-runtime"
-    stock.mkdir()
     expected = document((HERE / "artifacts.json").read_text(encoding="utf-8"))["platforms"][classifier]
     need(len(expected) == 5, "Expected five exact aligned baseline runtime modules")
-    observed_urls = {row["file"]: stage_stock_runtime_jar(stock, row) for row in expected}
+    receipt = output / "ordinary-runtime-inputs.json"
+    if reuse:
+        inputs = document(receipt.read_text(encoding="utf-8"))
+        need(inputs["artifacts"] == expected and inputs["benchmark_container"] == benchmark_image,
+             "Baseline inputs changed since the ARM64 preflight")
+        observed_urls = inputs["artifact_sources"]
+        for row in expected:
+            checked_artifact(stock, row, download=False)
+    else:
+        stock.mkdir()
+        observed_urls = {row["file"]: stage_stock_runtime_jar(stock, row) for row in expected}
+        write_json(receipt, {"artifacts": expected, "artifact_sources": observed_urls,
+                             "benchmark_container": benchmark_image})
+    return classifier, stock, expected, observed_urls
+
+
+def navigation_sample(module_dir, classes, output, name, benchmark_image):
+    home = output / f"{name}-home"
+    home.mkdir()
+    scene = run_probe(module_dir, classes, output, name, "JavaFxNavigationPerformanceProbe",
+                      benchmark=(benchmark_image, home) if benchmark_image else None,
+                      java_options=(f"-Duser.home={home}", "-Xms64m", "-Xmx512m"))
+    summaries = [line for line in scene.splitlines() if line.startswith('{"startupNanos":')]
+    need(len(summaries) == 1, "Missing comparable WebView performance samples")
+    sample = document(summaries[0])
+    need(type(sample["startupNanos"]) is int and sample["startupNanos"] > 0 and
+         type(sample["processCpuNanos"]) is int and sample["processCpuNanos"] >= 0 and
+         len(sample["samplesNanos"]) == 20 and all(type(value) is int and value > 0 for value in sample["samplesNanos"]),
+         "Invalid timed WebView workload")
+    return sample
+
+
+def qualify_arm64_baseline(output, target, architecture):
+    image = os.environ.get("OPENJFX_ARM64_BENCHMARK_IMAGE")
+    need((target, architecture) == ("linux", "arm64") and image,
+         "The stock runtime preflight requires the Linux ARM64 benchmark container")
+    _, stock, _, _ = stock_navigation_runtime(output, target, architecture, image)
+    classes = output / "ordinary-probe-classes"
+    classes.mkdir()
+    subprocess.run(["javac", "--module-path", str(stock), "--add-modules", "javafx.controls,javafx.web,jdk.management",
+                    "-d", str(classes), str(HERE / "JavaFxPublicCancellationProbe.java"),
+                    str(HERE / "JavaFxNavigationPerformanceProbe.java")], check=True, timeout=60)
+    navigation_sample(stock, classes, output, "navigation-0-arm64-preflight", image)
+
+
+def compare_navigation_performance(module_path, classes, output, target, architecture):
+    use_container = (target, architecture) == ("linux", "arm64")
+    environment = os.environ.get("OPENJFX_ARM64_BENCHMARK_IMAGE") if use_container else None
+    need(not use_container or environment, "The Linux ARM64 benchmark requires the prequalified userspace")
+    classifier, stock, expected, observed_urls = stock_navigation_runtime(output, target, architecture, environment,
+                                                                        reuse=use_container)
 
     records = {"ordinary": [], "source": []}
     for number, (runtime, module_dir) in enumerate((
         ("ordinary", stock), ("source", module_path), ("source", module_path), ("ordinary", stock),
     ), start=1):
-        name = f"navigation-{number}-{runtime}"
-        home = output / f"{name}-home"
-        home.mkdir()
-        scene = run_probe(module_dir, classes, output, name, "JavaFxNavigationPerformanceProbe",
-                          java_options=(f"-Duser.home={home}", "-Xms64m", "-Xmx512m"))
-        summaries = [line for line in scene.splitlines() if line.startswith('{"startupNanos":')]
-        need(len(summaries) == 1, "Missing comparable WebView performance samples")
-        sample = document(summaries[0])
-        need(type(sample["startupNanos"]) is int and sample["startupNanos"] > 0 and
-             type(sample["processCpuNanos"]) is int and sample["processCpuNanos"] >= 0 and
-             len(sample["samplesNanos"]) == 20 and all(type(value) is int and value > 0 for value in sample["samplesNanos"]),
-             "Invalid timed WebView workload")
-        records[runtime].append(sample)
+        records[runtime].append(navigation_sample(module_dir, classes, output, f"navigation-{number}-{runtime}", environment))
 
     metrics = {}
     for runtime, observations in records.items():
@@ -268,6 +327,7 @@ def compare_navigation_performance(module_path, classes, output, target, archite
         "classifier": classifier, "process_order": ["ordinary", "source", "source", "ordinary"],
         "absolute_threshold_nanos": thresholds, "relative_threshold": 1.5, "suspect_regressions": regressions,
         "metrics": metrics, "observations": records,
+        "benchmark_container": environment,
         "scope": "Matched small local WebView navigations on this exact runner and JDK",
     })
     need(not regressions, "Source OpenJFX has a material regression in the matched navigation workload")
@@ -467,7 +527,7 @@ def verify_sdk(source, output, lock, target, architecture):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=["prepare", "verify"])
+    parser.add_argument("operation", choices=["prepare", "baseline", "verify"])
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--arch", choices=["x64", "arm64"], default="x64")
@@ -481,5 +541,7 @@ if __name__ == "__main__":
                         and item.get("architecture", options.arch) == options.arch]
     if options.operation == "prepare":
         prepare(checkout, evidence, pin, options.materials)
+    elif options.operation == "baseline":
+        qualify_arm64_baseline(evidence, options.platform, options.arch)
     else:
         verify_sdk(checkout, evidence, pin, options.platform, options.arch)

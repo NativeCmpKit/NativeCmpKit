@@ -138,6 +138,14 @@ jobs:
           grep -F 'cmake version 3.31.12' "$EVIDENCE_DIR/toolchain.txt"
           available_kib=$(df -Pk . | awk 'NR == 2 {print $4}')
           test "$available_kib" -ge $((12 * 1024 * 1024))
+      - name: Qualify the stock Linux ARM64 timing runtime before building WebKit
+        if: inputs.profile == 'openjfx-source-linux-arm64'
+        run: |
+          bash tests/dependency/javafx-http2-cancellation/prepare_arm64_benchmark.sh "$EVIDENCE_DIR"
+          export OPENJFX_ARM64_BENCHMARK_IMAGE
+          OPENJFX_ARM64_BENCHMARK_IMAGE=$(cat "$EVIDENCE_DIR/arm64-benchmark-image-id.txt")
+          printf 'OPENJFX_ARM64_BENCHMARK_IMAGE=%s\n' "$OPENJFX_ARM64_BENCHMARK_IMAGE" >> "$GITHUB_ENV"
+          python3 -B "$SOURCE_CHECK" baseline --source "$SOURCE_DIR" --output "$EVIDENCE_DIR" --platform "$SOURCE_OS" --arch "$SOURCE_ARCH"
       - name: Build the SDK or replay the Linux x64 compiler
         if: runner.os != 'Windows'
         env:
@@ -304,6 +312,9 @@ jobs:
             build/openjfx-source-verification/compat-compiler-build.log
             build/openjfx-source-verification/compat-compiler-replay.log
             build/openjfx-source-verification/compat-compiler-archive-comparison.json
+            build/openjfx-source-verification/arm64-benchmark-*.txt
+            build/openjfx-source-verification/arm64-benchmark-build.log
+            build/openjfx-source-verification/ordinary-runtime-inputs.json
             build/openjfx-source-verification/cygwin-installed.txt
             build/openjfx-source-verification/cygwin-input-packages.json
             build/openjfx-source-verification/windows-runtime-provenance.json
