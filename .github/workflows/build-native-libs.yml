@@ -14,7 +14,7 @@ on:
       ios_automation_backend:
         description: Native iPhone backend or an explicit UI Test Actions regression retest
         type: choice
-        options: [axe-xctest, axe, xctest, retest, xctest-v431]
+        options: [axe-xctest, axe, xctest, retest, xctest-v432]
         default: axe-xctest
 permissions:
   contents: read
@@ -594,8 +594,8 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: ui-test-actions/ui-test-actions
-          # v4.2.4 for ordinary journeys, v4.3.1 only for the standalone modal regression.
-          ref: ${{ inputs.profile == 'identity-apple-sample-automation' && inputs.ios_automation_backend == 'xctest-v431' && '9d01ec31da5d2ee713e7069b1d38dfa465569c80' || 'ba613cfd496c4bac706ce012fa6f0672e6cb7890' }}
+          # v4.2.4 for ordinary journeys, v4.3.2 only for the standalone modal regression.
+          ref: ${{ inputs.profile == 'identity-apple-sample-automation' && inputs.ios_automation_backend == 'xctest-v432' && 'f873dd459db7f7aae30c88108f05c8e70a169e65' || 'ba613cfd496c4bac706ce012fa6f0672e6cb7890' }}
           path: build/ci-ui-test-actions
           persist-credentials: false
       - name: Set up the isolated UI Test Actions Python environment
@@ -1152,7 +1152,7 @@ jobs:
             case "$IOS_AUTOMATION_BACKEND" in
               axe|axe-xctest|xctest) backends=("$IOS_AUTOMATION_BACKEND") ;;
               retest) backends=(xctest axe axe-xctest) ;;
-              xctest-v431) backends=(xctest); modal_retest=(--verify-xctest-modal-activation) ;;
+              xctest-v432) backends=(xctest); modal_retest=(--verify-xctest-modal-activation) ;;
               *) printf 'Unknown iPhone automation backend: %s\n' "$IOS_AUTOMATION_BACKEND" >&2; exit 2 ;;
             esac
             if [[ "${backends[*]}" != xctest ]]; then

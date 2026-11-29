@@ -53,13 +53,17 @@ the viewport and a bounded full observation, including offscreen nodes.
 The v4.2.4 standalone run had a valid viewport. Its single reported Cancel tap
 closed the first alert and opened the underlying **Enter Name** dialog. UI Test
 Actions v4.3.1 changes standalone XCTest to activate the matched modal element.
-Set `ios_automation_backend=xctest-v431` on
+The v4.3.1 NativeCmpKit retest reached an HTTP 504 in `app.wait_ready` before
+the first tap. Its later diagnostic snapshot reached the sample menu.
+Set `ios_automation_backend=xctest-v432` on
 `identity-apple-sample-automation` to retest that fix on a fresh simulator. The
-job checks out v4.3.1 at signed commit `9d01ec31da5d2ee713e7069b1d38dfa465569c80`.
+job checks out v4.3.2 at signed commit `f873dd459db7f7aae30c88108f05c8e70a169e65`.
+If the read-only readiness command returns an explicitly retryable driver
+timeout, the job retains the first error and performs the same check once more.
 The retest requires one semantic Cancel activation, a closed alert, an
 actionable sample screen and an absent **Enter Name** dialog. It retains a
 snapshot-bound screenshot after Cancel and continues the other three outcomes.
-[UI Test Actions issue #33](https://github.com/ui-test-actions/ui-test-actions/issues/33) · [v4.3.1 release](https://github.com/ui-test-actions/ui-test-actions/releases/tag/v4.3.1)
+[UI Test Actions issue #33](https://github.com/ui-test-actions/ui-test-actions/issues/33) · [v4.3.1 run](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46264229620/artifacts/15311608837) · [v4.3.2 release](https://github.com/ui-test-actions/ui-test-actions/releases/tag/v4.3.2)
 
 The SDK settles after mutations and requests snapshot diffs. A post-action
 observation error leaves the original tap recorded and fails the journey without

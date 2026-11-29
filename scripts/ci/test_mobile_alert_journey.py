@@ -169,14 +169,37 @@ class MobileAlertJourneyTests(unittest.TestCase):
                         exercise(self.ui, output, "ios", "iphone-test-id", xctest=True, verify_modal_activation=True)
                     self.assertEqual(self.ui.click.call_count, 3)
                 else:
+                    timeout = RuntimeError("retryable readiness timeout")
+                    timeout.status, timeout.code, timeout.retryable = 504, "driver_timeout", True
+                    self.ui.wait_ready.reset_mock(side_effect=True)
+                    self.ui.wait_ready.side_effect = [timeout, {"result": {"ready": True}}]
                     result = exercise(
                         self.ui, output, "ios", "iphone-test-id", xctest=True, verify_modal_activation=True,
                     )
+                    failure = json.loads((output / "startup-readiness-failure.json").read_text())
+                    self.assertEqual((failure["command"], failure["status"], failure["code"]),
+                                     ("app.wait_ready", 504, "driver_timeout"))
+                    self.assertEqual(self.ui.wait_ready.call_count, 2)
                     self.assertEqual(result["cases_passed"][0], "cancel")
                     self.assertEqual(result["after_cancel_screenshot"]["snapshot_id"], "after-cancel")
                     self.assertEqual(json.loads((output / "after-cancel.json").read_text())["sha256"],
                                      hashlib.sha256((output / "after-cancel.png").read_bytes()).hexdigest())
                     self.ui.assert_element.assert_any_call({"label": "Enter Name", "visible": True}, state="absent")
+
+    def test_modal_retest_propagates_readiness_failure_after_one_retry(self):
+        self.ui.device_info.return_value["result"] = {
+            "platform": "ios", "device_id": "iphone-test-id", "form_factor_hardware": "simulator",
+        }
+        timeout = RuntimeError("retryable readiness timeout")
+        timeout.status, timeout.code, timeout.retryable = 504, "driver_timeout", True
+        self.ui.wait_ready.side_effect = timeout
+        with TemporaryDirectory() as folder:
+            output = Path(folder)
+            with self.assertRaisesRegex(RuntimeError, "retryable readiness timeout"):
+                exercise(self.ui, output, "ios", "iphone-test-id", xctest=True, verify_modal_activation=True)
+            self.assertTrue((output / "startup-readiness-failure.json").is_file())
+        self.assertEqual(self.ui.wait_ready.call_count, 2)
+        self.ui.click.assert_not_called()
 
     def test_legacy_standalone_xctest_viewport_refuses_the_tap_and_retains_the_screenshot(self):
         self.ui.device_info.return_value["result"] = {

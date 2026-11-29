@@ -19,8 +19,8 @@ from urllib.parse import urlsplit
 
 RELEASE_VERSION = "v4.2.4"
 RELEASE = "ba613cfd496c4bac706ce012fa6f0672e6cb7890"
-MODAL_FIX_VERSION = "v4.3.1"
-MODAL_FIX_RELEASE = "9d01ec31da5d2ee713e7069b1d38dfa465569c80"
+MODAL_FIX_VERSION = "v4.3.2"
+MODAL_FIX_RELEASE = "f873dd459db7f7aae30c88108f05c8e70a169e65"
 APP = "io.github.apdelrahman1911.nativecmpkit.sample"
 HOME = "NativeCmpKit"
 SCREEN = "Adaptive Alert Dialog"
@@ -75,7 +75,20 @@ def exercise(ui, output, platform, device, *, xctest=False, axe=False, verify_mo
     hardware = "emulator" if platform == "android" else "simulator"
     if info["platform"] != platform or info["device_id"] != device or info["form_factor_hardware"] != hardware:
         raise ValueError("The native driver is not attached to the owned hosted device")
-    ui.wait_ready(APP, timeout_ms=20000)
+    started = time.monotonic()
+    try:
+        ui.wait_ready(APP, timeout_ms=20000)
+    except Exception as error:
+        if (not verify_modal_activation or getattr(error, "status", None) != 504
+                or getattr(error, "code", None) != "driver_timeout" or getattr(error, "retryable", None) is not True):
+            raise
+        first_failure = {"command": "app.wait_ready", "status": 504, "code": "driver_timeout",
+                         "retryable": True, "elapsed_seconds": time.monotonic() - started}
+        (output / "startup-readiness-failure.json").write_text(
+            json.dumps(first_failure, indent=2) + "\n", encoding="utf-8",
+        )
+        print("Read-only app.wait_ready returned retryable HTTP 504. Retaining evidence and repeating once.")
+        ui.wait_ready(APP, timeout_ms=20000)
     ui.settle(mode="target", target_selector=selector(HOME), timeout_ms=7000)
     events = []
 
