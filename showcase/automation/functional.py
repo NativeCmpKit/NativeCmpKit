@@ -29,8 +29,17 @@ def dismiss_modal(ui):
     # Dismiss popovers on a chosen empty app point instead.
     if present.get("type") == "popover":
         bounds = present.get("bounds") or {}
-        y = 150 if bounds.get("y", 0) > 220 else bounds.get("y", 100) + bounds.get("height", 0) + 30
-        ui.action("pointer.click", {"x": 200, "y": max(40, y)})
+        width, height = tour.screen_size(ui)
+        candidates = [(6, height - 90), (width - 6, height - 90), (width // 2, 80)]
+        for x, y in candidates:
+            inside = (bounds.get("x", -1) <= x <= bounds.get("x", -1) + bounds.get("width", 0)
+                      and bounds.get("y", -1) <= y <= bounds.get("y", -1) + bounds.get("height", 0))
+            if inside:
+                continue
+            ui.action("pointer.click", {"x": x, "y": y})
+            time.sleep(0.6)
+            if not ui.action("alert.present")["result"].get("present"):
+                break
     else:
         try:
             ui.action("alert.dismiss", {"timeout_ms": 3000})
