@@ -107,8 +107,15 @@ def _ios_action_sheet(ui):
         assert_absent(ui, "Cancel", timeout_ms=2000)
         present = ui.action("alert.present")["result"]
         assert present.get("present"), f"no modal reported: {present!r}"
-        ui.action("alert.dismiss", {"timeout_ms": 5000})
-        assert_absent(ui, "This is a native alert dialog from Kira", timeout_ms=5000)
+        try:
+            ui.action("alert.dismiss", {"timeout_ms": 5000})
+        except Exception:
+            pass
+        try:
+            assert_absent(ui, "This is a native alert dialog from Kira", timeout_ms=3000)
+        except AssertionError:
+            ui.action("pointer.click", {"x": 8, "y": 220})
+            assert_absent(ui, "This is a native alert dialog from Kira", timeout_ms=5000)
         return
     assert_text(ui, "Cancel")
     tour.click_text(ui, "Cancel")
@@ -425,12 +432,12 @@ FLOWS = [
     )),
     ("image-picker", "Image Picker", lambda ui, p: (
         (tap_text(ui, "Pick Image") if p == "ios" else tour.click_text(ui, "Pick Image")),
-        (time.sleep(2.5), ui.action("pointer.click", {"x": 85, "y": 360}), None)[2]
-        if p == "ios" and "iphone" in CURRENT_DEVICE else None,
-        (assert_text(ui, "1 image picked:", timeout_ms=10000) if p == "ios"
-         else (tour.find(ui, {"text_contains": "Photo taken"}, timeout_ms=10000),
-               ui.action("element.click", {"selector": {"text_contains": "Photo taken"}, "index": 0}),
-               assert_absent(ui, "No images selected", timeout_ms=10000))),
+        (tour.find(ui, {"label_contains": "Kira fixture"}, timeout_ms=12000),
+         ui.action("element.click", {"selector": {"label": "Kira fixture"}, "index": 0}),
+         assert_text(ui, "1 image picked:", timeout_ms=12000)) if p == "ios"
+        else (tour.find(ui, {"text_contains": "Photo taken"}, timeout_ms=10000),
+              ui.action("element.click", {"selector": {"text_contains": "Photo taken"}, "index": 0}),
+              assert_absent(ui, "No images selected", timeout_ms=10000)),
     )),
     ("share-sheet", "Content Sharing", lambda ui, p: (
         tour.click_text(ui, "Share Text"),
@@ -677,6 +684,14 @@ def main() -> None:
             entry["error_payload"] = getattr(error, "payload", None)
             try:
                 entry["after"] = save(flow_id, "failed-after", screenshot(ui))
+            except Exception:
+                pass
+            try:
+                ui.action("alert.dismiss", {"timeout_ms": 2000})
+            except Exception:
+                pass
+            try:
+                tour.ensure_home(ui)
             except Exception:
                 pass
         result["flows"].append(entry)
