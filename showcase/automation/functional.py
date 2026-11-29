@@ -528,6 +528,9 @@ FLOWS = [
 PLATFORM_ONLY = {
     "alert-text-field": "ios",
     "action-sheet": "ios",
+    "camera": "android",
+    "file-picker": "android",
+    "share-sheet": "android",
 }
 
 BLOCKED = [
