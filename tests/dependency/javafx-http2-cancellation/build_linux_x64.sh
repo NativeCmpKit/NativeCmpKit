@@ -10,6 +10,12 @@ case "$mode" in
   *) printf 'Unknown Linux x64 OpenJFX build mode: %s\n' "$mode" >&2; exit 2 ;;
 esac
 scripts_dir=$(realpath "$(dirname "$0")")
+archive_mount=()
+if [[ "$mode" == compiler-replay ]]; then
+  archives=$(mktemp -d "$evidence_dir/compiler-archives.XXXXXX")
+  trap 'rm -rf -- "$archives"' EXIT
+  archive_mount=(-v "$archives:/openjfx/compiler-archives")
+fi
 mkdir -p "$GRADLE_USER_HOME"
 gradle_home=$(realpath "$GRADLE_USER_HOME")
 source_epoch=$(git -C "$source_dir" log -1 --format=%ct)
@@ -37,8 +43,8 @@ fi
 docker run --rm -i --network=none --user "$(id -u):$(id -g)" --workdir /openjfx/source \
   -v "$source_dir:/openjfx/source" -v "$evidence_dir:/openjfx/evidence" \
   -v "$gradle_home:/openjfx/gradle" -v "$JAVA_HOME:/opt/openjfx-jdk:ro" \
-  -v "$scripts_dir/compare_static_archives.py:/openjfx/compare_static_archives.py:ro" \
   -v "$scripts_dir/linux-x64-rpm-sha256.txt:/openjfx/linux-x64-rpm-sha256.txt:ro" \
+  "${archive_mount[@]}" \
   -e OPENJFX_BUILD_MODE="$mode" \
   -e HOME=/openjfx/gradle -e GRADLE_USER_HOME=/openjfx/gradle -e JAVA_HOME=/opt/openjfx-jdk \
   -e TZ=UTC -e SOURCE_DATE_EPOCH="$source_epoch" "$image" /bin/bash -s <<'BUILD'
@@ -92,16 +98,15 @@ if [[ "$OPENJFX_BUILD_MODE" == compiler-replay ]]; then
     local library
     for library in libgcc.a libstdc++.a; do
       cp "$("$compiler" -print-file-name="$library")" "$1/$library"
+      sha256sum "$1/$library"
     done
   }
-  copy_compiler_archives /tmp/openjfx-tools/first-archives
+  copy_compiler_archives /openjfx/compiler-archives/first
   # Use the same absolute build and installation paths inside this disposable container.
   rm -rf /tmp/openjfx-tools/gcc-build /tmp/openjfx-tools/gcc
   mkdir /tmp/openjfx-tools/gcc-build
   build_compiler 2>&1 | tee /openjfx/evidence/compat-compiler-replay.log
-  copy_compiler_archives /tmp/openjfx-tools/replay-archives
-  python3 -B /openjfx/compare_static_archives.py /tmp/openjfx-tools/first-archives \
-    /tmp/openjfx-tools/replay-archives > /openjfx/evidence/compat-compiler-archive-comparison.json
+  copy_compiler_archives /openjfx/compiler-archives/replay
   exit 0
 fi
 rm -rf /tmp/openjfx-tools/gcc-build
@@ -122,3 +127,9 @@ bash gradlew --no-daemon --offline --max-workers=2 --console=plain sdk \
   -PCOMPILE_WEBKIT=true -PCOMPILE_MEDIA=true -PNUM_COMPILE_THREADS=2 -PBUILD_LIBAV_STUBS=true \
   -PBUILD_WORKING_LIBAV=false -PicuVersion=77.1 -PJFX_DEPS_URL=file:///openjfx/evidence/ivy
 BUILD
+
+if [[ "$mode" == compiler-replay ]]; then
+  python3 -B "$scripts_dir/compare_static_archives.py" "$archives/first" "$archives/replay" \
+    > "$archives/comparison.json"
+  mv "$archives/comparison.json" "$evidence_dir/compat-compiler-archive-comparison.json"
+fi
