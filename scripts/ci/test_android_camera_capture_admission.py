@@ -16,6 +16,8 @@ import types
 import unittest
 from unittest.mock import patch
 
+from archived_source_controls import archived_source_controls
+
 try:
     from .camera_scalar_failfast_source_projection import historical_controller_source
 except ImportError:
@@ -61,8 +63,6 @@ camera.accepted = forbidden
 DEPENDENCIES["android_camera_receiver"].OwnedCameraReceiver = forbidden
 SPEC = importlib.util.spec_from_file_location("camera_capture_admission_controller_under_test", CONTROLLER)
 device = importlib.util.module_from_spec(SPEC)
-with patch.dict(sys.modules, DEPENDENCIES):
-    exec(compile(historical_controller_source(CONTROLLER.read_text()), str(CONTROLLER), "exec"), device.__dict__)
 
 
 # Preserve the real generic require definition and its original public source
@@ -257,7 +257,12 @@ class Model:
         return result
 
 
+@archived_source_controls("34c0ffc8f4c765355db3e2b9e9ceb5b55afc4e36")
 class CaptureAdmissionOwningModels(unittest.TestCase):
+    def setUp(self):
+        with patch.dict(sys.modules, DEPENDENCIES):
+            exec(compile(historical_controller_source(CONTROLLER.read_text()), str(CONTROLLER), "exec"), device.__dict__)
+
     def test_capture_before_reporter_and_retained_reverify_before_sole_launch(self):
         with Model() as model:
             result = model.run()

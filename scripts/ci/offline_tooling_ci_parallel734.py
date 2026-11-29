@@ -36,6 +36,23 @@ def require(value, message):
         raise ValueError(message)
 
 
+def _discover(modules):
+    loader = unittest.TestLoader()
+    suites = []
+    for module in modules:
+        try:
+            suite = loader.loadTestsFromName(module)
+        except (Exception, SystemExit) as error:
+            # Record a broken module as a failure while still running every other module.
+            def failed_import(error=error):
+                raise error
+
+            failed_import.__name__ = f"{module}.import"
+            suite = loader.suiteClass([unittest.FunctionTestCase(failed_import)])
+        suites.append(suite)
+    return loader.suiteClass(suites)
+
+
 def _plan(suite):
     """Keep subtrees and order; shared fixture-owner intervals stay whole."""
     require(isinstance(suite, unittest.TestSuite), "Unknown discovery suite")
@@ -309,7 +326,7 @@ def main():
     # Load each owned module through unittest so its load_tests hook and import
     # errors still contribute to the suite. Skip the protected file before import.
     modules = sorted(path.stem for path in (ROOT / DIRECTORY).glob(PATTERN) if path.name != protected)
-    discovered = unittest.TestLoader().loadTestsFromNames(modules)
+    discovered = _discover(modules)
     plan = _plan(discovered)
     outcomes = _run(plan, home, temporary)
     total = sum(value["tests_run"] for value in outcomes)

@@ -167,6 +167,18 @@ def load_tests(loader, tests, pattern):
         self.assertTrue(result["passed"])
         self.assertEqual(3, result["tests"])
 
+    def test_failed_module_import_is_reported_and_other_modules_still_run(self):
+        left = "raise AssertionError('original fixture import failure')\n"
+        right = "import unittest\nclass Fixture(unittest.TestCase):\n def test_body(self): print('healthy-module-executed', flush=True)\n"
+        result, output = self.run_fixture(left, right)
+        self.assertFalse(result["passed"])
+        self.assertEqual(2, result["tests"])
+        self.assertEqual(1, output.count(b"\nRan "))
+        self.assertIn(b"test_left.import", output)
+        self.assertIn(b"AssertionError: original fixture import failure", output)
+        self.assertEqual(1, output.count(b"healthy-module-executed"))
+        self.assertIn(b"FAILED (failures=1)", output)
+
     def test_borrowed_case_load_tests_preserves_A_B_A_fixture_transitions(self):
         self.write_trace_fixture()
         directory = self.root / "scripts/ci"
