@@ -39,6 +39,8 @@ HISTORICAL_MODULES = {
         "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "AndroidCameraCallbackOwnerUnitIsolation742Controls", 1, 120),
     "test_android_camera_owned_avd_console_name": (
         "34a533b93599b00a15d80b4445ce332335a98c60", "OwnedAvdConsoleNameNewOnlyTests", 9, 120),
+    "test_android_camera205_owning_admission": (
+        PRE_MIGRATION_SOURCE, "Camera205OwningAdmissionNewOnlyTests", 6, 120),
     "test_android_camera_pre_reporter_fail_fast": (
         "0c7a909e734ec34f2d305b13270a8dfaed03b74e", "PreReporterFailFastNewOnlyTests", 18, 1000),
     "test_android_camera_scalar_control_refusal": (
@@ -438,6 +440,20 @@ HISTORICAL_METHODS["test_webview_tooling656_successor742"] = (
 )
 
 # Separate historical stages and classes share this discovery module.
+HISTORICAL_METHODS["test_android_camera_callback_configure_once793"] = (
+    (PRE_MIGRATION_SOURCE, "AndroidCameraCallbackConfigureOnce793Controls", (
+        "test_NEW_private_bulk_documents_immutable_fresh_public_parity_and_full_custody",
+        "test_NEW_strict_current_and_after_only_history_refuse_old_partial_displaced_and_unknown_helper",
+    )),
+    (PRE_MIGRATION_SOURCE, "CookieCI668OwnerRoute794Controls", (
+        "test_NEW_cookie_CI_exact_current_route_preserves_all40_actual_source_digests",
+        "test_NEW_cookie_CI_old_partial_unknown_refuse_current_history_is_after_only",
+    )),
+    ("ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "CookieCI668OwnerRoute794Controls", (
+        "test_NEW_cookie_current_own_template_and_original_inverse_prefixes_stay_exact",
+    )),
+)
+
 HISTORICAL_METHODS["test_ci_fixture_successor730"] += (
     (PRE_MIGRATION_SOURCE, "CiFixtureSuccessor730Controls", (
         "test_new06_existing734_then_original711_620_and_inventory_guards_hold_without_owner_execution",

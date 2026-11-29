@@ -32,6 +32,8 @@ def ast_sha(node):
 
 class AndroidCameraCallbackConfigureOnce793Controls(unittest.TestCase):
     def test_current_callback_admits_sources_once_and_preserves_refusal_propagation(self):
+        import ci_fixture_successor730 as fixture_successor
+
         current = definitions(callback._ordinary_bytes(ROOT, SOURCE))
         configure = current["configure_item"]
         guards = [node.func.id for node in ast.walk(configure)
@@ -55,6 +57,13 @@ class AndroidCameraCallbackConfigureOnce793Controls(unittest.TestCase):
                          sha(callback._ordinary_bytes(ROOT, callback.SPEC_RELATIVE)))
         self.assertEqual("9def6c416e199237600bdcdc2a16a3fd22dc2158796e1116f999b8681c96a110",
                          sha(callback._ordinary_bytes(ROOT, "scripts/ci/fixtures/tooling-recovery671-source-inverse.json")))
+        recovery_document = recovery._document(ROOT)
+        current_inputs = (recovery.MODIFIED | set(recovery.ADDED_INPUTS) |
+                          {recovery.OWNER, recovery.CONTROL, recovery.SPEC,
+                           recovery.CURRENT303_SPEC, recovery.DOMAIN740_SPEC})
+        self.assertEqual((46, 8, 59), (len(recovery_document["bindings"]),
+                                      len(recovery_document["added_inputs"]), len(current_inputs)))
+        self.assertEqual(current_inputs | fixture_successor.dependency_inputs(), recovery.dependency_inputs())
         library_tree = ast.parse(callback._ordinary_bytes(ROOT, "scripts/ci/library_tests.py"))
         call, = [node for node in ast.walk(library_tree) if isinstance(node, ast.Call)
                  and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name)
