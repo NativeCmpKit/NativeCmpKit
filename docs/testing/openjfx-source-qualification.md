@@ -157,6 +157,15 @@ It checks each task's repository and coordinates before execution, then checks
 both task markers and the staged artifacts.
 [Narrow staging failure](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46252972044/artifacts/15306698345) · [Direct task selection](https://github.com/NativeCmpKit/NativeCmpKit/commit/21ca6cf6cef4248abe114de5e14274cb095bfab8)
 
+The direct retry confirmed the root publication task was absent. The narrow
+producer now supplies Kotlin's non-native publication opt-in on Linux ARM64,
+matching the established 23-root staging workflow. Run `46255372876`, attempt
+1, job `141322664917`, on `bd2b1a62` executed both local publication tasks and
+exited 0 in 167.07 seconds. The metadata and Desktop artifacts passed all 903
+checks, with identical before and after source and package inventories. The
+full ARM64 SDK and independent consumer job has its own execution scope.
+[Direct task failure](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46254891830/artifacts/15307199254) · [Successful staging](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46255372876/artifacts/15307653605) · [Full ARM64 run](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46255812825)
+
 ## Production qualification
 
 Production qualification additionally requires a repeatable image and toolchain, matching native corresponding sources and notices for every shipped classifier, dependency provenance and security review, and ABI and packaged consumer results on Linux x64, Linux ARM64, macOS x64, macOS ARM64 and Windows x64. Verify public Stop, repeated loads, navigation replacement and disposal while work is pending. Observe peer termination, resource accounting after repeated use, concurrent isolation, and performance against the ordinary dependency. The physical-device and publication gates are required independently.
