@@ -2,6 +2,26 @@
 
 Two large-screen sessions, one per platform. Neither result is a phone verdict.
 
+## iPad v4.4.0 rerun (29 Nov, run 46306469084)
+
+- Harness **v4.4.0** `fc67fd7f`, branch build `6e626b60`, 33 flows in
+  `--no-restart` mode.
+- **25 passed / 3 failed / 2 blocked / 3 not-applicable.**
+- New passes: `image-picker` (documented iPad tile tap + in-app
+  `1 image picked:`), `webview` (second page title, JS on/off, cookie
+  round-trip, `errors 1`), `action-sheet`, `sheet-veto`, `nav-restore`,
+  `scaffold-tab`.
+- Captures: every flow writes before/after frames; `webview` and `image-picker`
+  now have iPad after-frames in `screenshots/ios/functional/`.
+- Failures: `clickable` (upstream #24: `pointer.double_tap` returns
+  `axe_serve_double_tap` and Compose records one click); `share-sheet` and
+  `topbar` (Home-entry lookup HTTP 408 — the iOS driver scrolled the Home list
+  in 3-point steps, which never reaches Platform APIs/Navigation sections;
+  fixed in `f777d8fb` with 30-point steps and a banner anchor).
+- `date-display` is recorded not-applicable on iOS (Material-only property).
+- All four iPad tablet-window rows (`UI-ALERT-006`, `NAV-004`, `UI-BAR-008`,
+  `UI-SHEET-003`) are `passed` for run `46306469084`.
+
 ## iPad v4.3.2 retest (29 Nov)
 
 - Run [46268994724](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46268994724)

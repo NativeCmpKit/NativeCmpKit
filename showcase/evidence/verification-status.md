@@ -23,7 +23,7 @@ files, not by widening the tablet rows.
 | Android | Pixel 6 API 35, 1080×2400 | [46193526066](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46193526066) | **36 passed / 0 failed / 32 captured / 20 n/a** |
 | Android tablet | 1600×2560 | [46107087160](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46107087160) | tour 38/38 captures; functional **28 passed / 1 failed / 2 blocked / 2 n/a** |
 | iPhone | iPhone 17 Pro, iOS 26.5, 402×874 | [46014167086](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46014167086) + v4.4.0 reruns [46290611454](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46290611454), [46296323819](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46296323819) | **23 passed / 0 failed / 1 blocked / 54 captured / 10 n/a** |
-| iPad | iPad Pro 13-inch (M4), iOS 26.5 | [46268994724](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46268994724) (v4.3.2) | **23 passed / 5 failed / 3 blocked / 2 n/a** |
+| iPad | iPad Pro 13-inch (M4), iOS 26.5 | [46306469084](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46306469084) (v4.4.0) | **25 passed / 3 failed / 2 blocked / 3 n/a** |
 
 Machine-readable evidence: `screenshots/android/functional-api35-phone.json`,
 `screenshots/android/functional-api35-tablet.json`,
@@ -64,14 +64,15 @@ and [ui-test-actions-limitations.md](reports/ui-test-actions-limitations.md).
   `1 image picked:` readout; the confirming rerun is pending.
 - iPad `webview` (`WEB-001..005`): the iOS toolbar item labelled *Load second
   HTML page* loaded `DUMMY_HTML` instead of `SECOND_HTML`. Fixed in
-  `WebViewScreen.kt`; the flow now drives the real second page and asserts its
-  title.
+  `WebViewScreen.kt`; the v4.4.0 rerun drives the real second page, JS on/off,
+  the cookie round-trip and the error counter, and passes.
 - iPad `clickable` (`UI-CLICK-001`) stays failed: `pointer.double_tap` returns
   `method: axe_serve_double_tap` even with the XCTest runner started, so the
   native double tap never runs (upstream #24).
-- iPad `topbar` / `share-sheet` navigation occasionally times out in the Home
-  lookup (HTTP 408/530) after a remote picker or share surface; the driver now
-  dismisses the remote modal before navigating and retries Home navigation.
+- iPad `topbar` / `share-sheet` navigation timed out in the Home lookup
+  (HTTP 408) because the iOS driver scrolled the Home list in 3-point steps and
+  never reached the Platform APIs / Navigation sections. Fixed in `f777d8fb`
+  (banner anchor, 30-point steps); the confirming rerun is pending.
 
 Android tablet: run [46107087160](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46107087160),
 **28 passed / 1 failed / 2 blocked**; the one failure is a single missed
