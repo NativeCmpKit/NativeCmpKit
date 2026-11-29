@@ -1,7 +1,7 @@
 {
-  "captured_at": "2026-11-28T04:55:18.379656+00:00",
+  "captured_at": "2026-11-29T01:06:33.170101+00:00",
   "target": "android",
-  "session": "d032373908554579ba47786b",
+  "session": "2d4b7dbbf306848b9ab4346e",
   "device": "api35-tablet",
   "flows": [
     {
@@ -14,9 +14,11 @@
     {
       "id": "clickable",
       "screen": "Adaptive Clickable",
-      "status": "passed",
+      "status": "failed",
       "before": "screenshots/android/functional/clickable/api35-tablet-before.png",
-      "after": "screenshots/android/functional/clickable/api35-tablet-after.png"
+      "after": "screenshots/android/functional/clickable/api35-tablet-failed-after.png",
+      "error": "AssertionError(\"missing visible text 'Clicks: 1'\")",
+      "error_payload": null
     },
     {
       "id": "switch",
@@ -84,6 +86,34 @@
       "after": null
     },
     {
+      "id": "camera",
+      "screen": "Camera Picker",
+      "status": "passed",
+      "before": "screenshots/android/functional/camera/api35-tablet-before.png",
+      "after": "screenshots/android/functional/camera/api35-tablet-after.png"
+    },
+    {
+      "id": "image-picker",
+      "screen": "Image Picker",
+      "status": "passed",
+      "before": "screenshots/android/functional/image-picker/api35-tablet-before.png",
+      "after": "screenshots/android/functional/image-picker/api35-tablet-after.png"
+    },
+    {
+      "id": "share-sheet",
+      "screen": "Content Sharing",
+      "status": "passed",
+      "before": "screenshots/android/functional/share-sheet/api35-tablet-before.png",
+      "after": "screenshots/android/functional/share-sheet/api35-tablet-after.png"
+    },
+    {
+      "id": "file-picker",
+      "screen": "File Picker",
+      "status": "passed",
+      "before": "screenshots/android/functional/file-picker/api35-tablet-before.png",
+      "after": "screenshots/android/functional/file-picker/api35-tablet-after.png"
+    },
+    {
       "id": "permissions-sms-rows",
       "screen": "Permissions",
       "status": "passed",
@@ -121,10 +151,9 @@
     {
       "id": "webview-js",
       "screen": "Web View",
-      "status": "failed",
+      "status": "passed",
       "before": "screenshots/android/functional/webview-js/api35-tablet-before.png",
-      "after": "screenshots/android/functional/webview-js/api35-tablet-failed-after.png",
-      "error": "AssertionError(\"missing visible text 'JavaScript: off'\")"
+      "after": "screenshots/android/functional/webview-js/api35-tablet-after.png"
     },
     {
       "id": "sheet",
@@ -205,42 +234,18 @@
       "after": null
     },
     {
-      "id": "file-picker",
-      "screen": "File Picker",
-      "status": "blocked",
-      "reason": "system document picker; no seeded file selection in this run",
-      "before": null,
-      "after": null
-    },
-    {
       "id": "file-saver",
       "screen": "File Saver",
       "status": "blocked",
       "reason": "system export dialog; no save destination in this run",
       "before": null,
       "after": null
-    },
-    {
-      "id": "share",
-      "screen": "Content Sharing",
-      "status": "blocked",
-      "reason": "system share sheet; no external recipient",
-      "before": null,
-      "after": null
-    },
-    {
-      "id": "camera",
-      "screen": "Camera Picker",
-      "status": "blocked",
-      "reason": "emulator camera source is not seeded",
-      "before": null,
-      "after": null
     }
   ],
   "summary": {
-    "passed": 24,
+    "passed": 28,
     "failed": 1,
-    "blocked": 5
+    "blocked": 2
   },
-  "updated_at": "2026-11-28T05:20:57.641152+00:00"
+  "updated_at": "2026-11-29T01:12:51.609066+00:00"
 }
