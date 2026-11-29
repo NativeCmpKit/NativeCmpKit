@@ -17,7 +17,7 @@ class TagPreflightTests(unittest.TestCase):
     def test_configured_root_drift_refuses_even_if_the_manifest_is_valid(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "settings.gradle.kts").write_text('rootProject.name = "NativeCmpKit"')
+            (root / "settings.gradle.kts").write_text('rootProject.name = "NativeCmpKit"\ninclude(\n    ":nativecmpkit-core",\n)\n')
             manifest = root / "docs/migration/current-identity.json"
             manifest.parent.mkdir(parents=True)
             manifest.write_text(json.dumps({
@@ -31,6 +31,24 @@ class TagPreflightTests(unittest.TestCase):
                 project.mkdir()
                 (project / "build.gradle.kts").write_text('plugins { id("module.publication") }')
             with self.assertRaisesRegex(ValueError, "configured publication roots differ"):
+                publication_roots(root)
+
+    def test_publication_root_with_a_build_file_must_still_be_included(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "settings.gradle.kts").write_text('include(\n    ":sample:android",\n    // ":nativecmpkit-geo",\n)\n')
+            manifest = root / "docs/migration/current-identity.json"
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text(json.dumps({
+                "github_repository": "NativeCmpKit/NativeCmpKit",
+                "maven_group": MAVEN_GROUP,
+                "modules": [{"new_artifact": "nativecmpkit-geo", "source_directory": "nativecmpkit-geo",
+                             "new_group": MAVEN_GROUP, "gradle_project": ":nativecmpkit-geo"}],
+            }))
+            project = root / "nativecmpkit-geo"
+            project.mkdir()
+            (project / "build.gradle.kts").write_text('plugins { id("module.publication") }')
+            with self.assertRaisesRegex(ValueError, "missing from Gradle settings: :nativecmpkit-geo"):
                 publication_roots(root)
 
     def test_only_non_snapshot_release_tag_refs_are_admitted(self):

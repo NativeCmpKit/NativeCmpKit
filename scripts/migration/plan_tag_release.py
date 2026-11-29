@@ -11,6 +11,19 @@ from verify_migration import DESTINATION, ROOT
 MAVEN_GROUP = "io.github.apdelrahman1911.nativecmpkit"
 TAG_REF = re.compile(r"refs/tags/v((?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?)")
 PROJECT_NAME = re.compile(r"nativecmpkit-[a-z]+(?:-[a-z0-9]+)*")
+INCLUDED_PROJECT_ENTRY = re.compile(r'"(:[a-z][a-z0-9-]*(?::[a-z][a-z0-9-]*)*)"')
+
+
+def included_project_paths(settings):
+    blocks = re.findall(r"(?ms)^include\(\s*(.*?)^\)", settings)
+    if len(blocks) != 1:
+        raise ValueError("Expected one literal Gradle settings include block")
+    block = re.sub(r"(?m)//[^\n]*", "", blocks[0])
+    entries = INCLUDED_PROJECT_ENTRY.findall(block)
+    remainder = INCLUDED_PROJECT_ENTRY.sub("", block)
+    if not entries or len(entries) != len(set(entries)) or remainder.strip(" \t\r\n,"):
+        raise ValueError("Computed, unrecognized or duplicate Gradle settings includes require review")
+    return set(entries)
 
 
 def publication_roots(root):
@@ -20,6 +33,7 @@ def publication_roots(root):
     names = set()
     paths = set()
     settings = (root / "settings.gradle.kts").read_text(encoding="utf-8")
+    included = included_project_paths(settings)
     renamed_projects = dict(re.findall(r'^project\("([^"]+)"\)\.name = "([^"]+)"$', settings, re.M))
     for module in manifest["modules"]:
         name = module["new_artifact"]
@@ -33,6 +47,8 @@ def publication_roots(root):
                 project.rsplit(":", 1)[-1] != name or
                 name in names or source in paths):
             raise ValueError("Invalid or duplicate NativeCmpKit publication root")
+        if original_project not in included:
+            raise ValueError(f"Publication root is missing from Gradle settings: {original_project}")
         names.add(name)
         paths.add(source)
     build_files = {file for project in root.glob("nativecmpkit-*") if project.is_dir()
