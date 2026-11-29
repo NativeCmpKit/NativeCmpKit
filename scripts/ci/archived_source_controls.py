@@ -47,6 +47,10 @@ HISTORICAL_MODULES = {
         PRE_MIGRATION_SOURCE, "Home571FixtureRecoveryControls", 4, 120),
     "test_camera_home_affinity_source_projection": (
         PRE_MIGRATION_SOURCE, "HomeAffinitySourceProjectionControls", 6, 120),
+    "test_ci668_outer_source_projection": (
+        "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "Ci668OuterIngressTests", 8, 180),
+    "test_ci_source_domain740": (
+        PRE_MIGRATION_SOURCE, "CiSourceDomain740R2Controls", 10, 120),
     "test_desktop_windows_tls_recovery": (
         "c5bc917a5e56d0249383ae2e3e8f0cd65b60ba58", "DesktopWindowsTlsRecoveryControls", 8, 120),
     "test_ios_modal_shared_fixture_recovery": (
@@ -61,8 +65,12 @@ HISTORICAL_MODULES = {
         PRE_MIGRATION_SOURCE, "PopoverWorkerFixtureRecoveryControls", 4, 120),
     "test_ios_share_owned_root_barriers": (
         PRE_MIGRATION_SOURCE, "IosShareOwnedRootBarrierControls", 8, 120),
+    "test_ios_share_terminal_failure_observation": (
+        "c660de30f4ede3303dd4af27614082ed2bb5abd1", "IosShareTerminalFailureObservationNewOnlyTests", 8, 180),
     "test_ios_sheet_repeat_fixture_recovery": (
         PRE_MIGRATION_SOURCE, "SheetRepeatFixtureRecoveryControls", 3, 120),
+    "test_ios_ui_related_source_projection": (
+        "afc0a727f60a9278c96cf9721157ba7413229c10", "UiRelatedSourceProjectionControls", 11, 180),
     "test_share_clipboard_wasm_framework_recovery": (
         "5539c0085dd8e1f3af4302026556aaa7bdabef96", "ShareClipboardWasmFrameworkRecoveryTests", 12, 120),
     "test_share_clipboard_wasm_recovery": (
