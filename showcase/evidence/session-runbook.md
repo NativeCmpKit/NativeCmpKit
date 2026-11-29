@@ -4,7 +4,7 @@ Exact sequence for the remaining verification. Replace `<RUN>` with the
 workflow run id and download the matching session artifact. The token file is
 private and is never printed or committed.
 
-All sessions use the pinned client `16d9dd505b6e5423971be15d0250bc510c604c15`
+All sessions use the pinned client `b26ae05859d24b771ccc52aaaa2c38e434bc3870`
 (`--client-dir /tmp/opencode/ui-test-actions`) and the token at
 `/tmp/opencode/showcase-token`.
 
