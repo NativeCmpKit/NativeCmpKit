@@ -19,6 +19,12 @@ four outcomes.
 3. Open the single-button alert and verify that no Cancel control is present. Confirm and check the screen is still usable.
 4. Restart the app, reenter the sample, and verify that the previously closed alert remains closed.
 
+For the iPhone profile, set `ios_automation_backend=xctest` to use the released
+standalone `UitaXCTestRunner` on the same owned simulator. The test requires
+`ios_xctest` observations for this selection. The default `axe` profile is
+available for retesting the separately reported startup behavior.
+[UI Test Actions issue #20](https://github.com/ui-test-actions/ui-test-actions/issues/20)
+
 The SDK settles after mutations and requests snapshot diffs. A post-action
 observation error leaves the original tap recorded and fails the journey without
 repeating the tap. A server-side

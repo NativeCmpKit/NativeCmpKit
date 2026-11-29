@@ -2,6 +2,7 @@
 """Drive the existing Adaptive Alert Dialog sample with the released UI Test Actions SDK."""
 
 import argparse
+from contextlib import ExitStack
 import hashlib
 import json
 import os
@@ -37,7 +38,7 @@ def capture_bound_screenshot(ui, output, name):
     return screenshot
 
 
-def exercise(ui, output, platform, device):
+def exercise(ui, output, platform, device, *, xctest=False):
     commands = ui.capabilities()["commands"]
     required = {"app.restart", "app.wait_ready", "device.info", "element.assert", "element.click", "element.wait",
                 "screenshot.capture", "tree.diff", "tree.snapshot", "ui.settle"}
@@ -89,6 +90,8 @@ def exercise(ui, output, platform, device):
     ui.wait(selector(ALERT_MESSAGE), state="visible", timeout_ms=8000)
     dialog = ui.inspect(format="compact", visible_only=True)["result"]
     engines = {"a11y_daemon"} if platform == "android" else {"ios_sim_bridge", "axe_serve"}
+    if xctest:
+        engines = {"ios_xctest"}
     if dialog.get("performance", {}).get("engine") not in engines:
         raise ValueError(f"The alert was not observed through a persistent native engine: {sorted(engines)}")
     screenshot = capture_bound_screenshot(ui, output, "alert")
@@ -118,7 +121,7 @@ def exercise(ui, output, platform, device):
             **alert_evidence, "actions": events}
 
 
-def run(upstream, platform, device, output, axe):
+def run(upstream, platform, device, output, axe, *, xctest=False):
     actual = subprocess.check_output(["git", "-C", str(upstream), "rev-parse", "HEAD"], text=True).strip()
     if actual != RELEASE:
         raise ValueError("UI Test Actions must match the verified v4.2.2 release commit")
@@ -127,7 +130,8 @@ def run(upstream, platform, device, output, axe):
     from ui_sdk import LiveUI
 
     output.mkdir(parents=True)
-    with TemporaryDirectory(prefix="nativecmpkit-ui-", dir=os.environ["RUNNER_TEMP"]) as scratch:
+    with (TemporaryDirectory(prefix="nativecmpkit-ui-", dir=os.environ["RUNNER_TEMP"]) as scratch,
+          ExitStack() as resources):
         control = Path(scratch)
         token = secrets.token_hex(32)
         token_file = control / "token"
@@ -151,6 +155,15 @@ def run(upstream, platform, device, output, axe):
                    UI_TEST_AGENT_ID="nativecmpkit-alert-journey")
         if axe is not None:
             env["UI_TEST_IOS_AXE"] = str(axe)
+        if xctest:
+            from ios_xctest import XCTestRunnerProcess
+
+            runner = XCTestRunnerProcess(device, bundle_id=APP)
+            resources.callback(runner.close)
+            client = runner.start()
+            subprocess.run(["xcrun", "simctl", "launch", device, APP], check=True, timeout=30, env=env)
+            env["UI_TEST_IOS_XCTEST_URL"] = f"http://127.0.0.1:{client.port}"
+            env["UI_TEST_IOS_XCTEST_TOKEN"] = runner.token
         done = threading.Event()
 
         def renew():
@@ -177,7 +190,7 @@ def run(upstream, platform, device, output, axe):
                     raise ValueError("The native UI journey requires a runner-local listener")
                 with LiveUI.open(connection, token_file) as ui:
                     try:
-                        result = exercise(ui, output, platform, device)
+                        result = exercise(ui, output, platform, device, xctest=xctest)
                     except Exception:
                         try:
                             observed = ui.inspect(format="compact", visible_only=True, limit=80, force_refresh=True)
@@ -223,9 +236,12 @@ if __name__ == "__main__":
     parser.add_argument("--platform", required=True, choices=("android", "ios"))
     parser.add_argument("--device", required=True)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--axe", type=Path)
+    backend = parser.add_mutually_exclusive_group()
+    backend.add_argument("--axe", type=Path)
+    backend.add_argument("--ios-xctest", action="store_true")
     options = parser.parse_args()
-    if (options.platform == "ios") != (options.axe is not None):
-        parser.error("The iOS profile requires the pinned native AXe driver")
+    if (options.platform == "ios") != (options.axe is not None or options.ios_xctest):
+        parser.error("Select one native backend for iOS only")
     run(options.upstream.resolve(strict=True), options.platform, options.device,
-        options.output.resolve(), options.axe.resolve(strict=True) if options.axe else None)
+        options.output.resolve(), options.axe.resolve(strict=True) if options.axe else None,
+        xctest=options.ios_xctest)

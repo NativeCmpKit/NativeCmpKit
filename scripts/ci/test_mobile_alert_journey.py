@@ -98,6 +98,19 @@ class MobileAlertJourneyTests(unittest.TestCase):
         refs = [call.kwargs["ref"] for call in self.ui.click.call_args_list if "ref" in call.kwargs]
         self.assertEqual(refs, ["@e3", "@e9"])
 
+    def test_standalone_iphone_route_requires_xctest_observations(self):
+        self.ui.device_info.return_value["result"] = {
+            "platform": "ios", "device_id": "iphone-test-id", "form_factor_hardware": "simulator",
+        }
+        menu = {"result": {"nodes": [{"ref": "@e3", "label": "Adaptive Alert Dialog"}]}}
+        with TemporaryDirectory() as folder:
+            self.ui.inspect.side_effect = [menu, {"result": {"performance": {"engine": "axe_serve"}}}]
+            with self.assertRaisesRegex(ValueError, "ios_xctest"):
+                exercise(self.ui, Path(folder), "ios", "iphone-test-id", xctest=True)
+            self.ui.inspect.side_effect = [menu, {"result": {"performance": {"engine": "ios_xctest"}}}, menu]
+            result = exercise(self.ui, Path(folder), "ios", "iphone-test-id", xctest=True)
+        self.assertEqual(len(result["cases_passed"]), 4)
+
     def test_evidence_survives_a_later_interaction_failure(self):
         reply = self.ui.click.return_value
         self.ui.click.side_effect = [reply, reply, RuntimeError("Cancel failed")]
