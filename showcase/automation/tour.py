@@ -89,17 +89,19 @@ def find_search(ui, timeout_ms: int = 2500):
     return None
 
 
-def click_text_scroll(ui, text, scrolls=8):
+def click_text_scroll(ui, text, scrolls=14):
     for _ in range(scrolls):
-        observation = soft_find(ui, {"label": text}, timeout_ms=1200)
+        observation = soft_find(ui, {"label": text}, timeout_ms=1000)
         if not (observation.get("satisfied") and observation.get("nodes")):
-            observation = soft_find(ui, {"text": text}, timeout_ms=1200)
+            observation = soft_find(ui, {"text": text}, timeout_ms=1000)
         if not (observation.get("satisfied") and observation.get("nodes")):
-            observation = soft_find(ui, {"name": text}, timeout_ms=1200)
+            observation = soft_find(ui, {"name": text}, timeout_ms=1000)
         if observation.get("satisfied") and observation.get("nodes"):
+            time.sleep(0.4)  # do not click while the list is still decelerating
             click_text(ui, text)
             return
-        scroll_list(ui, 3)
+        scroll_list(ui, 30)
+        time.sleep(0.35)
     raise RuntimeError(f"could not scroll to {text!r}")
 
 
@@ -202,12 +204,13 @@ def scroll_list(ui, dy: int):
 def scroll_to_top(ui):
     # Anchor on the banner above the first section: `UI Components` can be
     # visible while the banner (and nothing else) is still above the viewport.
-    for attempt in range(60):
+    for attempt in range(45):
         if attempt % 3 == 0 and soft_find(
                 ui, {"text_contains": "All adaptive components in a single view"},
                 timeout_ms=500).get("satisfied"):
             return
         scroll_list(ui, -30)
+        time.sleep(0.2)
 
 
 def wait_home(ui, attempts: int = 12):
@@ -276,17 +279,29 @@ def _open_screen_once(ui, title: str, use_search: bool = True):
             return
         except Exception:
             pass
-    # iPad needs full-step scrolling: a 3-point step covers only a few rows and
-    # never reaches sections below the fold (Content Sharing, Top Bar).
+    # `pointer.scroll` clamps to +/-30, and 3-point steps never reach the
+    # Platform APIs / Navigation sections on a tall iPad viewport. Step by the
+    # maximum and let the list settle before snapshotting or clicking, otherwise
+    # the tap lands during deceleration and is consumed as a scroll stop.
     step = 3 if use_search else 30
-    for _ in range(40 if use_search else 60):
+    for _ in range(40 if use_search else 45):
         observation = soft_find(ui, {"text_contains": title}, timeout_ms=800)
         nodes = observation.get("nodes", [])
         if observation.get("satisfied") and nodes:
+            time.sleep(0.4)
             click_text(ui, title)
-            find(ui, {"text_contains": "component screens"}, state="absent", timeout_ms=10000)
-            return
+            try:
+                find(ui, {"text_contains": "component screens"}, state="absent", timeout_ms=6000)
+                return
+            except Exception:
+                # One retry: a tap that lands exactly as the scroll settles can be
+                # swallowed without navigating.
+                time.sleep(0.8)
+                click_text(ui, title)
+                find(ui, {"text_contains": "component screens"}, state="absent", timeout_ms=8000)
+                return
         scroll_list(ui, step)
+        time.sleep(0.35)
     raise RuntimeError(f"Could not find the Home entry for {title!r}")
 
 
