@@ -10,7 +10,7 @@ on:
         type: choice
         required: true
         default: all
-        options: [identity-linux, identity-linux-picker, identity-linux-picker-mime, identity-linux-webview, identity-linux-android, identity-linux-android-recovery, identity-linux-android-webview-device, identity-linux-android-webview-restore, identity-linux-android-consumer-webview, identity-linux-android-ownership, identity-linux-android-remote-io, identity-linux-android-remote-io-cancel, identity-linux-browser, identity-linux-browser-camera, identity-linux-package, identity-linux-arm64-package, identity-linux-consumer, identity-apple, identity-apple-app, identity-apple-ui, identity-apple-ui-pre26, identity-apple-ui-pre26-diagnostic, identity-apple-main-ui, identity-apple-ui-date-range, identity-apple-ui-bitmap-raster, identity-apple-ui-action-sheet, identity-apple-ui-ipad-popover, identity-apple-ui-ipad-rotation, identity-apple-camera, identity-apple-camera-disposal, identity-apple-ownership, identity-apple-appkit-share, identity-apple-webview, identity-apple-webview-restore, identity-apple-framework, identity-apple-sample, identity-linux-sample-automation, identity-apple-sample-automation, identity-apple-package, identity-apple-intel-package, identity-apple-consumer-package, identity-apple-consumer-desktop-package, identity-apple-consumer-wkwebview, identity-windows, identity-windows-share, identity-windows-package, openjfx-source-linux-x64, openjfx-source-linux-arm64, openjfx-source-macos-x64, openjfx-source-macos-arm64, openjfx-source-windows-x64, all, picker-jni-macos-domain, native-lock-reproducibility, native-lock-windows-source]
+        options: [identity-linux, identity-linux-picker, identity-linux-picker-mime, identity-linux-webview, identity-linux-android, identity-linux-android-recovery, identity-linux-android-webview-device, identity-linux-android-webview-restore, identity-linux-android-consumer-webview, identity-linux-android-ownership, identity-linux-android-remote-io, identity-linux-android-remote-io-cancel, identity-linux-browser, identity-linux-browser-camera, identity-linux-package, identity-linux-arm64-package, identity-linux-consumer, identity-apple, identity-apple-app, identity-apple-ui, identity-apple-ui-pre26, identity-apple-ui-pre26-diagnostic, identity-apple-main-ui, identity-apple-ui-date-range, identity-apple-ui-bitmap-raster, identity-apple-ui-action-sheet, identity-apple-ui-ipad-popover, identity-apple-ui-ipad-rotation, identity-apple-camera, identity-apple-camera-disposal, identity-apple-ownership, identity-apple-appkit-share, identity-apple-webview, identity-apple-webview-restore, identity-apple-framework, identity-apple-sample, identity-linux-sample-automation, identity-apple-sample-automation, identity-apple-package, identity-apple-intel-package, identity-apple-consumer-package, identity-apple-consumer-desktop-package, identity-apple-consumer-wkwebview, identity-windows, identity-windows-share, identity-windows-package, openjfx-source-linux-x64, openjfx-source-linux-x64-compiler, openjfx-source-linux-arm64, openjfx-source-macos-x64, openjfx-source-macos-arm64, openjfx-source-windows-x64, all, picker-jni-macos-domain, native-lock-reproducibility, native-lock-windows-source]
 permissions:
   contents: read
 concurrency:
@@ -19,7 +19,7 @@ concurrency:
 jobs:
   openjfx-source-sdk:
     if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch' && startsWith(inputs.profile, 'openjfx-source-')
-    runs-on: ${{ fromJSON('{"openjfx-source-linux-x64":"ubuntu-24.04","openjfx-source-linux-arm64":"ubuntu-22.04-arm","openjfx-source-macos-x64":"macos-26-intel","openjfx-source-macos-arm64":"macos-26","openjfx-source-windows-x64":"windows-2022"}')[inputs.profile] }}
+    runs-on: ${{ fromJSON('{"openjfx-source-linux-x64":"ubuntu-24.04","openjfx-source-linux-x64-compiler":"ubuntu-24.04","openjfx-source-linux-arm64":"ubuntu-22.04-arm","openjfx-source-macos-x64":"macos-26-intel","openjfx-source-macos-arm64":"macos-26","openjfx-source-windows-x64":"windows-2022"}')[inputs.profile] }}
     timeout-minutes: 330
     defaults:
       run:
@@ -32,6 +32,7 @@ jobs:
       SOURCE_OS: ${{ startsWith(inputs.profile, 'openjfx-source-macos-') && 'macos' || inputs.profile == 'openjfx-source-windows-x64' && 'windows' || 'linux' }}
       SOURCE_CHECK: tests/dependency/javafx-http2-cancellation/verify_source_sdk.py
       EVIDENCE_DIR: build/openjfx-source-verification
+      OPENJFX_BUILD_MODE: ${{ inputs.profile == 'openjfx-source-linux-x64-compiler' && 'compiler-replay' || 'sdk' }}
     steps:
       - name: Preserve exact source line endings on Windows
         if: runner.os == 'Windows'
@@ -132,7 +133,7 @@ jobs:
           grep -F 'cmake version 3.31.12' "$EVIDENCE_DIR/toolchain.txt"
           available_kib=$(df -Pk . | awk 'NR == 2 {print $4}')
           test "$available_kib" -ge $((12 * 1024 * 1024))
-      - name: Build the complete SDK and native WebKit from source
+      - name: Build the SDK or replay the Linux x64 compiler
         if: runner.os != 'Windows'
         env:
           GRADLE_USER_HOME: ${{ runner.temp }}/openjfx-gradle
@@ -141,7 +142,7 @@ jobs:
           ivy_path="$GITHUB_WORKSPACE/$EVIDENCE_DIR/ivy"
           if (
             if [[ "$SOURCE_OS" == linux && "$SOURCE_ARCH" == x64 ]]; then
-              bash tests/dependency/javafx-http2-cancellation/build_linux_x64.sh "$SOURCE_DIR" "$EVIDENCE_DIR"
+              bash tests/dependency/javafx-http2-cancellation/build_linux_x64.sh "$SOURCE_DIR" "$EVIDENCE_DIR" "$OPENJFX_BUILD_MODE"
             else
               cd "$SOURCE_DIR"
               SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
@@ -243,14 +244,17 @@ jobs:
           exit $status
       - name: Inspect SDK binaries and run the real WebView cancellation cases
         id: sdk-inspection
+        if: env.OPENJFX_BUILD_MODE == 'sdk'
         run: python3 -B "$SOURCE_CHECK" verify --source "$SOURCE_DIR" --output "$EVIDENCE_DIR" --platform "$SOURCE_OS" --arch "$SOURCE_ARCH"
       - name: Provision the library consumer build SDK
+        if: env.OPENJFX_BUILD_MODE == 'sdk'
         uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
         with:
           packages: cmdline-tools;23.0 platforms;android-37.0
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: false
       - name: Test the staged WebView with the source-built OpenJFX runtime
+        if: env.OPENJFX_BUILD_MODE == 'sdk'
         run: |
           rustup toolchain install 1.98.0 --profile minimal --no-self-update
           host="$SOURCE_OS-$SOURCE_ARCH"
@@ -293,6 +297,8 @@ jobs:
             build/openjfx-source-verification/compat-toolchain.txt
             build/openjfx-source-verification/compat-rpm-sha256.txt
             build/openjfx-source-verification/compat-compiler-build.log
+            build/openjfx-source-verification/compat-compiler-replay.log
+            build/openjfx-source-verification/compat-compiler-archive-comparison.json
             build/openjfx-source-verification/cygwin-installed.txt
             build/openjfx-source-verification/cygwin-input-packages.json
             build/openjfx-source-verification/windows-runtime-provenance.json

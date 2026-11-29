@@ -79,12 +79,20 @@ and after. On one HTTP/2 connection, stream 1 reset with `CANCEL`, and streams
 regressions above the specified margins.
 [Hosted SDK evidence](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46166437535/artifacts/15277757502)
 
-The separately staged Gradle metadata consumer passed its two existing cases.
-Its cancellation test exited at `Platform.runLater` before the observed
-asynchronous JavaFX creation completed. The fixture now waits for the packaged
-WebView's public `onCreated` callback before it submits the first FX action.
-The transport assertions in both Gradle metadata modes and a clean source
-reproduction remain to be verified.
+The separately staged Gradle metadata consumer's first cancellation test
+exited at `Platform.runLater` before JavaFX creation finished. The fixture now
+waits for the packaged WebView's public `onCreated` callback. The clean replay
+passed all six independent consumer tests across Gradle module metadata and
+POM-only resolution. Both modes verified public Stop, navigation replacement,
+and disposal against the staged library. [Clean replay evidence](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46186189005/artifacts/15288311245)
+
+The replay matched 29 of the 30 SDK binary hashes. The native import inventory
+and glibc floor matched. `libjfxwebkit.so` and the two compiler static archives,
+`libgcc.a` and `libstdc++.a`, had different hashes. The
+`openjfx-source-linux-x64-compiler` profile builds GCC twice at the same paths
+inside the pinned compatibility image. Its report compares archive header and
+member payload hashes to isolate the compiler difference before another full
+WebKit rebuild. Production reproducibility remains pending.
 
 ## Production qualification
 

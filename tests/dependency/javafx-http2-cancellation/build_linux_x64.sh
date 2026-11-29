@@ -4,6 +4,12 @@ set -euo pipefail
 
 source_dir=$(realpath "$1")
 evidence_dir=$(realpath "$2")
+mode=${3:-sdk}
+case "$mode" in
+  sdk|compiler-replay) ;;
+  *) printf 'Unknown Linux x64 OpenJFX build mode: %s\n' "$mode" >&2; exit 2 ;;
+esac
+archive_reader=$(realpath "$(dirname "$0")/compare_static_archives.py")
 mkdir -p "$GRADLE_USER_HOME"
 gradle_home=$(realpath "$GRADLE_USER_HOME")
 source_epoch=$(git -C "$source_dir" log -1 --format=%ct)
@@ -23,12 +29,15 @@ EOF
 docker image inspect --format '{{.Id}}' "$image" > "$evidence_dir/compat-image.txt"
 printf '%s\n' "$base" >> "$evidence_dir/compat-image.txt"
 
-# Let the upstream wrapper obtain and verify its pinned distribution before the offline build.
-(cd "$source_dir" && bash gradlew --version)
+if [[ "$mode" == sdk ]]; then
+  # Let the wrapper verify its pinned Gradle distribution before the offline build.
+  (cd "$source_dir" && bash gradlew --version)
+fi
 
 docker run --rm -i --network=none --user "$(id -u):$(id -g)" --workdir /openjfx/source \
   -v "$source_dir:/openjfx/source" -v "$evidence_dir:/openjfx/evidence" \
   -v "$gradle_home:/openjfx/gradle" -v "$JAVA_HOME:/opt/openjfx-jdk:ro" \
+  -v "$archive_reader:/openjfx/compare_static_archives.py:ro" -e OPENJFX_BUILD_MODE="$mode" \
   -e HOME=/openjfx/gradle -e GRADLE_USER_HOME=/openjfx/gradle -e JAVA_HOME=/opt/openjfx-jdk \
   -e TZ=UTC -e SOURCE_DATE_EPOCH="$source_epoch" "$image" /bin/bash -s <<'BUILD'
 set -eo pipefail
@@ -42,6 +51,8 @@ test "$(getconf GNU_LIBC_VERSION)" = 'glibc 2.17'
   cat /etc/os-release
   getconf GNU_LIBC_VERSION
   gcc --version
+  ar --version
+  ranlib --version
   perl -MList::Util=uniq -e 'print "$List::Util::VERSION\n"'
   ruby --version
   pkg-config --modversion gtk+-3.0
@@ -59,13 +70,33 @@ for archive in gmp-6.2.1.tar.bz2 mpfr-4.1.0.tar.bz2 mpc-1.2.1.tar.gz isl-0.24.ta
   tar -xf "$materials/$archive" -C "$gcc_source/$dependency" --strip-components=1
 done
 tar -xf "$materials/cmake-3.31.12-linux-x86_64.tar.gz" -C /tmp/openjfx-tools/cmake --strip-components=1
-(
+build_compiler() (
   cd /tmp/openjfx-tools/gcc-build
   "$gcc_source/configure" --prefix=/tmp/openjfx-tools/gcc --enable-languages=c,c++ --disable-multilib \
     --disable-bootstrap --disable-libsanitizer --disable-nls CFLAGS_FOR_TARGET='-O2 -fPIC' CXXFLAGS_FOR_TARGET='-O2 -fPIC'
   make -j4
   make install-strip
-) 2>&1 | tee /openjfx/evidence/compat-compiler-build.log
+)
+build_compiler 2>&1 | tee /openjfx/evidence/compat-compiler-build.log
+if [[ "$OPENJFX_BUILD_MODE" == compiler-replay ]]; then
+  copy_compiler_archives() {
+    mkdir "$1"
+    local compiler=/tmp/openjfx-tools/gcc/bin/g++
+    local library
+    for library in libgcc.a libstdc++.a; do
+      cp "$("$compiler" -print-file-name="$library")" "$1/$library"
+    done
+  }
+  copy_compiler_archives /tmp/openjfx-tools/first-archives
+  # Use the same absolute build and installation paths inside this disposable container.
+  rm -rf /tmp/openjfx-tools/gcc-build /tmp/openjfx-tools/gcc
+  mkdir /tmp/openjfx-tools/gcc-build
+  build_compiler 2>&1 | tee /openjfx/evidence/compat-compiler-replay.log
+  copy_compiler_archives /tmp/openjfx-tools/replay-archives
+  python3 -B /openjfx/compare_static_archives.py /tmp/openjfx-tools/first-archives \
+    /tmp/openjfx-tools/replay-archives > /openjfx/evidence/compat-compiler-archive-comparison.json
+  exit 0
+fi
 rm -rf /tmp/openjfx-tools/gcc-build
 export PATH="/tmp/openjfx-tools/gcc/bin:/tmp/openjfx-tools/cmake/bin:/opt/openjfx-jdk/bin:$PATH"
 export CC=gcc CXX=g++ LC_ALL=C LDFLAGS='-static-libgcc -static-libstdc++'
