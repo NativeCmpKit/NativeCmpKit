@@ -15,15 +15,15 @@ This report was first written against ui-test-actions v3 (`0c818c5d…`). The
 Showcase now runs **ui-test-actions v4.1.0**
 (`e22f6c35fe6ca50a83890f54e4a6ec29ef0e2951`) and the current contract state is:
 
-- Android: **26 passed / 1 failed / 41 captured / 20 not-applicable**.
-- iOS: **23 passed / 1 failed / 1 blocked / 55 captured / 9 not-applicable**.
+- Android: **36 passed / 0 failed / 32 captured / 20 not-applicable**.
+- iOS: **23 passed / 0 failed / 2 blocked / 54 captured / 9 not-applicable**.
 
 Resolved by the upgrade (independently tested): semantic switch/slider control,
 iOS rotation (`NAV-003`), scroll-into-view (`UI-SHEET-002`), native modal/popover
 dismissal (`UI-ALERT-006`), selector-based clicking after rapid daemon snapshots,
-and iOS XCTest picker runner availability. Still open: `UI-DATE-006`
-(display-mode toggle on phone widths) and iOS double-tap (`UI-CLICK-001`,
-blocked). The full before/after is in
+and iOS XCTest picker runner availability. Still open: iOS `UI-DATE-006`
+(display-mode toggle is not observable under automation) and iOS double-tap
+(`UI-CLICK-001`), both recorded blocked; Android passes both. The full before/after is in
 [ui-test-actions-v4-comparison.md](ui-test-actions-v4-comparison.md).
 
 The statuses below are evidence, not intent:
