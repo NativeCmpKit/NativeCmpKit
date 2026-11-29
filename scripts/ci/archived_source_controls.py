@@ -89,6 +89,8 @@ HISTORICAL_MODULES = {
         "2ee751a203f488249839873bfe6590edd73b65ea", "Producer698BatchSourceFixtureRecoveryControls", 8, 180),
     "test_producer698_shared_fixture_recovery676": (
         "2ee751a203f488249839873bfe6590edd73b65ea", "Producer698SharedFixtureRecoveryControls", 7, 180),
+    "test_related_current_ingress620": (
+        "4cc34cf2e0a58eef50c583a24a157b1f2487be59", "RelatedCurrentIngress620Controls", 6, 120),
     "test_share_clipboard_wasm_framework_recovery": (
         "5539c0085dd8e1f3af4302026556aaa7bdabef96", "ShareClipboardWasmFrameworkRecoveryTests", 12, 120),
     "test_share_clipboard_wasm_recovery": (
@@ -169,6 +171,20 @@ HISTORICAL_METHODS = {
         PRE_MIGRATION_SOURCE, "DesktopWebViewStopWindowsRecoveryTests", (
             "test_failure_resource_capture_is_one_post_refusal_guarded_call_with_original_fixture_bytes_preserved",
             "test_sole_fixture_insertion_accepted_bodies_production_and_evidence_pipeline_are_unchanged",
+        ),
+    ),
+    "test_ci_fixture_successor730": (
+        "0c7a909e734ec34f2d305b13270a8dfaed03b74e", "CiFixtureSuccessor730Controls", (
+            "test_new01_exact_six_fixtures_and_owning_routing_control_roundtrips_keep_old_guards",
+            "test_new02_raw301_current303_and_exact_copied_dependencies_remain_distinct",
+            "test_new03_schema_alias_size_and_changed_copied_dependency_refuse_with_owned_cleanup",
+            "test_new04_exact_capacity734_raw_pin_and_two_copied_inputs_preserve_r1_nine_routes_without_enrollment",
+        ),
+    ),
+    "test_offline_tooling_failure_evidence711": (
+        "626eba139830661cffe777301f83b923128fd5b7", "FailureProgress711Controls", (
+            "test_exact_two_fragment_delta_preserves_primary_cleanup_eligibility_and_all_other_source",
+            "test_only_failure_buffer_wiring_keeps_inventory_first_and_adds_no_heartbeat_or_child_read",
         ),
     ),
     "test_tooling656_fixture_recovery": (

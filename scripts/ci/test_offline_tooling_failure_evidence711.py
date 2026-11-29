@@ -47,9 +47,9 @@ def parent(method="test_active", token="", newline=True, suffix=None):
 
 
 def emitter(stream=None):
-    # Execute only the actual secondary emitter + original pure canonical/require.
+    # Execute only the current secondary emitter and its pure helpers.
     # Do not import or execute the scope owner, planners, scopes or subprocesses.
-    tree = ast.parse(original711_source())
+    tree = ast.parse(SOURCE.read_bytes())
     selected = [node for node in tree.body if isinstance(node, ast.FunctionDef)
                 and node.name in {"canonical", "require", "emit_scope_failure_progress"}]
     if len(selected) != 3:
