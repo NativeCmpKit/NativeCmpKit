@@ -76,7 +76,7 @@ REMOTE_IO = {
     "scripts/ci/library_tests.py": "7e86c3cd311e5741f28e31a0e2d89ced0b9fdac38c0ec4e2b8f2c4cb3fcab608",
     "scripts/ci/test_android_io_remote_documents.py": "d9e6c352c894aabc135bfaf596f41893bc86f970f4001166a2d3b65c3d7ed83d",
     "scripts/ci/test_android_io_remote_routing.py": "fc61bb69de8203e8d21bd131219774e90b081bac15118bd13a1019eca1adcbb5",
-    "scripts/ci/test_android_io_remote_routing_source_projection.py": "c4ed4a1778d58816623d49371539e45a59c660d5ad55f201d8e8086d6dddf6e4",
+    "scripts/ci/test_android_io_remote_routing_source_projection.py": "ec6c8c6ba2115ca8128ed45e279b49c1c04e3ff751df42a1ab870f6f5a88f36d",
     "scripts/ci/test_android_io_reporter_manifest_union.py": "d7a1ec6a65ffe2ede599223fd5cf50bd4e014342352da5b643f24bdabe3b4bb3",
     "scripts/ci/workflow_matrix.py": "114e19bb6f61b30495564783a678ac24f33092fbdfd00e206caea4b8caa4eb46",
     "tests/consumer/android-io-remote-documents/build.gradle.kts": "55967f734407e4e632a17fb9268879ce26979e3f9f96d8a1152af04da32f4160",

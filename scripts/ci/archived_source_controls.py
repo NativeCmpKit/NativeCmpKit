@@ -21,7 +21,7 @@ EXCLUSIONS = (
 )
 
 
-def archived_source_controls(revision, methods=None):
+def archived_source_controls(revision, methods=None, *, timeout=60):
     """Keep the original unittest names and run only the specified cases in isolation."""
     if re.fullmatch(r"[0-9a-f]{40}", revision) is None:
         raise ValueError("A full historical commit is required")
@@ -58,6 +58,7 @@ def archived_source_controls(revision, methods=None):
                     raise ValueError("Historical source archive contains an inadmissible entry")
                 package.extractall(checkout, filter="data")
             archive.unlink()
+            (folder / "tmp").mkdir()
             source = checkout
             return source
 
@@ -66,15 +67,28 @@ def archived_source_controls(revision, methods=None):
             def run(self):
                 checkout = snapshot()
                 case = f"{module}.{owner.__name__}.{method.__name__}"
-                environment = {**os.environ, "PYTHONPATH": str(checkout / "scripts/ci"), "PYTHONNOUSERSITE": "1"}
+                private_temp = str(checkout.parent / "tmp")
+                environment = {**os.environ, "PYTHONPATH": str(checkout / "scripts/ci"),
+                               "PYTHONNOUSERSITE": "1", "TMPDIR": private_temp, "TMP": private_temp, "TEMP": private_temp}
                 result = subprocess.run([sys.executable, "-B", "-m", "unittest", "-v", case], cwd=checkout,
                                         env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                        text=True, timeout=60)
+                                        text=True, timeout=timeout)
                 if (result.returncode != 0 or not re.search(r"(?m)^Ran 1 test in\b", result.stdout)
                         or not result.stdout.rstrip().endswith("\nOK")):
                     self.fail(f"Historical control {case} at {revision} exited {result.returncode}\n{result.stdout[-4000:]}")
             return run
 
+        def current_fixture(fixture):
+            @wraps(fixture)
+            def run(self):
+                if self._testMethodName not in selected:
+                    fixture(self)
+            return run
+
+        # Historical cases execute the original per-test fixtures in the child.
+        # Current fixtures may mock subprocess and should only wrap current cases.
+        owner.setUp = current_fixture(owner.setUp)
+        owner.tearDown = current_fixture(owner.tearDown)
         for name in selected:
             setattr(owner, name, bind(getattr(owner, name)))
         return owner

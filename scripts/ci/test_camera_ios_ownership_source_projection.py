@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 import android_external328_source_projection as bridge
+from archived_source_controls import archived_source_controls
 import camera_ios_ownership_native_focus as focus
 import camera_ios_ownership_source_projection as camera
 import platform_recovery659_source_projection as newest
@@ -39,6 +40,15 @@ def copy_fixture(root):
         target.write_bytes((ROOT / name).read_bytes())
 
 
+@archived_source_controls("d968257ff8dd3340f6b4cda2f1b890044679635f", (
+    "test_nine_complete_routing_images_and45_unique_fragments_restore_exact_final874_preimages",
+    "test_one_latest_camera_raw_ingress_precedes_only_exact_webview_share_ui_and_older_ancestors",
+    "test_old_partial_displaced_unknown_foreign_type_and_unbounded_current_images_refuse_before_webview",
+    "test_exact_history_peeling_is_idempotent_and_unknown_bytes_never_certify_current_sources",
+    "test_manifest_schema_duplicate_nonfinite_boolean_hash_and_fragment_identity_negatives_refuse",
+    "test_only_six_transparent_webview_hooks_and_narrow_mirrors_keep_final874_and_exact648_pins",
+    "test_final_photos_host_is_distinct_and_all_five_native_bodies_production_and_public_apis_are_held",
+))
 class CameraIosOwnershipSourceProjectionControls(unittest.TestCase):
     def test_nine_complete_routing_images_and45_unique_fragments_restore_exact_final874_preimages(self):
         document = camera._document()

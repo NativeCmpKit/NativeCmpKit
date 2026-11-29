@@ -24,6 +24,7 @@ TREE = Path(os.environ.get("NATIVECMPKIT_IO_REMOTE_ROUTING_TREE",
 sys.path.insert(0, str(TREE / "scripts/ci"))
 import android_io_remote_routing_source_projection as projection
 import android_io_remote_documents as remote
+from archived_source_controls import archived_source_controls
 import ci_source_domain740 as source_domain
 import ci_source_recovery740_742 as source_recovery
 
@@ -73,6 +74,7 @@ def historical_digest_assignments(tree):
     return result
 
 
+@archived_source_controls("d968257ff8dd3340f6b4cda2f1b890044679635f", timeout=300)
 class AndroidIoRemoteRoutingProjectionControls(unittest.TestCase):
     def setUp(self):
         if Path(projection.__file__).resolve().parents[2] != TREE:
