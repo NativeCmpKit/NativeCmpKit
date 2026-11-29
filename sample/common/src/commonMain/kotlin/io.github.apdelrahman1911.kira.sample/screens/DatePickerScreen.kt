@@ -43,6 +43,7 @@ import io.github.apdelrahman1911.kira.ui.datepicker.DateBounds
 import io.github.apdelrahman1911.kira.ui.datepicker.UIKitDisplayMode
 import io.github.apdelrahman1911.kira.ui.datepicker.and
 import io.github.apdelrahman1911.kira.ui.datepicker.rememberAdaptiveDatePickerState
+import io.github.apdelrahman1911.kira.ui.navigation.UIKitUIBarButtonItem
 import io.github.apdelrahman1911.kira.ui.datepicker.rememberAdaptiveDateRangePickerState
 import io.github.apdelrahman1911.kira.ui.toggle.AdaptiveSwitch
 import kotlinx.datetime.DateTimeUnit
@@ -114,6 +115,31 @@ fun DatePickerScreen(
     SampleScreenScaffold(
         title = "Adaptive Date Picker",
         navigateBack = navigateBack,
+        actions = {
+            AdaptiveButton(
+                onClick = {
+                    inlineState.displayMode = if (inlineState.displayMode == DisplayMode.Input) {
+                        DisplayMode.Picker
+                    } else {
+                        DisplayMode.Input
+                    }
+                },
+            ) {
+                Text("Inline display: ${if (inlineState.displayMode == DisplayMode.Input) "Input" else "Picker"}")
+            }
+        },
+        iosTrailingItems = listOf(
+            UIKitUIBarButtonItem(
+                title = "Display",
+                onClick = {
+                    inlineState.displayMode = if (inlineState.displayMode == DisplayMode.Input) {
+                        DisplayMode.Picker
+                    } else {
+                        DisplayMode.Input
+                    }
+                },
+            )
+        ),
     ) { padding ->
         Box(
             modifier = Modifier
@@ -265,26 +291,6 @@ fun DatePickerScreen(
                     colors = sampleDatePickerColors(),
                 )
             }
-            }
-            AdaptiveButton(
-                onClick = {
-                    inlineState.displayMode = if (inlineState.displayMode == DisplayMode.Input) {
-                        DisplayMode.Picker
-                    } else {
-                        DisplayMode.Input
-                    }
-                },
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 56.dp, end = 8.dp),
-            ) {
-                Text(
-                    if (inlineState.displayMode == DisplayMode.Input) {
-                        "Inline display: Input"
-                    } else {
-                        "Inline display: Picker"
-                    }
-                )
             }
         }
     }

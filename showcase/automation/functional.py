@@ -453,9 +453,12 @@ FLOWS = [
         assert_absent(ui, "Allow swipe to hide"),
     )),
     ("date-display", "Adaptive Date Picker", lambda ui, p: (
-        assert_text(ui, "Inline display: Picker"),
-        tour.click_text(ui, "Inline display: Picker"),
-        assert_text(ui, "Inline display: Input", timeout_ms=8000),
+        (lambda: None)(),
+        (tour.click_text(ui, "Display"), ui.action("element.scroll_into_view", {"selector": {"text": "Inline display: Input"}}),
+         assert_text(ui, "Inline display: Input", timeout_ms=8000)) if p == "ios"
+        else (assert_text(ui, "Inline display: Picker"),
+              tour.click_text(ui, "Inline display: Picker"),
+              assert_text(ui, "Inline display: Input", timeout_ms=8000)),
     )),
     ("webview-js", "Web View", lambda ui, p: (
         assert_text(ui, "JavaScript: on"),
