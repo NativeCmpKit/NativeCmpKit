@@ -29,11 +29,11 @@ sys.path.insert(0, str(TREE / "scripts/ci"))
 import android_device_tests as controller
 import android_io_documents as old_io
 import android_io_remote_documents as remote
-import android_io_remote_routing_source_projection as projection
+import android_renamed_native_pins as source_pins
 import library_tests as lt
 import workflow_matrix
-import ci_source_domain740 as source_domain
-import ci_source_recovery740_742 as source_recovery
+
+CURRENT_WORKFLOW_SHA256 = "370e60e916226e7d019e8e1135e61d639e77370c6975867b4e93dd0f2b4c576c"
 
 
 def function_source(relative, name):
@@ -45,10 +45,7 @@ def function_source(relative, name):
 
 
 def copy_remote_fixture(root):
-    # Copy code/manifest dependencies separately; never enlarge raw fixture admission.
-    inputs = (projection.fixture_inputs() | source_domain.dependency_inputs() |
-              source_recovery.dependency_inputs())
-    for relative in inputs:
+    for relative in remote.SOURCE_FILES:
         target = root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes((TREE / relative).read_bytes())
@@ -57,7 +54,7 @@ def copy_remote_fixture(root):
 class AndroidIoRemoteRoutingControls(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        for module in (controller, remote, old_io, projection, lt, workflow_matrix):
+        for module in (controller, remote, old_io, source_pins, lt, workflow_matrix):
             if Path(module.__file__).resolve().parents[2] != TREE:
                 raise AssertionError("Controls must read this exact selected source tree, not another worktree")
         cls.plans = {focus: lt.plan(TREE, "android-device", only_modules=("nativecmpkit-io",), focus=focus)
@@ -310,7 +307,7 @@ class AndroidIoRemoteRoutingControls(unittest.TestCase):
     def test_source_manifest_union_is_complete_reversible_and_never_broadens_old_reporter_grants(self):
         self.assertEqual(38, len(remote.SOURCE_FILES))
         self.assertEqual(set(remote.SOURCE_FILES), set(self.source["source_inputs"]))
-        self.assertTrue(set(remote.SOURCE_FILES) <= projection.fixture_inputs())
+        self.assertEqual(source_pins.REMOTE_IO, self.source["source_inputs"])
         raw = (TREE / remote.REPORTER_MANIFEST).read_bytes()
         before = remote.normalize_reporter_manifest(raw)
         self.assertEqual(remote.OLD_REPORTER_SHA256, hashlib.sha256(before).hexdigest())
@@ -417,9 +414,10 @@ class AndroidIoRemoteRoutingControls(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             copy_remote_fixture(root)
+            self.assertEqual(self.source, remote.source_contract(root))
             path = root / "scripts/ci/android_device_tests.py"
             path.write_bytes(path.read_bytes() + b"\n# uncertified controller drift\n")
-            with self.assertRaises(ValueError):
+            with self.assertRaisesRegex(ValueError, "The reviewed NativeCmpKit remote IO inputs changed"):
                 lt.gradle_command("android-device", plan, root=root, android_serial=controller.SERIAL,
                                   android_io_remote_documents_receipt=self.prepared())
         run = function_source("scripts/ci/library_tests.py", "run")
@@ -474,19 +472,7 @@ class AndroidIoRemoteRoutingControls(unittest.TestCase):
             self.assertEqual({"include": [expected]}, workflow_matrix.matrix(focus))
         self.assertEqual(11, len(workflow_matrix.matrix("all")["include"]))
         workflow = (TREE / ".github/workflows/gradle.yml").read_bytes()
-        before = projection.current_source_before_remote_routing(".github/workflows/gradle.yml", workflow)
-        from tooling_recovery671_source_projection import source_before_tooling671, source_before_callback_composition680
-        owning_workflow = source_before_callback_composition680(
-            ".github/workflows/gradle.yml", source_before_tooling671(".github/workflows/gradle.yml", workflow))
-        restored = owning_workflow.decode()
-        choice = "android-io-controlled-remote, android-io-controlled-remote-positive, android-io-controlled-remote-cancel, "
-        self.assertEqual(1, restored.count(choice))
-        restored = restored.replace(choice, "", 1)
-        for focus in lt.ANDROID_IO_REMOTE_FOCUSES:
-            branch = " || inputs.profile == '" + focus + "'"
-            self.assertEqual(1, restored.count(branch))
-            restored = restored.replace(branch, "", 1)
-        self.assertEqual(before, restored.encode(), "Only choices and the exact existing official SDK recipe may differ")
+        self.assertEqual(CURRENT_WORKFLOW_SHA256, hashlib.sha256(workflow).hexdigest())
         source = workflow.decode()
         sdk_line = next(line for line in source.splitlines() if line.lstrip().startswith("packages: ${{"))
         for focus in profiles:
