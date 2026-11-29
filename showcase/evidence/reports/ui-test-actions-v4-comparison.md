@@ -58,7 +58,11 @@ release notes alone.
    (`Clicks: 1` not observed) while the same control passed manually and on the
    phone; the tap timing on a large window needs a retry. All picker/share/camera
    flows passed on the tablet except `file-saver` (blocked).
-7. **v4.2.1 fixed the upstream #16 `404 after tap` formatter crash** (released
+7. **iOS camera wedges the simulator session.** Running the camera flow on
+   iPad produced `camera` 404 and then `503 app_not_ready` for every later flow;
+   `app.restart` could not recover. The flow is now Android-only. Run 46217082531.
+   The same class of remote-view wedge is upstream #22 territory.
+8. **v4.2.1 fixed the upstream #16 `404 after tap` formatter crash** (released
    22:14 UTC). The Showcase pin is `16d9dd50…`; the last validated Android run
    used v4.2.0 before this fix.
 
