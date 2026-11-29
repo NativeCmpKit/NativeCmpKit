@@ -226,6 +226,11 @@ HISTORICAL_METHODS = {
             "test_only_failure_buffer_wiring_keeps_inventory_first_and_adds_no_heartbeat_or_child_read",
         ),
     ),
+    "test_share_settings_fixture_recovery": (
+        PRE_MIGRATION_SOURCE, "ShareSettingsFixtureRecoveryTests", (
+            "test_support_inverse_admits_only_the_exact_owning_repair_and_rejects_drift",
+        ),
+    ),
     "test_ios_modal_lifecycle_replacement": (
         PRE_MIGRATION_SOURCE, "IosModalLifecycleReplacementTests", (
             "test_history_restores_every_routing_byte_without_refreshing_original_modal_pins",
