@@ -13,21 +13,39 @@ from unittest.mock import Mock, patch
 
 import apple_image_sidecar_evidence as image_sidecar
 import camera_ios_ownership_native_focus as camera
-import camera_ios_ownership_source_projection as history
 import ios_camera_photo_fixture as photos
 import ios_ui_application as application
-from ios_ui_split664_source_projection import current_source_before_ui_split664
 import library_tests as library
 from test_ios_camera_photo_fixture import BUNDLE, DEVICE, NONCE, PID, SOURCE, native_status
 
 ROOT = Path(__file__).resolve().parents[2]
 APP_SOURCE = "scripts/ci/ios_ui_application.py"
 LIBRARY_SOURCE = "scripts/ci/library_tests.py"
+# The Camera preimage at 6071a1a3 remains in the dated inverse fixture. These
+# current contracts include the reviewed OS-specific transport and receipt additions.
+APPLICATION_CONTRACTS = {
+    "app_information": "cc38029b6756566c1d71141c8251ee44be7ebfb92d6ee490e2276c12e3e4206b",
+    "NativeProtocol": "450a97723c7bc2dc76422e3c1d5f1e6afdb2ae450165e0a0397797ed3e74a99d",
+    "execute_control": "4843b4e7c564e87b13c23b99bd4d372a367a9b65690fe610ee15a4f0e774ba60",
+    "control_status": "6f7d7d0e10f83712763fb40021face2c601adec0ca4393d634c5e569aeb70794",
+    "installed_identity": "dd56dae157cd4cbc1b9713bd305cee6805df265d9cfd197e4756159b941aae42",
+    "stopped_app": "6a4c96024e8af27dee9c96c6141ab51abf222789d95e99a5ec685746d4aae45b",
+    "forward_application": "3de60a5b95620616effe948d4a2b5697207dc8ad5c6366c374e57271ef2b536f",
+    "application_timeout_seconds": "72d46ab2ebec0078ea44798773ce98745dd1386cfa662f6c786f2edb4929a054",
+    "macho_simulator_identity": "b2287fde8f7c01211ab7573d1b044a1c71fa80686268f0e39c19787463abe6f1",
+    "profile_debug_entitlements": "cc3a1095fef98861333b955d047cbbca31738c37e2af5b17304d33830fe0d4c7",
+    "provider_c3_observation_route": "bf7b561e41307b19b7d9bac3e5bc4e4933c7efa25ccd213b1dd9cae68512dab5",
+}
+RECEIPT_COLLECTOR_SHA256 = "94045ad29c7e5e7aa70c676f76038fc705f67dcf520c788788ecb703c000aa3e"
 
 
-def functions(name, payload=None):
-    return {node.name: node for node in ast.parse((ROOT / name).read_bytes() if payload is None else payload).body
+def functions(name):
+    return {node.name: node for node in ast.parse((ROOT / name).read_bytes()).body
             if isinstance(node, (ast.FunctionDef, ast.ClassDef))}
+
+
+def syntax_digest(node):
+    return hashlib.sha256(ast.dump(node, include_attributes=False).encode()).hexdigest()
 
 
 def block(function, call):
@@ -146,9 +164,7 @@ class CameraIosOwnershipApplicationRoutingControls(unittest.TestCase):
             self.assertEqual(original | (photos.privacy_information() if module == camera.MODULE else {}), namespace["information"])
             self.assertNotIn("NSAppTransportSecurity", namespace["information"])
             self.assertNotIn("UIApplicationSceneManifest", namespace["information"])
-        before = history.source_before_camera_ios_ownership(APP_SOURCE, (ROOT / APP_SOURCE).read_bytes())
-        self.assertEqual(ast.dump(functions(APP_SOURCE, before)["app_information"], include_attributes=False),
-                         ast.dump(functions(APP_SOURCE)["app_information"], include_attributes=False))
+        self.assertEqual(APPLICATION_CONTRACTS["app_information"], syntax_digest(functions(APP_SOURCE)["app_information"]))
 
     def test_camera_protocol_adapter_binds_actual_source_nonce_and_original_protocol_without_environment_fixture(self):
         node = camera_block("protocol_adapter")
@@ -216,27 +232,12 @@ class CameraIosOwnershipApplicationRoutingControls(unittest.TestCase):
                     source_revision=SOURCE, session_nonce=NONCE, signed_hash="c" * 64, plist_hash="d" * 64, native_pid=PID)
 
     def test_original_argv_deadlines_native_protocol_sdk_helpers_and_native_xml_runtime_worker_cleanup_gates_remain(self):
-        raw = (ROOT / APP_SOURCE).read_bytes()
-        before = history.source_before_camera_ios_ownership(APP_SOURCE, raw)
-        # UI664 added only its exact finite timeout/host/runtime wiring after
-        # this Camera checkpoint. Admit the complete current image before its
-        # dated predecessor; never relax helper AST or native receipt gates.
-        qualified = current_source_before_ui_split664(APP_SOURCE, raw)
-        current, prior = functions(APP_SOURCE, qualified), functions(APP_SOURCE, before)
-        for name in ("NativeProtocol", "execute_control", "control_status", "installed_identity", "stopped_app",
-                     "forward_application", "application_timeout_seconds", "macho_simulator_identity",
-                     "profile_debug_entitlements", "provider_c3_observation_route"):
-            self.assertEqual(ast.dump(prior[name], include_attributes=False), ast.dump(current[name], include_attributes=False))
-        library_raw = (ROOT / LIBRARY_SOURCE).read_bytes()
-        library_before = history.source_before_camera_ios_ownership(LIBRARY_SOURCE, library_raw)
-        def gates(payload):
-            node = functions(LIBRARY_SOURCE, payload)["collect_one_ios_application_receipt"]
-            return [ast.dump(child, include_attributes=False) for child in ast.walk(node) if isinstance(child, ast.Call)
-                    and ast.unparse(child.func) == "need" and not (len(child.args) > 1 and isinstance(child.args[-1], ast.Constant)
-                    and child.args[-1].value == "Receipt missing or disposable app/other files remain")]
-        new_gates = iter(gates(library_raw))
-        for gate in gates(library_before):
-            self.assertTrue(any(candidate == gate for candidate in new_gates), "An original native gate was changed or omitted")
+        current = functions(APP_SOURCE)
+        for name, expected in APPLICATION_CONTRACTS.items():
+            with self.subTest(contract=name):
+                self.assertEqual(expected, syntax_digest(current[name]))
+        collector = functions(LIBRARY_SOURCE)["collect_one_ios_application_receipt"]
+        self.assertEqual(RECEIPT_COLLECTOR_SHA256, syntax_digest(collector))
         # The reviewed Image633 reader replaces only the old membership operand.
         # Its unrelated Camera route remains strict receipt-only.
         import tempfile
