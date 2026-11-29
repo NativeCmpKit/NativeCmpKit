@@ -279,6 +279,22 @@ HISTORICAL_METHODS = {module: (binding,) for module, binding in {
             "test08_android_history_is_after_only_and_preserves_old_unknown_and_excluded_data",
         ),
     ),
+    "test_ci_source_domain740_inverse_memo743": (
+        PRE_MIGRATION_SOURCE, "CiSourceDomain740InverseMemo743Controls", (
+            "test08_warm_inverse_retains_fresh_real_document_binding_filesystem_and_root_checks",
+        ),
+    ),
+    "test_calendar_appkit_content_boundary740": (
+        PRE_MIGRATION_SOURCE, "CalendarAppKitContentBoundary740Controls", (
+            "test01_exact_cases_only_boundary_preserves_original_pins_and_ordinary_custody",
+        ),
+    ),
+    "test_external328_337_failed_ingress730": (
+        PRE_MIGRATION_SOURCE, "External328337FailedIngress730Controls", (
+            "test02_actual_native_manifest_is_held_and_only_immutable_io_data_inverse_matches_old328_pin",
+            "test03_controller_outer_raw_then_exact_android_then_old328_data_keeps_unknown_refusals",
+        ),
+    ),
     "test_offline_tooling_failure_evidence711": (
         "626eba139830661cffe777301f83b923128fd5b7", "FailureProgress711Controls", (
             "test_exact_two_fragment_delta_preserves_primary_cleanup_eligibility_and_all_other_source",
@@ -373,11 +389,21 @@ HISTORICAL_METHODS = {module: (binding,) for module, binding in {
             "test10_only_pure_content_is_memoized_and_direct_current_payload_checks_stay_live",
         ),
     ),
+    "test_source_path_memoization714": (
+        PRE_MIGRATION_SOURCE, "SourcePathMemoization714Tests", (
+            "test10_actual_historical_projection_retains_exact_prior_result",
+        ),
+    ),
     "test_tooling656_fixture_recovery": (
         PRE_MIGRATION_SOURCE, "Tooling656FixtureRecoveryControls", (
             "test_one_complete_fixture_derivative_keeps_original_pin_and_refuses_stale_partial_and_type_drift",
             "test_latest_raw_admission_and_idempotent_recents_ancestor_are_distinct_domains",
             "test_ancestor_hooks_and_exact_image_operand_keep_every_original_method_and_assertion",
+        ),
+    ),
+    "test_webview_appkit_unchanged_finite3_742": (
+        PRE_MIGRATION_SOURCE, "WebViewAppKitUnchangedFinite3Controls", (
+            "test_NEW_exact_three_current_history_original_pins_and_fourth_exclusion",
         ),
     ),
 }.items()}
