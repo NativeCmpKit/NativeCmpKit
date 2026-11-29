@@ -9,7 +9,7 @@ case "$mode" in
   sdk|compiler-replay) ;;
   *) printf 'Unknown Linux x64 OpenJFX build mode: %s\n' "$mode" >&2; exit 2 ;;
 esac
-archive_reader=$(realpath "$(dirname "$0")/compare_static_archives.py")
+scripts_dir=$(realpath "$(dirname "$0")")
 mkdir -p "$GRADLE_USER_HOME"
 gradle_home=$(realpath "$GRADLE_USER_HOME")
 source_epoch=$(git -C "$source_dir" log -1 --format=%ct)
@@ -37,7 +37,9 @@ fi
 docker run --rm -i --network=none --user "$(id -u):$(id -g)" --workdir /openjfx/source \
   -v "$source_dir:/openjfx/source" -v "$evidence_dir:/openjfx/evidence" \
   -v "$gradle_home:/openjfx/gradle" -v "$JAVA_HOME:/opt/openjfx-jdk:ro" \
-  -v "$archive_reader:/openjfx/compare_static_archives.py:ro" -e OPENJFX_BUILD_MODE="$mode" \
+  -v "$scripts_dir/compare_static_archives.py:/openjfx/compare_static_archives.py:ro" \
+  -v "$scripts_dir/linux-x64-rpm-sha256.txt:/openjfx/linux-x64-rpm-sha256.txt:ro" \
+  -e OPENJFX_BUILD_MODE="$mode" \
   -e HOME=/openjfx/gradle -e GRADLE_USER_HOME=/openjfx/gradle -e JAVA_HOME=/opt/openjfx-jdk \
   -e TZ=UTC -e SOURCE_DATE_EPOCH="$source_epoch" "$image" /bin/bash -s <<'BUILD'
 set -eo pipefail
@@ -58,7 +60,12 @@ test "$(getconf GNU_LIBC_VERSION)" = 'glibc 2.17'
   pkg-config --modversion gtk+-3.0
   rpm -qa --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}\n' | sort
 } > /openjfx/evidence/compat-toolchain.txt 2>&1
-find /var/cache/yum -type f -name '*.rpm' -print0 | sort -z | xargs -0 -r sha256sum > /openjfx/evidence/compat-rpm-sha256.txt
+find /var/cache/yum -type f -name '*.rpm' -print0 | LC_ALL=C sort -z \
+  | xargs -0 -r sha256sum > /openjfx/evidence/compat-rpm-sha256.txt
+if ! diff -u /openjfx/linux-x64-rpm-sha256.txt /openjfx/evidence/compat-rpm-sha256.txt; then
+  printf 'The signed compatibility RPM set differs from its reviewed checksums.\n' >&2
+  exit 1
+fi
 
 materials=/openjfx/evidence/sources
 mkdir -p /tmp/openjfx-tools/gcc-source /tmp/openjfx-tools/gcc-build /tmp/openjfx-tools/cmake
