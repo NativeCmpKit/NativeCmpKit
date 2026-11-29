@@ -211,7 +211,13 @@ class WebViewConsumerControllerTests(unittest.TestCase):
     def test_consumer_commands_are_local_exact_and_never_select_publication_tasks(self):
         producer = c.commands(c.ROOT, None)
         self.assertIn('--stacktrace', producer, 'Expose an actual producer failure location without exporting the full log')
-        self.assertIn('stageWebViewVerificationPublications', producer)
+        self.assertEqual([
+            ':nativecmpkit-webview:publishKotlinMultiplatformPublicationToNativecmpkitVerificationRepository',
+            ':nativecmpkit-webview:publishDesktopPublicationToNativecmpkitVerificationRepository',
+        ], [value for value in producer if value.startswith(':')])
+        self.assertIn('-PnativecmpkitVerification=true', producer)
+        self.assertIn('-PnativecmpkitVerificationTargets=desktop', producer)
+        self.assertFalse(any('allowPublishing' in value or 'MavenCentral' in value for value in producer))
         for mode in c.MODES:
             child = c.commands(c.ROOT, c.ROOT / 'build/ci-webview-consumer/fixture', mode)
             self.assertIn('-PnativecmpkitMetadataMode=' + mode, child)

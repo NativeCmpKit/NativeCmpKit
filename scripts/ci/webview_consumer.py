@@ -33,6 +33,8 @@ SUPERSEDED_GROUPS = {".".join(("com", "mohamedrejeb", "calf")), ".".join(("io", 
 VERSION = "0.1.0-preview.1"
 MODULE = "nativecmpkit-webview"
 COORDINATES = {MODULE, MODULE + "-desktop"}
+PUBLICATION_TASKS = tuple(f':{MODULE}:publish{name}PublicationToNativecmpkitVerificationRepository'
+                          for name in ('KotlinMultiplatform', 'Desktop'))
 MODES = ("module", "pom")
 FIXTURE = "tests/consumer/webview-desktop"
 FILES = ("README.md", "settings.gradle.kts", "build.gradle.kts", "gradle.properties",
@@ -368,7 +370,7 @@ def commands(root: Path, consumer: Path | None, mode=None, javafx_repository=Non
     if consumer is None:
         return [*base, '--stacktrace', '-Dnativecmpkit.webviewStagingRoot=' + str(root), '--init-script', str(root / 'scripts/ci/stage-webview.init.gradle.kts'),
                 '-PnativecmpkitVerification=true', '-PnativecmpkitVerificationTargets=desktop', '-PnativeCmpkit.version=' + VERSION,
-                'stageWebViewVerificationPublications']
+                *PUBLICATION_TASKS]
     need(mode in MODES, "Only module/POM consumer commands allowed")
     invocation = [*base, '-p', str(consumer), '-PnativecmpkitRepository=' + str(root / 'build/verification-repo'),
                   '-PnativecmpkitVersion=' + VERSION, '-PnativecmpkitMetadataMode=' + mode, 'verifyCandidateResolution', 'test']
@@ -420,8 +422,7 @@ def run(root: Path, relative: str, host: str, timeout=4200, *, source_javafx=Fal
         need(result['exit_code'] == 0 and not result.get('stop_reason'), "Actual two-publication staging failed")
         record['producer_daemon'] = daemon_jvm.observation(producer_log)
         markers = re.findall(r'(?m)^NATIVECMPKIT_WEBVIEW_STAGE task=(\S+) group=' + re.escape(GROUP) + r' version=' + re.escape(VERSION) + '$', producer_log.read_text(errors='replace'))
-        expected = {':nativecmpkit-webview:publish' + name + 'PublicationToNativecmpkitVerificationRepository' for name in ('KotlinMultiplatform', 'Desktop')}
-        need(len(markers) == 2 and set(markers) == expected, "Exactly two actual WebView staging task markers required")
+        need(Counter(markers) == Counter(PUBLICATION_TASKS), "Exactly two actual WebView staging task markers required")
         record['actual_publication_tasks'] = sorted(markers)
         staged = staged_inputs(repository)
         write(output / 'staging-before.json', staged)
