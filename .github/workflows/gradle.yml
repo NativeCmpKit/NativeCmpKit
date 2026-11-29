@@ -1184,8 +1184,7 @@ jobs:
 
   consumer-core-io:
     needs: tooling
-    # Do not pretend this two-root diagnostic covers all21 roots or repeat the
-    # already-selected library/platform suites. Full consumer gates stay open.
+    # This diagnostic stages Core and IO. Release verification covers all 23 roots.
     if: inputs.profile == 'consumer-core-io'
     runs-on: ubuntu-24.04
     timeout-minutes: 90

@@ -33,7 +33,7 @@ import android_renamed_native_pins as source_pins
 import library_tests as lt
 import workflow_matrix
 
-CURRENT_WORKFLOW_SHA256 = "077048ea6039ddae113477f51c8c2f44be65d2b89f0eaf33c6a1a4602f72bd9f"
+CURRENT_WORKFLOW_SHA256 = "2403821cc83fd1b7bcb9d027ccdd61989cd8166e9953b79cd60f6ea673f387ab"
 
 
 def function_source(relative, name):
