@@ -51,6 +51,13 @@ HISTORICAL_MODULES = {
         "2d0af6e92fe0aba099afb8a199ff9351cc6142c3", "AlertImportantRecoveryNewOnlyTests", 19, 120),
 }
 
+HISTORICAL_CLASSES = {
+    "test_android_camera_developer_prerequisite": (
+        "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "ControllerOwnershipModels", 8, 120),
+    "test_android_camera_settings_activity_boundary": (
+        "e16268a68e6582a4cceeed3c18335789d99646d0", "ActivityBoundarySourceGuard", 2, 120),
+}
+
 
 @contextmanager
 def _source_snapshot(revision, root):
@@ -103,7 +110,7 @@ sys.exit(0 if result.wasSuccessful() and result.testsRun == len(result.successes
 """
 
 
-def archived_module_suite(module, binding, loader, root=ROOT):
+def archived_module_suite(module, binding, loader, root=ROOT, *, whole_module=True):
     """Keep every original test identity and require a real pass from the snapshot."""
     revision, class_name, count, timeout = binding
     source = root / "scripts/ci" / f"{module}.py"
@@ -117,7 +124,8 @@ def archived_module_suite(module, binding, loader, root=ROOT):
         if methods:
             classes[owner.name] = methods
     names = classes.get(class_name, ())
-    if set(classes) != {class_name} or len(names) != count or len(set(names)) != count:
+    if ((whole_module and set(classes) != {class_name})
+            or len(names) != count or len(set(names)) != count):
         raise ValueError(f"Historical test population changed for {module}")
     qualified_class = f"{module}.{class_name}"
     expected = {f"{qualified_class}.{name}" for name in names}
@@ -142,6 +150,24 @@ def archived_module_suite(module, binding, loader, root=ROOT):
     case = type(class_name, (unittest.TestCase,), {"__module__": module, "setUpClass": classmethod(setup),
                                                    **dict.fromkeys(names, verify)})
     return loader.loadTestsFromTestCase(case)
+
+
+def replace_archived_class(module, binding, live, loader, root=ROOT):
+    """Keep the live fixture groups and replace only the exact historical class."""
+    archived = archived_module_suite(module, binding, loader, root, whole_module=False)
+    candidates = list(live)
+    expected = {case.id() for case in archived}
+    matches = []
+    for index, group in enumerate(candidates):
+        if isinstance(group, unittest.TestSuite):
+            cases = list(group)
+            if (len(cases) == len(expected) and all(isinstance(case, unittest.TestCase) for case in cases)
+                    and {case.id() for case in cases} == expected):
+                matches.append(index)
+    if len(matches) != 1:
+        raise ValueError(f"Historical test class no longer matches one discovery group in {module}")
+    candidates[matches[0]] = archived
+    return loader.suiteClass(candidates)
 
 
 def archived_source_controls(revision, methods=None, *, timeout=60, use_current_case=False):
