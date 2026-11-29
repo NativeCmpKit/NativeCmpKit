@@ -19,7 +19,6 @@ from unittest.mock import Mock, patch
 import ios_ui_application as application
 import ios_modal_worker_source_projection as worker
 import ios_worker_completion_source_projection as history
-import ios_popover_geometry_source_projection as geometry_history
 import library_tests as library
 import workflow_matrix as workflow
 from test_ios_ui_application import ACTIVE, COMPLETE, frame
@@ -59,15 +58,17 @@ def protocol(lines):
 
 class WorkerCompletionControls(unittest.TestCase):
     def test_source_observes_future_return_consumption_and_original_cleanup_without_changing_cases(self):
-        source = geometry_history.current_source_before_geometry(HOST, (ROOT / HOST).read_bytes()).decode()
-        previous = history.current_source_before_worker_completion(HOST, source.encode()).decode()
+        source = (ROOT / HOST).read_text(encoding="utf-8")
         phases = re.findall(r'NATIVECMPKIT_WORKER_LIFECYCLE phase=([a-z-]+)', source)
         self.assertEqual([phase for phase, _ in application.WORKER_LIFECYCLE_STEPS], phases)
-        for name in ("onApplicationMain", "releaseMainLeases"):
-            start = "internal fun <T> " if name == "onApplicationMain" else "    private fun "
-            body = source.split(start + name, 1)[1].split("\n    }" if name == "releaseMainLeases" else "\n}", 1)[0]
-            old = previous.split(start + name, 1)[1].split("\n    }" if name == "releaseMainLeases" else "\n}", 1)[0]
-            self.assertEqual(old, body)
+        dispatch = source.split("internal fun <T> onApplicationMain", 1)[1].split("\n}", 1)[0]
+        self.assertEqual("921655fdbc50a3ab933305f4b7b8c5512f8dae62ff0abf2bb60a6fcd8d6b5301",
+                         hashlib.sha256(dispatch.encode()).hexdigest())
+        cleanup = source.split("    private fun releaseMainLeases", 1)[1].split("\n    }", 1)[0]
+        scene_release = "\n        ownedGeometryScene = null"
+        self.assertTrue(cleanup.endswith(scene_release))
+        self.assertEqual("acf392c31a42b6169e29ccbc0c0bf285e83e73517d69c85f910794888016312a",
+                         hashlib.sha256(cleanup.removesuffix(scene_release).encode()).hexdigest())
         for before, after in (("val exit = testLauncherEntryPoint(it)", "phase=runner-returned"),
                               ("pending.result", "phase=runner-result-consumed"),
                               ("requestTermination()", "phase=termination-requested"),

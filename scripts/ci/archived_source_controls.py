@@ -249,6 +249,11 @@ HISTORICAL_METHODS = {
             "test_seven_exact_additive_fragments_preserve_every_old_worker_pin_and_refuse_mutation",
         ),
     ),
+    "test_ios_worker_completion": (
+        "afcc8076dd175e36a221b09b446f4213bc4c6bd1", "WorkerCompletionControls", (
+            "test_exact_additive_history_preserves_all_old_pins_without_recursive_readmission",
+        ),
+    ),
     "test_tooling656_fixture_recovery": (
         PRE_MIGRATION_SOURCE, "Tooling656FixtureRecoveryControls", (
             "test_one_complete_fixture_derivative_keeps_original_pin_and_refuses_stale_partial_and_type_drift",
