@@ -177,6 +177,27 @@ Each row names the module, public component, tested variant, platform support,
 route, and per-platform execution. Run ids are the sessions that produced the
 status; `captured` rows have images but no assertion.
 
+### 4.1 What `captured` does and does not mean
+
+`captured` is deliberately not counted as a pass. On iOS, 51 rows are
+`captured`: they have a real screenshot from the tour, but the driver did not
+perform an action and assert a readout. They fall into two groups:
+
+- **API-surface rows** (e.g. `KmpFile`, `PermissionState`, `LatLng`,
+  `WebViewState`, `UIKitTabBarConfiguration`, remote-notification/location
+  leaves): the row documents that the type is present and rendered; there is no
+  UI state to drive beyond the visual presence of the screen. `not-run` would
+  understate the evidence and `passed` would overstate it.
+- **Additional variants of asserted components** (`UI-BUTTON-002..004`,
+  `UI-SWITCH-002`, `UI-SLIDER-002..003`, `UI-PROGRESS-001..002`,
+  `UI-DATE-001..003, UI-DATE-005`, `UI-TIME-001`, `UI-MENU-002`): these have a
+  deterministic readout available in the sample and are the next flows to add;
+  they are not claimed as verified today. The primary variant of each
+  component is asserted (see the passed rows).
+
+Android has 32 such rows for the same reason. No row is marked `passed`
+without a functional assertion in `functional.json`.
+
 | ID | Component | Variant | Android / iOS support | Route | Android | iOS |
 | --- | --- | --- | --- | --- | --- | --- |
 | UI-BUTTON-001 | AdaptiveButton | filled enabled and disabled | supported / supported | Button | passed (46099102700) | passed (46108448068) |
@@ -403,6 +424,18 @@ Same failure as 5.1 with
 `AssertionError("missing visible text 'Inline display: Input'")` (run 46108448068).
 iPhone screen is shorter; the readout leaves the viewport after layout collapse.
 Owner/ fix identical.
+
+### 5.5b iPad — `share-sheet` / `topbar` navigation (v4.4.0)
+
+The v4.4.0 iPad run never reached the share screen or the top bar:
+`open_screen` raised `Could not find the Home entry … HTTP 408`. Cause: the iOS
+Home list is scrolled in **3-point** steps (`scroll_list(ui, 3)`), which covers
+only a few rows, so the Platform APIs and Navigation sections were never
+visible. The same run proves the sections exist (other flows reached them when
+the list happened to be positioned differently). Fixed in `f777d8fb`: the
+scroll-to-top anchors on the banner and steps by 30 points, matching the
+contract's `pointer.scroll` maximum. The confirming run is the separate iPad
+retest, not this one.
 
 ### 5.6 iPad — `action-sheet` (UI-ALERT-006, tablet row)
 
