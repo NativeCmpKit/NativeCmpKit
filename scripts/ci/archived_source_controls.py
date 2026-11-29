@@ -204,6 +204,17 @@ HISTORICAL_METHODS = {
             "test_new04_exact_capacity734_raw_pin_and_two_copied_inputs_preserve_r1_nine_routes_without_enrollment",
         ),
     ),
+    "test_ci_source_recovery740_742": (
+        PRE_MIGRATION_SOURCE, "CentralSourceRecovery740742Controls", (
+            "test01_outer_complete_roundtrips_reject_old_drift_types_and_unlisted_enrollment",
+            "test02_fresh_actual303_hashes_and_named175_190_40_36_remain_distinct",
+            "test03_separate_model_dependencies_are_fresh_ordinary_and_removed_without303_enrollment",
+            "test04_finite_manifest_original_authority_fragments_and_aliases_refuse",
+            "test06_real_library_snapshot_doc_membership_drift_custody_and_absence_behavior",
+            "test07_real_latest_android_raw_qualifies_core_once_before_the_unchanged_inverse",
+            "test08_android_history_is_after_only_and_preserves_old_unknown_and_excluded_data",
+        ),
+    ),
     "test_offline_tooling_failure_evidence711": (
         "626eba139830661cffe777301f83b923128fd5b7", "FailureProgress711Controls", (
             "test_exact_two_fragment_delta_preserves_primary_cleanup_eligibility_and_all_other_source",
