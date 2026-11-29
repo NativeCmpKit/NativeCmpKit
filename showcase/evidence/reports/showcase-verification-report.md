@@ -567,19 +567,21 @@ Committed verbatim (no tokens or tunnel URLs): `showcase/evidence/logs/`.
 | `ios-phone-tour-run46114716852.log` | iPhone tour including Time Picker |
 | `ipad-functional-run46099392157.log` | iPad functional pass |
 | `ipad-tour-run46099392157.log` | iPad tour |
+| `ipad8-functional.log` | iPad v4.4.0 full suite, 25 passed / 3 failed / 2 blocked |
+| `i17b.log` | iPhone v4.3.2 job log with the XCTest runner and the double-tap fallback |
 
-### Repository evidence (pinned to `042f5116`)
+### Repository evidence (pinned to `b4b21c26`)
 
-- Contract: [`showcase/coverage.json`](https://github.com/NativeCmpKit/NativeCmpKit/blob/042f51168fea7a1156127276bdab7e10ab410157/showcase/coverage.json),
-  [`showcase/COVERAGE.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/042f51168fea7a1156127276bdab7e10ab410157/showcase/COVERAGE.md)
-- Inventory: [`showcase/INVENTORY.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/042f51168fea7a1156127276bdab7e10ab410157/showcase/INVENTORY.md),
-  [`showcase/public-api.json`](https://github.com/NativeCmpKit/NativeCmpKit/blob/042f51168fea7a1156127276bdab7e10ab410157/showcase/public-api.json)
-- Status: [`showcase/evidence/verification-status.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/042f51168fea7a1156127276bdab7e10ab410157/showcase/evidence/verification-status.md)
-- Matrix: [`showcase/evidence/functional-matrix.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/042f51168fea7a1156127276bdab7e10ab410157/showcase/evidence/functional-matrix.md)
-- Tablet evidence: [`showcase/evidence/functional-tablet-2026-11-28.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/042f51168fea7a1156127276bdab7e10ab410157/showcase/evidence/functional-tablet-2026-11-28.md)
-- Runbook: [`showcase/evidence/session-runbook.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/042f51168fea7a1156127276bdab7e10ab410157/showcase/evidence/session-runbook.md)
-- Screenshots: [`screenshots/INDEX.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/042f51168fea7a1156127276bdab7e10ab410157/screenshots/INDEX.md),
-  `screenshots/compare/` (31 phone sheets), `screenshots/compare-tablet/` (31 tablet sheets)
+- Contract: [`showcase/coverage.json`](https://github.com/NativeCmpKit/NativeCmpKit/blob/b4b21c26/showcase/coverage.json),
+  [`showcase/COVERAGE.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/b4b21c26/showcase/COVERAGE.md)
+- Inventory: [`showcase/INVENTORY.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/b4b21c26/showcase/INVENTORY.md),
+  [`showcase/public-api.json`](https://github.com/NativeCmpKit/NativeCmpKit/blob/b4b21c26/showcase/public-api.json)
+- Status: [`showcase/evidence/verification-status.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/b4b21c26/showcase/evidence/verification-status.md)
+- Matrix: [`showcase/evidence/functional-matrix.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/b4b21c26/showcase/evidence/functional-matrix.md)
+- Tablet evidence: [`showcase/evidence/functional-tablet-2026-11-28.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/b4b21c26/showcase/evidence/functional-tablet-2026-11-28.md)
+- Runbook: [`showcase/evidence/session-runbook.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/b4b21c26/showcase/evidence/session-runbook.md)
+- Screenshots: [`screenshots/INDEX.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/b4b21c26/screenshots/INDEX.md),
+  `screenshots/compare/` (36 phone sheets), `screenshots/compare-tablet/` (31 tablet sheets)
 - Functional result files: `screenshots/android/functional-api35-phone.json`,
   `screenshots/android/functional-api35-tablet.json`,
   `screenshots/ios/functional-iphone-simulator.json`,
@@ -591,22 +593,42 @@ Committed verbatim (no tokens or tunnel URLs): `showcase/evidence/logs/`.
 - Base handoff: `a2c48c0b9ebf3524192e680ecd4becc1f2880bb8`
 - Contract: `eacba3d9`, app expansion: `ae7dc5ef`, `03676e2f`, `e751b57f`
 - Harness/driver: `03676e2f`, `efd99aae`, `4de926fd`, `0237c2fe`
-- Final evidence: `042f5116`
+- Final evidence (v4.4.0): `6e626b60` build, `a738db29` sample fix,
+  `f777d8fb` Home scrolling, `fa53c3d1`/`0e2c1062` popover dismissal,
+  `e8ef84f4` coverage validator, `b4b21c26` screenshot archive.
 
 ---
 
 ## 8. Verdict
 
-- Android phone: **23/32** flows pass, 2 fail, 5 blocked, 2 are iOS-only.
-- Android tablet: **24/32** pass, 1 fails, 5 blocked.
-- iPhone: **19/22** pass, 3 fail.
-- iPad: **18/32** pass, 8 fail, 5 blocked (single pass; includes older-flow
-  failures).
+Current flow-level results (33 flows per device, latest coherent runs):
 
-The coverage contract is complete in structure and honest in status. It is not
-“all green”: distinct flow failures remain for `date-display` (both phone
-platforms), `webview-js` (both Android windows), `slider` and `sheet-veto`
-(iPhone/iPad), plus the iPad ActionSheet expectation error; five OS surfaces are
-blocked. Each is documented above with owner and fix. The dominant blocker for
-the next verification level is `ui-test-actions` semantics fidelity and
-overlay/window control, not the NativeCmpKit components themselves.
+| Device | Passed | Failed | Blocked | n/a | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| Android phone (Pixel 6, API 35) | 29 | 0 | 2 | 2 | 46193526066 |
+| Android tablet (1600×2560) | 28 | 1 | 2 | 2 | 46107087160 |
+| iPhone 17 Pro | 23 (full run) | 0 | 1 | 10 rows n/a | 46014167086 + v4.4.0 reruns |
+| iPad Pro 13" | 25 | 3 | 2 | 3 | 46306469084 |
+
+Row-level contract after recording the tablet runs: Android **39 passed / 0
+failed / 29 captured / 20 n/a**; iOS **26 passed / 0 failed / 1 blocked / 51
+captured / 10 n/a**. The 51/29 captured rows are API-surface or extra-variant
+rows and are **not** counted as passes (§4.1).
+
+The contract is structurally complete and honest in status. It is not “all
+green”:
+
+- **Upstream #24** — iOS `pointer.double_tap` never reaches the XCTest branch, so
+  `UI-CLICK-001` stays blocked; Android passes with the same driver.
+- **Upstream #44** — `alert.dismiss` on a share popover activates “Save to
+  Files”; the flow uses an outside-bounds tap and verifies `alert.present`.
+- **Driver, fixed after the run** — iPad `share-sheet`/`topbar` HTTP 408 was a
+  3-point Home scroll that could not reach the lower sections (`f777d8fb`).
+- **Android tablet `clickable`** — one missed `Clicks: 1` read; `tap_until`
+  retry added, confirming rerun pending.
+- **Blocked surfaces** — Android camera permission dialog and the system save
+  dialog are not driven; the iOS camera remains Android-only by decision (#26).
+
+No justifying defect remains in the NativeCmpKit components covered by the
+flows; the residual gaps are harness primitives and OS surfaces, each with an
+issue link or a documented workaround above.
