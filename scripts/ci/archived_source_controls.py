@@ -17,6 +17,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 PROTECTED = "scripts/ci/test_javafx_ordinary_success_trace.py"
+PRE_MIGRATION_SOURCE = "d968257ff8dd3340f6b4cda2f1b890044679635f"
 EXCLUSIONS = (
     f":(exclude){PROTECTED}",
     ":(exclude)AGENTS.md",
@@ -36,13 +37,31 @@ HISTORICAL_MODULES = {
     "test_android_camera_startup_readiness": (
         "34a533b93599b00a15d80b4445ce332335a98c60", "CameraStartupReadinessNewOnlyTests", 18, 120),
     "test_android_io_named_system_resource_qualification": (
-        "d968257ff8dd3340f6b4cda2f1b890044679635f", "NamedSystemFixedCandidateQualificationControls", 22, 90),
+        PRE_MIGRATION_SOURCE, "NamedSystemFixedCandidateQualificationControls", 22, 90),
     "test_android_io_named_system_resource_refusal": (
-        "d968257ff8dd3340f6b4cda2f1b890044679635f", "NamedSystemResourceRefusalControls", 13, 90),
+        PRE_MIGRATION_SOURCE, "NamedSystemResourceRefusalControls", 13, 90),
     "test_apple_image_launcher_source_projection": (
         "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "ImageLauncherSourceProjectionControls", 12, 120),
+    "test_camera_home571_fixture_recovery": (
+        PRE_MIGRATION_SOURCE, "Home571FixtureRecoveryControls", 4, 120),
+    "test_camera_home_affinity_source_projection": (
+        PRE_MIGRATION_SOURCE, "HomeAffinitySourceProjectionControls", 6, 120),
     "test_desktop_windows_tls_recovery": (
         "c5bc917a5e56d0249383ae2e3e8f0cd65b60ba58", "DesktopWindowsTlsRecoveryControls", 8, 120),
+    "test_ios_modal_shared_fixture_recovery": (
+        PRE_MIGRATION_SOURCE, "SharedModalFixtureRecoveryControls", 2, 120),
+    "test_ios_owned_geometry_fixture_recovery": (
+        PRE_MIGRATION_SOURCE, "SharedGeometryFixtureRecoveryControls", 4, 120),
+    "test_ios_owned_geometry_mirror_recovery": (
+        PRE_MIGRATION_SOURCE, "OwnedGeometryMirrorRecoveryControls", 2, 120),
+    "test_ios_popover_history_composition": (
+        PRE_MIGRATION_SOURCE, "PopoverWorkerHistoryCompositionControls", 5, 120),
+    "test_ios_popover_worker_fixture_recovery": (
+        PRE_MIGRATION_SOURCE, "PopoverWorkerFixtureRecoveryControls", 4, 120),
+    "test_ios_share_owned_root_barriers": (
+        PRE_MIGRATION_SOURCE, "IosShareOwnedRootBarrierControls", 8, 120),
+    "test_ios_sheet_repeat_fixture_recovery": (
+        PRE_MIGRATION_SOURCE, "SheetRepeatFixtureRecoveryControls", 3, 120),
     "test_share_clipboard_wasm_framework_recovery": (
         "5539c0085dd8e1f3af4302026556aaa7bdabef96", "ShareClipboardWasmFrameworkRecoveryTests", 12, 120),
     "test_share_clipboard_wasm_recovery": (
