@@ -23,7 +23,7 @@ files, not by widening the tablet rows.
 | --- | --- | --- | --- |
 | Android | Pixel 6 API 35, 1080×2400 | [46193526066](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46193526066) | **39 passed / 0 failed / 29 captured / 20 n/a** |
 | Android tablet | 1600×2560 | [46107087160](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46107087160) | tour 38/38 captures; functional **28 passed / 1 failed / 2 blocked / 2 n/a** |
-| iPhone | iPhone 17 Pro, iOS 26.5, 402×874 | [46014167086](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46014167086) + v4.4.0 reruns [46290611454](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46290611454), [46296323819](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46296323819) | **26 passed / 0 failed / 1 blocked / 51 captured / 10 n/a** |
+| iPhone | iPhone 17 Pro, iOS 26.5, 402×874 | [46318229612](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46318229612) (v4.4.0, 33 flows) | flows **24 passed / 4 failed / 2 blocked / 3 n/a**; rows **33 passed / 5 failed / 1 blocked / 34 captured / 15 n/a** |
 | iPad | iPad Pro 13-inch (M4), iOS 26.5 | [46306469084](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46306469084) (v4.4.0) | **25 passed / 3 failed / 2 blocked / 3 n/a** |
 
 Machine-readable evidence: `screenshots/android/functional-api35-phone.json`,
@@ -94,9 +94,16 @@ Android tablet: run [46107087160](https://github.com/NativeCmpKit/NativeCmpKit/a
   asserted, the popover is dismissed, and dismissal is verified.
 - External blockers filed: #24 double tap, #25 remote XPC share/document
   windows, #26 iOS camera wedge, #44 share-popover dismissal activates an
-  activity. #25/#26 are fixed upstream and re-verified on v4.4.0; #44 is
-  reproduced on v4.4.0 with a documented local workaround; the camera flow
-  stays Android-only.
+  activity. #25/#26 are fixed upstream and re-verified on v4.4.0; the share
+  sheet now passes on iPhone with an outside-bounds dismissal that verifies
+  `alert.present == false` (#44 stays filed); the camera flow stays
+  Android-only.
+- iPhone v4.4.0 suite: the full 33-flow run passed the share sheet, WebView
+  second page/JS/cookies, top bar, toolbar and nav bar. Five rows are `failed`
+  on navigation/scroll timeouts (`scaffold-tab`, `image-picker`, three Liquid
+  Glass rows); the driver now waits for the relaunched window and retries a
+  swallowed tap (`a2beb513`), with a confirming run pending. `clickable` is
+  `blocked` on iOS (#24), not a product failure.
 
 ## Outstanding verification
 

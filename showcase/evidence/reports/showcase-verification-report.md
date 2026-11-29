@@ -607,7 +607,7 @@ Current flow-level results (33 flows per device, latest coherent runs):
 | --- | --- | --- | --- | --- | --- |
 | Android phone (Pixel 6, API 35) | 29 | 0 | 2 | 2 | 46193526066 |
 | Android tablet (1600×2560) | 28 | 1 | 2 | 2 | 46107087160 |
-| iPhone 17 Pro | 23 (full run) | 0 | 1 | 10 rows n/a | 46014167086 + v4.4.0 reruns |
+| iPhone 17 Pro | 24 | 4 | 2 | 3 | 46318229612 (v4.4.0) |
 | iPad Pro 13" | 25 | 3 | 2 | 3 | 46306469084 |
 
 Row-level contract after recording the tablet runs: Android **39 passed / 0
@@ -621,7 +621,14 @@ green”:
 - **Upstream #24** — iOS `pointer.double_tap` never reaches the XCTest branch, so
   `UI-CLICK-001` stays blocked; Android passes with the same driver.
 - **Upstream #44** — `alert.dismiss` on a share popover activates “Save to
-  Files”; the flow uses an outside-bounds tap and verifies `alert.present`.
+  Files”; the iPhone v4.4.0 suite now **passes `share-sheet`** using an
+  outside-bounds tap and a verified `alert.present == false`. The issue stays
+  filed because the harness call itself still performs the activity.
+- **iPhone navigation, fixed after the run** — `scaffold-tab` and
+  `image-picker` failed when a tap landed during the launch/settling animation,
+  and the three Liquid Glass rows failed a 24-point scroll search. The driver
+  now waits for the window to settle, retries a swallowed tap and scrolls in
+  30-point steps (`a2beb513`, `2a8e9740`); a confirming run is pending.
 - **Driver, fixed after the run** — iPad `share-sheet`/`topbar` HTTP 408 was a
   3-point Home scroll that could not reach the lower sections (`f777d8fb`).
 - **Android tablet `clickable`** — one missed `Clicks: 1` read; `tap_until`
