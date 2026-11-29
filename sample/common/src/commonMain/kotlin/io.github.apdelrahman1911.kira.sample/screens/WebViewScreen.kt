@@ -143,7 +143,7 @@ fun WebViewScreen(
                 UIKitUIBarButtonItem(
                     image = UIKitImage.SystemName(SFSymbol.chevronLeftForwardslashChevronRight),
                     accessibilityLabel = "Load second HTML page",
-                    onClick = { navigator.loadHtml(DUMMY_HTML) },
+                    onClick = { navigator.loadHtml(SECOND_HTML) },
                 ),
             )
         )
