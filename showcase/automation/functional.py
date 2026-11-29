@@ -175,6 +175,8 @@ def click_node(ui, text, count=1, hold_ms=0, double=False):
         ui.action("pointer.double_tap", {
             "x": bounds["x"] + bounds["width"] // 2,
             "y": bounds["y"] + bounds["height"] // 2,
+            "interval_ms": 120,
+            "hold_ms": 40,
         })
         return
     if hold_ms:
