@@ -11,6 +11,7 @@ import time
 import unittest
 from unittest.mock import patch
 
+from archived_source_controls import archived_source_controls
 import ios_popover_anchor_plan as compiler
 import ios_popover_anchor_source_projection as history
 import ios_popover_bar_recovery_source_projection as bar_history
@@ -24,6 +25,12 @@ MANAGER = "nativecmpkit-ui/src/iosMain/kotlin/io/github/apdelrahman1911/nativecm
 ANCHOR = "nativecmpkit-ui/src/iosMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dialog/uikit/AlertDialogIosPopoverAnchor.kt"
 
 
+@archived_source_controls("76a9c53569543d17d648636f949c72c74cd70132", (
+    "test_all_eight_complete_paths_and_twenty_nine_fragments_roundtrip",
+    "test_current_admission_rejects_historical_unknown_drift_types_and_identity_guessing",
+    "test_fragment_bytes_hashes_unique_sites_and_manifest_aliases_are_mandatory",
+    "test_all_old_modal_pins_and_exact_current_ancestor_admission_remain",
+))
 class PopoverAnchorSourceControls(unittest.TestCase):
     def test_exact_five_enabled_cases_and_each_fixed_real_host_are_selected(self):
         source = (ROOT / library.IOS_POPOVER_ANCHOR_SOURCE).read_text()

@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import patch
 
 import android_external328_source_projection as bridge
+from archived_source_controls import archived_source_controls
 import ios_ui_related_source_projection as ui
 import macos_share_missing_source_projection as share
 import webview_content_policy_native_focus as policy
@@ -43,6 +44,7 @@ def copy_fixture(root):
         target = root / name; target.parent.mkdir(parents=True, exist_ok=True); target.write_bytes((ROOT / name).read_bytes())
 
 
+@archived_source_controls("0d09602f47d52877eedc2d60bde0701e3209cdce")
 class WebViewContentPolicySourceProjectionControls(unittest.TestCase):
     def test_only_maintainer_instructions_are_not_executable_inputs_or_fixture_prerequisites(self):
         document = history._document()
