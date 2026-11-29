@@ -195,11 +195,12 @@ class CookieContentOwnerSuccessor740Controls(unittest.TestCase):
                 cookie._content_owner_source(CONTENT, cookie.ordinary_bytes(root, CONTENT), ROOT, current=True)
 
 
-if __name__ == '__main__':
-    unittest.main()
-else:
+if Path(__file__).name == 'test_cookie_content_owner_successor740.py':
     from archived_source_controls import archived_source_controls
 
     CookieContentOwnerSuccessor740Controls = archived_source_controls(
         'ee879e2cb529d2f75a6eadb8ac0156e5808321ba', use_current_case=True,
     )(CookieContentOwnerSuccessor740Controls)
+
+if __name__ == '__main__':
+    unittest.main()
