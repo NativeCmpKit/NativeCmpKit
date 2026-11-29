@@ -125,7 +125,7 @@ fun DatePickerScreen(
                     .fillMaxSize()
                     .verticalScroll(screenScroll)
                     .padding(16.dp)
-                    .padding(top = 56.dp),
+                    .padding(top = 112.dp),
             ) {
             Text(
                 text = "Inline, compact and range date pickers backed by the native iOS controls " +
@@ -276,7 +276,7 @@ fun DatePickerScreen(
                 },
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(8.dp),
+                    .padding(top = 56.dp, end = 8.dp),
             ) {
                 Text(
                     if (inlineState.displayMode == DisplayMode.Input) {
