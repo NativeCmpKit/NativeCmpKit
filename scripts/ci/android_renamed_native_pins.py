@@ -2,7 +2,7 @@
 """Exact post-migration input images for the Android native verification routes."""
 
 CAMERA_CALLBACK = {
-    ".github/workflows/gradle.yml": "370e60e916226e7d019e8e1135e61d639e77370c6975867b4e93dd0f2b4c576c",
+    ".github/workflows/gradle.yml": "077048ea6039ddae113477f51c8c2f44be65d2b89f0eaf33c6a1a4602f72bd9f",
     "build.gradle.kts": "036a7f0c63c1492278205be67669c20914ea1ed26bc6524552d6b716f5846d99",
     "convention-plugins/src/main/kotlin/Android.kt": "4177adfa9e25948f643baae14bd73215f374d42ecf26c1de933914fae73e6c62",
     "docs/testing/android-camera-callback-substitution.md": "163a6ab327f96a75b133c95d93ae204ad10c20b143a6f32b18fbd4e031fad236",
@@ -51,7 +51,7 @@ CAMERA_CALLBACK = {
 
 
 REMOTE_IO = {
-    ".github/workflows/gradle.yml": "370e60e916226e7d019e8e1135e61d639e77370c6975867b4e93dd0f2b4c576c",
+    ".github/workflows/gradle.yml": "077048ea6039ddae113477f51c8c2f44be65d2b89f0eaf33c6a1a4602f72bd9f",
     "gradle/libs.versions.toml": "8004dd57979bc368d57269c01c30d60fa19f2c4f2cc7a29bf62699388bbc5327",
     "nativecmpkit-io/build.gradle.kts": "931195d08b32a6d635908671751d8be762c8e7d2338d16ac0e29a19a0156092b",
     "nativecmpkit-io/src/androidDeviceTest/AndroidManifest.xml": "4f0944fe6c126aa82d33c8e6485daf469716d7be504c4a53d3c65cafcd4acbbc",
@@ -75,7 +75,7 @@ REMOTE_IO = {
     "scripts/ci/fixtures/android-io-controlled-remote-routing-source-inverse.json": "4dee514d6aa6bdfaf5856a24416cfb7a677f67daeed9f7fed9b43215e31e95de",
     "scripts/ci/library_tests.py": "7e86c3cd311e5741f28e31a0e2d89ced0b9fdac38c0ec4e2b8f2c4cb3fcab608",
     "scripts/ci/test_android_io_remote_documents.py": "d9e6c352c894aabc135bfaf596f41893bc86f970f4001166a2d3b65c3d7ed83d",
-    "scripts/ci/test_android_io_remote_routing.py": "fc61bb69de8203e8d21bd131219774e90b081bac15118bd13a1019eca1adcbb5",
+    "scripts/ci/test_android_io_remote_routing.py": "17b0b1ea327947b90354b66dac31f13ac906a11e59f86c5440678b6507985fdf",
     "scripts/ci/test_android_io_remote_routing_source_projection.py": "ec6c8c6ba2115ca8128ed45e279b49c1c04e3ff751df42a1ab870f6f5a88f36d",
     "scripts/ci/test_android_io_reporter_manifest_union.py": "d7a1ec6a65ffe2ede599223fd5cf50bd4e014342352da5b643f24bdabe3b4bb3",
     "scripts/ci/workflow_matrix.py": "114e19bb6f61b30495564783a678ac24f33092fbdfd00e206caea4b8caa4eb46",

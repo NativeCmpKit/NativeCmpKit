@@ -290,6 +290,9 @@ class WebViewConsumerControllerTests(unittest.TestCase):
     def test_workflow_is_read_only_and_never_caches_consumers_or_uploads_packages(self):
         workflow = (c.ROOT / '.github/workflows/gradle.yml').read_text()
         job = workflow.split('\n  webview-consumer:\n', 1)[1].split('\n  consumer-core-io:\n', 1)[0]
+        self.assertIn("    needs: tooling\n"
+                      "    if: needs.tooling.outputs.webviews == 'true' && "
+                      "(github.ref == 'refs/heads/development/preview-hardening' || github.ref == 'refs/heads/main')\n", job)
         self.assertIn('max-parallel: 2', job)
         self.assertIn('persist-credentials: false', job)
         self.assertIn('contents: read', workflow)

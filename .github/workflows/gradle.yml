@@ -95,7 +95,7 @@ jobs:
               raise SystemExit(code if code != 0 and -255 <= code <= 255 else 2) from None
           PYTHON
       - name: Install the exact offline tooling Rust runtime before eligibility capture
-        if: inputs.offline_tooling_mode == 'produce' || inputs.offline_tooling_mode == 'reuse'
+        if: inputs.offline_tooling_mode == 'produce' || inputs.offline_tooling_mode == 'reuse' || github.ref == 'refs/heads/main'
         run: |
           command -v rustup
           rustup toolchain install 1.98.0 --profile minimal --no-self-update --component rustfmt --component clippy
@@ -1085,7 +1085,7 @@ jobs:
 
   webview-consumer:
     needs: tooling
-    if: needs.tooling.outputs.webviews == 'true' && github.ref == 'refs/heads/development/preview-hardening'
+    if: needs.tooling.outputs.webviews == 'true' && (github.ref == 'refs/heads/development/preview-hardening' || github.ref == 'refs/heads/main')
     strategy:
       fail-fast: false
       max-parallel: 2

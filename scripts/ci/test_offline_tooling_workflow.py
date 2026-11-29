@@ -355,7 +355,8 @@ class OfflineToolingWorkflowControls(unittest.TestCase):
                    + " --no-self-update" + "".join(" --component " + item for item in rust["components"]))
         bootstrap = step(name)
         self.assertEqual("      - name: " + name + "\n"
-                         "        if: inputs.offline_tooling_mode == 'produce' || inputs.offline_tooling_mode == 'reuse'\n"
+                         "        if: inputs.offline_tooling_mode == 'produce' || inputs.offline_tooling_mode == 'reuse'"
+                         " || github.ref == 'refs/heads/main'\n"
                          "        run: |\n"
                          "          command -v rustup\n"
                          "          " + command + "\n", bootstrap)
