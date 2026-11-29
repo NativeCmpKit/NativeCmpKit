@@ -25,8 +25,8 @@ EXCLUSIONS = (
 )
 
 HISTORICAL_MODULES = {
-    # These modules validate exact source images during import. Keep the original
-    # snapshots and run the current migration's admission tests separately.
+    # These fixture cases validate exact historical source images. Current
+    # admission tests use the migrated paths and source pins separately.
     "test_android_camera_pre_reporter_fail_fast": (
         "0c7a909e734ec34f2d305b13270a8dfaed03b74e", "PreReporterFailFastNewOnlyTests", 18, 1000),
     "test_android_camera_scalar_control_refusal": (

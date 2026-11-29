@@ -37,7 +37,7 @@ CAMERA_CALLBACK = {
     "scripts/ci/ios_popover_anchor_plan.py": "fd02ad32b0df43fc86b6fcdc3efee8f686db3e484e7c69d7e6ed1c3c10e70205",
     "scripts/ci/library_tests.py": "7e86c3cd311e5741f28e31a0e2d89ced0b9fdac38c0ec4e2b8f2c4cb3fcab608",
     "scripts/ci/runtime_context.py": "d8dd1ad059414b46f5d5119bf5ab0e1d2b5ed5d05a1cad8ec78fecf6b8c71312",
-    "scripts/ci/test_android_camera_callback_native_focus.py": "c172bad272a51211a90c11f37fb5468f2a06d1f64ea7cbcc489cc23754f679e7",
+    "scripts/ci/test_android_camera_callback_native_focus.py": "072d83846d9db7fbc4d5a06503b55b942fc818a2966853203141575105966bed",
     "scripts/ci/test_android_camera_provider.py": "b3a8e6ee19a5a2313878d2d175bfe99c88da9481cb284df8e68d8cc86bfdcfd6",
     "scripts/ci/workflow_matrix.py": "114e19bb6f61b30495564783a678ac24f33092fbdfd00e206caea4b8caa4eb46",
     "settings.gradle.kts": "0b15c958e490202cb3cc2246897a24ad0e592cbef548fdf1a7e499f638999b19",

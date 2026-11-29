@@ -18,10 +18,15 @@ from unittest.mock import patch
 import android_camera_callback_native_focus as callback
 import android_camera_receiver as receiver
 import android_device_tests as device
+from archived_source_controls import archived_source_controls
 import library_tests as library
 import workflow_matrix as workflow
 
 
+@archived_source_controls("ee879e2cb529d2f75a6eadb8ac0156e5808321ba", (
+    "test_leaf668_exact_three_fragments_and_native_hold_recomposition_cleanup_without_injection",
+    "test_only_complete_declared_non_camera_fixture_minimum_admits_source_discovery_never_default_or_deleted_camera",
+), timeout=120)
 class AndroidCameraCallbackSourceRoutingTests(unittest.TestCase):
     def plan(self):
         return library.plan(library.ROOT, "android-device", only_modules=(callback.MODULE,), focus=callback.FOCUS)
