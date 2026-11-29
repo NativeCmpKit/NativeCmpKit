@@ -14,9 +14,9 @@ Generated from `showcase/coverage.json`; regenerate with
 | `alert-confirm` | UI-ALERT-001 | passed | passed |
 | `alert-text-field` | UI-ALERT-003, UI-ALERT-005 | — | passed |
 | `action-sheet` | UI-ALERT-004, UI-ALERT-006 | — | passed |
-| `sheet` | UI-SHEET-001 | passed | passed |
+| `sheet` | UI-SHEET-001, UI-SHEET-003 | passed | passed |
 | `dropdown` | UI-MENU-001 | passed | passed |
-| `scaffold-tab` | UI-BAR-001 | passed | passed |
+| `scaffold-tab` | UI-BAR-001, UI-BAR-008 | passed | passed |
 | `topbar` | UI-BAR-002 | passed | passed |
 | `navbar` | UI-BAR-003 | passed | passed |
 | `toolbar` | UI-BAR-004 | passed | passed |
@@ -30,11 +30,11 @@ Generated from `showcase/coverage.json`; regenerate with
 | `liquidglass` | UI-LIQUID-004 | passed | — |
 | `permissions-sms-rows` | PERM-SMS-001 | passed | passed |
 | `icons-category` | UI-ICON-004 | passed | passed |
+| `nav-restore` | NAV-003, NAV-004 | passed | passed |
 | `sheet-veto` | UI-SHEET-002 | passed | failed, passed |
 | `date-display` | UI-DATE-006 | passed | — |
 | `time-24h` | UI-TIME-002 | passed | passed |
 | `webview-js` | WEB-006 | failed, passed | failed, passed |
-| `nav-restore` | NAV-003 | passed | passed |
 
 ## Row verdicts without a flow record
 
