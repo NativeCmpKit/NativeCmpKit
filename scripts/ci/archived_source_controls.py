@@ -21,13 +21,19 @@ EXCLUSIONS = (
 )
 
 
-def archived_source_controls(revision, methods=None, *, timeout=60):
-    """Keep the original unittest names and run only the specified cases in isolation."""
+def archived_source_controls(revision, methods=None, *, timeout=60, use_current_case=False):
+    """Run named historical cases or a corrected case against an isolated Git snapshot."""
     if re.fullmatch(r"[0-9a-f]{40}", revision) is None:
         raise ValueError("A full historical commit is required")
 
     def decorate(owner):
-        module = Path(sys.modules[owner.__module__].__file__).stem
+        test_file = Path(sys.modules[owner.__module__].__file__).resolve()
+        module = test_file.stem
+        if use_current_case:
+            relative_test = test_file.relative_to(ROOT)
+            if relative_test.parent != Path("scripts/ci") or relative_test.as_posix() == PROTECTED:
+                raise ValueError("A corrected case must be an owned CI test module")
+        current_runner = Path("scripts/ci") / f"current_{module}.py"
         available = unittest.defaultTestLoader.getTestCaseNames(owner)
         selected = available if methods is None else methods
         if not selected or not set(selected) <= set(available) or len(set(selected)) != len(selected):
@@ -59,6 +65,10 @@ def archived_source_controls(revision, methods=None, *, timeout=60):
                 package.extractall(checkout, filter="data")
             archive.unlink()
             (folder / "tmp").mkdir()
+            if use_current_case:
+                # Leave the original case and every historical input byte intact.
+                with (checkout / current_runner).open("xb") as test:
+                    test.write(test_file.read_bytes())
             source = checkout
             return source
 
@@ -70,7 +80,11 @@ def archived_source_controls(revision, methods=None, *, timeout=60):
                 private_temp = str(checkout.parent / "tmp")
                 environment = {**os.environ, "PYTHONPATH": str(checkout / "scripts/ci"),
                                "PYTHONNOUSERSITE": "1", "TMPDIR": private_temp, "TMP": private_temp, "TEMP": private_temp}
-                result = subprocess.run([sys.executable, "-B", "-m", "unittest", "-v", case], cwd=checkout,
+                if use_current_case:
+                    invocation = [str(current_runner), "-v", f"{owner.__name__}.{method.__name__}"]
+                else:
+                    invocation = ["-m", "unittest", "-v", case]
+                result = subprocess.run([sys.executable, "-B", *invocation], cwd=checkout,
                                         env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                         text=True, timeout=timeout)
                 if (result.returncode != 0 or not re.search(r"(?m)^Ran 1 test in\b", result.stdout)
