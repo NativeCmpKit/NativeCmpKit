@@ -591,6 +591,8 @@ def main() -> None:
     parser.add_argument("--output-root", type=Path, default=Path("screenshots"))
     parser.add_argument("--device", default="")
     parser.add_argument("--only", default="")
+    parser.add_argument("--no-restart", action="store_true",
+                        help="Navigate home between flows instead of restarting the app")
     args = parser.parse_args()
 
     device = args.device or ("api35-phone" if args.platform == "android" else "iphone-simulator")
