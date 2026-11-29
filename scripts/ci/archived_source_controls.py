@@ -73,6 +73,8 @@ HISTORICAL_MODULES = {
         "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "Ci668OuterIngressTests", 8, 180),
     "test_ci_source_domain740": (
         PRE_MIGRATION_SOURCE, "CiSourceDomain740R2Controls", 10, 120),
+    "test_desktop_policy_history_readers": (
+        "635202b7336429b821ef85e9261f42f5838a6a23", "DesktopPolicyHistoryReaderControls", 2, 120),
     "test_desktop_windows_tls_recovery": (
         "c5bc917a5e56d0249383ae2e3e8f0cd65b60ba58", "DesktopWindowsTlsRecoveryControls", 8, 120),
     "test_ios_geometry_simulator_source_projection": (
@@ -224,6 +226,18 @@ HISTORICAL_METHODS = {
         "626eba139830661cffe777301f83b923128fd5b7", "FailureProgress711Controls", (
             "test_exact_two_fragment_delta_preserves_primary_cleanup_eligibility_and_all_other_source",
             "test_only_failure_buffer_wiring_keeps_inventory_first_and_adds_no_heartbeat_or_child_read",
+        ),
+    ),
+    "test_offline_tooling_failure_inventory": (
+        PRE_MIGRATION_SOURCE, "NewFailureInventoryControls", (
+            "test_repository_controls_need_only_sibling_source_not_external_proposal",
+            "test_single_fragment_keeps_all_other_owner_ast_and_tail_exact",
+        ),
+    ),
+    "test_offline_tooling_failure_parent_ids658": (
+        PRE_MIGRATION_SOURCE, "FailureParentIds658Controls", (
+            "test_exact_one_fragment_inverse_preserves_all_old_functions_and_top_level_source",
+            "test_one_buffer_only_hook_preserves_711_endpoints_and_adds_no_reads_or_budget_change",
         ),
     ),
     "test_share_settings_fixture_recovery": (

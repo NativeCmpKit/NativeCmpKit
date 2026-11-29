@@ -92,7 +92,7 @@ def decode(raw):
 
 
 def modeled_emitter(stream=None):
-    source = backing("owner_after")
+    source = backing("owner_after") if "_FROZEN_BACKING" in globals() else SOURCE.read_bytes()
     nodes = {node.name: node for node in ast.parse(source).body if isinstance(node, ast.FunctionDef)}
     selected = [nodes[name] for name in EXTRACTED_FUNCTIONS]
     stream = io.StringIO() if stream is None else stream
@@ -103,7 +103,7 @@ def modeled_emitter(stream=None):
                  "emit_scope_failure_progress": lambda scope, output, **context:
                      endpoints.append(("progress", scope, output, context))}
     code = ast.fix_missing_locations(ast.Module(body=selected, type_ignores=[]))
-    exec(compile(code, "<frozen-actual-three-functions-hook-model658>", "exec"), namespace)
+    exec(compile(code, "<selected-failure-buffer-functions>", "exec"), namespace)
     return namespace["emit_scope_buffer_metadata"], stream, endpoints
 
 
