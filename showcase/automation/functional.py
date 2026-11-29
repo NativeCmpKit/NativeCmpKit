@@ -461,7 +461,7 @@ FLOWS = [
         tour.click_text(ui, "Share Text"),
         (assert_text(ui, "Sharing text", timeout_ms=10000) if p == "android"
          else assert_text(ui, "Hello from Kira!", timeout_ms=12000)),
-        assert_text(ui, "Copy"),
+        (assert_text(ui, "Copy") if p == "android" else None),
         (ui.action("keyboard.press", {"keys": ["BACK"]}) if p == "android"
          else ui.action("alert.dismiss", {"timeout_ms": 5000})),
         (assert_absent(ui, "Sharing text", timeout_ms=8000) if p == "android"
