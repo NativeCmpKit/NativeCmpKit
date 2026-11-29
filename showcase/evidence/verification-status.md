@@ -11,10 +11,11 @@ files, not by widening the tablet rows.
 
 | Level | Evidence | Result |
 | --- | --- | --- |
-| Repository invariants | `verify_migration.py`, `validate_audit.py`, `source_inventory.py --check` on `4de926fd` | pass (inventory matches `af388bd3`) |
+| Repository invariants | `verify_migration.py`, `validate_audit.py`, `source_inventory.py --check` on `8b617229` | pass (inventory matches `af388bd3`; 479 source files, 43,708 lines) |
 | iOS app build | runs [46268994724](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46268994724), [46296323819](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46296323819) | `success` (Kotlin/Native framework + simulator app) |
 | Android app build | run [46193526066](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46193526066) | `success` (debug APK) |
 | Harness pin | `ui-test-actions` **v4.4.0** `fc67fd7fbd1b89953f3eccd76a2871fe3f50e157` | `showcase-ui.yml`, `index.py`, runbook |
+| Flow/dispatch validators | `check_flows.py`, `check_dispatch.py` on `8b617229` | pass (31 mapped flows + 2 blocked) |
 
 ## Functional UI (asserted state, not screenshots)
 
