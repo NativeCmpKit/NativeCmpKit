@@ -56,7 +56,11 @@ def tap_text(ui, text):
     bounds = next((node.get("bounds") for node in nodes if node.get("bounds")), None)
     if not bounds:
         raise AssertionError(f"no tappable bounds for {text!r}")
-    ui.action("pointer.click", {**params, "hold_ms": 120})
+    ui.action("pointer.click", {
+        "x": bounds["x"] + bounds["width"] // 2,
+        "y": bounds["y"] + bounds["height"] // 2,
+        "hold_ms": 120,
+    })
 
 
 def click_any(ui, labels):
@@ -140,7 +144,11 @@ def click_node(ui, text, count=1, hold_ms=0, double=False):
         params["count"] = count
         ui.action("pointer.click", params)
         return
-    ui.action("pointer.click", {**params, "hold_ms": 120})
+    ui.action("pointer.click", {
+        "x": bounds["x"] + bounds["width"] // 2,
+        "y": bounds["y"] + bounds["height"] // 2,
+        "hold_ms": 120,
+    })
 
 
 def find_any(ui, text, timeout_ms=3000):
@@ -396,10 +404,13 @@ FLOWS = [
         assert_text(ui, "Name:", timeout_ms=20000),
     )),
     ("image-picker", "Image Picker", lambda ui, p: (
-        tour.click_text(ui, "Pick Image"),
-        tour.find(ui, {"text_contains": "Photo taken"}, timeout_ms=10000),
-        ui.action("element.click", {"selector": {"text_contains": "Photo taken"}, "index": 0}),
-        assert_absent(ui, "No images selected", timeout_ms=10000),
+        (tap_text(ui, "Pick Image") if p == "ios" else tour.click_text(ui, "Pick Image")),
+        (time.sleep(2.5), ui.action("pointer.click", {"x": 85, "y": 360}), None)[2]
+        if p == "ios" and "iphone" in CURRENT_DEVICE else None,
+        (assert_text(ui, "1 image picked:", timeout_ms=10000) if p == "ios"
+         else (tour.find(ui, {"text_contains": "Photo taken"}, timeout_ms=10000),
+               ui.action("element.click", {"selector": {"text_contains": "Photo taken"}, "index": 0}),
+               assert_absent(ui, "No images selected", timeout_ms=10000))),
     )),
     ("share-sheet", "Content Sharing", lambda ui, p: (
         tour.click_text(ui, "Share Text"),

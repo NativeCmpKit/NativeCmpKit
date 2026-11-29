@@ -1,7 +1,7 @@
 {
-  "captured_at": "2026-11-28T20:12:36.445570+00:00",
+  "captured_at": "2026-11-28T23:59:08.697890+00:00",
   "target": "ios",
-  "session": "6b7a83f9b39c65bf39029801",
+  "session": "769812b7c21d2497a45debfb",
   "device": "iphone-simulator",
   "flows": [
     {
@@ -82,6 +82,38 @@
       "status": "passed",
       "before": "screenshots/ios/functional/action-sheet/iphone-simulator-before.png",
       "after": "screenshots/ios/functional/action-sheet/iphone-simulator-after.png"
+    },
+    {
+      "id": "camera",
+      "screen": "Camera Picker",
+      "status": "blocked",
+      "reason": "emulator camera source is not seeded",
+      "before": null,
+      "after": null
+    },
+    {
+      "id": "image-picker",
+      "screen": "Image Picker",
+      "status": "passed",
+      "before": "screenshots/ios/functional/image-picker/iphone-simulator-before.png",
+      "after": "screenshots/ios/functional/image-picker/iphone-simulator-after.png"
+    },
+    {
+      "id": "share-sheet",
+      "screen": "Content Sharing",
+      "status": "failed",
+      "before": "screenshots/ios/functional/share-sheet/iphone-simulator-before.png",
+      "after": "screenshots/ios/functional/share-sheet/iphone-simulator-failed-after.png",
+      "error": "AssertionError(\"missing visible text 'Sharing text'\")",
+      "error_payload": null
+    },
+    {
+      "id": "file-picker",
+      "screen": "File Picker",
+      "status": "blocked",
+      "reason": "system document picker; no seeded file selection in this run",
+      "before": null,
+      "after": null
     },
     {
       "id": "permissions-sms-rows",
@@ -216,42 +248,18 @@
       "after": null
     },
     {
-      "id": "file-picker",
-      "screen": "File Picker",
-      "status": "blocked",
-      "reason": "system document picker; no seeded file selection in this run",
-      "before": null,
-      "after": null
-    },
-    {
       "id": "file-saver",
       "screen": "File Saver",
       "status": "blocked",
       "reason": "system export dialog; no save destination in this run",
       "before": null,
       "after": null
-    },
-    {
-      "id": "share",
-      "screen": "Content Sharing",
-      "status": "blocked",
-      "reason": "system share sheet; no external recipient",
-      "before": null,
-      "after": null
-    },
-    {
-      "id": "camera",
-      "screen": "Camera Picker",
-      "status": "blocked",
-      "reason": "emulator camera source is not seeded",
-      "before": null,
-      "after": null
     }
   ],
   "summary": {
-    "passed": 17,
-    "failed": 10,
-    "blocked": 5
+    "passed": 18,
+    "failed": 11,
+    "blocked": 4
   },
-  "updated_at": "2026-11-28T20:17:07.421040+00:00"
+  "updated_at": "2026-11-29T00:12:17.810589+00:00"
 }
