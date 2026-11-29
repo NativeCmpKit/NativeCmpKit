@@ -78,9 +78,19 @@ release notes alone.
 
 ## Filed upstream issues
 
+All three were confirmed, fixed in **v4.2.4** (PR #27, commit
+`ba613cfd496c4bac706ce012fa6f0672e6cb7890`) and the Showcase pin is upgraded to
+that commit. Re-verification on hosted iOS is pending a runner lane.
+
 - #24 iOS double tap not observed: https://github.com/ui-test-actions/ui-test-actions/issues/24
-- #25 iOS remote XPC share/document/PHPicker views absent from windows/AX: https://github.com/ui-test-actions/ui-test-actions/issues/25
-- #26 iOS camera flow wedges the session: https://github.com/ui-test-actions/ui-test-actions/issues/26
+  — v4.2.4 routes `pointer.double_tap`/`count:2` through native XCTest double-tap
+  or two timed AXe taps; fix includes a qualification test.
+- #25 iOS remote XPC share/document/PHPicker views absent from windows/AX:
+  https://github.com/ui-test-actions/ui-test-actions/issues/25 — v4.2.4 preserves
+  `owner_app`, marks remote hosts modal/dismissible and unifies windows/tree/alert.
+- #26 iOS camera flow wedges the session:
+  https://github.com/ui-test-actions/ui-test-actions/issues/26 — v4.2.4 falls back
+  to XCTest for remote camera/SpringBoard surfaces and resets wedged AXe state.
 
 ## Evidence
 
