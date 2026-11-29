@@ -187,6 +187,45 @@ HISTORICAL_METHODS = {
             "test_only_failure_buffer_wiring_keeps_inventory_first_and_adds_no_heartbeat_or_child_read",
         ),
     ),
+    "test_ios_modal_lifecycle_replacement": (
+        PRE_MIGRATION_SOURCE, "IosModalLifecycleReplacementTests", (
+            "test_history_restores_every_routing_byte_without_refreshing_original_modal_pins",
+        ),
+    ),
+    "test_ios_modal_ownership_batch": (
+        PRE_MIGRATION_SOURCE, "IosModalOwnershipBatchTests", (
+            "test_current_modal_sources_restore_exact_history_without_admitting_old_or_mutated_sources",
+        ),
+    ),
+    "test_ios_modal_worker_startup": (
+        PRE_MIGRATION_SOURCE, "ModalWorkerStartupControls", (
+            "test_exact_owning_inverse_restores_all_old_pins_and_refuses_historical_or_mutated_current_sources",
+            "test_worker_pool_is_call_owned_without_changing_main_dispatch_or_any_original_lifecycle_body",
+        ),
+    ),
+    "test_ios_modal_xcui_batch": (
+        PRE_MIGRATION_SOURCE, "IosModalXcuiBatchControls", (
+            "test_exact_six_path_history_restores_prior_bytes_preserves_old_pins_and_refuses_tampering",
+        ),
+    ),
+    "test_ios_popover_bar_recovery": (
+        PRE_MIGRATION_SOURCE, "PopoverBarRecoveryControls", (
+            "test_ancestor_peeling_is_nonrecursive_and_latest_partial_foreign_or_historical_refuse",
+            "test_exact_new_fragments_roundtrip_keep_all_four_accepted_method_bodies_and_old_pins",
+        ),
+    ),
+    "test_ios_popover_geometry": (
+        PRE_MIGRATION_SOURCE, "PopoverGeometryControls", (
+            "test_ancestor_projection_reuses_old_pins_without_replaying_native",
+            "test_exact_fragment_roundtrip_preserves_every_existing_input_preimage",
+            "test_historical_partial_foreign_sources_never_admit_as_current",
+        ),
+    ),
+    "test_ios_sheet_cancellation_repeat": (
+        PRE_MIGRATION_SOURCE, "SheetCancellationRepeatControls", (
+            "test_seven_exact_additive_fragments_preserve_every_old_worker_pin_and_refuse_mutation",
+        ),
+    ),
     "test_tooling656_fixture_recovery": (
         PRE_MIGRATION_SOURCE, "Tooling656FixtureRecoveryControls", (
             "test_one_complete_fixture_derivative_keeps_original_pin_and_refuses_stale_partial_and_type_drift",

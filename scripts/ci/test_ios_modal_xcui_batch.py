@@ -17,8 +17,8 @@ import ios_popover_anchor_source_projection as anchor_history
 ROOT = Path(__file__).resolve().parents[2]
 SIMULATOR = "726D52AF-426A-408A-974D-CA8B9BE8A479"
 COMPILER = "scripts/ci/ios_modal_xcui_compile.init.gradle.kts"
-LIFECYCLE_SHA256 = "dd73e1a96b6a7cbf64d67b39ab0f4c62d1f8b7100771409f75336410c6a7d7db"
-HOST_SHA256 = "4eb8b1c7cc43de5bc39f0d36ec818d7216054e0b6b262b936826b4efe51fbc65"
+LIFECYCLE_SHA256 = "bb8ec9e0bbfc5f271879639691958f9d07527051de06c6c149cc7e630fc2888c"
+HOST_SHA256 = "2594edcf1060ae1bc54cf8b35cda81011306d6c182b0bebc183b492ea42fd698"
 
 
 def native_request(source, variable):
@@ -57,8 +57,7 @@ class IosModalXcuiBatchControls(unittest.TestCase):
     def test_failed_only_memory_request_keeps_original_three_bodies_and_excludes_every_accepted_method(self):
         self.assertEqual(LIFECYCLE_SHA256, hashlib.sha256((ROOT / library.IOS_MODAL_LIFECYCLE_SOURCE).read_bytes()).hexdigest())
         host = ROOT / "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiApplicationHost.kt"
-        from ios_modal_worker_source_projection import current_source_before_modal_worker
-        self.assertEqual(HOST_SHA256, hashlib.sha256(current_source_before_modal_worker(host.relative_to(ROOT).as_posix(), host.read_bytes())).hexdigest())
+        self.assertEqual(HOST_SHA256, hashlib.sha256(host.read_bytes()).hexdigest())
         plan = library.plan(ROOT, "ios", only_modules=("nativecmpkit-ui",), focus=library.IOS_MODAL_LIFECYCLE_MEMORY_FOCUS)
         required = plan["expected"][0]["required_testcases"]
         self.assertEqual({method + "[iosSimulatorArm64]" for method in library.IOS_MODAL_LIFECYCLE_MEMORY_METHODS}, {c["name"] for c in required})
@@ -108,18 +107,28 @@ class IosModalXcuiBatchControls(unittest.TestCase):
         self.assertNotRegex(native, r"(activateAction|accessibilityActivate|sendActionsForControlEvents|dismissViewControllerAnimated)\s*\(")
         self.assertNotIn("sample/", native)
         app = (ROOT / "scripts/ci/ios_ui_application.py").read_text()
-        self.assertIn('if host["module"] == "nativecmpkit-ui" and focus in (lt.IOS_MODAL_XCUI_FOCUS, lt.IOS_DEFAULT_ACTION_SHEET_FOCUS):', app)
-        self.assertIn('if focus == lt.IOS_MODAL_XCUI_FOCUS or native_ui_input.owns_phone_action_sheet(focus, before["simulator"]):', app)
+        app_flow = " ".join(app.split())
+        self.assertIn('if host["module"] == "nativecmpkit-ui" and '
+                      '(focus in (lt.IOS_MODAL_XCUI_FOCUS, lt.IOS_DEFAULT_ACTION_SHEET_FOCUS) or '
+                      'focus == lt.IOS_POPOVER_ROTATION_FOCUS):', app_flow)
+        self.assertIn('if (focus == lt.IOS_MODAL_XCUI_FOCUS or '
+                      'native_ui_input.owns_phone_action_sheet(focus, before["simulator"]) or '
+                      'native_ui_input.owns_ipad_rotation(focus, before["simulator"])):', app_flow)
         self.assertIn("except Exception as error:\n                receipt[\"native_xctest_input\"]", app)
         collector = (ROOT / "scripts/ci/library_tests.py").read_text()
         self.assertIn("native_ui_input.validate_receipt(document.get(\"native_xctest_input\")", collector)
 
     def test_terminal_sheet_release_invalidates_content_and_breaks_native_delegate_edges_without_changing_intent_or_animation_waiters(self):
         relative = "nativecmpkit-ui/src/iosMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/sheet/BottomSheetManager.kt"
-        source = (ROOT / relative).read_text(); old = history.current_source_before_modal_xcui(relative, source.encode()).decode()
-        for start, end in (("    private suspend fun awaitVisibility", "    private fun publishState"),
-                           ("    private fun finishWaiters", "    private fun pump")):
-            self.assertEqual(old.split(start, 1)[1].split(end, 1)[0], source.split(start, 1)[1].split(end, 1)[0])
+        source = (ROOT / relative).read_text()
+        for start, end, original in (
+            ("    private suspend fun awaitVisibility", "    private fun publishState",
+             "09bf21eb49973389878d483d58f798b76664966720480e69421c9b206fa5141f"),
+            ("    private fun finishWaiters", "    private fun pump",
+             "d11e222bcf68cc62b2e2913f011a43f7a81fb95a55b3d6399a45653037221e9d"),
+        ):
+            body = source.split(start, 1)[1].split(end, 1)[0]
+            self.assertEqual(original, hashlib.sha256(body.encode()).hexdigest())
         self.assertIn("val lease = contentState\n        ComposeUIViewController { lease.value?.invoke() }", source)
         disposal = source.split("    fun dispose()", 1)[1].split("    private fun releaseIfDisposed", 1)[0]
         self.assertLess(disposal.index("contentState.value = null"), disposal.index("pump()"))
