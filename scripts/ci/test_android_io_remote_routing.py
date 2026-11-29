@@ -264,8 +264,10 @@ class AndroidIoRemoteRoutingControls(unittest.TestCase):
                     controller.validate_api_selection(35, modules, focus)
             for suite in ("desktop", "android-host", "ios", "js", "wasm"):
                 self.assertFalse(lt.allowed_test_focus(suite, ("nativecmpkit-io",), focus))
-        for module_request in (("nativecmpkit-io",), None):
-            with self.subTest(unfiltered_modules=module_request), self.assertRaisesRegex(ValueError, "Unfiltered Android discovery"):
+        camera_refusal = "Enabled API35-only callback requires exact finite Camera selection"
+        io_refusal = "Unfiltered Android discovery"
+        for module_request, refusal in ((("nativecmpkit-io",), io_refusal), (None, camera_refusal)):
+            with self.subTest(unfiltered_modules=module_request), self.assertRaisesRegex(ValueError, refusal):
                 lt.plan(TREE, "android-device", only_modules=module_request)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -274,10 +276,11 @@ class AndroidIoRemoteRoutingControls(unittest.TestCase):
             with patch.object(lt, "projects", side_effect=AssertionError("Domain refusal must precede source discovery")), \
                  patch.object(controller, "require_host", side_effect=AssertionError("Full refusal must precede host")):
                 for modules in (None, (), ("nativecmpkit-io",), ("nativecmpkit-io", "nativecmpkit-share")):
-                    with self.subTest(no_tree_modules=modules), self.assertRaisesRegex(ValueError, "Unfiltered Android discovery"):
+                    with self.subTest(no_tree_modules=modules), self.assertRaisesRegex(ValueError, io_refusal):
                         lt.plan(root, "android-device", minimum_modules=("nativecmpkit-fixture",), only_modules=modules)
                     for owning_run in (controller.run, controller._run):
-                        with self.subTest(controller=owning_run.__name__, modules=modules), self.assertRaisesRegex(ValueError, "Unfiltered Android discovery"):
+                        refusal = io_refusal if modules else camera_refusal
+                        with self.subTest(controller=owning_run.__name__, modules=modules), self.assertRaisesRegex(ValueError, refusal):
                             owning_run(root, "build/ci-verification/unfiltered-refused", only_modules=modules, api_level=35)
             self.assertFalse((root / "build").exists(), "Full refusal must precede outputs and locks")
             for api in (True, "35", 34):

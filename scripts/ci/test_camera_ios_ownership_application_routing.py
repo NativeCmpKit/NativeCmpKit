@@ -152,18 +152,22 @@ class CameraIosOwnershipApplicationRoutingControls(unittest.TestCase):
 
     def test_camera_protocol_adapter_binds_actual_source_nonce_and_original_protocol_without_environment_fixture(self):
         node = camera_block("protocol_adapter")
-        contract = Mock()
-        adapter = Mock(return_value=SimpleNamespace(source_model_only=True))
-        module = SimpleNamespace(protocol_adapter=adapter)
-        namespace = {"host": {"module": camera.MODULE}, "lt": SimpleNamespace(camera_ios=SimpleNamespace(MODULE=camera.MODULE, source_contract=contract)),
-                     "root": ROOT, "bundle_id": BUNDLE, "before": {"source_revision": SOURCE}, "token": NONCE,
-                     "NativeProtocol": application.NativeProtocol}
-        with patch.dict(sys.modules, {"ios_camera_photo_fixture": module}):
-            model(node, namespace)
-        contract.assert_called_once_with(ROOT)
-        adapter.assert_called_once_with(application.NativeProtocol, bundle_id=BUNDLE, source_revision=SOURCE, session_nonce=NONCE)
-        self.assertIs(adapter.return_value, namespace["protocol"])
-        self.assertNotIn("native_environment", namespace)
+        for focus in camera.FOCUSES:
+            with self.subTest(focus=focus):
+                contract = Mock()
+                adapter = Mock(return_value=SimpleNamespace(source_model_only=True))
+                module = SimpleNamespace(protocol_adapter=adapter)
+                namespace = {"host": {"module": camera.MODULE}, "focus": focus,
+                             "lt": SimpleNamespace(camera_ios=SimpleNamespace(MODULE=camera.MODULE, source_contract=contract)),
+                             "root": ROOT, "bundle_id": BUNDLE, "before": {"source_revision": SOURCE}, "token": NONCE,
+                             "NativeProtocol": application.NativeProtocol}
+                with patch.dict(sys.modules, {"ios_camera_photo_fixture": module}):
+                    model(node, namespace)
+                contract.assert_called_once_with(ROOT, focus)
+                adapter.assert_called_once_with(application.NativeProtocol, bundle_id=BUNDLE,
+                                                source_revision=SOURCE, session_nonce=NONCE)
+                self.assertIs(adapter.return_value, namespace["protocol"])
+                self.assertNotIn("native_environment", namespace)
         self.assertEqual(1, sum(isinstance(child, ast.Call) and isinstance(child.func, ast.Attribute) and
                          child.func.attr == "protocol_adapter" for child in ast.walk(functions(APP_SOURCE)["run"])))
 
