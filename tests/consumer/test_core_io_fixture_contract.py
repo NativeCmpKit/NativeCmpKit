@@ -4,7 +4,7 @@ import json
 import re
 import unittest
 
-from verify_artifacts import UPSTREAM_GROUP
+from verify_artifacts import SUPERSEDED_PREVIEW_GROUP, UPSTREAM_GROUP
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -66,7 +66,8 @@ class CoreIoFixtureContractTest(unittest.TestCase):
         for call in ["includeBuild", "project", "mavenLocal", "dependencySubstitution", "srcDir"]:
             self.assertNotRegex(code, r"\b" + call + r"\s*\(")
         self.assertIn('check(id !is ProjectComponentIdentifier)', code)
-        self.assertIn(f'check(id.group != "{UPSTREAM_GROUP}")', code)
+        self.assertIn(f'check(id.group != "{UPSTREAM_GROUP}" && '
+                      f'id.group != "{SUPERSEDED_PREVIEW_GROUP}")', code)
 
     def test_every_selected_classpath_requires_two_roots_and_exact_staged_bytes(self):
         build = self.code("build.gradle.kts")
@@ -74,7 +75,7 @@ class CoreIoFixtureContractTest(unittest.TestCase):
         self.assertIn('id.version == candidateVersion && id.module in allowedCandidates', build)
         self.assertIn('staged.isFile && artifactSha256(staged) == hash', build)
         self.assertIn('candidateRoots.all { it in seen || "$it-desktop" in seen }', build)
-        self.assertIn('"complete_21_root_KMP_matrix_requested" to false', build)
+        self.assertIn('"complete_23_root_KMP_matrix_requested" to false', build)
         self.assertIn('"release_readiness_certified" to false', build)
 
     def test_test_task_cannot_succeed_using_old_results_or_missing_matching_methods(self):
