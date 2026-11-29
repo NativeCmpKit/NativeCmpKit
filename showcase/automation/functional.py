@@ -349,12 +349,17 @@ FLOWS = [
         assert_text(ui, "Clicked 1 times"),
     )),
     ("clickable", "Adaptive Clickable", lambda ui, p: (
-        tap_until(ui, "Tap me", "Clicks: 1"),
-        assert_text(ui, "Clicks: 1"),
-        click_node(ui, "Tap me", hold_ms=800),
-        assert_text(ui, "Long: 1"),
-        click_node(ui, "Tap me", double=True),
-        assert_text(ui, "Double: 1"),
+        (click_node(ui, "Tap me", double=True),
+         assert_text(ui, "Double: 1"),
+         tap_until(ui, "Tap me", "Clicks: 1"),
+         click_node(ui, "Tap me", hold_ms=800),
+         assert_text(ui, "Long: 1")) if p == "ios"
+        else (tap_until(ui, "Tap me", "Clicks: 1"),
+              assert_text(ui, "Clicks: 1"),
+              click_node(ui, "Tap me", hold_ms=800),
+              assert_text(ui, "Long: 1"),
+              click_node(ui, "Tap me", double=True),
+              assert_text(ui, "Double: 1")),
     )),
     ("switch", "Adaptive Switch", lambda ui, p: (
         assert_text(ui, "Wi-Fi: off"),
