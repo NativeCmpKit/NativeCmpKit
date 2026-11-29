@@ -43,6 +43,33 @@ unverified here even with the XCTest runner built. See
 [ui-test-actions-v4-comparison.md](ui-test-actions-v4-comparison.md) and the
 v4.1 backlog addendum at the end of this document.
 
+## 0b. v4.4.0 addendum (29 Nov 2026)
+
+The current pin is **v4.4.0** (`fc67fd7fbd1b89953f3eccd76a2871fe3f50e157`).
+Independently verified here: standalone XCTest non-modal taps (#41), workflow
+`selector.index` replay (#39), iOS `app.status` after readiness (#38), iOS
+menu/keyboard wait timeouts (#40), the iOS hybrid snapshot deadlines (#28) and
+the XCTest modal double-activation (#33). Remote XPC surfaces (share sheet,
+document picker, PHPicker) are now listed in `ui.windows` and their popover
+content appears in `alert.present` (#25), so the iPhone photo picker and share
+sheet are driven and asserted end-to-end.
+
+Two findings remain open:
+
+- **#24 double tap.** With `UitaXCTestRunner` started inside the session,
+  `pointer.double_tap` still returns
+  `{"method": "axe_serve_double_tap", "taps": 2}` and Compose records one
+  click. The XCTest branch appears to raise and is silently swallowed by the
+  `except (OSError, RuntimeError, ValueError)` fallback in `_double_tap`.
+- **#44 popover dismissal performs an activity.** `alert.dismiss` on a
+  `UIActivityViewController` popover reports
+  `{"dismissed": true, "method": "outside_tap", "point": {"x": 201, "y": 249}}`
+  and the Files document picker opens immediately afterwards
+  (`com.apple.DocumentManagerUICore.Service`, `title: "Files"`). Tapping a
+  chosen point above the reported popover bounds (`pointer.click` at `200,150`)
+  closes the sheet with no follow-up surface. The Showcase flow uses that
+  workaround and files the defect upstream.
+
 ## 0. Executive summary
 
 `ui-test-actions` is a capable "one app, tap and read text" harness. It was

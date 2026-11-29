@@ -95,6 +95,12 @@ that commit. Re-verification on hosted iOS is pending a runner lane.
 - #26 iOS camera flow wedges the session:
   https://github.com/ui-test-actions/ui-test-actions/issues/26 — v4.2.4 falls back
   to XCTest for remote camera/SpringBoard surfaces and resets wedged AXe state.
+- #44 `alert.dismiss` on a share popover activates "Save to Files":
+  https://github.com/ui-test-actions/ui-test-actions/issues/44 — v4.4.0 reports
+  `method: outside_tap` at `(201, 249)` and the Files document picker opens as a
+  new modal (`com.apple.DocumentManagerUICore.Service`). Evidence: run
+  46300862991; the Showcase flow dismisses popovers with a chosen empty point
+  until the harness point is fixed.
 
 ## Evidence
 
