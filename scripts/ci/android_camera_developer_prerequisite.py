@@ -23,8 +23,6 @@ import time
 import uuid
 import xml.etree.ElementTree as ET
 
-from android_renamed_native_pins import CAMERA_CALLBACK
-
 FOCUS = "android-camera-real-restoration-dont-keep"
 MODULE = "nativecmpkit-camera-picker"
 SERIAL = "emulator-5588"
@@ -40,9 +38,8 @@ CONTROL_BYTES = 65536
 DUMP_BYTES = 1048576
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 CONVENTION = "convention-plugins/src/main/kotlin/Android.kt"
-CONVENTION_SHA256 = CAMERA_CALLBACK[CONVENTION]
-MODULE_BUILD = f"{MODULE}/build.gradle.kts"
-MODULE_SHA256 = CAMERA_CALLBACK[MODULE_BUILD]
+CONVENTION_SHA256 = "4177adfa9e25948f643baae14bd73215f374d42ecf26c1de933914fae73e6c62"
+MODULE_SHA256 = "44a82f78c4b35e0b9c63c964398c107e64ebd5756b5aa983e4016ebbff103ea4"
 FAILURES = (OSError, ValueError, RuntimeError, subprocess.SubprocessError, KeyboardInterrupt)
 
 
@@ -688,9 +685,11 @@ class Reporter:
         require(self.observe() is None and self.observe(RECEIVER) is None, "Prior test packages exist; never replace them")
         self.initial_absent = True
         convention = file_bytes(self.owner.root / CONVENTION, CONTROL_BYTES)
-        module = file_bytes(self.owner.root / MODULE_BUILD, CONTROL_BYTES)
-        require(hashlib.sha256(convention).hexdigest() == CONVENTION_SHA256 and
-                hashlib.sha256(module).hexdigest() == MODULE_SHA256,
+        module = file_bytes(self.owner.root / MODULE / "build.gradle.kts", CONTROL_BYTES)
+        convention_digest = hashlib.sha256(convention).hexdigest()
+        module_digest = hashlib.sha256(module).hexdigest()
+        require(convention_digest == CONVENTION_SHA256 and
+                module_digest == MODULE_SHA256,
                 "Namespace-generating source changed; no classname package guess")
         base = self.owner.root / MODULE / "build/outputs/apk/androidTest"
         metadata = base / "output-metadata.json"
@@ -728,7 +727,7 @@ class Reporter:
                 "Compiled reporter instrumentation route differs")
         self.unchanged()
         self.owner.receipt.update(reporter_source_apk_sha256=self.digest, reporter_source_apk_bytes=self.apk_identity[2],
-                                  reporter_namespace_source_sha256=CONVENTION_SHA256, reporter_initial_absent=True,
+                                  reporter_namespace_source_sha256=convention_digest, reporter_initial_absent=True,
                                   receiver_initial_absent=True, reporter_compiled_manifest_sha256=hashlib.sha256(payload).hexdigest())
 
     def unchanged(self) -> None:
