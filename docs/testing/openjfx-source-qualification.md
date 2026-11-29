@@ -105,6 +105,31 @@ inside the pinned compatibility image. Its report compares archive header and
 member payload hashes to isolate the compiler difference before another full
 WebKit rebuild. Production reproducibility remains pending.
 
+## Timestamp-pinned Linux x64 build
+
+Run `46234408524`, attempt 1, job `141257149169`, built the SDK at
+`7759ffbbe926dc2e597c9a2ee054c6f8028267c0`. Gradle exited 0 in 3h53m15s with
+148 tasks executed. The native ABI inspection confirmed glibc 2.17 and zero
+shared GCC or C++ runtime dependencies. The six Linux JavaFX modules matched the
+public and protected JVM declarations and JPMS exports and transitive requires
+of ordinary 21.0.13. NativeCmpKit staged both isolated WebView publications and
+passed 903 artifact checks. The independent Gradle-module and POM consumers
+each executed and passed three tests, including public transport cancellation.
+[Authenticated build and consumer artifact](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46234408524/artifacts/15307571342)
+
+All four HTTP/1 cancellation cases passed. Sixteen repeated requests reached
+peer EOF and the file-descriptor count held at 22. The HTTP/2 peer received
+`RST_STREAM CANCEL` for stream 1 and completed streams 3 and 5 on the same
+connection. Compared with ordinary OpenJFX, the candidate navigation median
+was 14.89 ms versus 14.60 ms and the 95th percentile was 24.46 ms versus
+24.15 ms. All measured results were within the checked performance margins.
+
+The timestamp-pinned build recorded hashes for all 30 SDK binaries and the
+first complete 39-section WebKit ELF inventory. `libjfxwebkit.so` alone differs
+from the earlier pre-timestamp build. Compare this section report with the next
+clean build from the same pinned inputs. The artifact ZIP SHA-256 is
+`d00c2530b09016e6b76161c59c737fba902ee06ebb4f18a787a52da12d8a39a8`.
+
 ## Linux ARM64 retry
 
 Run `46225273250` built the SDK at
@@ -125,11 +150,12 @@ and 13.91 ms. Their 95th percentiles were 24.06 ms and 24.02 ms.
 
 The job exited 1 during WebView producer staging. Gradle found zero publication
 tasks where the fixture requires the WebView metadata and Desktop tasks.
-Independent consumer execution remains pending. The staging change defers
-publication selection to task graph construction and adds
-`webview-staging-linux-arm64`. The profile runs the actual local staging
-command and inspects both publications on the same Ubuntu ARM64 image.
-[Staging change](https://github.com/NativeCmpKit/NativeCmpKit/commit/e341adc5405a0e292843825b636aa1e1155d88a0)
+Independent consumer execution remains pending. The narrow Ubuntu ARM64
+staging run `46252972044` confirmed that deferred lookup also saw zero tasks.
+The follow-up invokes the exact root and Desktop publication paths directly.
+It checks each task's repository and coordinates before execution, then checks
+both task markers and the staged artifacts.
+[Narrow staging failure](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46252972044/artifacts/15306698345) · [Direct task selection](https://github.com/NativeCmpKit/NativeCmpKit/commit/21ca6cf6cef4248abe114de5e14274cb095bfab8)
 
 ## Production qualification
 
