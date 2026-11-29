@@ -73,7 +73,7 @@ def classifier():
     return value
 
 
-def validate_row(row):
+def validate_row(row, *, modules=MODULES):
     need(set(row) == {"file", "url", "bytes", "sha256"}, "Unexpected dependency fields")
     name = row["file"]
     need(type(name) is str and name.startswith("javafx-") and name.endswith(".jar")
@@ -82,15 +82,15 @@ def validate_row(row):
     need(type(row["sha256"]) is str and len(row["sha256"]) == 64
          and all(c in "0123456789abcdef" for c in row["sha256"]), "Invalid dependency SHA256")
     module = name.split("-")[1]
-    allowed = {f"javafx-{m}-21.0.13-{kind}.jar" for m in MODULES for kind in CLASSIFIERS}
+    allowed = {f"javafx-{m}-21.0.13-{kind}.jar" for m in modules for kind in CLASSIFIERS}
     allowed.add("javafx-web-21.0.13-sources.jar")
     need(name in allowed, "Unpinned version/classifier/source filename")
     expected = f"https://repo.maven.apache.org/maven2/org/openjfx/javafx-{module}/21.0.13/{name}"
-    need(module in MODULES and row["url"] == expected, "Only the fixed official Maven dependency path is allowed")
+    need(module in modules and row["url"] == expected, "Only the fixed official Maven dependency path is allowed")
 
 
-def checked_artifact(root, row, download):
-    validate_row(row)
+def checked_artifact(root, row, download, *, modules=MODULES):
+    validate_row(row, modules=modules)
     file = root / row["file"]
     need(not file.is_symlink(), "Dependency symlink refused")
     if file.exists():

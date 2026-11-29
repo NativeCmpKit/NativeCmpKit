@@ -275,6 +275,9 @@ jobs:
             --output build/ci-webview-consumer/source-sdk)
           if [[ "$SOURCE_OS" == linux ]]; then command=(xvfb-run -a "${command[@]}"); fi
           "${command[@]}"
+      - name: Compare the staged JavaFX API with the ordinary Maven modules
+        if: ${{ !cancelled() && steps.sdk-inspection.outcome == 'success' }}
+        run: python3 -B "$SOURCE_CHECK" compare-api --source "$SOURCE_DIR" --output "$EVIDENCE_DIR" --platform "$SOURCE_OS" --arch "$SOURCE_ARCH"
       - name: Verify the Microsoft redistributable inputs in the x64 SDK
         if: runner.os == 'Windows' && !cancelled() && steps.windows_sdk.outcome == 'success'
         shell: pwsh
@@ -346,6 +349,7 @@ jobs:
             build/openjfx-source-verification/navigation-*.stderr
             build/openjfx-source-verification/navigation-performance.json
             build/openjfx-source-verification/javafx-consumer-jars.json
+            build/openjfx-source-verification/javafx-public-api.json
             build/ci-webview-consumer/source-sdk/*.json
             build/ci-webview-consumer/source-sdk/*/*.json
             build/ci-webview-consumer/source-sdk/*/junit/*.xml

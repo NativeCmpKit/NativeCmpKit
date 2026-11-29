@@ -59,6 +59,8 @@ The stock 21.0.13 Linux archives carry eight `libavplugin` variants on each arch
 
 After the SDK tests pass, the workflow stages the six original upstream modular publication JARs in a file-only verification repository. It matches their native bytes against the tested SDK and checks that the WebView loader class is identical. The independent consumer verifies its NativeCmpKit publication using both Gradle module metadata and POM-only resolution. In each mode it checks all six JavaFX classifier hashes across the four classpaths, existing WebView behavior, and transport closure on public Stop, replacement navigation and Compose disposal. This file-only test stage uses explicit JavaFX classifiers and leaves production Maven metadata, signing and dependency selection for the production qualification. [Independent consumer](../../tests/consumer/webview-desktop/README.md)
 
+The Java API check compares the same six staged classifier JARs against the exact ordinary Maven classifiers. It obtains the public package list from each JPMS module descriptor and uses `javap` to compare public and protected declarations, constants and JVM descriptors. It records module exports, transitive requirements, counts, artifact hashes and any differences. The five ordinary timing JARs are rechecked against their pins. The Swing comparator was independently matched byte for byte through Maven Central and its mirror for all five desktop architectures. [JVM comparison implementation](../../tests/consumer/jvm_abi.py) · [Ordinary Swing modules](https://repo.maven.apache.org/maven2/org/openjfx/javafx-swing/21.0.13/)
+
 ## First Linux x64 full-source result
 
 On `fa37d36cfa1f362e61170e3eaa35a4b0e2578662`, the hosted Gradle `sdk` build used

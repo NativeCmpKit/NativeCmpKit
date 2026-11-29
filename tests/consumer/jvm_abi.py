@@ -57,6 +57,23 @@ def parse_javap(text: str) -> dict[str, dict]:
     return dict(sorted(classes.items()))
 
 
+def inspect_jar_classes(path, include_class, javap="javap", *, label=None):
+    """Inspect an explicitly selected set of class files in one JAR."""
+    with zipfile.ZipFile(path) as archive:
+        names = archive_names(archive)
+    classes = sorted(name[:-6].replace("/", ".") for name in names
+                     if name.endswith(".class") and include_class(name))
+    output = []
+    # Bound argument size without losing descriptor members across chunks.
+    for start in range(0, len(classes), 100):
+        result = subprocess.run([javap, "-classpath", str(path), "-protected", "-s", "-constants", *classes[start:start + 100]],
+                                capture_output=True, text=True, timeout=180)
+        if result.returncode:
+            raise InvalidArtifact("javap failed for " + (label or path.name))
+        output.append(result.stdout)
+    return len(classes), parse_javap("\n".join(output))
+
+
 def snapshot_jars(jars: dict[str, Path], revision: str, provenance: str, javap: str = "javap") -> dict:
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise InvalidArtifact("A full expected source commit is required; it is not automatically proven by JAR bytes")
@@ -67,25 +84,9 @@ def snapshot_jars(jars: dict[str, Path], revision: str, provenance: str, javap: 
     version = subprocess.run([javap, "-version"], capture_output=True, text=True, check=True, timeout=30)
     for artifact, path in sorted(jars.items()):
         path = path.resolve()
-        with zipfile.ZipFile(path) as archive:
-            names = archive_names(archive)
-        classes = sorted(name[:-6].replace("/", ".") for name in names
-                         if name.endswith(".class") and name.startswith(namespace_path))
-        if not classes:
-            # Some valid aggregation artifacts contain no own classes; retain explicit zero count.
-            api = {}
-        else:
-            text = []
-            # Bound argument size without losing descriptor members across chunks.
-            for start in range(0, len(classes), 100):
-                result = subprocess.run([javap, "-classpath", str(path), "-protected", "-s", "-constants", *classes[start:start + 100]],
-                                        capture_output=True, text=True, timeout=180)
-                if result.returncode:
-                    raise InvalidArtifact("javap failed for " + artifact)
-                text.append(result.stdout)
-            api = parse_javap("\n".join(text))
+        inspected, api = inspect_jar_classes(path, lambda name: name.startswith(namespace_path), javap, label=artifact)
         artifacts[artifact] = {"file": path.name, "bytes": path.stat().st_size, "sha256": sha256(path),
-                               "class_count_inspected": len(classes), "exported_class_count": len(api), "classes": api}
+                               "class_count_inspected": inspected, "exported_class_count": len(api), "classes": api}
     return {"schema_version": 1, "expected_source_revision": revision, "provenance": provenance,
             "observed_utc": datetime.now(timezone.utc).isoformat(), "javap_version": version.stdout.strip(),
             "scope": __doc__.strip(), "artifacts": artifacts}

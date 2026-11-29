@@ -20,7 +20,7 @@ from urllib.error import HTTPError
 from urllib.request import urlopen
 from zipfile import ZipFile
 
-from probe_runner import CASES, HERE, case_results, checked_artifact, compare_patch, document, need, patch_source
+from probe_runner import CASES, HERE, MODULES, case_results, checked_artifact, compare_patch, document, need, patch_source
 
 
 LOCK = HERE / "source-sdk-lock.json"
@@ -34,6 +34,13 @@ CLASSIFIERS = {
     ("linux", "x64"): ("linux", "linux"), ("linux", "arm64"): ("linux", "linux-aarch64"),
     ("macos", "x64"): ("mac", "mac"), ("macos", "arm64"): ("mac", "mac-aarch64"),
     ("windows", "x64"): ("win", "win"),
+}
+STOCK_SWING_SHA256 = {
+    "linux": "5fa772cdc68b784be6c86eac8139ada2fc14aa8d2733687aa7cbe20687b77257",
+    "linux-aarch64": "2b02d394bb4ee9b4bf5806d72ca51b86e63aa2b0061ac89006a29019f954dd20",
+    "mac": "953a87ff204ca5716140792be9b5ba814769f7eef232992f0b77a53754aff7f9",
+    "mac-aarch64": "22f148f2f13fbd6142dfa419dc6418a7d7b49b9563bcc764e0a57f53555c5f2c",
+    "win": "0bd501377314fba3dfc41085a901e7866efa6cb0dec11dafe877e03df53cf892",
 }
 LINUX_MEDIA_PLUGINS = {f"libavplugin{family}-{major}.so" for family, majors in
                        (("", (54, 56, 57)), ("-ffmpeg", (56, 57, 58, 59, 60))) for major in majors}
@@ -249,9 +256,9 @@ def verify_http2(module_path, classes, output, lock):
                         peer.wait(timeout=5)
 
 
-def stage_stock_runtime_jar(directory, row):
+def stage_stock_runtime_jar(directory, row, *, modules=MODULES):
     try:
-        checked_artifact(directory, row, download=True)
+        checked_artifact(directory, row, download=True, modules=modules)
         return row["url"]
     except HTTPError as error:
         if error.code not in {429, 503}:
@@ -511,6 +518,59 @@ def stage_consumer_jars(source, output, target, architecture, sdk_hashes):
     })
 
 
+def exported_jar_surface(path, module):
+    from jvm_abi import inspect_jar_classes
+
+    descriptor = subprocess.check_output(["jar", "--describe-module", "--file", path], timeout=30, text=True).strip().splitlines()
+    need(descriptor and descriptor[0].split()[0].split("@")[0] == module, f"Unexpected modular JAR identity: {path.name}")
+    exports = {line.split()[1].replace(".", "/") for line in descriptor if line.startswith("exports ")}
+    transitive = sorted(line for line in descriptor if line.startswith("requires ") and "transitive" in line.split())
+    inspected, classes = inspect_jar_classes(path, lambda name: name.rpartition("/")[0] in exports)
+    need(exports and classes, f"Empty public JavaFX API: {path.name}")
+    return {"exports": sorted(exports), "transitive_requires": transitive,
+            "classes_inspected": inspected, "classes": classes, "sha256": sha256(path)}
+
+
+def compare_packaged_api(output, target, architecture):
+    sys.path.insert(0, str(HERE.parents[1] / "consumer"))
+    from jvm_abi import compare
+
+    image = os.environ.get("OPENJFX_ARM64_BENCHMARK_IMAGE") if (target, architecture) == ("linux", "arm64") else None
+    classifier, stock, pins, origins = stock_navigation_runtime(output, target, architecture, image, reuse=True)
+    swing = f"javafx-swing-21.0.13-{classifier}.jar"
+    swing_dir = output / "ordinary-swing"
+    swing_dir.mkdir()
+    swing_pin = {"file": swing, "bytes": 89706, "sha256": STOCK_SWING_SHA256[classifier],
+                 "url": f"https://repo.maven.apache.org/maven2/org/openjfx/javafx-swing/21.0.13/{swing}"}
+    origins[swing] = stage_stock_runtime_jar(swing_dir, swing_pin, modules=("swing",))
+    ordinary = {item["file"]: stock / item["file"] for item in pins}
+    ordinary[swing] = swing_dir / swing
+
+    stage = document((output / "javafx-consumer-jars.json").read_text(encoding="utf-8"))
+    need(stage["classifier"] == classifier and stage["version"] == CONSUMER_VERSION, "Unexpected staged SDK identity")
+    held = {entry["file"]: entry for entry in stage["artifacts"]}
+    results = {}
+    for module in CONSUMER_MODULES:
+        artifact = f"javafx-{module}"
+        relative = f"org/openjfx/{artifact}/{CONSUMER_VERSION}/{artifact}-{CONSUMER_VERSION}-{classifier}.jar"
+        candidate = output / "javafx-maven" / relative
+        need(sha256(candidate) == held[relative]["sha256"], f"Staged JavaFX API input changed: {artifact}")
+        a = exported_jar_surface(ordinary[f"{artifact}-21.0.13-{classifier}.jar"], f"javafx.{module}")
+        b = exported_jar_surface(candidate, f"javafx.{module}")
+        delta = compare({"artifacts": {artifact: a}}, {"artifacts": {artifact: b}})
+        removals = {key: sorted(set(a[key]) - set(b[key])) for key in ("exports", "transitive_requires")}
+        for item in (a, b):
+            classes = item.pop("classes")
+            payload = json.dumps(classes, separators=(",", ":"), sort_keys=True).encode("utf-8")
+            item.update({"public_or_protected_classes": len(classes), "declarations_sha256": hashlib.sha256(payload).hexdigest()})
+        results[module] = {"ordinary": a, "staged": b, "java_delta": delta, "module_removals": removals,
+                           "passed": delta["no_removed_or_changed_exported_surface"] and not any(removals.values())}
+    write_json(output / "javafx-public-api.json", {"classifier": classifier, "ordinary_version": "21.0.13",
+        "staged_version": CONSUMER_VERSION, "ordinary_artifact_sources": origins,
+        "scope": "JVM declarations and JPMS exports of the six staged desktop classifier JARs", "modules": results})
+    need(all(result["passed"] for result in results.values()), "Staged OpenJFX removed or changed the ordinary public surface")
+
+
 def verify_sdk(source, output, lock, target, architecture):
     source_identity(source, lock, patched=True)
     bind_webkit_source_clock(source, output)
@@ -570,7 +630,7 @@ def verify_sdk(source, output, lock, target, architecture):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=["prepare", "baseline", "verify"])
+    parser.add_argument("operation", choices=["prepare", "baseline", "verify", "compare-api"])
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--arch", choices=["x64", "arm64"], default="x64")
@@ -586,5 +646,7 @@ if __name__ == "__main__":
         prepare(checkout, evidence, pin, options.materials)
     elif options.operation == "baseline":
         qualify_arm64_baseline(evidence, options.platform, options.arch)
+    elif options.operation == "compare-api":
+        compare_packaged_api(evidence, options.platform, options.arch)
     else:
         verify_sdk(checkout, evidence, pin, options.platform, options.arch)
