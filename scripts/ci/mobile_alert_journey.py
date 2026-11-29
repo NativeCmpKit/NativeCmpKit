@@ -19,6 +19,8 @@ from urllib.parse import urlsplit
 
 RELEASE_VERSION = "v4.2.4"
 RELEASE = "ba613cfd496c4bac706ce012fa6f0672e6cb7890"
+MODAL_FIX_VERSION = "v4.3.1"
+MODAL_FIX_RELEASE = "9d01ec31da5d2ee713e7069b1d38dfa465569c80"
 APP = "io.github.apdelrahman1911.nativecmpkit.sample"
 HOME = "NativeCmpKit"
 SCREEN = "Adaptive Alert Dialog"
@@ -63,7 +65,7 @@ def retain_batch_failure(output, error, commands):
     }, indent=2) + "\n", encoding="utf-8")
 
 
-def exercise(ui, output, platform, device, *, xctest=False, axe=False):
+def exercise(ui, output, platform, device, *, xctest=False, axe=False, verify_modal_activation=False):
     commands = ui.capabilities()["commands"]
     required = {"app.restart", "app.wait_ready", "device.info", "element.assert", "element.click", "element.wait",
                 "screenshot.capture", "tree.diff", "tree.snapshot", "ui.settle"}
@@ -88,6 +90,7 @@ def exercise(ui, output, platform, device, *, xctest=False, axe=False):
         observation = event["observation"]
         if observation.get("post_action_errors") or "diff" not in observation:
             raise ValueError(f"UI Test Actions did not complete the observation after tapping {label}")
+        return observation
 
     def open_sample():
         snapshot = ui.inspect(format="compact", visible_only=True)["result"]
@@ -135,8 +138,18 @@ def exercise(ui, output, platform, device, *, xctest=False, axe=False):
                 or any(type(dimension) is not int or dimension <= 0 for dimension in viewport)
                 or viewport == [320, 480]):
             raise ValueError(f"Standalone XCTest returned an invalid iPhone viewport: {viewport}")
-    click("Cancel")
+    cancel = click("Cancel")
     assert_closed(ALERT_MESSAGE)
+    if verify_modal_activation:
+        if (cancel.get("dispatch_method") != "xcui_modal_element_tap"
+                or cancel.get("injected_touch_sequences") != 1 or cancel.get("target_bundle_id") != APP
+                or cancel.get("matched_modal") != {"container": "alert", "label": "Cancel"}):
+            raise ValueError("Expected one semantic XCTest activation of the owned alert's Cancel button")
+        ui.assert_element(selector("Enter Name"), state="absent")
+        alert_evidence["after_cancel_screenshot"] = capture_bound_screenshot(ui, output, "after-cancel")
+        (output / "after-cancel.json").write_text(
+            json.dumps(alert_evidence["after_cancel_screenshot"], indent=2) + "\n", encoding="utf-8",
+        )
 
     click("Show Alert Dialog")
     ui.wait(selector(ALERT_MESSAGE), state="visible", timeout_ms=8000)
@@ -179,10 +192,14 @@ def wait_for_axe_tree(axe, device, environment, timeout=30):
     raise RuntimeError("AXe did not expose the launched simulator's accessibility tree before session startup")
 
 
-def run(upstream, platform, device, output, axe, *, xctest=False):
+def run(upstream, platform, device, output, axe, *, xctest=False, verify_modal_activation=False):
+    if verify_modal_activation and (platform != "ios" or not xctest or axe is not None):
+        raise ValueError("Modal activation verification requires standalone iOS XCTest")
+    version, revision = ((MODAL_FIX_VERSION, MODAL_FIX_RELEASE) if verify_modal_activation
+                         else (RELEASE_VERSION, RELEASE))
     actual = subprocess.check_output(["git", "-C", str(upstream), "rev-parse", "HEAD"], text=True).strip()
-    if actual != RELEASE:
-        raise ValueError(f"UI Test Actions must match the verified {RELEASE_VERSION} release commit")
+    if actual != revision:
+        raise ValueError(f"UI Test Actions must match the verified {version} release commit")
     sys.path.insert(0, str(upstream))
     from lease import HoldLease
     from ui_sdk import LiveUI
@@ -190,7 +207,7 @@ def run(upstream, platform, device, output, axe, *, xctest=False):
     output.mkdir(parents=True)
     configuration = {
         "repository_revision": os.environ["GITHUB_SHA"], "ui_test_actions_revision": actual,
-        "ui_test_actions_version": RELEASE_VERSION, "platform": platform, "device_id": device, "transport": "local",
+        "ui_test_actions_version": version, "platform": platform, "device_id": device, "transport": "local",
     }
     if platform == "ios":
         configuration["ios_backends_configured"] = ((["axe"] if axe is not None else [])
@@ -261,7 +278,10 @@ def run(upstream, platform, device, output, axe, *, xctest=False):
                     raise ValueError("The native UI journey requires a runner-local listener")
                 with LiveUI.open(connection, token_file) as ui:
                     try:
-                        result = exercise(ui, output, platform, device, xctest=xctest, axe=axe is not None)
+                        result = exercise(
+                            ui, output, platform, device, xctest=xctest, axe=axe is not None,
+                            verify_modal_activation=verify_modal_activation,
+                        )
                     except Exception:
                         try:
                             # Retain offscreen nodes when diagnosing the XCTest viewport.
@@ -312,9 +332,10 @@ if __name__ == "__main__":
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--axe", type=Path)
     parser.add_argument("--ios-xctest", action="store_true")
+    parser.add_argument("--verify-xctest-modal-activation", action="store_true")
     options = parser.parse_args()
     if (options.platform == "ios") != (options.axe is not None or options.ios_xctest):
         parser.error("Select at least one native backend for iOS only")
     run(options.upstream.resolve(strict=True), options.platform, options.device,
         options.output.resolve(), options.axe.resolve(strict=True) if options.axe else None,
-        xctest=options.ios_xctest)
+        xctest=options.ios_xctest, verify_modal_activation=options.verify_xctest_modal_activation)

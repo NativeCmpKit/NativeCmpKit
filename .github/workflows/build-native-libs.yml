@@ -12,9 +12,9 @@ on:
         default: all
         options: [identity-linux, identity-linux-picker, identity-linux-picker-mime, identity-linux-webview, identity-linux-android, identity-linux-android-recovery, identity-linux-android-webview-device, identity-linux-android-webview-restore, identity-linux-android-consumer-webview, identity-linux-android-ownership, identity-linux-android-remote-io, identity-linux-android-remote-io-cancel, identity-linux-browser, identity-linux-browser-camera, identity-linux-package, identity-linux-arm64-package, identity-linux-consumer, identity-apple, identity-apple-app, identity-apple-ui, identity-apple-ui-pre26, identity-apple-ui-pre26-diagnostic, identity-apple-main-ui, identity-apple-ui-date-range, identity-apple-ui-bitmap-raster, identity-apple-ui-action-sheet, identity-apple-ui-ipad-popover, identity-apple-ui-ipad-rotation, identity-apple-camera, identity-apple-camera-disposal, identity-apple-ownership, identity-apple-appkit-share, identity-apple-webview, identity-apple-webview-restore, identity-apple-framework, identity-apple-sample, identity-linux-sample-automation, identity-apple-sample-automation, identity-apple-package, identity-apple-intel-package, identity-apple-consumer-package, identity-apple-consumer-desktop-package, identity-apple-consumer-wkwebview, identity-windows, identity-windows-share, identity-windows-package, openjfx-source-linux-x64, openjfx-source-linux-x64-compiler, openjfx-source-linux-arm64, openjfx-source-macos-x64, openjfx-source-macos-arm64, openjfx-source-windows-x64, webview-staging-linux-arm64, all, picker-jni-macos-domain, native-lock-reproducibility, native-lock-windows-source]
       ios_automation_backend:
-        description: Native iPhone backend or a retest of all three configurations
+        description: Native iPhone backend or an explicit UI Test Actions regression retest
         type: choice
-        options: [axe-xctest, axe, xctest, retest]
+        options: [axe-xctest, axe, xctest, retest, xctest-v431]
         default: axe-xctest
 permissions:
   contents: read
@@ -589,12 +589,13 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Check out the verified UI Test Actions v4.2.4 source
+      - name: Check out the verified UI Test Actions source
         if: endsWith(inputs.profile, '-sample-automation')
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: ui-test-actions/ui-test-actions
-          ref: ba613cfd496c4bac706ce012fa6f0672e6cb7890 # v4.2.4
+          # v4.2.4 for ordinary journeys, v4.3.1 only for the standalone modal regression.
+          ref: ${{ inputs.profile == 'identity-apple-sample-automation' && inputs.ios_automation_backend == 'xctest-v431' && '9d01ec31da5d2ee713e7069b1d38dfa465569c80' || 'ba613cfd496c4bac706ce012fa6f0672e6cb7890' }}
           path: build/ci-ui-test-actions
           persist-credentials: false
       - name: Set up the isolated UI Test Actions Python environment
@@ -1147,12 +1148,14 @@ jobs:
           python3 -B scripts/ci/sample_platform_verification.py run --mode apple --build-only \
             --simulator "$device" --timeout 3600 --xcode-timeout 1200
           if [[ "$IDENTITY_PROFILE" == identity-apple-sample-automation ]]; then
+            modal_retest=()
             case "$IOS_AUTOMATION_BACKEND" in
               axe|axe-xctest|xctest) backends=("$IOS_AUTOMATION_BACKEND") ;;
               retest) backends=(xctest axe axe-xctest) ;;
+              xctest-v431) backends=(xctest); modal_retest=(--verify-xctest-modal-activation) ;;
               *) printf 'Unknown iPhone automation backend: %s\n' "$IOS_AUTOMATION_BACKEND" >&2; exit 2 ;;
             esac
-            if [[ "$IOS_AUTOMATION_BACKEND" != xctest ]]; then
+            if [[ "${backends[*]}" != xctest ]]; then
               axe_dir="$RUNNER_TEMP/nativecmpkit-axe"
               mkdir "$axe_dir"
               asset=AXe-macOS-v2.1.1-universal.tar.gz
@@ -1187,7 +1190,7 @@ jobs:
               xcrun simctl launch "$device" io.github.apdelrahman1911.nativecmpkit.sample
               "$RUNNER_TEMP/nativecmpkit-ui-python/bin/python" -B scripts/ci/mobile_alert_journey.py \
                 --upstream build/ci-ui-test-actions --platform ios --device "$device" "${native_backend[@]}" \
-                --output "$output" || result=1
+                "${modal_retest[@]}" --output "$output" || result=1
               xcrun simctl delete "$device"
               device=
             done

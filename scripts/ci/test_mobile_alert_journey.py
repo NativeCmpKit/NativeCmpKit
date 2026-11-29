@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
-from mobile_alert_journey import exercise, wait_for_axe_tree
+from mobile_alert_journey import APP, exercise, wait_for_axe_tree
 
 
 PNG = b"\x89PNG\r\n\x1a\n"
@@ -145,6 +145,38 @@ class MobileAlertJourneyTests(unittest.TestCase):
                 self.ui.screenshot.return_value = screenshot.copy()
                 result = exercise(self.ui, Path(folder), "ios", "iphone-test-id", xctest=True, axe=True)
                 self.assertEqual(len(result["cases_passed"]), 4)
+
+    def test_modal_fix_requires_one_semantic_cancel_on_the_owned_app(self):
+        self.ui.device_info.return_value["result"] = {
+            "platform": "ios", "device_id": "iphone-test-id", "form_factor_hardware": "simulator",
+        }
+        menu = {"result": {"nodes": [{"ref": "@e3", "label": "Adaptive Alert Dialog"}]}}
+        alert = {"result": {"performance": {"engine": "ios_xctest"}}}
+        ordinary_tap = {"result": {"diff": {}}}
+        modal_tap = {"result": {"diff": {}, "dispatch_method": "xcui_modal_element_tap",
+                                "injected_touch_sequences": 1, "target_bundle_id": APP,
+                                "matched_modal": {"container": "alert", "label": "Cancel"}}}
+        screenshot = self.ui.screenshot.return_value
+        for reply in (ordinary_tap, modal_tap):
+            with self.subTest(reply=reply), TemporaryDirectory() as folder:
+                output = Path(folder)
+                self.ui.inspect.side_effect = [menu, alert, menu]
+                self.ui.screenshot.side_effect = [screenshot.copy(), {**screenshot, "snapshot_id": "after-cancel"}]
+                self.ui.click.side_effect = [ordinary_tap, ordinary_tap, reply] + [ordinary_tap] * 5
+                self.ui.click.reset_mock()
+                if reply is ordinary_tap:
+                    with self.assertRaisesRegex(ValueError, "one semantic XCTest activation"):
+                        exercise(self.ui, output, "ios", "iphone-test-id", xctest=True, verify_modal_activation=True)
+                    self.assertEqual(self.ui.click.call_count, 3)
+                else:
+                    result = exercise(
+                        self.ui, output, "ios", "iphone-test-id", xctest=True, verify_modal_activation=True,
+                    )
+                    self.assertEqual(result["cases_passed"][0], "cancel")
+                    self.assertEqual(result["after_cancel_screenshot"]["snapshot_id"], "after-cancel")
+                    self.assertEqual(json.loads((output / "after-cancel.json").read_text())["sha256"],
+                                     hashlib.sha256((output / "after-cancel.png").read_bytes()).hexdigest())
+                    self.ui.assert_element.assert_any_call({"label": "Enter Name", "visible": True}, state="absent")
 
     def test_legacy_standalone_xctest_viewport_refuses_the_tap_and_retains_the_screenshot(self):
         self.ui.device_info.return_value["result"] = {
