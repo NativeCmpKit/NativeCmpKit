@@ -37,7 +37,7 @@ Functional flow evidence lives under [evidence/](evidence/) and `screenshots/<pl
 | UI-ALERT-001 | AdaptiveAlertDialog | two-button confirm and cancel | supported | supported | Dialog | passed (46193526066) | passed (46108448068) |
 | UI-ALERT-002 | AdaptiveAlertDialog | single button | supported | supported | Dialog | captured (46114711444) | captured (46114716852) |
 | UI-ALERT-003 | AdaptiveBasicAlertDialog | text fields and critical severity | unsupported | supported | Dialog | not-applicable | passed (46108448068) |
-| UI-ALERT-004 | AlertDialogIosStyle.ActionSheet | iPhone sheet and iPad popover | unsupported | supported | Dialog | not-applicable | passed (46108448068) |
+| UI-ALERT-004 | AlertDialogIosStyle.ActionSheet | iPhone sheet and iPad popover | unsupported | supported | Dialog | not-applicable | passed (46290611454) |
 | UI-SHEET-001 | AdaptiveBottomSheet | show, content, dismiss | supported | supported | BottomSheet | passed (46193526066) | passed (46108448068) |
 | UI-MENU-001 | AdaptiveDropDown | simple destructive and disabled items | supported | supported | DropDown | passed (46193526066) | passed (46108448068) |
 | UI-MENU-002 | AdaptiveDropDownSection | sections | supported | supported | DropDown | captured (46114711444) | captured (46114716852) |
@@ -54,7 +54,7 @@ Functional flow evidence lives under [evidence/](evidence/) and `screenshots/<pl
 | IO-PICK-002 | rememberFilePickerLauncher | multiple with limit | supported | supported | FilePicker | passed (46193526066) | captured (46114716852) |
 | IO-PICK-003 | FilePickerFileType.Folder | folder and cancel | supported | supported | FilePicker | captured (46114711444) | captured (46114716852) |
 | IO-SAVE-001 | rememberFileSaverLauncher | bytes save and reopen | supported | supported | ProfilePicture | captured (46114711444) | captured (46114716852) |
-| IO-COIL-001 | KmpFileFetcher and AsyncImage | preview success | supported | supported | ImagePicker | passed (46193526066) | passed (46201911669) |
+| IO-COIL-001 | KmpFileFetcher and AsyncImage | preview success | supported | supported | ImagePicker | passed (46193526066) | passed (46290611454) |
 | IO-CAMERA-001 | rememberCameraPickerLauncher | capture or fallback | supported | supported | CameraPickerScreen | passed (46193526066) | captured (46114716852) |
 | PERM-SINGLE-001 | rememberPermissionState | camera grant and deny | supported | supported | Permission | captured (46114711444) | captured (46114716852) |
 | PERM-BULK-001 | rememberMultiplePermissionsState | camera and microphone | supported | supported | Permission | passed (46193526066) | passed (46108448068) |
