@@ -23,6 +23,8 @@ import time
 import uuid
 import xml.etree.ElementTree as ET
 
+from android_renamed_native_pins import CAMERA_CALLBACK
+
 FOCUS = "android-camera-real-restoration-dont-keep"
 MODULE = "nativecmpkit-camera-picker"
 SERIAL = "emulator-5588"
@@ -38,8 +40,9 @@ CONTROL_BYTES = 65536
 DUMP_BYTES = 1048576
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 CONVENTION = "convention-plugins/src/main/kotlin/Android.kt"
-CONVENTION_SHA256 = "204b7b0bb30e33144794ffda1d993f925f670cac87c809155d81fe9f09f7a256"
-MODULE_SHA256 = "f074767f7042ac6e07955b361400e672ae43209f99b17986acd27cf5078428c7"
+CONVENTION_SHA256 = CAMERA_CALLBACK[CONVENTION]
+MODULE_BUILD = f"{MODULE}/build.gradle.kts"
+MODULE_SHA256 = CAMERA_CALLBACK[MODULE_BUILD]
 FAILURES = (OSError, ValueError, RuntimeError, subprocess.SubprocessError, KeyboardInterrupt)
 
 
@@ -685,9 +688,7 @@ class Reporter:
         require(self.observe() is None and self.observe(RECEIVER) is None, "Prior test packages exist; never replace them")
         self.initial_absent = True
         convention = file_bytes(self.owner.root / CONVENTION, CONTROL_BYTES)
-        module = file_bytes(self.owner.root / MODULE / "build.gradle.kts", CONTROL_BYTES)
-        from camera_ios_ownership_source_projection import current_source_before_camera_ios_ownership
-        module = current_source_before_camera_ios_ownership(MODULE + "/build.gradle.kts", module)
+        module = file_bytes(self.owner.root / MODULE_BUILD, CONTROL_BYTES)
         require(hashlib.sha256(convention).hexdigest() == CONVENTION_SHA256 and
                 hashlib.sha256(module).hexdigest() == MODULE_SHA256,
                 "Namespace-generating source changed; no classname package guess")

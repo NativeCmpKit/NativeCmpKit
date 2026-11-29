@@ -27,7 +27,7 @@ CAMERA_CALLBACK = {
     "nativecmpkit-camera-picker/src/commonTest/kotlin/io/github/apdelrahman1911/nativecmpkit/camerapicker/SettingsHomeTaskBaseline.kt": "6204645de8e6fd748b3fa39cfacc0f2bd73528ab3f8f516cf8ac63bf8ca965f2",
     "nativecmpkit-camera-picker/src/commonTest/kotlin/io/github/apdelrahman1911/nativecmpkit/camerapicker/SettingsHomeTaskBaselineTest.kt": "918670c20ca7b01eeb2d778e9b1b4cdb2a249415015a2fb7c78538864a6949ab",
     "scripts/ci/android_camera_callback_native_focus.py": "7e33bcc8cbb450802407f0af5aec00ebb8d78dd02b442a2d840d1f011453a997",
-    "scripts/ci/android_camera_developer_prerequisite.py": "c2a37cfa98d37b044086bfec7d4cd5608f36f9f9b5c953774db84a20a3f113ab",
+    "scripts/ci/android_camera_developer_prerequisite.py": "66c003720efc20d091c2740d07aafb91ba0024b52ad6caff9ee564addfc8c816",
     "scripts/ci/android_camera_receiver.py": "2ef80972ecc5574501fb246bf03ea1cc064c4b1d35b0633a9da5489ef0b322b3",
     "scripts/ci/android_device_tests.py": "3298de10a6f8fc7e2dd8b15d1160ba289ee0d48d5b2d1fa027bad95894f385e6",
     "scripts/ci/android_geo_probe.py": "86ee29f08f33f30a1616f18fa9666ee7bb9763f6364c345456e5523bd335c061",
