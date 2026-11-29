@@ -29,6 +29,10 @@ EXCLUSIONS = (
 HISTORICAL_MODULES = {
     # These fixture cases validate exact historical source images. Current
     # admission tests use the migrated paths and source pins separately.
+    "test_android_camera_callback_owner_unit_isolation742": (
+        "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "AndroidCameraCallbackOwnerUnitIsolation742Controls", 1, 120),
+    "test_android_camera_owned_avd_console_name": (
+        "34a533b93599b00a15d80b4445ce332335a98c60", "OwnedAvdConsoleNameNewOnlyTests", 9, 120),
     "test_android_camera_pre_reporter_fail_fast": (
         "0c7a909e734ec34f2d305b13270a8dfaed03b74e", "PreReporterFailFastNewOnlyTests", 18, 1000),
     "test_android_camera_scalar_control_refusal": (
@@ -37,6 +41,8 @@ HISTORICAL_MODULES = {
         "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "CameraActivityReferencePrefixDiagnosticsNewOnlyTests", 9, 120),
     "test_android_camera_startup_readiness": (
         "34a533b93599b00a15d80b4445ce332335a98c60", "CameraStartupReadinessNewOnlyTests", 18, 120),
+    "test_android_external328_source_projection": (
+        "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "External328SourceHistoryControls", 13, 180),
     "test_android_external337_fixture_recovery": (
         "dd614a75bba7dda1678f7a0cfcf97943697db92f", "External337FixtureRecoveryControls", 6, 120),
     "test_android_io_named_system_resource_qualification": (
@@ -53,6 +59,10 @@ HISTORICAL_MODULES = {
         "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "ImageLauncherSourceProjectionControls", 12, 120),
     "test_arm64_stop_candidate_source_projection": (
         "c5bc917a5e56d0249383ae2e3e8f0cd65b60ba58", "Arm64StopHistoryTests", 6, 120),
+    "test_camera_ci213_source_projection": (
+        "34a533b93599b00a15d80b4445ce332335a98c60", "CameraCI213ProjectionTests", 5, 120),
+    "test_camera_handoff_fixture_recovery": (
+        "7c94640aade97d8afc35b595e3109e9fe7619682", "CameraHandoffFixtureRecoveryControls", 4, 120),
     "test_camera_home571_fixture_recovery": (
         PRE_MIGRATION_SOURCE, "Home571FixtureRecoveryControls", 4, 120),
     "test_camera_home_affinity_source_projection": (
@@ -67,6 +77,8 @@ HISTORICAL_MODULES = {
         "4ae49b6e23d13dac4d4da3c869ebb53ba86212c8", "CameraTooling566Controls", 8, 120),
     "test_calendar_share_selector_source_projection": (
         "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "CalendarShareSelectorSourceControls", 6, 120),
+    "test_ci224_shared_source_composition": (
+        "c21a4c59d46aa1ef935e80af88227626c8a54e37", "CI224SharedSourceCompositionTests", 5, 150),
     "test_ci245_terminal_source_bridge": (
         "34a533b93599b00a15d80b4445ce332335a98c60", "CI245TerminalBridgeControls", 6, 120),
     "test_ci668_outer_source_projection": (
@@ -77,6 +89,8 @@ HISTORICAL_MODULES = {
         "e88434bc35df2f76393fdb488656dda0179acc4f", "DesktopPolicyCreationRecoveryControls", 13, 120),
     "test_desktop_policy_history_readers": (
         "635202b7336429b821ef85e9261f42f5838a6a23", "DesktopPolicyHistoryReaderControls", 2, 120),
+    "test_desktop_tls_finished_write_recovery": (
+        "e88434bc35df2f76393fdb488656dda0179acc4f", "DesktopTlsFinishedWriteRecoveryModels", 8, 120),
     "test_desktop_windows_tls_recovery": (
         "c5bc917a5e56d0249383ae2e3e8f0cd65b60ba58", "DesktopWindowsTlsRecoveryControls", 8, 120),
     "test_foojay_six_owner_settings_history742": (
@@ -164,9 +178,19 @@ HISTORICAL_METHODS = {
             "test_changed_controller_keeps_capture_compile_revalidation_and_native_order",
         ),
     ),
+    "test_android_camera_documented_data_default": (
+        "e16268a68e6582a4cceeed3c18335789d99646d0", "DocumentedDataDefaultTests", (
+            "test_only_new_branch_is_exact_pair_and_fixed_launch_has_no_userdata_overrides",
+        ),
+    ),
     "test_android_camera_live_task_refusal_observation": (
         PRE_MIGRATION_SOURCE, "LiveLeafSourceScopeControls", (
             "test_dispatch_leaf_is_unlisted_by_all_existing_source_bindings_and_original_actions_are_unchanged",
+        ),
+    ),
+    "test_android_camera_settings_activity_refusal_diagnostics": (
+        "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "SettingsActivityObservationInverseTest", (
+            "test_exact_four_fragment_inverse_retains_entire_historical_source_and_refuses_mutations",
         ),
     ),
     "test_android_io_named_button_rendering": (
@@ -340,6 +364,13 @@ HISTORICAL_METHODS = {
     "test_native_matrix_share_missing_aliases": (
         PRE_MIGRATION_SOURCE, "NativeMatrixShareMissingAliasTests", (
             "test_exact_historical_matrix_without_new_alias_never_reads_new_controller",
+        ),
+    ),
+    "test_share_ci_pure_json_content676": (
+        "4cc34cf2e0a58eef50c583a24a157b1f2487be59", "ShareCIPureJSONContent676Controls", (
+            "test07_warm_manifest_and_every_predecessor_drift_refuse_and_direct_mutable_schema_is_uncached",
+            "test08_warm_portable_reads_close_only_owned_descriptors_and_do_not_hide_aliases",
+            "test10_only_pure_content_is_memoized_and_direct_current_payload_checks_stay_live",
         ),
     ),
     "test_tooling656_fixture_recovery": (
