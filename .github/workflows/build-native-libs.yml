@@ -247,6 +247,9 @@ jobs:
           '@ | Set-Content -LiteralPath $pythonProbe -Encoding utf8
           & cmake -P $pythonProbe
           if ($LASTEXITCODE -ne 0) { throw 'CMake did not select native Python for WebKit' }
+          & $nativePython -B $env:SOURCE_CHECK check-windows-gperf --source $env:SOURCE_DIR `
+            --output $evidence --platform windows --arch x64 --gperf "$cygwin/bin/gperf.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'The native Python WebKit generators did not pass the Cygwin gperf check' }
           $gem = (& "$cygwin/bin/cygpath.exe" -u "$evidence/sources/getoptlong-0.2.1.gem").Trim()
           & "$cygwin/bin/bash.exe" -lc "gem install --local --ignore-dependencies --no-document '$gem'"
           if ($LASTEXITCODE -ne 0) { throw 'Installing the verified Ruby option parser failed' }
@@ -357,6 +360,7 @@ jobs:
             build/openjfx-source-verification/ordinary-runtime-inputs.json
             build/openjfx-source-verification/cygwin-installed.txt
             build/openjfx-source-verification/cygwin-input-packages.json
+            build/openjfx-source-verification/windows-gperf-generators.json
             build/openjfx-source-verification/windows-runtime-provenance.json
             build/openjfx-source-verification/setup.xz
             build/openjfx-source-verification/setup.xz.sig

@@ -26,6 +26,27 @@
       }
     }
   },
+  "windows_webkit_gperf_patch": {
+    "patch_sha256": "14d56c5fbaa4a09470dfc9f493e5e1ad637ea6d768b8823a7930b3f2a866eb0d",
+    "files": {
+      "modules/javafx.web/src/main/native/Source/WebCore/css/scripts/process-css-properties.py": {
+        "original_sha256": "bb2a2a8fbf614b474a5d51d10509360b06e33341279c7e99df2553194dffbce5",
+        "patched_sha256": "d9d1639abb3bb728d81369be821afd88293beef325998c75d5c074d91609a4e8"
+      },
+      "modules/javafx.web/src/main/native/Source/WebCore/css/scripts/process-css-pseudo-selectors.py": {
+        "original_sha256": "93212013d9435db27a62ad672aef30cf0cb462d163f2d2bcfd766884cb4cf953",
+        "patched_sha256": "71371b0c8dfe2007ad7a7c3182b87a95a44d07754925f43592cfce19127dda60"
+      },
+      "modules/javafx.web/src/main/native/Source/WebCore/css/scripts/process-css-values.py": {
+        "original_sha256": "9481670d42c7c353898ce15930bd98901ad50cdbabc400c8c9773a38e0a58b04",
+        "patched_sha256": "29791a979d8344caf6aa776454312aa060ca6ae0787547457ce196c32b03d903"
+      },
+      "modules/javafx.web/src/main/native/Source/WebCore/platform/network/create-http-header-name-table": {
+        "original_sha256": "71d2e2fac7f5ee2dd0174ebd7c1b9d14a34ed5291231df4d54153472292c37db",
+        "patched_sha256": "bb4768cdc2ca40c50f9c496dc049ca92d08de13ce0f1b8516724be2b2f0746b3"
+      }
+    }
+  },
   "materials": [
     {
       "file": "gcc-13.5.0.tar.xz",

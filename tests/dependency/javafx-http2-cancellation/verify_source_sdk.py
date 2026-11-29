@@ -28,7 +28,10 @@ LOCK = HERE / "source-sdk-lock.json"
 LOADER = "modules/javafx.web/src/main/java/com/sun/webkit/network/HTTP2Loader.java"
 BYTECODE_VERSION = "modules/javafx.web/src/main/native/Source/JavaScriptCore/runtime/JSCBytecodeCacheVersion.cpp"
 PATCH = HERE / "cancel-response-future.patch"
-MACOS_MEDIA_PATCH = HERE / "macos-media-xcode26.patch"
+PLATFORM_SOURCE_PATCHES = {
+    "macos": ("macos_media_backport", HERE / "macos-media-xcode26.patch"),
+    "windows": ("windows_webkit_gperf_patch", HERE / "windows-webkit-gperf-lf.patch"),
+}
 WRAPPER = "gradle/wrapper/gradle-wrapper.properties"
 CONSUMER_VERSION = "21.0.13.1-nativecmpkit-verification.1"
 CONSUMER_MODULES = ("base", "graphics", "controls", "media", "web", "swing")
@@ -75,16 +78,17 @@ def source_identity(source, lock, target, *, patched):
                           (f"refs/tags/{lock['tag']}", lock["tag_object"]),
                           (f"refs/tags/{lock['tag']}^{{commit}}", lock["revision"])):
         need(git(source, "rev-parse", "--verify", ref).decode().strip() == expected, f"Unexpected source {ref}")
-    media_backport = lock["macos_media_backport"] if target == "macos" else None
     changed_files = {LOADER}
-    if media_backport:
-        need(sha256(MACOS_MEDIA_PATCH) == media_backport["patch_sha256"], "macOS Media build patch differs")
-        changed_files.update(media_backport["files"])
-        for relative, fingerprints in media_backport["files"].items():
+    if target in PLATFORM_SOURCE_PATCHES:
+        key, patch = PLATFORM_SOURCE_PATCHES[target]
+        pin = lock[key]
+        need(sha256(patch) == pin["patch_sha256"], f"{target} source build patch differs")
+        changed_files.update(pin["files"])
+        for relative, fingerprints in pin["files"].items():
             original_digest = hashlib.sha256(git(source, "show", f"HEAD:{relative}")).hexdigest()
-            need(original_digest == fingerprints["original_sha256"], f"Pinned upstream Media source differs: {relative}")
+            need(original_digest == fingerprints["original_sha256"], f"Pinned upstream source differs: {relative}")
             state = "patched_sha256" if patched else "original_sha256"
-            need(sha256(source / relative) == fingerprints[state], f"Working Media source differs: {relative}")
+            need(sha256(source / relative) == fingerprints[state], f"Working source differs: {relative}")
     status = git(source, "status", "--porcelain", "--untracked-files=no").decode().splitlines()
     need(status == (sorted(f" M {name}" for name in changed_files) if patched else []),
          "Unexpected OpenJFX source changes")
@@ -151,8 +155,8 @@ def prepare(source, output, lock, materials, target):
                             "--output", str(file), row["url"]], check=True, timeout=240)
     verify_materials(output, lock)
     patches = [str(PATCH)]
-    if target == "macos":
-        patches.append(str(MACOS_MEDIA_PATCH))
+    if target in PLATFORM_SOURCE_PATCHES:
+        patches.append(str(PLATFORM_SOURCE_PATCHES[target][1]))
     subprocess.run(["git", "-C", str(source), "apply", "--check", "--", *patches], check=True)
     subprocess.run(["git", "-C", str(source), "apply", "--", *patches], check=True)
     source_identity(source, lock, target, patched=True)
@@ -185,9 +189,50 @@ def prepare(source, output, lock, materials, target):
         "materials": lock["materials"], "check": "full Git tree identity and pinned source patches",
         "production_qualified": False,
     }
-    if target == "macos":
-        record["macos_media_backport"] = lock["macos_media_backport"]
+    if target in PLATFORM_SOURCE_PATCHES:
+        key, _ = PLATFORM_SOURCE_PATCHES[target]
+        record[key] = lock[key]
     write_json(output / "source.json", record)
+
+
+def verify_windows_gperf(source, output, gperf):
+    webcore = source / "modules/javafx.web/src/main/native/Source/WebCore"
+    css = webcore / "css"
+    network = webcore / "platform/network"
+    css_options = ("--defines", "", "--gperf-executable", str(gperf))
+    rows = (
+        (css / "scripts/process-css-properties.py",
+         (*css_options, "--properties", str(css / "CSSProperties.json")), ("CSSPropertyNames",)),
+        (css / "scripts/process-css-values.py",
+         (*css_options, "--values", "CSSValueKeywords.in"), ("CSSValueKeywords",)),
+        (css / "scripts/process-css-pseudo-selectors.py",
+         (*css_options, "--selectors", str(css / "CSSPseudoSelectors.json")),
+         ("SelectorPseudoClassAndCompatibilityElementMap", "SelectorPseudoElementMap")),
+        (network / "create-http-header-name-table",
+         (str(network / "HTTPHeaderNames.in"), str(gperf)), ("HTTPHeaderNames",)),
+    )
+    version = subprocess.check_output([str(gperf), "--version"], text=True, timeout=15).splitlines()[0]
+    env = dict(os.environ)
+    env.pop("GPERF", None)
+    files = {}
+    with TemporaryDirectory(prefix="openjfx-webkit-gperf-") as directory:
+        scratch = Path(directory)
+        # CMake combines the regular and SVG keyword lists before invoking the generator.
+        (scratch / "CSSValueKeywords.in").write_bytes(
+            (css / "CSSValueKeywords.in").read_bytes() + (css / "SVGCSSValueKeywords.in").read_bytes())
+        for generator, arguments, stems in rows:
+            subprocess.run([sys.executable, "-B", str(generator), *arguments],
+                           cwd=scratch, env=env, check=True, timeout=30)
+            for stem in stems:
+                gperf_input = scratch / f"{stem}.gperf"
+                content = gperf_input.read_bytes()
+                cpp = scratch / f"{stem}.cpp"
+                need(content and b"\r" not in content and cpp.stat().st_size > 0,
+                     f"Incomplete or non-LF WebKit gperf generation: {stem}")
+                files[stem] = {"input_sha256": sha256(gperf_input), "generated_cpp_sha256": sha256(cpp)}
+    write_json(output / "windows-gperf-generators.json", {
+        "python": sys.version.split()[0], "platform": sys.platform, "gperf": version, "files": files,
+    })
 
 
 def run_probe(sdk, classes, output, evidence_name, class_name, *options, java_options=(), benchmark=None):
@@ -658,12 +703,13 @@ def verify_sdk(source, output, lock, target, architecture):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=["prepare", "baseline", "verify", "compare-api"])
+    parser.add_argument("operation", choices=["prepare", "baseline", "verify", "compare-api", "check-windows-gperf"])
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--arch", choices=["x64", "arm64"], default="x64")
     parser.add_argument("--platform", choices=["linux", "macos", "windows"], default="linux")
     parser.add_argument("--materials", type=Path, help="Verify pre-fetched copies of the pinned build materials")
+    parser.add_argument("--gperf", type=Path, help="Use the verified Cygwin gperf for the Windows generator check")
     options = parser.parse_args()
     checkout, evidence = options.source.resolve(strict=True), options.output.absolute()
     pin = json.loads(LOCK.read_text(encoding="utf-8"))
@@ -676,5 +722,10 @@ if __name__ == "__main__":
         qualify_arm64_baseline(evidence, options.platform, options.arch)
     elif options.operation == "compare-api":
         compare_packaged_api(evidence, options.platform, options.arch)
+    elif options.operation == "check-windows-gperf":
+        need(options.gperf and options.platform == "windows" and sys.platform == "win32",
+             "The Windows generator check requires native Python and the Cygwin gperf executable")
+        source_identity(checkout, pin, options.platform, patched=True)
+        verify_windows_gperf(checkout, evidence, options.gperf.resolve(strict=True))
     else:
         verify_sdk(checkout, evidence, pin, options.platform, options.arch)
