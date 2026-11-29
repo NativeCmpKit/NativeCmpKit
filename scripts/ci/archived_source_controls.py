@@ -41,6 +41,12 @@ HISTORICAL_MODULES = {
         "d968257ff8dd3340f6b4cda2f1b890044679635f", "NamedSystemResourceRefusalControls", 13, 90),
     "test_apple_image_launcher_source_projection": (
         "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "ImageLauncherSourceProjectionControls", 12, 120),
+    "test_desktop_windows_tls_recovery": (
+        "c5bc917a5e56d0249383ae2e3e8f0cd65b60ba58", "DesktopWindowsTlsRecoveryControls", 8, 120),
+    "test_share_clipboard_wasm_framework_recovery": (
+        "5539c0085dd8e1f3af4302026556aaa7bdabef96", "ShareClipboardWasmFrameworkRecoveryTests", 12, 120),
+    "test_share_clipboard_wasm_recovery": (
+        "5539c0085dd8e1f3af4302026556aaa7bdabef96", "ShareClipboardWasmRecoveryTests", 17, 120),
     "test_ui_alert_important_recovery": (
         "2d0af6e92fe0aba099afb8a199ff9351cc6142c3", "AlertImportantRecoveryNewOnlyTests", 19, 120),
 }
