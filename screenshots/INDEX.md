@@ -261,6 +261,8 @@ iOS Simulator through ui-test-actions. Host renders and mockups are not used.
 | `functional/buttons` | functional | See coverage.json | ![functional buttons](ios/functional/buttons/iphone-simulator-after.png) |
 | `functional/buttons` | functional | See coverage.json | ![functional buttons](ios/functional/buttons/iphone-simulator-before.png) |
 | `functional/buttons` | functional | See coverage.json | ![functional buttons](ios/functional/buttons/iphone-simulator-failed-after.png) |
+| `functional/camera` | functional | See coverage.json | ![functional camera](ios/functional/camera/ipad-simulator-before.png) |
+| `functional/camera` | functional | See coverage.json | ![functional camera](ios/functional/camera/ipad-simulator-failed-after.png) |
 | `functional/clickable` | functional | See coverage.json | ![functional clickable](ios/functional/clickable/ipad-simulator-before.png) |
 | `functional/clickable` | functional | See coverage.json | ![functional clickable](ios/functional/clickable/ipad-simulator-failed-after.png) |
 | `functional/clickable` | functional | See coverage.json | ![functional clickable](ios/functional/clickable/iphone-simulator-after.png) |
@@ -279,19 +281,24 @@ iOS Simulator through ui-test-actions. Host renders and mockups are not used.
 | `functional/dropdown` | functional | See coverage.json | ![functional dropdown](ios/functional/dropdown/ipad-simulator-before.png) |
 | `functional/dropdown` | functional | See coverage.json | ![functional dropdown](ios/functional/dropdown/iphone-simulator-after.png) |
 | `functional/dropdown` | functional | See coverage.json | ![functional dropdown](ios/functional/dropdown/iphone-simulator-before.png) |
+| `functional/file-picker` | functional | See coverage.json | ![functional file-picker](ios/functional/file-picker/ipad-simulator-failed-after.png) |
 | `functional/geo-math` | functional | See coverage.json | ![functional geo-math](ios/functional/geo-math/ipad-simulator-after.png) |
 | `functional/geo-math` | functional | See coverage.json | ![functional geo-math](ios/functional/geo-math/ipad-simulator-before.png) |
+| `functional/geo-math` | functional | See coverage.json | ![functional geo-math](ios/functional/geo-math/ipad-simulator-failed-after.png) |
 | `functional/geo-math` | functional | See coverage.json | ![functional geo-math](ios/functional/geo-math/iphone-simulator-after.png) |
 | `functional/geo-math` | functional | See coverage.json | ![functional geo-math](ios/functional/geo-math/iphone-simulator-before.png) |
 | `functional/icons-category` | functional | See coverage.json | ![functional icons-category](ios/functional/icons-category/ipad-simulator-after.png) |
 | `functional/icons-category` | functional | See coverage.json | ![functional icons-category](ios/functional/icons-category/ipad-simulator-before.png) |
+| `functional/icons-category` | functional | See coverage.json | ![functional icons-category](ios/functional/icons-category/ipad-simulator-failed-after.png) |
 | `functional/icons-category` | functional | See coverage.json | ![functional icons-category](ios/functional/icons-category/iphone-simulator-after.png) |
 | `functional/icons-category` | functional | See coverage.json | ![functional icons-category](ios/functional/icons-category/iphone-simulator-before.png) |
+| `functional/image-picker` | functional | See coverage.json | ![functional image-picker](ios/functional/image-picker/ipad-simulator-failed-after.png) |
 | `functional/image-picker` | functional | The preview renders / The fetcher streams rather than copying the whole file | ![functional image-picker](ios/functional/image-picker/iphone-simulator-after.png) |
 | `functional/image-picker` | functional | See coverage.json | ![functional image-picker](ios/functional/image-picker/iphone-simulator-before.png) |
 | `functional/image-picker` | functional | See coverage.json | ![functional image-picker](ios/functional/image-picker/iphone-simulator-failed-after.png) |
 | `functional/limitations` | functional | See coverage.json | ![functional limitations](ios/functional/limitations/ipad-simulator-after.png) |
 | `functional/limitations` | functional | See coverage.json | ![functional limitations](ios/functional/limitations/ipad-simulator-before.png) |
+| `functional/limitations` | functional | See coverage.json | ![functional limitations](ios/functional/limitations/ipad-simulator-failed-after.png) |
 | `functional/limitations` | functional | See coverage.json | ![functional limitations](ios/functional/limitations/iphone-simulator-after.png) |
 | `functional/limitations` | functional | See coverage.json | ![functional limitations](ios/functional/limitations/iphone-simulator-before.png) |
 | `functional/liquidglass` | functional | See coverage.json | ![functional liquidglass](ios/functional/liquidglass/ipad-simulator-before.png) |
@@ -300,28 +307,34 @@ iOS Simulator through ui-test-actions. Host renders and mockups are not used.
 | `functional/liquidglass` | functional | See coverage.json | ![functional liquidglass](ios/functional/liquidglass/iphone-simulator-failed-after.png) |
 | `functional/nav-restore` | functional | See coverage.json | ![functional nav-restore](ios/functional/nav-restore/ipad-simulator-after.png) |
 | `functional/nav-restore` | functional | See coverage.json | ![functional nav-restore](ios/functional/nav-restore/ipad-simulator-before.png) |
+| `functional/nav-restore` | functional | See coverage.json | ![functional nav-restore](ios/functional/nav-restore/ipad-simulator-failed-after.png) |
 | `functional/nav-restore` | functional | The route stack is restored / Popped destination state is dropped | ![functional nav-restore](ios/functional/nav-restore/iphone-simulator-after.png) |
 | `functional/nav-restore` | functional | See coverage.json | ![functional nav-restore](ios/functional/nav-restore/iphone-simulator-before.png) |
 | `functional/navbar` | functional | See coverage.json | ![functional navbar](ios/functional/navbar/ipad-simulator-after.png) |
 | `functional/navbar` | functional | See coverage.json | ![functional navbar](ios/functional/navbar/ipad-simulator-before.png) |
+| `functional/navbar` | functional | See coverage.json | ![functional navbar](ios/functional/navbar/ipad-simulator-failed-after.png) |
 | `functional/navbar` | functional | See coverage.json | ![functional navbar](ios/functional/navbar/iphone-simulator-after.png) |
 | `functional/navbar` | functional | See coverage.json | ![functional navbar](ios/functional/navbar/iphone-simulator-before.png) |
 | `functional/permissions-bulk-deny` | functional | See coverage.json | ![functional permissions-bulk-deny](ios/functional/permissions-bulk-deny/ipad-simulator-after.png) |
 | `functional/permissions-bulk-deny` | functional | See coverage.json | ![functional permissions-bulk-deny](ios/functional/permissions-bulk-deny/ipad-simulator-before.png) |
+| `functional/permissions-bulk-deny` | functional | See coverage.json | ![functional permissions-bulk-deny](ios/functional/permissions-bulk-deny/ipad-simulator-failed-after.png) |
 | `functional/permissions-bulk-deny` | functional | See coverage.json | ![functional permissions-bulk-deny](ios/functional/permissions-bulk-deny/iphone-simulator-after.png) |
 | `functional/permissions-bulk-deny` | functional | See coverage.json | ![functional permissions-bulk-deny](ios/functional/permissions-bulk-deny/iphone-simulator-before.png) |
 | `functional/permissions-sms-rows` | functional | See coverage.json | ![functional permissions-sms-rows](ios/functional/permissions-sms-rows/ipad-simulator-after.png) |
 | `functional/permissions-sms-rows` | functional | See coverage.json | ![functional permissions-sms-rows](ios/functional/permissions-sms-rows/ipad-simulator-before.png) |
+| `functional/permissions-sms-rows` | functional | See coverage.json | ![functional permissions-sms-rows](ios/functional/permissions-sms-rows/ipad-simulator-failed-after.png) |
 | `functional/permissions-sms-rows` | functional | See coverage.json | ![functional permissions-sms-rows](ios/functional/permissions-sms-rows/iphone-simulator-after.png) |
 | `functional/permissions-sms-rows` | functional | See coverage.json | ![functional permissions-sms-rows](ios/functional/permissions-sms-rows/iphone-simulator-before.png) |
 | `functional/scaffold-tab` | functional | See coverage.json | ![functional scaffold-tab](ios/functional/scaffold-tab/ipad-simulator-after.png) |
 | `functional/scaffold-tab` | functional | See coverage.json | ![functional scaffold-tab](ios/functional/scaffold-tab/ipad-simulator-before.png) |
 | `functional/scaffold-tab` | functional | See coverage.json | ![functional scaffold-tab](ios/functional/scaffold-tab/iphone-simulator-after.png) |
 | `functional/scaffold-tab` | functional | See coverage.json | ![functional scaffold-tab](ios/functional/scaffold-tab/iphone-simulator-before.png) |
+| `functional/share-sheet` | functional | See coverage.json | ![functional share-sheet](ios/functional/share-sheet/ipad-simulator-failed-after.png) |
 | `functional/share-sheet` | functional | See coverage.json | ![functional share-sheet](ios/functional/share-sheet/iphone-simulator-before.png) |
 | `functional/share-sheet` | functional | See coverage.json | ![functional share-sheet](ios/functional/share-sheet/iphone-simulator-failed-after.png) |
 | `functional/sheet` | functional | See coverage.json | ![functional sheet](ios/functional/sheet/ipad-simulator-after.png) |
 | `functional/sheet` | functional | See coverage.json | ![functional sheet](ios/functional/sheet/ipad-simulator-before.png) |
+| `functional/sheet` | functional | See coverage.json | ![functional sheet](ios/functional/sheet/ipad-simulator-failed-after.png) |
 | `functional/sheet` | functional | See coverage.json | ![functional sheet](ios/functional/sheet/iphone-simulator-after.png) |
 | `functional/sheet` | functional | See coverage.json | ![functional sheet](ios/functional/sheet/iphone-simulator-before.png) |
 | `functional/sheet-veto` | functional | See coverage.json | ![functional sheet-veto](ios/functional/sheet-veto/ipad-simulator-after.png) |
@@ -342,10 +355,12 @@ iOS Simulator through ui-test-actions. Host renders and mockups are not used.
 | `functional/switch` | functional | See coverage.json | ![functional switch](ios/functional/switch/iphone-simulator-before.png) |
 | `functional/time-24h` | functional | See coverage.json | ![functional time-24h](ios/functional/time-24h/ipad-simulator-after.png) |
 | `functional/time-24h` | functional | See coverage.json | ![functional time-24h](ios/functional/time-24h/ipad-simulator-before.png) |
+| `functional/time-24h` | functional | See coverage.json | ![functional time-24h](ios/functional/time-24h/ipad-simulator-failed-after.png) |
 | `functional/time-24h` | functional | See coverage.json | ![functional time-24h](ios/functional/time-24h/iphone-simulator-after.png) |
 | `functional/time-24h` | functional | See coverage.json | ![functional time-24h](ios/functional/time-24h/iphone-simulator-before.png) |
 | `functional/toolbar` | functional | See coverage.json | ![functional toolbar](ios/functional/toolbar/ipad-simulator-after.png) |
 | `functional/toolbar` | functional | See coverage.json | ![functional toolbar](ios/functional/toolbar/ipad-simulator-before.png) |
+| `functional/toolbar` | functional | See coverage.json | ![functional toolbar](ios/functional/toolbar/ipad-simulator-failed-after.png) |
 | `functional/toolbar` | functional | See coverage.json | ![functional toolbar](ios/functional/toolbar/iphone-simulator-after.png) |
 | `functional/toolbar` | functional | See coverage.json | ![functional toolbar](ios/functional/toolbar/iphone-simulator-before.png) |
 | `functional/topbar` | functional | See coverage.json | ![functional topbar](ios/functional/topbar/ipad-simulator-failed-after.png) |
@@ -357,6 +372,7 @@ iOS Simulator through ui-test-actions. Host renders and mockups are not used.
 | `functional/webview` | functional | See coverage.json | ![functional webview](ios/functional/webview/iphone-simulator-failed-after.png) |
 | `functional/webview-js` | functional | See coverage.json | ![functional webview-js](ios/functional/webview-js/ipad-simulator-after.png) |
 | `functional/webview-js` | functional | See coverage.json | ![functional webview-js](ios/functional/webview-js/ipad-simulator-before.png) |
+| `functional/webview-js` | functional | See coverage.json | ![functional webview-js](ios/functional/webview-js/ipad-simulator-failed-after.png) |
 | `functional/webview-js` | functional | See coverage.json | ![functional webview-js](ios/functional/webview-js/iphone-simulator-after.png) |
 | `functional/webview-js` | functional | See coverage.json | ![functional webview-js](ios/functional/webview-js/iphone-simulator-before.png) |
 | `functional/webview-js` | functional | See coverage.json | ![functional webview-js](ios/functional/webview-js/iphone-simulator-failed-after.png) |
@@ -501,7 +517,7 @@ iOS Simulator through ui-test-actions. Host renders and mockups are not used.
 
 - `android/functional-api35-phone.json` — device `api35-phone`: **29 passed**, 0 failed, 2 blocked, 33 flows. Runs: [45993784178](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/45993784178), [46099102700](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46099102700), [46178459059](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46178459059), [46189106451](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46189106451), [46193526066](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46193526066).
 - `android/functional-api35-tablet.json` — device `api35-tablet`: **28 passed**, 1 failed, 2 blocked, 33 flows. Runs: [45993784178](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/45993784178), [46099102700](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46099102700), [46178459059](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46178459059), [46189106451](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46189106451), [46193526066](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46193526066).
-- `ios/functional-ipad-simulator.json` — device `ipad-simulator`: **22 passed**, 5 failed, 5 blocked, 32 flows. Runs: [46014167086](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46014167086), [46108448068](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46108448068), [46152315681](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46152315681), [46171012787](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46171012787), [46180867216](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46180867216), [46201911669](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46201911669).
+- `ios/functional-ipad-simulator.json` — device `ipad-simulator`: **10 passed**, 21 failed, 2 blocked, 33 flows. Runs: [46014167086](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46014167086), [46108448068](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46108448068), [46152315681](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46152315681), [46171012787](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46171012787), [46180867216](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46180867216), [46201911669](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46201911669).
 - `ios/functional-iphone-simulator.json` — device `iphone-simulator`: **18 passed**, 11 failed, 4 blocked, 33 flows. Runs: [46014167086](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46014167086), [46108448068](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46108448068), [46152315681](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46152315681), [46171012787](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46171012787), [46180867216](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46180867216), [46201911669](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46201911669).
 
 ## Status
