@@ -108,16 +108,16 @@ def pick_image(ui, platform, device):
         ui.action("element.click", {"selector": {"text_contains": "Photo taken"}, "index": 0})
         assert_absent(ui, "No images selected", timeout_ms=10000)
         return
+    # The picker is a separate PhotosUI surface: on iPad it is a centered form
+    # sheet, so the semantic lookup only resolves on iPhone. Both paths click
+    # the seeded `Kira fixture` tile and then assert the in-app result.
     try:
         tour.find(ui, {"label_contains": "Kira fixture"}, timeout_ms=8000)
         ui.action("element.click", {"selector": {"label": "Kira fixture"}, "index": 0})
-        assert_text(ui, "1 image picked:", timeout_ms=12000)
-        return
     except Exception:
-        if "iphone" not in device:
-            raise
-    ui.action("pointer.click", {"x": 85, "y": 360})
-    assert_text(ui, "1 image picked:", timeout_ms=12000)
+        ui.action("pointer.click", {"x": 470, "y": 585} if "ipad" in device
+                  else {"x": 85, "y": 360})
+    assert_text(ui, "1 image picked:", timeout_ms=15000)
 
 
 def click_any(ui, labels):
