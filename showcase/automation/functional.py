@@ -111,11 +111,11 @@ def _ios_action_sheet(ui):
             ui.action("alert.dismiss", {"timeout_ms": 5000})
         except Exception:
             pass
-        try:
-            assert_absent(ui, "This is a native alert dialog from Kira", timeout_ms=3000)
-        except AssertionError:
+        present = ui.action("alert.present")["result"].get("present")
+        if present:
             ui.action("pointer.click", {"x": 8, "y": 220})
-            assert_absent(ui, "This is a native alert dialog from Kira", timeout_ms=5000)
+            present = ui.action("alert.present")["result"].get("present")
+        assert not present, "iPad action sheet is still modal after dismissal"
         return
     assert_text(ui, "Cancel")
     tour.click_text(ui, "Cancel")
