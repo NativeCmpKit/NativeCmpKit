@@ -119,23 +119,26 @@ class WebViewTooling656Successor742Controls(unittest.TestCase):
             self.assertEqual(payload, forward)
             return result
 
-        # Only these three already-current303 historical fixture successors
-        # extend strict recovery. Original303/raw301 and every named map stay
-        # unchanged; old38/51 and actual41/54 are deliberately distinct DATA.
+        # These three historical fixture successors extend strict recovery
+        # with their original positions in the current303 and raw301 maps.
         fixture_successors = frozenset({
             "scripts/ci/test_tooling656_fixture_recovery.py",
             "scripts/ci/test_platform_recovery659_source_projection.py",
             "scripts/ci/test_producer698_shared_fixture_recovery676.py",
         })
         self.assertEqual(fixture_successors, recovery.FIXTURE_SUCCESSORS742)
-        self.assertEqual(38, len(recovery.MODIFIED - fixture_successors - {"scripts/ci/test_source_path_memoization714.py", "scripts/ci/android_camera_callback_native_focus.py"}))
-        self.assertEqual(51, len(recovery.dependency_inputs() - fixture_successors - {"scripts/ci/test_source_path_memoization714.py", "scripts/ci/android_camera_callback_native_focus.py"}))
-        self.assertEqual(41, len(recovery.MODIFIED - {"scripts/ci/test_source_path_memoization714.py", "scripts/ci/android_camera_callback_native_focus.py"}))
-        self.assertEqual(54, len(recovery.dependency_inputs() - {"scripts/ci/test_source_path_memoization714.py", "scripts/ci/android_camera_callback_native_focus.py"}))
-        self.assertEqual(42, len(recovery.MODIFIED - {"scripts/ci/android_camera_callback_native_focus.py"}))
-        self.assertEqual(55, len(recovery.dependency_inputs() - {"scripts/ci/android_camera_callback_native_focus.py"}))
-        self.assertEqual(43, len(recovery.MODIFIED))
-        self.assertEqual(56, len(recovery.dependency_inputs()))
+        import ci_fixture_successor730 as fixture_successor
+        owning_inputs = fixture_successors | {
+            "scripts/ci/test_source_path_memoization714.py", "scripts/ci/android_camera_callback_native_focus.py",
+        }
+        self.assertTrue(owning_inputs <= recovery.MODIFIED)
+        self.assertEqual(41, len(recovery.MODIFIED - owning_inputs))
+        self.assertEqual(46, len(recovery.MODIFIED))
+        direct = recovery.MODIFIED | set(recovery.ADDED_INPUTS) | {
+            recovery.OWNER, recovery.CONTROL, recovery.SPEC, recovery.CURRENT303_SPEC, recovery.DOMAIN740_SPEC,
+        }
+        self.assertEqual(59, len(direct))
+        self.assertEqual(direct | fixture_successor.dependency_inputs(), recovery.dependency_inputs())
         self.assertNotIn("scripts/ci/test_cookie_content_owner_successor740.py", recovery.MODIFIED)
         self.assertNotIn("scripts/ci/test_cookie_content_owner_successor740.py", recovery.dependency_inputs())
         import macos_share_ci668_composition as joint
@@ -155,13 +158,14 @@ class WebViewTooling656Successor742Controls(unittest.TestCase):
         }
         fixture_masks = {'scripts/ci/test_tooling656_fixture_recovery.py': {'test_ancestor_hooks_and_exact_image_operand_keep_every_original_method_and_assertion', 'test_one_complete_fixture_derivative_keeps_original_pin_and_refuses_stale_partial_and_type_drift'}, 'scripts/ci/test_platform_recovery659_source_projection.py': {'test_manifest_exact_schema_and_raw_image_fixture_operand_do_not_double_peel_or_certify_pass_through'}, 'scripts/ci/test_producer698_shared_fixture_recovery676.py': {'test_tooling656_image_operand_strictly_qualifies_shared671_before_original_exact656_guard'}}
         for relative in sorted(fixture_successors):
-            actual = _ordinary_bytes(ROOT, relative)[0]
+            raw = _ordinary_bytes(ROOT, relative)[0]
+            actual = fixture_successor.current_source_before_fixture_successor(relative, raw, ROOT)
             fixture_row = document["bindings"][relative]
             self.assertEqual(fixture_before[relative],
                              (fixture_row["before_sha256"], fixture_row["before_bytes"]))
             previous = inverse(actual, fixture_row)
             self.assertEqual(fixture_before[relative], (sha(previous), len(previous)))
-            self.assertEqual(previous, recovery.current_source_before_recovery(relative, actual, ROOT))
+            self.assertEqual(previous, recovery.current_source_before_recovery(relative, raw, ROOT))
             self.assertIs(previous, recovery.peel_recovery_for_history(relative, previous, ROOT))
             old_tests = {node.name: node for node in ast.walk(ast.parse(previous))
                          if isinstance(node, ast.FunctionDef) and node.name.startswith("test_")}
@@ -171,7 +175,7 @@ class WebViewTooling656Successor742Controls(unittest.TestCase):
             self.assertEqual(fixture_masks[relative],
                              {name for name in old_tests if ast.dump(old_tests[name], include_attributes=False) !=
                               ast.dump(new_tests[name], include_attributes=False)})
-            for rejected in (previous, actual[:-1], actual + b"\n", b"", None, bytearray(actual), actual.decode()):
+            for rejected in (previous, raw[:-1], raw + b"\n", b"", None, bytearray(raw), raw.decode()):
                 with self.subTest(relative=relative, kind=type(rejected).__name__), self.assertRaises(ValueError):
                     recovery.current_source_before_recovery(relative, rejected, ROOT)
             if relative.endswith("test_producer698_shared_fixture_recovery676.py"):

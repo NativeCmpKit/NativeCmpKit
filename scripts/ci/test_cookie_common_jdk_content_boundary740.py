@@ -35,14 +35,14 @@ class CookieCommonJdkContentBoundary740Controls(unittest.TestCase):
     def test01_exact_common_jdk_content_current_history_and_own_guard_preserve_original_cookie_pins(self):
         core = recovery._document(ROOT)
         outer_document, _ = outer._document(ROOT)
-        self.assertEqual(38, len(recovery.MODIFIED - recovery.FIXTURE_SUCCESSORS742 - {"scripts/ci/test_source_path_memoization714.py", "scripts/ci/android_camera_callback_native_focus.py"}))
-        self.assertEqual(51, len(recovery.dependency_inputs() - recovery.FIXTURE_SUCCESSORS742 - {"scripts/ci/test_source_path_memoization714.py", "scripts/ci/android_camera_callback_native_focus.py"}))
-        self.assertEqual(41, len(recovery.MODIFIED - {"scripts/ci/test_source_path_memoization714.py", "scripts/ci/android_camera_callback_native_focus.py"}))
-        self.assertEqual(54, len(recovery.dependency_inputs() - {"scripts/ci/test_source_path_memoization714.py", "scripts/ci/android_camera_callback_native_focus.py"}))
-        self.assertEqual(42, len(recovery.MODIFIED - {"scripts/ci/android_camera_callback_native_focus.py"}))
-        self.assertEqual(55, len(recovery.dependency_inputs() - {"scripts/ci/android_camera_callback_native_focus.py"}))
-        self.assertEqual(43, len(recovery.MODIFIED))
-        self.assertEqual(56, len(recovery.dependency_inputs()))
+        import ci_fixture_successor730 as fixture_successor
+        self.assertEqual(46, len(recovery.MODIFIED))
+        self.assertEqual(recovery.MODIFIED, set(core["bindings"]))
+        direct = recovery.MODIFIED | set(recovery.ADDED_INPUTS) | {
+            recovery.OWNER, recovery.CONTROL, recovery.SPEC, recovery.CURRENT303_SPEC, recovery.DOMAIN740_SPEC,
+        }
+        self.assertEqual(59, len(direct))
+        self.assertEqual(direct | fixture_successor.dependency_inputs(), recovery.dependency_inputs())
         self.assertEqual(303, len(joint.fixture_inputs(ROOT)))
         self.assertNotIn(NEW_CONTROL, recovery.dependency_inputs())
         self.assertNotIn(NEW_CONTROL, joint.fixture_inputs(ROOT))
@@ -52,7 +52,8 @@ class CookieCommonJdkContentBoundary740Controls(unittest.TestCase):
         self.assertEqual(COMMON_C6, (common_binding["before_sha256"], common_binding["before_bytes"]))
         self.assertEqual(4, len(common_binding["fragments"]))
         common_raw = outer.ordinary_bytes(ROOT, COMMON)
-        self.assertEqual((sha(common_raw), len(common_raw)),
+        common_current = fixture_successor.current_source_before_fixture_successor(COMMON, common_raw, ROOT)
+        self.assertEqual((sha(common_current), len(common_current)),
                          (common_binding["after_sha256"], common_binding["after_bytes"]))
         common_c6 = recovery.current_source_before_recovery(COMMON, common_raw, ROOT)
         self.assertEqual(COMMON_C6, (sha(common_c6), len(common_c6)))
@@ -83,19 +84,26 @@ class CookieCommonJdkContentBoundary740Controls(unittest.TestCase):
         self.assertEqual(CONTENT_COOKIE, (content_row["after_sha256"], content_row["after_bytes"]))
         self.assertEqual(4, len(content_row["fragments"]))
         raw = outer.ordinary_bytes(ROOT, CONTENT)
+        current = fixture_successor.current_source_before_fixture_successor(CONTENT, raw, ROOT)
         content_binding = core["bindings"][CONTENT]
-        self.assertEqual((sha(raw), len(raw)),
+        self.assertEqual((sha(current), len(current)),
                          (content_binding["after_sha256"], content_binding["after_bytes"]))
         cookie_image = recovery.current_source_before_recovery(CONTENT, raw, ROOT)
         self.assertEqual(CONTENT_COOKIE, (sha(cookie_image), len(cookie_image)))
         branch = content_binding["fragments"][-1]
-        r5 = raw.replace(branch["after"].encode(), branch["before"].encode(), 1)
+        r5 = current.replace(branch["after"].encode(), branch["before"].encode(), 1)
         # R5 is immutable source DATA; exact later deltas are not its old pin.
         historical_deltas = (
             (b'    from tooling_recovery671_source_projection import current_source_before_tooling671\n    payload = current_source_before_tooling671(relative, payload)\n', b""),
             (b'def _appkit_key_wait_source(relative, payload, *, current):\n    """Only three exact successors restore their unchanged Content/Share pins.\n\n    Current uses the original strict owning ingress. History peels only its exact\n    reviewed afterimage; old/unknown/unlisted data is not a current certificate.\n    Every other key-wait path, native criterion, manifest pin and fixture stays exact.\n    """\n    _identity(relative, payload)\n    if type(current) is not bool:\n        raise ValueError("An exact AppKit content-boundary source mode is required")\n    if relative not in (\n        "nativecmpkit-share/native/tests/appkit_lifecycle/cases.rs",\n        "scripts/ci/macos_share_appkit_lifecycle.py",\n        "scripts/ci/test_macos_share_missing_only.py",\n    ):\n        return payload  # Unlisted source data remains uncertified.\n    import macos_share_key_wait_observation as key_wait\n    binding = key_wait._document()["bindings"][relative]\n    if _document()["unchanged_inputs"].get(relative) != binding["before_sha256"]:\n        raise ValueError("AppKit key-wait must restore the unchanged original Content/Share source pin")\n    if current:\n        return key_wait.current_source_before_key_wait(relative, payload)\n    return key_wait.peel_key_wait_for_history(relative, payload)', b'def _appkit_key_wait_source(relative, payload, *, current):\n    """Only the exact cases successor crosses the unchanged Content/Share pin.\n\n    Current uses the original strict owning ingress. History peels only its exact\n    reviewed afterimage; old/unknown/unlisted data is not a current certificate.\n    No other key-wait path, native criterion, manifest pin or fixture is widened.\n    """\n    _identity(relative, payload)\n    if type(current) is not bool:\n        raise ValueError("An exact AppKit content-boundary source mode is required")\n    if relative != "nativecmpkit-share/native/tests/appkit_lifecycle/cases.rs":\n        return payload  # Unlisted source data remains uncertified.\n    import macos_share_key_wait_observation as key_wait\n    binding = key_wait._document()["bindings"][relative]\n    if _document()["unchanged_inputs"].get(relative) != binding["before_sha256"]:\n        raise ValueError("AppKit key-wait must restore the unchanged original Content/Share source pin")\n    if current:\n        return key_wait.current_source_before_key_wait(relative, payload)\n    return key_wait.peel_key_wait_for_history(relative, payload)'),
         )
+        import webview_content_policy_source_projection as content
+        key_wait_path, = (path.encode() for path in content._document()["unchanged_inputs"]
+                          if path.endswith("/native/tests/appkit_lifecycle/cases.rs"))
+        current_key_wait_path = b"nativecmpkit-share/native/tests/appkit_lifecycle/cases.rs"
         for after, before in historical_deltas:
+            after = after.replace(current_key_wait_path, key_wait_path)
+            before = before.replace(current_key_wait_path, key_wait_path)
             self.assertEqual(1, r5.count(after))
             r5 = r5.replace(after, before, 1)
         self.assertEqual(CONTENT_R5, (sha(r5), len(r5)))

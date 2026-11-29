@@ -178,11 +178,17 @@ class CentralSourceRecovery740742Controls(unittest.TestCase):
         old, current = definitions(qualified), definitions(raw)
         unchanged = ("_binding", "_shape", "_identity", "_ordinary", "_portable_ordinary", "_endpoint",
                      "_descriptor_source_io_supported", "_cached_source_path_parts", "_sealed_predecessor_hashes",
-                     "_inverse_to_ancestor", "_freeze_json_content", "_thaw_json_content", "_json_parser_context",
+                     "_inverse_to_ancestor", "_freeze_json_content", "_json_parser_context",
                      "_cached_json_tree", "_json")
         for name in unchanged:
             self.assertEqual(ast.dump(old[name], include_attributes=False),
                              ast.dump(current[name], include_attributes=False), name)
+        thaw = ast.unparse(old["_thaw_json_content"])
+        recursive_child = "_thaw_json_content(child)"
+        self.assertEqual(2, thaw.count(recursive_child))
+        expected = thaw.replace(recursive_child, "child[1] if child[0] == 'value' else " + recursive_child)
+        self.assertEqual(ast.dump(ast.parse(expected).body[0], include_attributes=False),
+                         ast.dump(current["_thaw_json_content"], include_attributes=False))
         decorated = [node.name for node in current.values() if any(isinstance(item, ast.Call)
                      and isinstance(item.func, ast.Name) and item.func.id == "lru_cache" for item in node.decorator_list)]
         self.assertEqual(["_cached_source_path_parts", "_cached_json_tree"], decorated)
@@ -366,14 +372,17 @@ class CentralSourceRecovery740742Controls(unittest.TestCase):
 
     def test09_exact_io_owning_import_placement_and_new_outer_binding_are_not303_enrollment(self):
         # Genuinely NEW R4 owner only: never replay the accepted previous33.
+        import ci_fixture_successor730 as fixture_successor
         relative = "scripts/ci/android_io_remote_routing_source_projection.py"
         document = recovery._document(ROOT)
         row = document["bindings"][relative]
-        self.assertEqual(38, len(recovery.MODIFIED - recovery.FIXTURE_SUCCESSORS742 - {"scripts/ci/test_source_path_memoization714.py", "scripts/ci/android_camera_callback_native_focus.py"}))
-        self.assertEqual(41, len(recovery.MODIFIED - {"scripts/ci/test_source_path_memoization714.py", "scripts/ci/android_camera_callback_native_focus.py"}))
-        self.assertEqual(39, len(recovery.MODIFIED - recovery.FIXTURE_SUCCESSORS742 - {"scripts/ci/android_camera_callback_native_focus.py"}))
-        self.assertEqual(42, len(recovery.MODIFIED - {"scripts/ci/android_camera_callback_native_focus.py"}))
-        self.assertEqual(43, len(recovery.MODIFIED))
+        owning_inputs = recovery.FIXTURE_SUCCESSORS742 | {
+            "scripts/ci/test_source_path_memoization714.py", "scripts/ci/android_camera_callback_native_focus.py",
+        }
+        self.assertTrue(owning_inputs <= recovery.MODIFIED)
+        self.assertEqual(41, len(recovery.MODIFIED - owning_inputs))
+        self.assertEqual(46, len(recovery.MODIFIED))
+        self.assertEqual(recovery.MODIFIED, set(document["bindings"]))
         self.assertEqual(4, len(row["fragments"]))
         self.assertEqual(("e54d0d68283ef8b93498bd50e11322fb51b50b8fcb7cd26edd4ae12270796e15", 16076),
                          (row["before_sha256"], row["before_bytes"]))
@@ -381,8 +390,9 @@ class CentralSourceRecovery740742Controls(unittest.TestCase):
         self.assertIn(relative, joint.fixture_inputs(ROOT))
         self.assertEqual(303, len(joint.fixture_inputs(ROOT)))
         raw = (ROOT / relative).read_bytes()
+        immediate = fixture_successor.current_source_before_fixture_successor(relative, raw, ROOT)
         self.assertEqual(("da51c70226edceedddbc6176c8244680f1fa6a3350e7adab56fe6faf982c0cc0", 15979),
-                         (sha(raw), len(raw)))
+                         (sha(immediate), len(immediate)))
         old = recovery.current_source_before_recovery(relative, raw, ROOT)
         self.assertEqual((row["before_sha256"], row["before_bytes"]), (sha(old), len(old)))
         forward = old
@@ -392,7 +402,7 @@ class CentralSourceRecovery740742Controls(unittest.TestCase):
             self.assertEqual(fragment["after_fragment_sha256"], sha(after))
             self.assertEqual(1, forward.count(before))
             forward = forward.replace(before, after, 1)
-        self.assertEqual(raw, forward)
+        self.assertEqual(immediate, forward)
         self.assertEqual(old, recovery.peel_recovery_for_history(relative, raw, ROOT))
         self.assertIs(old, recovery.peel_recovery_for_history(relative, old, ROOT))
         for bad in (old, raw[:-1], raw + b"\n", b"", None, bytearray(raw), raw.decode()):
@@ -408,11 +418,11 @@ class CentralSourceRecovery740742Controls(unittest.TestCase):
             qualified = joint._raw_payload(relative, raw, latest, ROOT)
             ingress.assert_called_once_with(relative, raw, ROOT)
         self.assertEqual(old, qualified)
-        tree = ast.parse(raw)
+        tree = ast.parse(immediate)
         imports = [(alias.name, alias.asname) for node in tree.body if isinstance(node, ast.Import)
                    for alias in node.names if alias.name == "tooling_recovery671_source_projection"]
         self.assertEqual([("tooling_recovery671_source_projection", "tooling671")], imports)
-        current, prior = definitions(raw), definitions(old)
+        current, prior = definitions(immediate), definitions(old)
         changed = {"source_before_remote_routing", "current_source_before_remote_routing",
                    "peel_remote_routing_for_history"}
         self.assertEqual(set(prior), set(current))

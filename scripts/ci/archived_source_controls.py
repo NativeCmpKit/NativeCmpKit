@@ -19,6 +19,12 @@ ROOT = Path(__file__).resolve().parents[2]
 PROTECTED = "scripts/ci/test_javafx_ordinary_success_trace.py"
 PRE_MIGRATION_SOURCE = "d968257ff8dd3340f6b4cda2f1b890044679635f"
 SHARE_COMPOSITION_SOURCE = "086224e97cf74c1cc30277b4c6b321867de725df"
+CAMERA_TOOLING562_SOURCE = "30db3ed785e13013b5de3939fdd6eb70b6d4b25a"
+ARCHIVE_CONTROL_EVIDENCE = {
+    CAMERA_TOOLING562_SOURCE: (
+        "docs/development/evidence/current-platform-recovery-20261101/camera-home-baseline556-559/final-inputs.json",
+    ),
+}
 EXCLUSIONS = (
     f":(exclude){PROTECTED}",
     ":(exclude)AGENTS.md",
@@ -73,6 +79,7 @@ HISTORICAL_MODULES = {
         "2ee751a203f488249839873bfe6590edd73b65ea", "CameraProducer698FixtureRecoveryControls", 6, 120),
     "test_camera_recents_fixture_recovery": (
         "7c94640aade97d8afc35b595e3109e9fe7619682", "CameraRecentsFixtureRecoveryControls", 4, 120),
+    "test_camera_tooling562_source_projection": (CAMERA_TOOLING562_SOURCE, "CameraTooling562Controls", 6, 120),
     "test_camera_tooling566_source_projection": (
         "4ae49b6e23d13dac4d4da3c869ebb53ba86212c8", "CameraTooling566Controls", 8, 120),
     "test_calendar_share_selector_source_projection": (
@@ -362,6 +369,11 @@ HISTORICAL_METHODS = {module: (binding,) for module, binding in {
             "test_exact_additive_history_preserves_all_old_pins_without_recursive_readmission",
         ),
     ),
+    "test_ios_webview_lifecycle_focus": (
+        PRE_MIGRATION_SOURCE, "IosWebViewLifecycleFocusTests", (
+            "test_host_preserves_the_accepted_worker_native_identity_and_every_cleanup_statement",
+        ),
+    ),
     "test_ios_xcui_foreground_recovery": (
         "ac5e1c4eea203ff521c01438151dd2da61db9ca7", "XcuiForegroundRecoveryControls", (
             "test_current_two_path_inverse_is_exact_and_old_worker_six23_pins_remain_immutable",
@@ -408,6 +420,23 @@ HISTORICAL_METHODS = {module: (binding,) for module, binding in {
     ),
 }.items()}
 
+HISTORICAL_METHODS["test_ci_source_recovery740_742"] += (
+    (PRE_MIGRATION_SOURCE, "CentralSourceRecovery740742Controls", (
+        "test05_generic_exclusions_and_pure676_714_keep_actual_and_original_ast_bodies",
+        "test09_exact_io_owning_import_placement_and_new_outer_binding_are_not303_enrollment",
+    ), True),
+)
+HISTORICAL_METHODS["test_cookie_common_jdk_content_boundary740"] = (
+    (PRE_MIGRATION_SOURCE, "CookieCommonJdkContentBoundary740Controls", (
+        "test01_exact_common_jdk_content_current_history_and_own_guard_preserve_original_cookie_pins",
+    ), True),
+)
+HISTORICAL_METHODS["test_webview_tooling656_successor742"] = (
+    (PRE_MIGRATION_SOURCE, "WebViewTooling656Successor742Controls", (
+        "test_NEW_exact_latest_tooling671_chain_restores_original656_and_preserves_appkit_history",
+    ), True),
+)
+
 # Separate historical stages and classes share this discovery module.
 HISTORICAL_METHODS["test_ci_fixture_successor730"] += (
     (PRE_MIGRATION_SOURCE, "CiFixtureSuccessor730Controls", (
@@ -452,6 +481,12 @@ def _source_snapshot(revision, root):
                 raise ValueError("Historical source archive contains an inadmissible entry")
             package.extractall(checkout, filter="data")
         archive.unlink()
+        for relative in ARCHIVE_CONTROL_EVIDENCE.get(revision, ()):
+            payload = subprocess.check_output(["git", "-C", str(root), "show", f"{revision}:{relative}"], timeout=15)
+            evidence = checkout / relative
+            evidence.parent.mkdir(parents=True, exist_ok=True)
+            with evidence.open("xb") as output:
+                output.write(payload)
         (folder / "tmp").mkdir()
         yield checkout
 
