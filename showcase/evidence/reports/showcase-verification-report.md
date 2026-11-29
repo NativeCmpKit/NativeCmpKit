@@ -12,8 +12,8 @@
 ## 0. v4.1.0 update (current state)
 
 This report was first written against ui-test-actions v3 (`0c818c5d…`). The
-Showcase now runs **ui-test-actions v4.2.4**
-(`ba613cfd496c4bac706ce012fa6f0672e6cb7890`) and the current contract state is:
+Showcase now runs **ui-test-actions v4.3.2**
+(`f873dd459db7f7aae30c88108f05c8e70a169e65`) and the current contract state is:
 
 - Android: **36 passed / 0 failed / 32 captured / 20 not-applicable**.
 - iOS: **23 passed / 0 failed / 1 blocked / 54 captured / 10 not-applicable**.
