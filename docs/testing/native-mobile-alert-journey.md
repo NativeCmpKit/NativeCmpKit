@@ -19,11 +19,19 @@ four outcomes.
 3. Open the single-button alert and verify that no Cancel control is present. Confirm and check the screen is still usable.
 4. Restart the app, reenter the sample, and verify that the previously closed alert remains closed.
 
-For the iPhone profile, set `ios_automation_backend=xctest` to use the released
-standalone `UitaXCTestRunner` on the same owned simulator. The test requires
-`ios_xctest` observations for this selection. The default `axe` profile is
-available for retesting the separately reported startup behavior.
-[UI Test Actions issue #20](https://github.com/ui-test-actions/ui-test-actions/issues/20)
+The iPhone profile defaults to `ios_automation_backend=axe-xctest`. The workflow
+opens the owned Simulator window and, after app launch, checks the AXe tree before
+starting the persistent session. The released `UitaXCTestRunner` is attached to
+that same simulator. UI Test Actions chooses its native accessibility backend and
+escalates observation to XCTest for system sheets when appropriate. The receipt
+records the configured backends and the engine that observed the alert. Hosted
+verification of this alert journey with both backends is pending.
+[Released iOS integration guide](https://github.com/ui-test-actions/ui-test-actions/blob/b26ae05859d24b771ccc52aaaa2c38e434bc3870/docs/automation.md#optional-ios-simulator-accessibility)
+
+Use `ios_automation_backend=axe` to select the persistent bridge and AXe without
+XCTest. Use `ios_automation_backend=xctest` for standalone XCTest. This selection
+requires `ios_xctest` observations. The startup error in the earlier AXe session
+remains tracked upstream. [UI Test Actions issue #20](https://github.com/ui-test-actions/ui-test-actions/issues/20)
 
 The first hosted XCTest route reached the alert on an iPhone Air with iOS 26.5.
 The bound screenshot showed **Ok** and **Cancel**. The driver reported a

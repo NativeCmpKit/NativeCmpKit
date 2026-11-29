@@ -1,11 +1,12 @@
 import hashlib
 import json
 from pathlib import Path
+from subprocess import CompletedProcess, TimeoutExpired
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
-from mobile_alert_journey import exercise
+from mobile_alert_journey import exercise, wait_for_axe_tree
 
 
 PNG = b"\x89PNG\r\n\x1a\n"
@@ -110,6 +111,33 @@ class MobileAlertJourneyTests(unittest.TestCase):
             self.ui.inspect.side_effect = [menu, {"result": {"performance": {"engine": "ios_xctest"}}}, menu]
             result = exercise(self.ui, Path(folder), "ios", "iphone-test-id", xctest=True)
         self.assertEqual(len(result["cases_passed"]), 4)
+
+    def test_combined_iphone_route_accepts_the_persistent_tree_and_xctest_overlay(self):
+        self.ui.device_info.return_value["result"] = {
+            "platform": "ios", "device_id": "iphone-test-id", "form_factor_hardware": "simulator",
+        }
+        menu = {"result": {"nodes": [{"ref": "@e3", "label": "Adaptive Alert Dialog"}]}}
+        screenshot = self.ui.screenshot.return_value.copy()
+        for engine in ("axe_serve", "ios_xctest"):
+            with self.subTest(engine=engine), TemporaryDirectory() as folder:
+                self.ui.inspect.side_effect = [menu, {"result": {"performance": {"engine": engine}}}, menu]
+                self.ui.screenshot.return_value = screenshot.copy()
+                result = exercise(self.ui, Path(folder), "ios", "iphone-test-id", xctest=True, axe=True)
+                self.assertEqual(len(result["cases_passed"]), 4)
+
+    def test_axe_startup_waits_for_an_accessibility_tree_on_the_selected_device(self):
+        command = ["/tools/axe", "describe-ui", "--udid", "owned-iphone"]
+        environment = {"PATH": "/tools"}
+        calls = [TimeoutExpired(command, 5), CompletedProcess(command, 0, '[{"children": []}]'),
+                 CompletedProcess(command, 0, '[{"children": [{"AXLabel": "NativeCmpKit"}]}]')]
+        with patch("mobile_alert_journey.subprocess.run", side_effect=calls) as run, \
+             patch("mobile_alert_journey.time.sleep"):
+            wait_for_axe_tree(Path("/tools/axe"), "owned-iphone", environment)
+        self.assertEqual(run.call_count, 3)
+        for call in run.call_args_list:
+            self.assertEqual(call.args[0], command)
+            self.assertEqual(call.kwargs["env"], environment)
+            self.assertLessEqual(call.kwargs["timeout"], 5)
 
     def test_evidence_survives_a_later_interaction_failure(self):
         reply = self.ui.click.return_value

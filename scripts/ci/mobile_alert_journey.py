@@ -38,7 +38,7 @@ def capture_bound_screenshot(ui, output, name):
     return screenshot
 
 
-def exercise(ui, output, platform, device, *, xctest=False):
+def exercise(ui, output, platform, device, *, xctest=False, axe=False):
     commands = ui.capabilities()["commands"]
     required = {"app.restart", "app.wait_ready", "device.info", "element.assert", "element.click", "element.wait",
                 "screenshot.capture", "tree.diff", "tree.snapshot", "ui.settle"}
@@ -91,7 +91,7 @@ def exercise(ui, output, platform, device, *, xctest=False):
     dialog = ui.inspect(format="compact", visible_only=True)["result"]
     engines = {"a11y_daemon"} if platform == "android" else {"ios_sim_bridge", "axe_serve"}
     if xctest:
-        engines = {"ios_xctest"}
+        engines = engines | {"ios_xctest"} if axe else {"ios_xctest"}
     if dialog.get("performance", {}).get("engine") not in engines:
         raise ValueError(f"The alert was not observed through a persistent native engine: {sorted(engines)}")
     screenshot = capture_bound_screenshot(ui, output, "alert")
@@ -119,6 +119,26 @@ def exercise(ui, output, platform, device, *, xctest=False):
         raise ValueError("The Android journey must use the persistent accessibility daemon to inject taps")
     return {"cases_passed": ["cancel", "confirm_after_reopen", "confirm_without_cancel", "restart_and_reenter"],
             **alert_evidence, "actions": events}
+
+
+def wait_for_axe_tree(axe, device, environment, timeout=30):
+    """Wait for the launched simulator to expose a tree before opening the UI session."""
+    deadline = time.monotonic() + timeout
+    command = [str(axe), "describe-ui", "--udid", device]
+    while (remaining := deadline - time.monotonic()) > 0:
+        try:
+            observed = subprocess.run(command, capture_output=True, check=True, text=True,
+                                      timeout=min(5, remaining), env=environment)
+            roots = json.loads(observed.stdout)
+            if isinstance(roots, list) and any(
+                isinstance(root, dict) and isinstance(root.get("children"), list) and root["children"]
+                for root in roots
+            ):
+                return
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, json.JSONDecodeError):
+            pass
+        time.sleep(min(0.25, max(0, deadline - time.monotonic())))
+    raise RuntimeError("AXe did not expose the launched simulator's accessibility tree before session startup")
 
 
 def run(upstream, platform, device, output, axe, *, xctest=False):
@@ -164,6 +184,8 @@ def run(upstream, platform, device, output, axe, *, xctest=False):
             subprocess.run(["xcrun", "simctl", "launch", device, APP], check=True, timeout=30, env=env)
             env["UI_TEST_IOS_XCTEST_URL"] = f"http://127.0.0.1:{client.port}"
             env["UI_TEST_IOS_XCTEST_TOKEN"] = runner.token
+        if axe is not None:
+            wait_for_axe_tree(axe, device, env)
         done = threading.Event()
 
         def renew():
@@ -190,7 +212,7 @@ def run(upstream, platform, device, output, axe, *, xctest=False):
                     raise ValueError("The native UI journey requires a runner-local listener")
                 with LiveUI.open(connection, token_file) as ui:
                     try:
-                        result = exercise(ui, output, platform, device, xctest=xctest)
+                        result = exercise(ui, output, platform, device, xctest=xctest, axe=axe is not None)
                     except Exception:
                         try:
                             # Retain offscreen nodes when diagnosing the XCTest viewport.
@@ -217,6 +239,8 @@ def run(upstream, platform, device, output, axe, *, xctest=False):
                     raise RuntimeError("The owned native UI session did not close cleanly")
                 result.update(repository_revision=os.environ["GITHUB_SHA"], ui_test_actions_revision=actual,
                               platform=platform, transport="local", elapsed_seconds=time.monotonic() - started)
+                if platform == "ios":
+                    result["ios_backends_configured"] = (["axe"] if axe is not None else []) + (["xctest"] if xctest else [])
                 (output / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
             finally:
                 (control / "stop").touch()
@@ -240,12 +264,11 @@ if __name__ == "__main__":
     parser.add_argument("--platform", required=True, choices=("android", "ios"))
     parser.add_argument("--device", required=True)
     parser.add_argument("--output", required=True, type=Path)
-    backend = parser.add_mutually_exclusive_group()
-    backend.add_argument("--axe", type=Path)
-    backend.add_argument("--ios-xctest", action="store_true")
+    parser.add_argument("--axe", type=Path)
+    parser.add_argument("--ios-xctest", action="store_true")
     options = parser.parse_args()
     if (options.platform == "ios") != (options.axe is not None or options.ios_xctest):
-        parser.error("Select one native backend for iOS only")
+        parser.error("Select at least one native backend for iOS only")
     run(options.upstream.resolve(strict=True), options.platform, options.device,
         options.output.resolve(), options.axe.resolve(strict=True) if options.axe else None,
         xctest=options.ios_xctest)

@@ -14,8 +14,8 @@ on:
       ios_automation_backend:
         description: Native iPhone backend for the sample automation profile
         type: choice
-        options: [axe, xctest]
-        default: axe
+        options: [axe-xctest, axe, xctest]
+        default: axe-xctest
 permissions:
   contents: read
 concurrency:
@@ -1105,7 +1105,7 @@ jobs:
             --simulator "$device" --timeout 3600 --xcode-timeout 1200
           if [[ "$IDENTITY_PROFILE" == identity-apple-sample-automation ]]; then
             case "$IOS_AUTOMATION_BACKEND" in
-              axe)
+              axe|axe-xctest)
                 axe_dir="$RUNNER_TEMP/nativecmpkit-axe"
                 mkdir "$axe_dir"
                 asset=AXe-macOS-v2.1.1-universal.tar.gz
@@ -1116,6 +1116,9 @@ jobs:
                 axe=$(find "$axe_dir" -type f -name axe -print -quit)
                 test -x "$axe"
                 native_backend=(--axe "$axe")
+                if [[ "$IOS_AUTOMATION_BACKEND" == axe-xctest ]]; then
+                  native_backend+=(--ios-xctest)
+                fi
                 ;;
               xctest) native_backend=(--ios-xctest) ;;
               *) printf 'Unknown iPhone automation backend: %s\n' "$IOS_AUTOMATION_BACKEND" >&2; exit 2 ;;
@@ -1123,6 +1126,9 @@ jobs:
             app=build/ci-sample-xcode/Build/Products/Debug-iphonesimulator/NativeCmpKit.app
             codesign --force --deep --sign - "$app"
             xcrun simctl bootstatus "$device" -b
+            if [[ "$IOS_AUTOMATION_BACKEND" != xctest ]]; then
+              open -a Simulator --args -CurrentDeviceUDID "$device"
+            fi
             xcrun simctl install "$device" "$app"
             xcrun simctl launch "$device" io.github.apdelrahman1911.nativecmpkit.sample
             "$RUNNER_TEMP/nativecmpkit-ui-python/bin/python" -B scripts/ci/mobile_alert_journey.py \
