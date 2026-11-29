@@ -248,22 +248,25 @@ def find_any(ui, text, timeout_ms=3000):
     return observation
 
 
-def click_text_scroll(ui, text, scrolls=8):
+def click_text_scroll(ui, text, scrolls=14):
     for _ in range(scrolls):
-        observation = find_any(ui, text, timeout_ms=1200)
+        observation = find_any(ui, text, timeout_ms=1000)
         if observation.get("satisfied") and observation.get("nodes"):
+            time.sleep(0.3)
             tour.click_text(ui, text)
             return
-        tour.scroll_list(ui, 3)
+        tour.scroll_list(ui, 30)
+        time.sleep(0.3)
     raise AssertionError(f"could not scroll to {text!r}")
 
 
-def assert_text_scroll(ui, text, scrolls=8):
+def assert_text_scroll(ui, text, scrolls=14):
     for _ in range(scrolls):
-        observation = tour.soft_find(ui, {"text_contains": text}, timeout_ms=1200)
+        observation = tour.soft_find(ui, {"text_contains": text}, timeout_ms=1000)
         if observation.get("satisfied"):
             return observation
-        tour.scroll_list(ui, 3)
+        tour.scroll_list(ui, 30)
+        time.sleep(0.3)
     raise AssertionError(f"missing visible text {text!r}")
 
 
