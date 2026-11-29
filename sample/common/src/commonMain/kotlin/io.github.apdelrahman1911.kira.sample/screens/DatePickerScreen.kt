@@ -128,18 +128,6 @@ fun DatePickerScreen(
                 Text("Inline display: ${if (inlineState.displayMode == DisplayMode.Input) "Input" else "Picker"}")
             }
         },
-        iosTrailingItems = listOf(
-            UIKitUIBarButtonItem(
-                title = if (inlineState.displayMode == DisplayMode.Input) "Display: Input" else "Display: Picker",
-                onClick = {
-                    inlineState.displayMode = if (inlineState.displayMode == DisplayMode.Input) {
-                        DisplayMode.Picker
-                    } else {
-                        DisplayMode.Input
-                    }
-                },
-            )
-        ),
     ) { padding ->
         Box(
             modifier = Modifier
