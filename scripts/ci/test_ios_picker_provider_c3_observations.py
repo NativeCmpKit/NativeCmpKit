@@ -205,10 +205,12 @@ class ProviderC3FailureBoundaryControls(unittest.TestCase):
         options = next(node for node in run.body if isinstance(node, ast.Try)).body
         branches = [node for node in options if isinstance(node, ast.If) and isinstance(node.test, ast.Name) and node.test.id == "provider_c3_only"]
         self.assertEqual(1, len(branches))
-        self.assertIn('provider_c3_options["provider_c3_installed_executable"] = installed_executable', source)
+        option = 'diagnostic_options["provider_c3_installed_executable"] = installed_executable'
+        self.assertEqual(1, source.count(option))
+        self.assertIn(option, ast.get_source_segment(source, branches[0]))
         self.assertNotIn("provider_c3_installed_executable=None", source)
         forward = next(node for node in ast.walk(run) if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "forward_application")
-        self.assertTrue(any(keyword.arg is None and isinstance(keyword.value, ast.Name) and keyword.value.id == "provider_c3_options" for keyword in forward.keywords))
+        self.assertTrue(any(keyword.arg is None and isinstance(keyword.value, ast.Name) and keyword.value.id == "diagnostic_options" for keyword in forward.keywords))
         host = (root / "nativecmpkit-file-picker/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/internal/NativePickerApplicationHost.kt").read_text()
         body = host.split("fun nativeApplicationMain(arguments: Array<String>) {", 1)[1]
         self.assertLess(body.index("UIApplicationMain(0, null, null, NSStringFromClass(delegate))"), body.index("if (arguments.size == 3"))

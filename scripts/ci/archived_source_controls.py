@@ -169,6 +169,35 @@ HISTORICAL_METHODS = {
             "test_dispatch_leaf_is_unlisted_by_all_existing_source_bindings_and_original_actions_are_unchanged",
         ),
     ),
+    "test_android_io_named_button_rendering": (
+        PRE_MIGRATION_SOURCE, "NamedSystemButtonRenderingControls", (
+            "test_exact_four_deltas_roundtrip_retains_original_observers_actions_and_source",
+            "test_historical_resource_and_detail_bridges_return_exact_current_and_old_hashes",
+        ),
+    ),
+    "test_android_io_named_gate_details": (
+        PRE_MIGRATION_SOURCE, "NamedSystemIoGateDetailImportantControls", (
+            "test_exact_derivative_inverse_retains_authored_observer_and_original_native_bytes",
+        ),
+    ),
+    "test_android_io_named_system_documents_gate_observation_placement": (
+        PRE_MIGRATION_SOURCE, "NamedSystemIoGateObservationPlacementNewControl", (
+            "test_new_relocated_row_closing_cannot_label_toolbar_timeout_as_owned_row",
+        ),
+    ),
+    "test_android_io_named_system_documents_gate_observations": (
+        PRE_MIGRATION_SOURCE, "NamedSystemIoGateObservationNewControls", (
+            "test_new_complete_inverse_preserves_original_and_cannot_certify_native",
+            "test_new_direct_historical_resource_bridge_retains_original154_hash_without_old_test_replay",
+        ),
+    ),
+    "test_android_io_named_system_resource_admission": (
+        PRE_MIGRATION_SOURCE, "NamedSystemResourceAdmissionControls", (
+            "test_original_native_selectors_callback_grants_IO_and_cleanup_are_exact_bytes",
+            "test_historical22_reconstruction_retains_original_canonical_hash_and_mutations",
+            "test_current_manifest_history_requires_exact_remote_union_and_rejects_prior_or_drift",
+        ),
+    ),
     "test_android_permission_demo_selector": (
         PRE_MIGRATION_SOURCE, "AndroidPermissionDemoSelectorGuards", (
             "test_removing_only_selection_metadata_restores_every_original_source_byte",

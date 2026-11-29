@@ -172,18 +172,21 @@ class MacOsShareLifecycleFinalHarnessControls(unittest.TestCase):
 
     def test_actual_native_reports_are_exclusively_fresh_reached_cases_with_red_cleanup(self):
         source = (ROOT / "nativecmpkit-share/native/tests/appkit_lifecycle/cases.rs").read_text()
-        report = source.split("pub(crate) fn run()", 1)[1]
+        launch = source.split("pub(crate) fn run()", 1)[1].split("\nfn run_selected(", 1)[0]
+        self.assertIn("run_selected(&selected)", launch)
+        self.assertIn("std::process::exit(i32::from(!matches!(result, Ok(true))))", launch)
+        report = source.split("\nfn run_selected(", 1)[1].split("\nfn failed_owned_key_wait(", 1)[0]
         self.assertIn('format!("process-{}", std::process::id())', report)
         self.assertIn('std::fs::create_dir(&output)', report)
         self.assertNotIn('remove_dir_all', report)
-        self.assertIn('for (name, case) in selected', report)
+        self.assertIn('for &(name, case) in selected', report)
         self.assertIn('result.is_ok() && cleanup.is_ok() && !CONTROL_FAILED.load(', report)
         self.assertIn('usize::from(!passed)', report)
         self.assertIn('TEST-{name}.xml', report)
         self.assertIn('actual-native=true live={}', report)
         self.assertIn('controlled-callbacks-not-recipient=true', report)
         self.assertIn('if failed {\n            break;', report)
-        self.assertIn('std::process::exit(1)', report)
+        self.assertTrue(report.rstrip().endswith("!failed\n}"))
         self.assertNotRegex(report, r"<skipped|read_to_string|junit_cases|copy\(")
 
     def test_controlled_native_dismissal_calls_actual_receiver_and_terminal_result(self):

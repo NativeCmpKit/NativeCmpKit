@@ -215,8 +215,11 @@ class OfflineToolingWorkflowControls(unittest.TestCase):
         self.assertIn('python3 -B scripts/ci/offline_tooling_provenance.py "${arguments[@]}"\n          unset ' + TOKEN + "\n          python3 -B - <<'PYTHON'", run)
         self.assertNotIn("github.token", source.replace(offline, "", 1))
         self.assertIn("persist-credentials: false", owner)
-        self.assertIn("no publication/deployment", source.lower())
-        self.assertIn("action shas are voluntary, not a required setting", source.lower())
+        self.assertNotRegex(source, r"(?m)^\s+[a-z-]+:\s*write\b")
+        action_refs = re.findall(r"(?m)^\s+(?:- )?uses:\s+(\S+)", source)
+        self.assertTrue(action_refs)
+        for action_ref in action_refs:
+            self.assertRegex(action_ref, r"^[\w.-]+/[\w.-]+(?:/[\w.-]+)*@[a-f0-9]{40}$")
 
     def test_w4_five_fresh_indexes_and_requested_profile_remain_outside_reused_scopes(self):
         index, profile = step(INDEX), step(PROFILE)
