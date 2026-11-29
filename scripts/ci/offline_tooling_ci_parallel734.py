@@ -20,6 +20,8 @@ import time
 import unittest
 import warnings
 
+from archived_source_controls import HISTORICAL_MODULES, archived_module_suite
+
 ROOT = Path(__file__).resolve().parents[2]
 DIRECTORY, PATTERN = "scripts/ci", "test_*.py"
 WORKERS = 2
@@ -41,7 +43,9 @@ def _discover(modules):
     suites = []
     for module in modules:
         try:
-            suite = loader.loadTestsFromName(module)
+            binding = HISTORICAL_MODULES.get(module)
+            suite = (archived_module_suite(module, binding, loader, root=ROOT)
+                     if binding else loader.loadTestsFromName(module))
         except (Exception, SystemExit) as error:
             # Record a broken module as a failure while still running every other module.
             def failed_import(error=error):

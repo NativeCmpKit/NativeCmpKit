@@ -4,12 +4,14 @@ import io
 import json
 import os
 from pathlib import Path
+import subprocess
 import tempfile
 import sys
 import types
 import unittest
 from unittest.mock import patch
 
+import archived_source_controls as historical
 import offline_tooling_ci_parallel734 as p
 import offline_tooling_reuse as reuse
 
@@ -24,6 +26,7 @@ class FixedCiParallel734Tests(unittest.TestCase):
         directory = self.root / "scripts/ci"
         directory.mkdir(parents=True)
         (directory / "offline_tooling_ci_parallel734.py").write_bytes(Path(p.__file__).read_bytes())
+        (directory / "archived_source_controls.py").write_bytes(Path(historical.__file__).read_bytes())
 
     def run_fixture(self, left, right, seconds=5):
         directory = self.root / "scripts/ci"
@@ -178,6 +181,49 @@ def load_tests(loader, tests, pattern):
         self.assertIn(b"AssertionError: original fixture import failure", output)
         self.assertEqual(1, output.count(b"healthy-module-executed"))
         self.assertIn(b"FAILED (failures=1)", output)
+
+    def test_archive_discovery_uses_the_exact_original_population_and_reports_child_failures(self):
+        module = "test_archive_contract734"
+        case = "Original"
+        path = self.root / "scripts/ci" / f"{module}.py"
+        source = """import unittest
+class Original(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.seen = []
+    def test_first(self):
+        self.seen.append('first')
+    def test_second(self):
+        self.assertEqual(['first'], self.seen)
+"""
+
+        def git(*args):
+            return subprocess.run(["git", "-C", str(self.root), *args], check=True,
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True).stdout.strip()
+
+        git("init", "-q")
+        git("config", "user.name", "CI Fixture")
+        git("config", "user.email", "ci-fixture@example.invalid")
+        for variant, body, expected_passes in (
+            ("passing", source, 2),
+            ("skipped", source.replace("    def test_second", "    @unittest.skip('fixture skip')\n    def test_second"), 0),
+        ):
+            with self.subTest(variant=variant):
+                path.write_text(body, encoding="utf-8")
+                git("add", str(path))
+                git("commit", "-qm", variant)
+                revision = git("rev-parse", "HEAD")
+                path.write_text("raise AssertionError('current source must not be imported')\n" + source, encoding="utf-8")
+                with patch.object(p, "ROOT", self.root), patch.dict(p.HISTORICAL_MODULES, {module: (revision, case, 2, 20)}):
+                    suite = p._discover([module])
+                    plan = p._plan(suite)
+                self.assertEqual(2, plan[0][2])
+                result = unittest.TestResult()
+                suite.run(result)
+                self.assertEqual(expected_passes, result.testsRun)
+                self.assertEqual(variant == "passing", result.wasSuccessful())
+                if variant == "skipped":
+                    self.assertIn("fixture skip", result.errors[0][1])
 
     def test_borrowed_case_load_tests_preserves_A_B_A_fixture_transitions(self):
         self.write_trace_fixture()

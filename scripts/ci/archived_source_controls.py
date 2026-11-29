@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Run byte-bound historical controls against the source revision they certify."""
+import ast
+from contextlib import contextmanager
 from functools import wraps
+import json
 import os
 from pathlib import Path
 import re
@@ -19,6 +22,115 @@ EXCLUSIONS = (
     ":(exclude,glob)docs/**/evidence/**",
     ":(exclude,glob)docs/**/upstream-snapshots/**",
 )
+
+HISTORICAL_MODULES = {
+    # These modules validate exact source images during import. Keep the original
+    # snapshots and run the current migration's admission tests separately.
+    "test_android_camera_pre_reporter_fail_fast": (
+        "0c7a909e734ec34f2d305b13270a8dfaed03b74e", "PreReporterFailFastNewOnlyTests", 18, 1000),
+    "test_android_camera_scalar_control_refusal": (
+        "23e0ed9bc68c78b7c1e2549c1518a86d172e4b8c", "ScalarControlRefusalNewOnlyTests", 12, 120),
+    "test_android_camera_settings_activity_reference_prefix_diagnostics": (
+        "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "CameraActivityReferencePrefixDiagnosticsNewOnlyTests", 9, 120),
+    "test_android_camera_startup_readiness": (
+        "34a533b93599b00a15d80b4445ce332335a98c60", "CameraStartupReadinessNewOnlyTests", 18, 120),
+    "test_apple_image_launcher_source_projection": (
+        "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "ImageLauncherSourceProjectionControls", 12, 120),
+    "test_ui_alert_important_recovery": (
+        "2d0af6e92fe0aba099afb8a199ff9351cc6142c3", "AlertImportantRecoveryNewOnlyTests", 19, 120),
+}
+
+
+@contextmanager
+def _source_snapshot(revision, root):
+    if re.fullmatch(r"[0-9a-f]{40}", revision) is None:
+        raise ValueError("A full historical commit is required")
+    with TemporaryDirectory(prefix="nativecmpkit-historical-controls-") as name:
+        folder = Path(name)
+        archive = folder / "source.tar"
+        with archive.open("xb") as output:
+            subprocess.run(["git", "-C", str(root), "archive", "--format=tar", revision, "--", ".", *EXCLUSIONS],
+                           stdout=output, check=True, timeout=45)
+        checkout = folder / "checkout"
+        checkout.mkdir()
+        with tarfile.open(archive) as package:
+            if any(member.name == PROTECTED or not (member.isfile() or member.isdir()) for member in package.getmembers()):
+                raise ValueError("Historical source archive contains an inadmissible entry")
+            package.extractall(checkout, filter="data")
+        archive.unlink()
+        (folder / "tmp").mkdir()
+        yield checkout
+
+
+def _environment(checkout):
+    private_temp = str(checkout.parent / "tmp")
+    return {**os.environ, "PYTHONPATH": str(checkout / "scripts/ci"), "PYTHONNOUSERSITE": "1",
+            "TMPDIR": private_temp, "TMP": private_temp, "TEMP": private_temp}
+
+
+# Keep the original module and class fixtures in one child. The result file is
+# separate from the log so native-output-like strings cannot count as cases.
+_RUN_ARCHIVED_CLASS = """
+import json
+from pathlib import Path
+import sys
+import unittest
+
+class Result(unittest.TextTestResult):
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.successes = []
+
+    def addSuccess(self, test):
+        super().addSuccess(test)
+        self.successes.append(test.id())
+
+suite = unittest.defaultTestLoader.loadTestsFromName(sys.argv[1])
+result = unittest.TextTestRunner(resultclass=Result, verbosity=2).run(suite)
+Path(sys.argv[2]).write_text(json.dumps(result.successes), encoding="ascii")
+sys.exit(0 if result.wasSuccessful() and result.testsRun == len(result.successes) else 1)
+"""
+
+
+def archived_module_suite(module, binding, loader, root=ROOT):
+    """Keep every original test identity and require a real pass from the snapshot."""
+    revision, class_name, count, timeout = binding
+    source = root / "scripts/ci" / f"{module}.py"
+    if source.relative_to(root).as_posix() == PROTECTED:
+        raise ValueError("Protected test suite cannot be archived")
+    tree = ast.parse(source.read_bytes(), filename=str(source))
+    classes = {}
+    for owner in (node for node in tree.body if isinstance(node, ast.ClassDef)):
+        methods = [node.name for node in owner.body
+                   if isinstance(node, ast.FunctionDef) and node.name.startswith("test_")]
+        if methods:
+            classes[owner.name] = methods
+    names = classes.get(class_name, ())
+    if set(classes) != {class_name} or len(names) != count or len(set(names)) != count:
+        raise ValueError(f"Historical test population changed for {module}")
+    qualified_class = f"{module}.{class_name}"
+    expected = {f"{qualified_class}.{name}" for name in names}
+
+    def setup(cls):
+        with _source_snapshot(revision, root) as checkout:
+            receipt = checkout.parent / "successful-tests.json"
+            result = subprocess.run([sys.executable, "-B", "-c", _RUN_ARCHIVED_CLASS, qualified_class, str(receipt)],
+                                    cwd=checkout, env=_environment(checkout), stdout=subprocess.PIPE,
+                                    stderr=subprocess.STDOUT, text=True, timeout=timeout)
+            if result.returncode != 0:
+                raise AssertionError(f"Historical suite {qualified_class} at {revision} exited {result.returncode}\n"
+                                     f"{result.stdout[-12000:]}")
+            successes = json.loads(receipt.read_text(encoding="ascii"))
+            if type(successes) is not list or len(successes) != count or set(successes) != expected:
+                raise AssertionError(f"Historical suite {qualified_class} did not execute its exact test population")
+            cls.successes = frozenset(successes)
+
+    def verify(self):
+        self.assertIn(self.id(), self.successes)
+
+    case = type(class_name, (unittest.TestCase,), {"__module__": module, "setUpClass": classmethod(setup),
+                                                   **dict.fromkeys(names, verify)})
+    return loader.loadTestsFromTestCase(case)
 
 
 def archived_source_controls(revision, methods=None, *, timeout=60, use_current_case=False):
@@ -47,24 +159,12 @@ def archived_source_controls(revision, methods=None, *, timeout=60, use_current_
 
             def clean():
                 nonlocal source
-                staging.cleanup()
+                snapshot_context.__exit__(None, None, None)
                 source = None
 
-            staging = TemporaryDirectory(prefix="nativecmpkit-historical-controls-")
+            snapshot_context = _source_snapshot(revision, ROOT)
+            checkout = snapshot_context.__enter__()
             owner.addClassCleanup(clean)
-            folder = Path(staging.name)
-            archive = folder / "source.tar"
-            with archive.open("xb") as output:
-                subprocess.run(["git", "-C", str(ROOT), "archive", "--format=tar", revision, "--", ".", *EXCLUSIONS],
-                               stdout=output, check=True, timeout=45)
-            checkout = folder / "checkout"
-            checkout.mkdir()
-            with tarfile.open(archive) as package:
-                if any(member.name == PROTECTED or not (member.isfile() or member.isdir()) for member in package.getmembers()):
-                    raise ValueError("Historical source archive contains an inadmissible entry")
-                package.extractall(checkout, filter="data")
-            archive.unlink()
-            (folder / "tmp").mkdir()
             if use_current_case:
                 # Leave the original case and every historical input byte intact.
                 with (checkout / current_runner).open("xb") as test:
@@ -77,15 +177,12 @@ def archived_source_controls(revision, methods=None, *, timeout=60, use_current_
             def run(self):
                 checkout = snapshot()
                 case = f"{module}.{owner.__name__}.{method.__name__}"
-                private_temp = str(checkout.parent / "tmp")
-                environment = {**os.environ, "PYTHONPATH": str(checkout / "scripts/ci"),
-                               "PYTHONNOUSERSITE": "1", "TMPDIR": private_temp, "TMP": private_temp, "TEMP": private_temp}
                 if use_current_case:
                     invocation = [str(current_runner), "-v", f"{owner.__name__}.{method.__name__}"]
                 else:
                     invocation = ["-m", "unittest", "-v", case]
                 result = subprocess.run([sys.executable, "-B", *invocation], cwd=checkout,
-                                        env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                        env=_environment(checkout), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                         text=True, timeout=timeout)
                 if (result.returncode != 0 or not re.search(r"(?m)^Ran 1 test in\b", result.stdout)
                         or not result.stdout.rstrip().endswith("\nOK")):
