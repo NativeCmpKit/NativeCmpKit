@@ -37,6 +37,8 @@ HISTORICAL_MODULES = {
         "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "CameraActivityReferencePrefixDiagnosticsNewOnlyTests", 9, 120),
     "test_android_camera_startup_readiness": (
         "34a533b93599b00a15d80b4445ce332335a98c60", "CameraStartupReadinessNewOnlyTests", 18, 120),
+    "test_android_external337_fixture_recovery": (
+        "dd614a75bba7dda1678f7a0cfcf97943697db92f", "External337FixtureRecoveryControls", 6, 120),
     "test_android_io_named_system_resource_qualification": (
         PRE_MIGRATION_SOURCE, "NamedSystemFixedCandidateQualificationControls", 22, 90),
     "test_android_io_named_system_resource_refusal": (
@@ -57,6 +59,10 @@ HISTORICAL_MODULES = {
         PRE_MIGRATION_SOURCE, "HomeAffinitySourceProjectionControls", 6, 120),
     "test_camera_home_baseline_source_projection": (
         "ecb6559dfd8a76f438fdcc034c99b8a8f49fd422", "HomeBaselineHistoryTests", 8, 120),
+    "test_camera_producer698_fixture_recovery": (
+        "2ee751a203f488249839873bfe6590edd73b65ea", "CameraProducer698FixtureRecoveryControls", 6, 120),
+    "test_camera_recents_fixture_recovery": (
+        "7c94640aade97d8afc35b595e3109e9fe7619682", "CameraRecentsFixtureRecoveryControls", 4, 120),
     "test_camera_tooling566_source_projection": (
         "4ae49b6e23d13dac4d4da3c869ebb53ba86212c8", "CameraTooling566Controls", 8, 120),
     "test_calendar_share_selector_source_projection": (
@@ -71,6 +77,8 @@ HISTORICAL_MODULES = {
         "c5bc917a5e56d0249383ae2e3e8f0cd65b60ba58", "DesktopWindowsTlsRecoveryControls", 8, 120),
     "test_ios_geometry_simulator_source_projection": (
         "f566078507bbfc000244561ed925565913c3342b", "OwnedGeometrySourceControls", 8, 120),
+    "test_ios_modal_fixture_reader_recovery": (
+        "5e0dc71311035d074725fdd1e67f0ea1756de12b", "ModalFixtureReaderRecoveryControls", 3, 120),
     "test_ios_modal_shared_fixture_recovery": (
         PRE_MIGRATION_SOURCE, "SharedModalFixtureRecoveryControls", 2, 120),
     "test_ios_owned_geometry_fixture_recovery": (
@@ -101,6 +109,8 @@ HISTORICAL_MODULES = {
         "5539c0085dd8e1f3af4302026556aaa7bdabef96", "ShareClipboardWasmFrameworkRecoveryTests", 12, 120),
     "test_share_clipboard_wasm_recovery": (
         "5539c0085dd8e1f3af4302026556aaa7bdabef96", "ShareClipboardWasmRecoveryTests", 17, 120),
+    "test_share_clipboard_wasm_selection_diagnostic": (
+        "5539c0085dd8e1f3af4302026556aaa7bdabef96", "ShareClipboardWasmSelectionDiagnosticTests", 4, 120),
     "test_terminal_awt240_source_projection": (
         "34a533b93599b00a15d80b4445ce332335a98c60", "TerminalAwt240SourceControls", 8, 180),
     "test_ui_alert_container_timeout_observation": (
@@ -179,6 +189,11 @@ HISTORICAL_METHODS = {
         PRE_MIGRATION_SOURCE, "DesktopWebViewStopWindowsRecoveryTests", (
             "test_failure_resource_capture_is_one_post_refusal_guarded_call_with_original_fixture_bytes_preserved",
             "test_sole_fixture_insertion_accepted_bodies_production_and_evidence_pipeline_are_unchanged",
+        ),
+    ),
+    "test_desktop_webview_stop_failure_frames": (
+        "c660de30f4ede3303dd4af27614082ed2bb5abd1", "DesktopWebViewStopFailureFramesSourceTest", (
+            "test_new_frame_extension_inverse_preserves_original_stop_fixture_and_resource_body",
         ),
     ),
     "test_ci_fixture_successor730": (
