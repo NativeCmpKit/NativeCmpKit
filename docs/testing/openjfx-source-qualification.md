@@ -105,6 +105,32 @@ inside the pinned compatibility image. Its report compares archive header and
 member payload hashes to isolate the compiler difference before another full
 WebKit rebuild. Production reproducibility remains pending.
 
+## Linux ARM64 retry
+
+Run `46225273250` built the SDK at
+`d52cd50f27cf315fdf6e9c68ccc65844c68b9a39`. Gradle exited 0 after all 148 tasks
+in 3h35m36s. The SDK requires glibc 2.35, compared with glibc 2.38 for the
+ordinary classifier. Its native imports contain zero shared GCC or C++ runtime
+dependencies. The two ARM64 SDK builds matched 29 of 30 binary hashes.
+`libjfxwebkit.so` is the remaining differing file.
+[Authenticated ARM64 evidence](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46225273250/artifacts/15301874406)
+
+All four HTTP/1 cancellation cases passed. The lifecycle probe observed 16
+repeated peer closures with 24 file descriptors before and after. The HTTP/2
+peer received `RST_STREAM` with `CANCEL` on stream 1. Streams 3 and 5 completed
+on the same connection. The pinned Noble benchmark recorded zero suspect
+regressions. The ordinary and candidate median navigation times were 13.74 ms
+and 13.91 ms. Their 95th percentiles were 24.06 ms and 24.02 ms.
+[ARM64 runtime evidence](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46225273250/artifacts/15301874406)
+
+The job exited 1 during WebView producer staging. Gradle found zero publication
+tasks where the fixture requires the WebView metadata and Desktop tasks.
+Independent consumer execution remains pending. The staging change defers
+publication selection to task graph construction and adds
+`webview-staging-linux-arm64`. The profile runs the actual local staging
+command and inspects both publications on the same Ubuntu ARM64 image.
+[Staging change](https://github.com/NativeCmpKit/NativeCmpKit/commit/e341adc5405a0e292843825b636aa1e1155d88a0)
+
 ## Production qualification
 
 Production qualification additionally requires a repeatable image and toolchain, matching native corresponding sources and notices for every shipped classifier, dependency provenance and security review, and ABI and packaged consumer results on Linux x64, Linux ARM64, macOS x64, macOS ARM64 and Windows x64. Verify public Stop, repeated loads, navigation replacement and disposal while work is pending. Observe peer termination, resource accounting after repeated use, concurrent isolation, and performance against the ordinary dependency. The physical-device and publication gates are required independently.
