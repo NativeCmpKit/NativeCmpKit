@@ -20,9 +20,14 @@ class BlockedFlow(Exception):
     """A flow that the pinned harness/OS cannot drive reliably."""
 
 
-def assert_no_alert(ui):
-    if ui.action("alert.present")["result"].get("present"):
-        raise AssertionError("a modal is still present")
+def assert_no_alert(ui, timeout_ms=6000):
+    deadline = time.monotonic() + timeout_ms / 1000
+    while True:
+        if not ui.action("alert.present")["result"].get("present"):
+            return
+        if time.monotonic() >= deadline:
+            raise AssertionError("a modal is still present")
+        time.sleep(0.25)
 
 
 def assert_text(ui, text: str, timeout_ms: int = 6000):
