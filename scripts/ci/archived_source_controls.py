@@ -47,6 +47,10 @@ HISTORICAL_MODULES = {
         PRE_MIGRATION_SOURCE, "Home571FixtureRecoveryControls", 4, 120),
     "test_camera_home_affinity_source_projection": (
         PRE_MIGRATION_SOURCE, "HomeAffinitySourceProjectionControls", 6, 120),
+    "test_calendar_share_selector_source_projection": (
+        "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "CalendarShareSelectorSourceControls", 6, 120),
+    "test_ci245_terminal_source_bridge": (
+        "34a533b93599b00a15d80b4445ce332335a98c60", "CI245TerminalBridgeControls", 6, 120),
     "test_ci668_outer_source_projection": (
         "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "Ci668OuterIngressTests", 8, 180),
     "test_ci_source_domain740": (
@@ -71,10 +75,16 @@ HISTORICAL_MODULES = {
         PRE_MIGRATION_SOURCE, "SheetRepeatFixtureRecoveryControls", 3, 120),
     "test_ios_ui_related_source_projection": (
         "afc0a727f60a9278c96cf9721157ba7413229c10", "UiRelatedSourceProjectionControls", 11, 180),
+    "test_producer698_batch_source_fixture_recovery": (
+        "2ee751a203f488249839873bfe6590edd73b65ea", "Producer698BatchSourceFixtureRecoveryControls", 8, 180),
     "test_share_clipboard_wasm_framework_recovery": (
         "5539c0085dd8e1f3af4302026556aaa7bdabef96", "ShareClipboardWasmFrameworkRecoveryTests", 12, 120),
     "test_share_clipboard_wasm_recovery": (
         "5539c0085dd8e1f3af4302026556aaa7bdabef96", "ShareClipboardWasmRecoveryTests", 17, 120),
+    "test_terminal_awt240_source_projection": (
+        "34a533b93599b00a15d80b4445ce332335a98c60", "TerminalAwt240SourceControls", 8, 180),
+    "test_ui_alert_container_timeout_observation": (
+        "2d0af6e92fe0aba099afb8a199ff9351cc6142c3", "AlertContainerTimeoutNewSourceControls", 6, 120),
     "test_ui_alert_important_recovery": (
         "2d0af6e92fe0aba099afb8a199ff9351cc6142c3", "AlertImportantRecoveryNewOnlyTests", 19, 120),
 }
