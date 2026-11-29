@@ -7,8 +7,8 @@ Regenerate both files with `python3 showcase/generate_coverage.py`.
 
 Statuses: **passed** = a functional flow asserted observable state; **captured** = a reviewed screenshot only; **failed** = flow ran and the assertion failed; **blocked** = the pinned harness cannot drive the surface; **not-run** = no hosted evidence yet; **not-applicable** = the API or sample section does not exist on that platform.
 
-- android: 32 captured, 20 not-applicable, 36 passed
-- ios: 1 blocked, 54 captured, 10 not-applicable, 23 passed
+- android: 29 captured, 20 not-applicable, 39 passed
+- ios: 1 blocked, 51 captured, 10 not-applicable, 26 passed
 
 Functional flow evidence lives under [evidence/](evidence/) and `screenshots/<platform>/functional-<device>.json`.
 
@@ -84,10 +84,10 @@ Functional flow evidence lives under [evidence/](evidence/) and `screenshots/<pl
 | PERM-SMS-001 | ReadSms, ReceiveSms, SendSms | legacy SMS routes | supported | supported | Permission | passed (46193526066) | passed (46108448068) |
 | UI-ICON-004 | CupertinoIcon catalog | category filters | supported | supported | CupertinoIconsCatalog | passed (46193526066) | passed (46108448068) |
 | UI-ALERT-005 | AdaptiveBasicAlertDialog | text field and critical severity | unsupported | supported | Dialog | not-applicable | passed (46108448068) |
-| UI-ALERT-006 | AlertDialogIosStyle.ActionSheet | iPad popover | unsupported | supported | Dialog | not-applicable | passed (46268994724) |
-| NAV-004 | HomeScreen | large-screen index layout | supported | supported | Home | captured (46207961160) | captured (46099392157) |
-| UI-BAR-008 | AdaptiveScaffold | tablet tab and bar layout | supported | supported | Scaffold | captured (46207961160) | captured (46099392157) |
-| UI-SHEET-003 | AdaptiveBottomSheet | tablet presentation | supported | supported | BottomSheet | captured (46207961160) | captured (46099392157) |
+| UI-ALERT-006 | AlertDialogIosStyle.ActionSheet | iPad popover | unsupported | supported | Dialog | not-applicable | passed (46306469084) |
+| NAV-004 | HomeScreen | large-screen index layout | supported | supported | Home | passed (46107087160) | passed (46306469084) |
+| UI-BAR-008 | AdaptiveScaffold | tablet tab and bar layout | supported | supported | Scaffold | passed (46107087160) | passed (46306469084) |
+| UI-SHEET-003 | AdaptiveBottomSheet | tablet presentation | supported | supported | BottomSheet | passed (46107087160) | passed (46306469084) |
 | UI-SHEET-002 | AdaptiveSheetState | detents, veto and dismissal | supported | supported | BottomSheet | passed (46193526066) | passed (46180867216) |
 | UI-DATE-006 | AdaptiveDatePicker | Material picker and input display modes | supported | unsupported | DatePicker | passed (46193526066) | not-applicable |
 | UI-TIME-002 | AdaptiveTimePicker | 24-hour state | supported | supported | TimePicker | passed (46193526066) | passed (46108448068) |

@@ -1,7 +1,7 @@
 {
-  "captured_at": "2026-11-29T14:19:50.292042+00:00",
+  "captured_at": "2026-11-29T21:35:13.167667+00:00",
   "target": "ios",
-  "session": "b0ddceeae0b6cbfe94d616a9",
+  "session": "9fad7d0a8c3edf2768893ef6",
   "device": "ipad-simulator",
   "flows": [
     {
@@ -94,27 +94,9 @@
     {
       "id": "image-picker",
       "screen": "Image Picker",
-      "status": "failed",
+      "status": "passed",
       "before": "screenshots/ios/functional/image-picker/ipad-simulator-before.png",
-      "after": "screenshots/ios/functional/image-picker/ipad-simulator-failed-after.png",
-      "error": "ClientError('HTTP 404 (element_not_found)')",
-      "error_payload": {
-        "request_id": "e1babe0f348e4d4d95b7ad10b1382e97",
-        "command": "element.wait",
-        "ok": false,
-        "error": {
-          "code": "element_not_found",
-          "message": "No matching element appeared before timeout.",
-          "details": {
-            "selector": {
-              "label_contains": "Kira fixture"
-            },
-            "state": "present",
-            "snapshot_id": "dcb60adf203ae39fb4fea643",
-            "elapsed_ms": 13974.8
-          }
-        }
-      }
+      "after": "screenshots/ios/functional/image-picker/ipad-simulator-after.png"
     },
     {
       "id": "share-sheet",
@@ -164,11 +146,10 @@
     {
       "id": "date-display",
       "screen": "Adaptive Date Picker",
-      "status": "blocked",
-      "before": "screenshots/ios/functional/date-display/ipad-simulator-before.png",
-      "after": null,
-      "reason": "iOS date display toggle produces no observable state change",
-      "error": "BlockedFlow('iOS date display toggle produces no observable state change')"
+      "status": "not-applicable",
+      "reason": "sample section is android-only",
+      "before": null,
+      "after": null
     },
     {
       "id": "webview-js",
@@ -245,11 +226,9 @@
     {
       "id": "webview",
       "screen": "Web View",
-      "status": "failed",
+      "status": "passed",
       "before": "screenshots/ios/functional/webview/ipad-simulator-before.png",
-      "after": "screenshots/ios/functional/webview/ipad-simulator-failed-after.png",
-      "error": "AssertionError(\"missing visible text 'Kira Second Page'\")",
-      "error_payload": null
+      "after": "screenshots/ios/functional/webview/ipad-simulator-after.png"
     },
     {
       "id": "permission-camera",
@@ -269,9 +248,8 @@
     }
   ],
   "summary": {
-    "passed": 23,
-    "failed": 5,
-    "blocked": 3
-  },
-  "updated_at": "2026-11-29T15:02:30.359301+00:00"
+    "passed": 25,
+    "failed": 3,
+    "blocked": 2
+  }
 }
