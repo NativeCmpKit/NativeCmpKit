@@ -21,7 +21,8 @@ import unittest
 import warnings
 
 from archived_source_controls import (
-    HISTORICAL_CLASSES, HISTORICAL_MODULES, archived_module_suite, replace_archived_class,
+    HISTORICAL_CLASSES, HISTORICAL_METHODS, HISTORICAL_MODULES,
+    archived_module_suite, bind_archived_methods, replace_archived_class,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -51,6 +52,8 @@ def _discover(modules):
                 suite = loader.loadTestsFromName(module)
                 for binding in HISTORICAL_CLASSES.get(module, ()):
                     suite = replace_archived_class(module, binding, suite, loader, root=ROOT)
+                if binding := HISTORICAL_METHODS.get(module):
+                    bind_archived_methods(module, binding, suite)
         except (Exception, SystemExit) as error:
             # Record a broken module as a failure while still running every other module.
             def failed_import(error=error):

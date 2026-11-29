@@ -87,6 +87,22 @@ HISTORICAL_CLASSES = {
     ),
 }
 
+HISTORICAL_METHODS = {
+    "test_android_camera_boot_busy": (
+        "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "CameraBootBusyControls", (
+            "test_exact_additive_history_roundtrip_refuses_old_drift_and_linked_manifest",
+            "test_old_classifier_parser_controller_and_native_inputs_remain_unchanged",
+        ),
+    ),
+    "test_android_camera_boot_handoff": (
+        "7c94640aade97d8afc35b595e3109e9fe7619682", "CameraBootHandoffControls", (
+            "test_new_stage_exact_inverse_preserves_old_pins_sources_and_roundtrip",
+            "test_new_stage_history_refuses_mutated_old_partial_and_wrong_type_current_bytes",
+            "test_changed_controller_keeps_capture_compile_revalidation_and_native_order",
+        ),
+    ),
+}
+
 
 @contextmanager
 def _source_snapshot(revision, root):
@@ -198,6 +214,17 @@ def replace_archived_class(module, binding, live, loader, root=ROOT):
         raise ValueError(f"Historical test class no longer matches one discovery group in {module}")
     candidates[matches[0]] = archived
     return loader.suiteClass(candidates)
+
+
+def bind_archived_methods(module, binding, suite):
+    """Keep the current fixture and run only its source-bound methods from history."""
+    revision, class_name, methods = binding
+    cases = (case for group in suite if isinstance(group, unittest.TestSuite) for case in group)
+    owners = {type(case) for case in cases if isinstance(case, unittest.TestCase)
+              and type(case).__module__ == module and type(case).__name__ == class_name}
+    if len(owners) != 1:
+        raise ValueError(f"Historical methods no longer match one discovery class in {module}")
+    archived_source_controls(revision, methods, timeout=120)(owners.pop())
 
 
 def archived_source_controls(revision, methods=None, *, timeout=60, use_current_case=False):
