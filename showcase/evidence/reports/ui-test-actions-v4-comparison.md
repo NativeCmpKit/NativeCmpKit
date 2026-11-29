@@ -54,7 +54,11 @@ release notes alone.
    `ui.windows` or the accessibility tree; a screenshot is the only observation.
    File selection can still be driven by known coordinates, but not verified
    semantically.
-6. **v4.2.1 fixed the upstream #16 `404 after tap` formatter crash** (released
+6. **Android tablet v4.2.1** passed 28 flows but `clickable` failed on one run
+   (`Clicks: 1` not observed) while the same control passed manually and on the
+   phone; the tap timing on a large window needs a retry. All picker/share/camera
+   flows passed on the tablet except `file-saver` (blocked).
+7. **v4.2.1 fixed the upstream #16 `404 after tap` formatter crash** (released
    22:14 UTC). The Showcase pin is `16d9dd50…`; the last validated Android run
    used v4.2.0 before this fix.
 
@@ -70,7 +74,9 @@ release notes alone.
 
 ## Evidence
 
-- Runs: 46175788688, 46178459059, 46180867216, 46171012787, 46152315681
+- Runs: 46175788688, 46178459059, 46180867216, 46171012787, 46152315681,
+  46193526066 (Android phone v4.2.0 pickers/camera), 46201911669 (iOS phone
+  v4.2.1 photo picker), 46207961160 (Android tablet v4.2.1 tour/functional)
 - Coverage: `showcase/coverage.json` (Android 26 passed / 1 failed;
   iOS 23 passed / 1 failed / 1 blocked at the time of writing)
 - Screenshots: `screenshots/android/functional/`, `screenshots/ios/functional/`
