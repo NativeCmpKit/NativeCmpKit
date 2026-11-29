@@ -3539,7 +3539,7 @@
       "flowId": "android-phone-kmpfilefetcher-and-asyncimage-preview-success",
       "screenshot": {
         "android": "screenshots/android/functional/image-picker/api35-phone-after.png",
-        "ios": "screenshots/ios/io-image-picker/overview/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/image-picker/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -3550,10 +3550,10 @@
           "device": "api35-phone"
         },
         "ios": {
-          "status": "captured",
-          "run": "46114716852",
+          "status": "passed",
+          "run": "46201911669",
           "attempt": "1",
-          "job": "140885832699",
+          "job": "141155840549",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -3581,6 +3581,18 @@
           "job": "141129483361",
           "before": "screenshots/android/functional/image-picker/api35-phone-before.png",
           "after": "screenshots/android/functional/image-picker/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "image-picker",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46201911669",
+          "attempt": "1",
+          "job": "141155840549",
+          "before": "screenshots/ios/functional/image-picker/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/image-picker/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -3612,15 +3624,15 @@
       ],
       "flowId": "android-phone-remembercamerapickerlauncher-capture-or-fallback",
       "screenshot": {
-        "android": "screenshots/android/io-camera-picker/overview/api35-phone.png",
+        "android": "screenshots/android/functional/camera/api35-phone-after.png",
         "ios": "screenshots/ios/io-camera-picker/overview/iphone-simulator.png"
       },
       "execution": {
         "android": {
-          "status": "captured",
-          "run": "46114711444",
+          "status": "passed",
+          "run": "46193526066",
           "attempt": "1",
-          "job": "140885816479",
+          "job": "141129483361",
           "device": "api35-phone"
         },
         "ios": {
@@ -3644,7 +3656,21 @@
         }
       },
       "defect": null,
-      "limitations": []
+      "limitations": [],
+      "functional": [
+        {
+          "flow": "camera",
+          "platform": "android",
+          "status": "passed",
+          "run": "46193526066",
+          "attempt": "1",
+          "job": "141129483361",
+          "before": "screenshots/android/functional/camera/api35-phone-before.png",
+          "after": "screenshots/android/functional/camera/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        }
+      ]
     },
     {
       "id": "PERM-SINGLE-001",

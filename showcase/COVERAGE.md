@@ -7,8 +7,8 @@ Regenerate both files with `python3 showcase/generate_coverage.py`.
 
 Statuses: **passed** = a functional flow asserted observable state; **captured** = a reviewed screenshot only; **failed** = flow ran and the assertion failed; **blocked** = the pinned harness cannot drive the surface; **not-run** = no hosted evidence yet; **not-applicable** = the API or sample section does not exist on that platform.
 
-- android: 33 captured, 20 not-applicable, 35 passed
-- ios: 1 blocked, 55 captured, 1 failed, 9 not-applicable, 22 passed
+- android: 32 captured, 20 not-applicable, 36 passed
+- ios: 1 blocked, 54 captured, 1 failed, 9 not-applicable, 23 passed
 
 Functional flow evidence lives under [evidence/](evidence/) and `screenshots/<platform>/functional-<device>.json`.
 
@@ -54,8 +54,8 @@ Functional flow evidence lives under [evidence/](evidence/) and `screenshots/<pl
 | IO-PICK-002 | rememberFilePickerLauncher | multiple with limit | supported | supported | FilePicker | passed (46193526066) | captured (46114716852) |
 | IO-PICK-003 | FilePickerFileType.Folder | folder and cancel | supported | supported | FilePicker | captured (46114711444) | captured (46114716852) |
 | IO-SAVE-001 | rememberFileSaverLauncher | bytes save and reopen | supported | supported | ProfilePicture | captured (46114711444) | captured (46114716852) |
-| IO-COIL-001 | KmpFileFetcher and AsyncImage | preview success | supported | supported | ImagePicker | passed (46193526066) | captured (46114716852) |
-| IO-CAMERA-001 | rememberCameraPickerLauncher | capture or fallback | supported | supported | CameraPickerScreen | captured (46114711444) | captured (46114716852) |
+| IO-COIL-001 | KmpFileFetcher and AsyncImage | preview success | supported | supported | ImagePicker | passed (46193526066) | passed (46201911669) |
+| IO-CAMERA-001 | rememberCameraPickerLauncher | capture or fallback | supported | supported | CameraPickerScreen | passed (46193526066) | captured (46114716852) |
 | PERM-SINGLE-001 | rememberPermissionState | camera grant and deny | supported | supported | Permission | captured (46114711444) | captured (46114716852) |
 | PERM-BULK-001 | rememberMultiplePermissionsState | camera and microphone | supported | supported | Permission | passed (46193526066) | passed (46108448068) |
 | PERM-STATE-001 | PermissionState | determined and settings return | supported | supported | Permission | captured (46114711444) | captured (46114716852) |

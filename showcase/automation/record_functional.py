@@ -39,6 +39,7 @@ FLOW_ROWS = {
     "file-picker": ["IO-FILE-001", "IO-PICK-001", "IO-PICK-002", "IO-PICK-004"],
     "image-picker": ["IO-COIL-001"],
     "share-sheet": ["SHARE-001", "SHARE-002", "SHARE-003"],
+    "camera": ["IO-CAMERA-001"],
     "time-24h": ["UI-TIME-002"],
     "date-bounds": ["UI-DATE-004"],
     "limitations": ["UI-PROGRESS-003", "UI-FAB-001", "PERM-STUB-001", "NAV-002",
