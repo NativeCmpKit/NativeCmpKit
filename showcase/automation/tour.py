@@ -240,6 +240,9 @@ def ensure_home(ui):
         ui.action("app.restart", {"id": ANDROID_APP_ID})
     if not wait_home(ui):
         find(ui, {"text_contains": "component screens"}, timeout_ms=10000)
+    # A tap sent while the freshly launched window is still settling is
+    # consumed by the launch animation and never activates the card.
+    time.sleep(1.5)
 
 
 def open_screen(ui, title: str, use_search: bool = True):
@@ -252,6 +255,7 @@ def open_screen(ui, title: str, use_search: bool = True):
             try:
                 ui.action("app.restart", {"id": ANDROID_APP_ID})
                 wait_home(ui)
+                time.sleep(1.5)
             except Exception:  # noqa: BLE001
                 pass
     raise RuntimeError(f"Could not find the Home entry for {title!r}: {last}")
