@@ -6,6 +6,7 @@ import hashlib
 import lzma
 from pathlib import Path
 import re
+import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
@@ -17,11 +18,16 @@ PACKAGE_ARCHES = {"x86_64", "noarch"}
 
 
 def verify_index(index, signature, public_key, gpg):
+    executable = gpg.resolve(strict=True)
     with TemporaryDirectory(prefix="cygwin-gpg-") as home:
-        command = [str(gpg), "--homedir", home, "--batch", "--no-auto-key-retrieve"]
-        subprocess.run([*command, "--import", str(public_key)], check=True, timeout=30)
-        result = subprocess.run([*command, "--status-fd", "1", "--verify", str(signature), str(index)],
-                                check=True, timeout=30, capture_output=True, text=True)
+        directory = Path(home)
+        for source, name in ((public_key, "cygwin-key.asc"), (signature, "setup.xz.sig"), (index, "setup.xz")):
+            shutil.copyfile(source, directory / name)
+        # Git for Windows uses an MSYS GPG that accepts these relative paths from native Python.
+        command = [str(executable), "--homedir", ".", "--batch", "--no-auto-key-retrieve"]
+        subprocess.run([*command, "--import", "cygwin-key.asc"], cwd=directory, check=True, timeout=30)
+        result = subprocess.run([*command, "--status-fd", "1", "--verify", "setup.xz.sig", "setup.xz"],
+                                cwd=directory, check=True, timeout=30, capture_output=True, text=True)
     signatures = [line.split() for line in result.stdout.splitlines() if line.startswith("[GNUPG:] VALIDSIG ")]
     if len(signatures) != 1 or signatures[0][2] != CYGWIN_FINGERPRINT or signatures[0][-1] != CYGWIN_FINGERPRINT:
         raise ValueError("The Cygwin index does not have the expected release signature")
