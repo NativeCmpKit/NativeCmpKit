@@ -2,28 +2,39 @@
 
 - **Repository**: `NativeCmpKit/NativeCmpKit`
 - **Branch**: `feature/showcase-ui-verification`
-- **Report revision**: `042f51168fea7a1156127276bdab7e10ab410157`
+- **Report revision**: `b5df5dc1` (branch head; per-run evidence IDs below)
 - **Base handoff**: `a2c48c0b9ebf3524192e680ecd4becc1f2880bb8` (`origin/main`)
 - **App**: `sample/android` + `sample/common` (searchable Home index, stable routes)
-- **Harness**: `ui-test-actions` pinned at
-  `0c818c5d72e8c30c59bd1287c330a40392bf8e89`
+- **Harness**: `ui-test-actions` pinned at **v4.4.0**
+  `fc67fd7fbd1b89953f3eccd76a2871fe3f50e157`
 - **Companion report**: [ui-test-actions-limitations.md](ui-test-actions-limitations.md)
 
-## 0. v4.1.0 update (current state)
+## 0. v4.4.0 update (current state)
 
 This report was first written against ui-test-actions v3 (`0c818c5d…`). The
-Showcase now runs **ui-test-actions v4.3.2**
-(`f873dd459db7f7aae30c88108f05c8e70a169e65`) and the current contract state is:
+Showcase now runs **ui-test-actions v4.4.0**
+(`fc67fd7fbd1b89953f3eccd76a2871fe3f50e157`) and the current contract state is:
 
 - Android: **36 passed / 0 failed / 32 captured / 20 not-applicable**.
 - iOS: **23 passed / 0 failed / 1 blocked / 54 captured / 10 not-applicable**.
+- iPad full suite (33 flows, v4.4.0, run `46306469084`): **25 passed /
+  3 failed / 2 blocked / 3 not-applicable**. All four iPad tablet rows pass.
+  Failures: `clickable` (upstream #24), `share-sheet` and `topbar` (driver Home
+  scrolling, fixed after the run).
+- Android tablet (33 flows, run `46107087160`): **28 passed / 1 failed /
+  2 blocked / 2 not-applicable**; its three Android tablet rows pass.
 
-Resolved by the upgrade (independently tested): semantic switch/slider control,
+Resolved by the upgrades (independently tested): semantic switch/slider control,
 iOS rotation (`NAV-003`), scroll-into-view (`UI-SHEET-002`), native modal/popover
 dismissal (`UI-ALERT-006`), selector-based clicking after rapid daemon snapshots,
-and iOS XCTest picker runner availability. Still open: iOS double-tap (`UI-CLICK-001`), blocked and tracked upstream in
-issue #24; `UI-DATE-006` is not applicable on iOS because the display mode is a
-Material-only property (UIKit mode is fixed at construction). The full before/after is in
+standalone XCTest non-modal taps (#41), workflow `selector.index` replay (#39),
+iOS `app.status` timeouts (#38), iOS menu/keyboard waits (#40), hybrid snapshot
+deadlines (#28) and remote XPC surfaces (#25). The iPhone photo picker and the
+share sheet are now driven and asserted end-to-end. Still open: iOS double-tap
+(`UI-CLICK-001`, upstream #24) and share-popover dismissal performing an activity
+(upstream #44). `UI-DATE-006` is not applicable on iOS because the display mode
+is a Material-only property (UIKit mode is fixed at construction). The full
+before/after is in
 [ui-test-actions-v4-comparison.md](ui-test-actions-v4-comparison.md).
 
 The statuses below are evidence, not intent:
@@ -51,6 +62,9 @@ The statuses below are evidence, not intent:
 | Sheet detents + veto + dismissal controls | `BottomSheetScreen.kt` | `f4a4d472`, `37c9479f` |
 | Date display-mode readout, selected-range readout | `DatePickerScreen.kt` | `56407cfa`, `55dc4a25` |
 | WebView JavaScript toggle + JS-off evaluation | `WebViewScreen.kt` | `c1deb9be`, `678bee2c` |
+| iOS *Load second HTML page* actually loads `SECOND_HTML` | `WebViewScreen.kt` | `a738db29` |
+| Device-correct iPad photo-picker tile tap and share-popover dismissal | `showcase/automation/functional.py` | `28ed789b`, `fa53c3d1` |
+| Full-step iOS Home scrolling for below-the-fold entries | `showcase/automation/tour.py` | `f777d8fb` |
 | Clickable gesture counters | `AdaptiveClickableScreen.kt` | `e751b57f` |
 | Unique native-bar labels (Share/More/Add/system items, tints) | `TopBarDemoScreen.kt`, `ToolbarScreen.kt`, `DropDownScreen.kt`, `NavigationBarScreen.kt` | `0f053028`, `05513774` |
 | Android Cupertino font staging workaround | `sample/android/build.gradle.kts` | earlier branch work |
