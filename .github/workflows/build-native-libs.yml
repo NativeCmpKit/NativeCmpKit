@@ -182,14 +182,27 @@ jobs:
           $evidence = (Resolve-Path $env:EVIDENCE_DIR).Path
           $cygwin = Join-Path $env:RUNNER_TEMP 'openjfx-cygwin'
           $cache = Join-Path $env:RUNNER_TEMP 'openjfx-cygwin-packages'
-          # The Cygwin-listed kernel.org mirror serves the signed Gettext archives directly.
-          $mirror = 'https://mirrors.kernel.org/sourceware/cygwin'
+          # Both Cygwin-listed mirrors serve the signed package tree directly.
+          $mirrors = @('https://mirrors.kernel.org/sourceware/cygwin', 'https://cygwin.mirror.constant.com')
           New-Item -ItemType Directory -Path $cache | Out-Null
-          foreach ($inputFile in @('setup.xz', 'setup.xz.sig')) {
-            & curl.exe --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 60 `
-              --output "$evidence/$inputFile" "$mirror/x86_64/$inputFile"
-            if ($LASTEXITCODE -ne 0) { throw "Fetching the signed Cygwin input $inputFile failed" }
+          $mirror = $null
+          $catalog = Join-Path $env:RUNNER_TEMP 'openjfx-cygwin-catalog'
+          New-Item -ItemType Directory -Path $catalog | Out-Null
+          foreach ($site in $mirrors) {
+            $complete = $true
+            foreach ($inputFile in @('setup.xz', 'setup.xz.sig')) {
+              & curl.exe --fail --silent --show-error --location --proto '=https' --proto-redir '=https' `
+                --connect-timeout 8 --max-time 25 --retry 2 --retry-connrefused --retry-max-time 55 `
+                --remove-on-error --output "$catalog/$inputFile" "$site/x86_64/$inputFile"
+              if ($LASTEXITCODE -ne 0) { $complete = $false; break }
+            }
+            if ($complete) {
+              $mirror = $site
+              Copy-Item -LiteralPath "$catalog/setup.xz", "$catalog/setup.xz.sig" -Destination $evidence
+              break
+            }
           }
+          if (!$mirror) { throw 'Could not download the complete signed Cygwin catalog from either mirror' }
           $install = Start-Process -Wait -NoNewWindow -PassThru -FilePath "$evidence/sources/setup-2.941.x86_64.exe" -ArgumentList @(
             '--quiet-mode', '--only-site', '--no-admin', '--no-desktop', '--no-shortcuts', '--no-startmenu',
             '--root', "`"$cygwin`"", '--local-package-dir', "`"$cache`"", '--site', $mirror,
