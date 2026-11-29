@@ -3,7 +3,7 @@
 This is **not a sample application or an included producer project**. It resolves
 all 23 NativeCmpKit candidate publication roots from an explicitly supplied **local
 Maven repository**. It never uses `project(...)`, `includeBuild`, `mavenLocal`, a
-producer source directory, or a remote fallback for the nativeCmpkit group.
+producer source directory, or a remote fallback for `io.github.apdelrahman1911.nativecmpkit`.
 Missing artifacts must fail. Third-party dependencies still come from Google,
 Maven Central and the Gradle Plugin Portal.
 

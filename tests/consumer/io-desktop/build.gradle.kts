@@ -17,7 +17,7 @@ require(Regex("[0-9]+\\.[0-9]+\\.[0-9]+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?")
     && !candidateVersion.endsWith("-SNAPSHOT")) {
     "nativecmpkitVersion must be an exact non-SNAPSHOT candidate version"
 }
-// Fixed, independently declared PARTIAL scope. Never replace the 21-root consumer.
+// Independent Core/IO desktop scope. The full consumer covers all 23 roots.
 val candidateRoots = listOf("nativecmpkit-core", "nativecmpkit-io")
 val allowedCandidates = candidateRoots.flatMap { listOf(it, "$it-desktop") }.toSet()
 // The JVM plugin supplies a `java` DSL accessor; do not resolve packages through it.

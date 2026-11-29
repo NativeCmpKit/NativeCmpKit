@@ -1,5 +1,11 @@
 # First Preview Release readiness
 
+The dated reports below describe earlier preview gates. The current 23-root
+release preflight and destination are documented in the
+[NativeCmpKit migration](nativecmpkit-identity-migration.md). The
+[physical-device checklist](../testing/nativecmpkit-physical-device-verification.md)
+records the separate device requirements before publication.
+
 ## 2026-10-29: individual lifetime gate accepted, release still blocked
 
 [NATIVE-002/#10](evidence/webview-lifetime-important-20261029/README.md) closed after

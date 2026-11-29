@@ -55,7 +55,7 @@ MAX_REPOSITORY_FILES = 2048
 MAX_FIXTURE_BYTES = 2 * 1024**2
 MAX_MODULE_METADATA_BYTES = 2 * 1024**2
 CLASSPATHS = frozenset(("compileClasspath", "runtimeClasspath", "testCompileClasspath", "testRuntimeClasspath"))
-SCOPE = "PARTIAL Core/IO desktop Maven consumer; not the complete21-root KMP/ABI/native/legal/dependency/release matrix"
+SCOPE = "PARTIAL Core/IO desktop Maven consumer"
 
 
 class ConsumerEvidenceError(ValueError):

@@ -117,7 +117,7 @@ def verify(results: Path, invocation: str) -> dict:
         "reported_method_count": 3, "methods": list(EXPECTED_METHODS),
         "xml_file": EXPECTED_FILE, "xml_bytes": len(payload), "xml_sha256": hashlib.sha256(payload).hexdigest(),
         "release_readiness_certified": False,
-        "scope": "Exact focused JUnit report inspection; not native authenticity, minimum-platform, full21/API-ABI/legal/release certification",
+        "scope": "Exact focused JUnit report inspection; not native authenticity, minimum-platform, all 23 publication roots, API/ABI, legal or release certification",
     }
 
 
