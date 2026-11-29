@@ -76,3 +76,17 @@ It writes `screenshots/<platform>/functional-<device>.json` with `passed`, `fail
   host-side render.
 - Keep failed captures under their unique run/attempt directory; do not
   overwrite an original failure with a later pass.
+
+## Validate the contract
+
+```sh
+python3 showcase/automation/check_flows.py       # every flow maps to a real screen
+python3 showcase/automation/check_dispatch.py    # workflow inputs pin the harness
+python3 showcase/automation/check_coverage.py    # passed rows have assertions + runs
+python3 showcase/generate_coverage.py            # rewrite COVERAGE.md from coverage.json
+```
+
+`check_coverage.py` fails if a `passed` row has no functional assertion or hosted
+run, if a failure/blocked row has no recorded reason, or if a referenced
+screenshot is missing. Re-running `generate_coverage.py` must produce no diff on
+a clean tree; it preserves the recorded execution, screenshots and defects.
