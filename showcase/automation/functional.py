@@ -24,13 +24,29 @@ def dismiss_modal(ui):
     present = ui.action("alert.present")["result"]
     if not present.get("present"):
         return
-    try:
-        ui.action("alert.dismiss", {"timeout_ms": 3000})
-    except Exception:
-        pass
-    present = ui.action("alert.present")["result"]
-    if present.get("present") and present.get("outside_tap_point"):
-        ui.action("pointer.click", present["outside_tap_point"])
+    # `alert.dismiss` on a UIActivityViewController popover taps the harness
+    # outside point, which lands on an activity (Save to Files) in this app.
+    # Dismiss popovers on a chosen empty app point instead.
+    if present.get("type") == "popover":
+        bounds = present.get("bounds") or {}
+        y = 150 if bounds.get("y", 0) > 220 else bounds.get("y", 100) + bounds.get("height", 0) + 30
+        ui.action("pointer.click", {"x": 200, "y": max(40, y)})
+    else:
+        try:
+            ui.action("alert.dismiss", {"timeout_ms": 3000})
+        except Exception:
+            pass
+    # If a dismissal opened a secondary surface (e.g. the Files sheet), decline it.
+    for _ in range(3):
+        present = ui.action("alert.present")["result"]
+        if not present.get("present"):
+            return
+        if not present.get("has_cancel"):
+            break
+        try:
+            ui.action("alert.deny", {"timeout_ms": 3000})
+        except Exception:
+            break
 
 
 def assert_no_alert(ui, timeout_ms=6000):
