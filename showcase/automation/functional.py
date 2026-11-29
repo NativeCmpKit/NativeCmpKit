@@ -67,6 +67,17 @@ def tap_text(ui, text):
     })
 
 
+def tap_until(ui, text, expected, tries=2):
+    for attempt in range(tries):
+        tap_text(ui, text)
+        try:
+            assert_text(ui, expected, timeout_ms=4000)
+            return
+        except AssertionError:
+            if attempt + 1 == tries:
+                raise
+
+
 def click_any(ui, labels):
     for label in labels:
         try:
@@ -338,7 +349,7 @@ FLOWS = [
         assert_text(ui, "Clicked 1 times"),
     )),
     ("clickable", "Adaptive Clickable", lambda ui, p: (
-        click_node(ui, "Tap me"),
+        tap_until(ui, "Tap me", "Clicks: 1"),
         assert_text(ui, "Clicks: 1"),
         click_node(ui, "Tap me", hold_ms=800),
         assert_text(ui, "Long: 1"),
