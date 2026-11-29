@@ -44,7 +44,7 @@
       "flowId": "android-phone-adaptivebutton-filled-enabled-and-disabled",
       "screenshot": {
         "android": "screenshots/android/functional/buttons/api35-phone-after.png",
-        "ios": "screenshots/ios/ui-adaptive-button/overview/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/buttons/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -56,9 +56,9 @@
         },
         "ios": {
           "status": "passed",
-          "run": "46108448068",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140866374272",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -146,6 +146,18 @@
           "job": "141129483361",
           "before": "screenshots/android/functional/buttons/api35-phone-before.png",
           "after": "screenshots/android/functional/buttons/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "buttons",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/buttons/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/buttons/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -355,7 +367,7 @@
       "flowId": "android-phone-modifier-adaptiveclickable-single-long-double-disabled",
       "screenshot": {
         "android": "screenshots/android/functional/clickable/api35-phone-after.png",
-        "ios": "screenshots/ios/ui-adaptive-clickable/overview/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/clickable/iphone-simulator-failed-after.png"
       },
       "execution": {
         "android": {
@@ -367,10 +379,11 @@
         },
         "ios": {
           "status": "blocked",
-          "run": "46180867216",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "141089862618",
-          "reason": "single press and long press pass; double tap is not observed with v4.1 pointer.double_tap on the Compose iOS control"
+          "job": "141520031592",
+          "reason": "single press and long press pass; double tap is not observed with v4.1 pointer.double_tap on the Compose iOS control",
+          "device": "iphone-simulator"
         },
         "desktop": {
           "status": "not-run",
@@ -459,6 +472,18 @@
           "after": "screenshots/android/functional/clickable/api35-phone-after.png",
           "error": null,
           "reason": null
+        },
+        {
+          "flow": "clickable",
+          "platform": "ios",
+          "status": "blocked",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/clickable/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/clickable/iphone-simulator-failed-after.png",
+          "error": "AssertionError(\"missing visible text 'Double: 1'\")",
+          "reason": "iOS pointer.double_tap returns the AXe fallback; the XCTest branch is never used (ui-test-actions#24)"
         }
       ]
     },
@@ -488,7 +513,7 @@
       "flowId": "android-phone-adaptiveswitch-on-off-and-disabled",
       "screenshot": {
         "android": "screenshots/android/functional/switch/api35-phone-after.png",
-        "ios": "screenshots/ios/ui-adaptive-switch/overview/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/switch/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -500,9 +525,9 @@
         },
         "ios": {
           "status": "passed",
-          "run": "46108448068",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140866374272",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -590,6 +615,18 @@
           "job": "141129483361",
           "before": "screenshots/android/functional/switch/api35-phone-before.png",
           "after": "screenshots/android/functional/switch/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "switch",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/switch/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/switch/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -693,9 +730,9 @@
         },
         "ios": {
           "status": "passed",
-          "run": "46171012787",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "141059209168",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -795,6 +832,18 @@
           "job": "141129483361",
           "before": "screenshots/android/functional/slider/api35-phone-before.png",
           "after": "screenshots/android/functional/slider/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "slider",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/slider/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/slider/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -1354,7 +1403,7 @@
       "flowId": "android-phone-datebounds-and-selectabledates-bounded-weekdays-only",
       "screenshot": {
         "android": "screenshots/android/functional/date-bounds/api35-phone-after.png",
-        "ios": "screenshots/ios/ui-adaptive-date-picker/overview/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/date-bounds/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -1366,9 +1415,9 @@
         },
         "ios": {
           "status": "passed",
-          "run": "46108448068",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140866374272",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -1468,6 +1517,18 @@
           "job": "141129483361",
           "before": "screenshots/android/functional/date-bounds/api35-phone-before.png",
           "after": "screenshots/android/functional/date-bounds/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "date-bounds",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/date-bounds/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/date-bounds/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -1615,7 +1676,7 @@
       "flowId": "android-phone-adaptivealertdialog-two-button-confirm-and-cancel",
       "screenshot": {
         "android": "screenshots/android/functional/alert-confirm/api35-phone-after.png",
-        "ios": "screenshots/ios/ui-adaptive-alert-dialog/simple/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/alert-confirm/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -1627,9 +1688,9 @@
         },
         "ios": {
           "status": "passed",
-          "run": "46108448068",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140866374272",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -1645,13 +1706,7 @@
           "job": null
         }
       },
-      "defect": {
-        "platform": "ios",
-        "run": "46114716852",
-        "attempt": "1",
-        "job": "140885832699",
-        "error": "RuntimeError(\"could not scroll to 'Show ActionSheet'\")"
-      },
+      "defect": null,
       "limitations": [],
       "functional": [
         {
@@ -1795,6 +1850,30 @@
           "job": "141129483361",
           "before": "screenshots/android/functional/alert-confirm/api35-phone-before.png",
           "after": "screenshots/android/functional/alert-confirm/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "alert-cancel",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/alert-cancel/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/alert-cancel/iphone-simulator-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "alert-confirm",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/alert-confirm/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/alert-confirm/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -1893,7 +1972,7 @@
       "flowId": "android-phone-adaptivebasicalertdialog-text-fields-and-critical-severity",
       "screenshot": {
         "android": "screenshots/android/ui-adaptive-alert-dialog/overview/api35-phone.png",
-        "ios": "screenshots/ios/ui-adaptive-alert-dialog/overview/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/alert-text-field/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -1904,9 +1983,9 @@
         },
         "ios": {
           "status": "passed",
-          "run": "46108448068",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140866374272",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -1922,13 +2001,7 @@
           "job": null
         }
       },
-      "defect": {
-        "platform": "ios",
-        "run": "46114716852",
-        "attempt": "1",
-        "job": "140885832699",
-        "error": "RuntimeError(\"could not scroll to 'Show ActionSheet'\")"
-      },
+      "defect": null,
       "limitations": [],
       "functional": [
         {
@@ -1950,6 +2023,18 @@
           "run": "46108448068",
           "attempt": "1",
           "job": "140866374272",
+          "before": "screenshots/ios/functional/alert-text-field/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/alert-text-field/iphone-simulator-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "alert-text-field",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
           "before": "screenshots/ios/functional/alert-text-field/iphone-simulator-before.png",
           "after": "screenshots/ios/functional/alert-text-field/iphone-simulator-after.png",
           "error": null,
@@ -1993,9 +2078,9 @@
         },
         "ios": {
           "status": "passed",
-          "run": "46300862991",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "141465203361",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -2063,6 +2148,18 @@
           "after": "screenshots/ios/functional/action-sheet/iphone-simulator-after.png",
           "error": null,
           "reason": null
+        },
+        {
+          "flow": "action-sheet",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/action-sheet/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/action-sheet/iphone-simulator-after.png",
+          "error": null,
+          "reason": null
         }
       ]
     },
@@ -2094,7 +2191,7 @@
       "flowId": "android-phone-adaptivebottomsheet-show-content-dismiss",
       "screenshot": {
         "android": "screenshots/android/functional/sheet/api35-phone-after.png",
-        "ios": "screenshots/ios/ui-adaptive-bottom-sheet/expanded/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/sheet/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -2106,9 +2203,9 @@
         },
         "ios": {
           "status": "passed",
-          "run": "46108448068",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140866374272",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -2198,6 +2295,18 @@
           "after": "screenshots/android/functional/sheet/api35-phone-after.png",
           "error": null,
           "reason": null
+        },
+        {
+          "flow": "sheet",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/sheet/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/sheet/iphone-simulator-after.png",
+          "error": null,
+          "reason": null
         }
       ]
     },
@@ -2229,7 +2338,7 @@
       "flowId": "android-phone-adaptivedropdown-simple-destructive-and-disabled-items",
       "screenshot": {
         "android": "screenshots/android/functional/dropdown/api35-phone-after.png",
-        "ios": "screenshots/ios/ui-adaptive-dropdown/menu/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/dropdown/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -2241,9 +2350,9 @@
         },
         "ios": {
           "status": "passed",
-          "run": "46108448068",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140866374272",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -2343,6 +2452,18 @@
           "job": "141129483361",
           "before": "screenshots/android/functional/dropdown/api35-phone-before.png",
           "after": "screenshots/android/functional/dropdown/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "dropdown",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/dropdown/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/dropdown/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -2438,7 +2559,7 @@
       "flowId": "android-phone-adaptivescaffold-top-bar-bottom-bar-content-padding",
       "screenshot": {
         "android": "screenshots/android/functional/scaffold-tab/api35-phone-after.png",
-        "ios": "screenshots/ios/ui-adaptive-scaffold/overview/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/scaffold-tab/iphone-simulator-failed-after.png"
       },
       "execution": {
         "android": {
@@ -2449,10 +2570,10 @@
           "device": "api35-phone"
         },
         "ios": {
-          "status": "passed",
-          "run": "46108448068",
+          "status": "failed",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140866374272",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -2554,6 +2675,18 @@
           "after": "screenshots/android/functional/scaffold-tab/api35-phone-after.png",
           "error": null,
           "reason": null
+        },
+        {
+          "flow": "scaffold-tab",
+          "platform": "ios",
+          "status": "failed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": null,
+          "after": "screenshots/ios/functional/scaffold-tab/iphone-simulator-failed-after.png",
+          "error": "RuntimeError(\"Could not find the Home entry for 'Adaptive Scaffold': HTTP 408 (condition_timeout)\")",
+          "reason": null
         }
       ]
     },
@@ -2584,7 +2717,7 @@
       "flowId": "android-phone-adaptivetopbar-title-leading-trailing-menu",
       "screenshot": {
         "android": "screenshots/android/functional/topbar/api35-phone-after.png",
-        "ios": "screenshots/ios/ui-adaptive-top-bar/overview/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/topbar/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -2596,9 +2729,9 @@
         },
         "ios": {
           "status": "passed",
-          "run": "46108448068",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140866374272",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -2686,6 +2819,18 @@
           "job": "141129483361",
           "before": "screenshots/android/functional/topbar/api35-phone-before.png",
           "after": "screenshots/android/functional/topbar/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "topbar",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/topbar/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/topbar/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -2716,7 +2861,7 @@
       "flowId": "android-phone-adaptivenavigationbar-items-and-selected-index",
       "screenshot": {
         "android": "screenshots/android/functional/navbar/api35-phone-after.png",
-        "ios": "screenshots/ios/ui-adaptive-navigation-bar/overview/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/navbar/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -2728,9 +2873,9 @@
         },
         "ios": {
           "status": "passed",
-          "run": "46108448068",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140866374272",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -2818,6 +2963,18 @@
           "job": "141129483361",
           "before": "screenshots/android/functional/navbar/api35-phone-before.png",
           "after": "screenshots/android/functional/navbar/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "navbar",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/navbar/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/navbar/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -2849,7 +3006,7 @@
       "flowId": "android-phone-adaptivetoolbar-collapsed-and-expanded",
       "screenshot": {
         "android": "screenshots/android/functional/toolbar/api35-phone-after.png",
-        "ios": "screenshots/ios/ui-adaptive-toolbar/overview/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/toolbar/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -2861,9 +3018,9 @@
         },
         "ios": {
           "status": "passed",
-          "run": "46108448068",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140866374272",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -2951,6 +3108,18 @@
           "job": "141129483361",
           "before": "screenshots/android/functional/toolbar/api35-phone-before.png",
           "after": "screenshots/android/functional/toolbar/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "toolbar",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/toolbar/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/toolbar/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -3230,10 +3399,10 @@
           "device": "api35-phone"
         },
         "ios": {
-          "status": "captured",
-          "run": "46114716852",
+          "status": "not-applicable",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140885832699",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -3263,6 +3432,18 @@
           "after": "screenshots/android/functional/file-picker/api35-phone-after.png",
           "error": null,
           "reason": null
+        },
+        {
+          "flow": "file-picker",
+          "platform": "ios",
+          "status": "not-applicable",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": null,
+          "after": null,
+          "error": null,
+          "reason": "sample section is android-only"
         }
       ]
     },
@@ -3303,10 +3484,10 @@
           "device": "api35-phone"
         },
         "ios": {
-          "status": "captured",
-          "run": "46114716852",
+          "status": "not-applicable",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140885832699",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -3336,6 +3517,18 @@
           "after": "screenshots/android/functional/file-picker/api35-phone-after.png",
           "error": null,
           "reason": null
+        },
+        {
+          "flow": "file-picker",
+          "platform": "ios",
+          "status": "not-applicable",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": null,
+          "after": null,
+          "error": null,
+          "reason": "sample section is android-only"
         }
       ]
     },
@@ -3376,10 +3569,10 @@
           "device": "api35-phone"
         },
         "ios": {
-          "status": "captured",
-          "run": "46114716852",
+          "status": "not-applicable",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140885832699",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -3409,6 +3602,18 @@
           "after": "screenshots/android/functional/file-picker/api35-phone-after.png",
           "error": null,
           "reason": null
+        },
+        {
+          "flow": "file-picker",
+          "platform": "ios",
+          "status": "not-applicable",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": null,
+          "after": null,
+          "error": null,
+          "reason": "sample section is android-only"
         }
       ]
     },
@@ -3557,7 +3762,7 @@
       "flowId": "android-phone-kmpfilefetcher-and-asyncimage-preview-success",
       "screenshot": {
         "android": "screenshots/android/functional/image-picker/api35-phone-after.png",
-        "ios": "screenshots/ios/functional/image-picker/iphone-simulator-after.png"
+        "ios": "screenshots/ios/functional/image-picker/iphone-simulator-failed-after.png"
       },
       "execution": {
         "android": {
@@ -3568,10 +3773,10 @@
           "device": "api35-phone"
         },
         "ios": {
-          "status": "passed",
-          "run": "46300862991",
+          "status": "failed",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "141465203361",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -3637,6 +3842,18 @@
           "after": "screenshots/ios/functional/image-picker/iphone-simulator-after.png",
           "error": null,
           "reason": null
+        },
+        {
+          "flow": "image-picker",
+          "platform": "ios",
+          "status": "failed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": null,
+          "after": "screenshots/ios/functional/image-picker/iphone-simulator-failed-after.png",
+          "error": "RuntimeError(\"Could not find the Home entry for 'Image Picker': HTTP 408 (condition_timeout)\")",
+          "reason": null
         }
       ]
     },
@@ -3678,10 +3895,10 @@
           "device": "api35-phone"
         },
         "ios": {
-          "status": "captured",
-          "run": "46114716852",
+          "status": "not-applicable",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140885832699",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -3711,6 +3928,18 @@
           "after": "screenshots/android/functional/camera/api35-phone-after.png",
           "error": null,
           "reason": null
+        },
+        {
+          "flow": "camera",
+          "platform": "ios",
+          "status": "not-applicable",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": null,
+          "after": null,
+          "error": null,
+          "reason": "sample section is android-only"
         }
       ]
     },
@@ -3800,7 +4029,7 @@
       "flowId": "android-phone-remembermultiplepermissionsstate-camera-and-microphone",
       "screenshot": {
         "android": "screenshots/android/functional/permissions-bulk-deny/api35-phone-after.png",
-        "ios": "screenshots/ios/permissions/overview/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/permissions-bulk-deny/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -3812,9 +4041,9 @@
         },
         "ios": {
           "status": "passed",
-          "run": "46108448068",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140866374272",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -3902,6 +4131,18 @@
           "job": "141129483361",
           "before": "screenshots/android/functional/permissions-bulk-deny/api35-phone-before.png",
           "after": "screenshots/android/functional/permissions-bulk-deny/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "permissions-bulk-deny",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/permissions-bulk-deny/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/permissions-bulk-deny/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -4344,7 +4585,7 @@
       "flowId": "android-phone-sharecontent-text-native-share-sheet",
       "screenshot": {
         "android": "screenshots/android/functional/share-sheet/api35-phone-after.png",
-        "ios": "screenshots/ios/share/overview/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/share-sheet/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -4355,10 +4596,10 @@
           "device": "api35-phone"
         },
         "ios": {
-          "status": "captured",
-          "run": "46114716852",
+          "status": "passed",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140885832699",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -4386,6 +4627,18 @@
           "job": "141129483361",
           "before": "screenshots/android/functional/share-sheet/api35-phone-before.png",
           "after": "screenshots/android/functional/share-sheet/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "share-sheet",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/share-sheet/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/share-sheet/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -4417,7 +4670,7 @@
       "flowId": "android-phone-sharecontent-url-native-share-sheet",
       "screenshot": {
         "android": "screenshots/android/functional/share-sheet/api35-phone-after.png",
-        "ios": "screenshots/ios/share/overview/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/share-sheet/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -4428,10 +4681,10 @@
           "device": "api35-phone"
         },
         "ios": {
-          "status": "captured",
-          "run": "46114716852",
+          "status": "passed",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140885832699",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -4459,6 +4712,18 @@
           "job": "141129483361",
           "before": "screenshots/android/functional/share-sheet/api35-phone-before.png",
           "after": "screenshots/android/functional/share-sheet/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "share-sheet",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/share-sheet/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/share-sheet/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -4491,7 +4756,7 @@
       "flowId": "android-phone-sharecontent-file-and-files-single-and-mixed-files",
       "screenshot": {
         "android": "screenshots/android/functional/share-sheet/api35-phone-after.png",
-        "ios": "screenshots/ios/share/overview/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/share-sheet/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -4502,10 +4767,10 @@
           "device": "api35-phone"
         },
         "ios": {
-          "status": "captured",
-          "run": "46114716852",
+          "status": "passed",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140885832699",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -4533,6 +4798,18 @@
           "job": "141129483361",
           "before": "screenshots/android/functional/share-sheet/api35-phone-before.png",
           "after": "screenshots/android/functional/share-sheet/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "share-sheet",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/share-sheet/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/share-sheet/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -4565,7 +4842,7 @@
       "flowId": "android-phone-webviewstate-deterministic-html-load",
       "screenshot": {
         "android": "screenshots/android/functional/webview/api35-phone-after.png",
-        "ios": "screenshots/ios/webview/after-back/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/webview/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -4576,10 +4853,10 @@
           "device": "api35-phone"
         },
         "ios": {
-          "status": "captured",
-          "run": "46114716852",
+          "status": "passed",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140885832699",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -4595,13 +4872,7 @@
           "job": null
         }
       },
-      "defect": {
-        "platform": "ios",
-        "run": "46114716852",
-        "attempt": "1",
-        "job": "140885832699",
-        "error": "RuntimeError(\"No visible element for 'Evaluate JavaScript title'\")"
-      },
+      "defect": null,
       "limitations": [],
       "functional": [
         {
@@ -4649,6 +4920,18 @@
           "job": "141129483361",
           "before": "screenshots/android/functional/webview/api35-phone-before.png",
           "after": "screenshots/android/functional/webview/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "webview",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/webview/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/webview/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -4681,7 +4964,7 @@
       "flowId": "android-phone-webviewnavigator-url-load-back-and-forward",
       "screenshot": {
         "android": "screenshots/android/functional/webview/api35-phone-after.png",
-        "ios": "screenshots/ios/webview/after-back/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/webview/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -4692,10 +4975,10 @@
           "device": "api35-phone"
         },
         "ios": {
-          "status": "captured",
-          "run": "46114716852",
+          "status": "passed",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140885832699",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -4711,13 +4994,7 @@
           "job": null
         }
       },
-      "defect": {
-        "platform": "ios",
-        "run": "46114716852",
-        "attempt": "1",
-        "job": "140885832699",
-        "error": "RuntimeError(\"No visible element for 'Evaluate JavaScript title'\")"
-      },
+      "defect": null,
       "limitations": [],
       "functional": [
         {
@@ -4765,6 +5042,18 @@
           "job": "141129483361",
           "before": "screenshots/android/functional/webview/api35-phone-before.png",
           "after": "screenshots/android/functional/webview/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "webview",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/webview/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/webview/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -4796,7 +5085,7 @@
       "flowId": "android-phone-webviewstate-errorsforcurrentrequest-bad-destination",
       "screenshot": {
         "android": "screenshots/android/functional/webview/api35-phone-after.png",
-        "ios": "screenshots/ios/webview/after-back/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/webview/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -4807,10 +5096,10 @@
           "device": "api35-phone"
         },
         "ios": {
-          "status": "captured",
-          "run": "46114716852",
+          "status": "passed",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140885832699",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -4826,13 +5115,7 @@
           "job": null
         }
       },
-      "defect": {
-        "platform": "ios",
-        "run": "46114716852",
-        "attempt": "1",
-        "job": "140885832699",
-        "error": "RuntimeError(\"No visible element for 'Evaluate JavaScript title'\")"
-      },
+      "defect": null,
       "limitations": [],
       "functional": [
         {
@@ -4880,6 +5163,18 @@
           "job": "141129483361",
           "before": "screenshots/android/functional/webview/api35-phone-before.png",
           "after": "screenshots/android/functional/webview/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "webview",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/webview/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/webview/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -4911,7 +5206,7 @@
       "flowId": "android-phone-webviewstate-evaluatejavascript-and-settings-javascript-on",
       "screenshot": {
         "android": "screenshots/android/functional/webview/api35-phone-after.png",
-        "ios": "screenshots/ios/webview/after-back/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/webview/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -4922,10 +5217,10 @@
           "device": "api35-phone"
         },
         "ios": {
-          "status": "captured",
-          "run": "46114716852",
+          "status": "passed",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140885832699",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -4941,13 +5236,7 @@
           "job": null
         }
       },
-      "defect": {
-        "platform": "ios",
-        "run": "46114716852",
-        "attempt": "1",
-        "job": "140885832699",
-        "error": "RuntimeError(\"No visible element for 'Evaluate JavaScript title'\")"
-      },
+      "defect": null,
       "limitations": [],
       "functional": [
         {
@@ -4995,6 +5284,18 @@
           "job": "141129483361",
           "before": "screenshots/android/functional/webview/api35-phone-before.png",
           "after": "screenshots/android/functional/webview/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "webview",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/webview/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/webview/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -5028,7 +5329,7 @@
       "flowId": "android-phone-cookiemanager-set-get-remove",
       "screenshot": {
         "android": "screenshots/android/functional/webview/api35-phone-after.png",
-        "ios": "screenshots/ios/webview/after-back/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/webview/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -5039,10 +5340,10 @@
           "device": "api35-phone"
         },
         "ios": {
-          "status": "captured",
-          "run": "46114716852",
+          "status": "passed",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140885832699",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -5058,13 +5359,7 @@
           "job": null
         }
       },
-      "defect": {
-        "platform": "ios",
-        "run": "46114716852",
-        "attempt": "1",
-        "job": "140885832699",
-        "error": "RuntimeError(\"No visible element for 'Evaluate JavaScript title'\")"
-      },
+      "defect": null,
       "limitations": [],
       "functional": [
         {
@@ -5112,6 +5407,18 @@
           "job": "141129483361",
           "before": "screenshots/android/functional/webview/api35-phone-before.png",
           "after": "screenshots/android/functional/webview/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "webview",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/webview/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/webview/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -5258,7 +5565,7 @@
       "flowId": "android-phone-latlng-distance-and-bearing-maths",
       "screenshot": {
         "android": "screenshots/android/functional/geo-math/api35-phone-after.png",
-        "ios": "screenshots/ios/geo-math/overview/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/geo-math/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -5269,10 +5576,10 @@
           "device": "api35-phone"
         },
         "ios": {
-          "status": "captured",
-          "run": "46114716852",
+          "status": "passed",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140885832699",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -5336,6 +5643,18 @@
           "job": "141129483361",
           "before": "screenshots/android/functional/geo-math/api35-phone-before.png",
           "after": "screenshots/android/functional/geo-math/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "geo-math",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/geo-math/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/geo-math/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -5427,7 +5746,7 @@
       "flowId": "android-phone-liquidglassbutton-filled-bordered-plain-disabled",
       "screenshot": {
         "android": "screenshots/android/ui-liquid-glass/overview/api35-phone.png",
-        "ios": "screenshots/ios/ui-liquid-glass/overview/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/liquidglass/iphone-simulator-failed-after.png"
       },
       "execution": {
         "android": {
@@ -5437,10 +5756,10 @@
           "job": null
         },
         "ios": {
-          "status": "captured",
-          "run": "46114716852",
+          "status": "failed",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140885832699",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -5457,7 +5776,21 @@
         }
       },
       "defect": null,
-      "limitations": []
+      "limitations": [],
+      "functional": [
+        {
+          "flow": "liquidglass",
+          "platform": "ios",
+          "status": "failed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/liquidglass/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/liquidglass/iphone-simulator-failed-after.png",
+          "error": "AssertionError(\"could not scroll to 'Glass click 0'\")",
+          "reason": null
+        }
+      ]
     },
     {
       "id": "UI-LIQUID-002",
@@ -5484,7 +5817,7 @@
       "flowId": "android-phone-liquidglassswitch-on-off-disabled",
       "screenshot": {
         "android": "screenshots/android/ui-liquid-glass/overview/api35-phone.png",
-        "ios": "screenshots/ios/ui-liquid-glass/overview/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/liquidglass/iphone-simulator-failed-after.png"
       },
       "execution": {
         "android": {
@@ -5494,10 +5827,10 @@
           "job": null
         },
         "ios": {
-          "status": "captured",
-          "run": "46114716852",
+          "status": "failed",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140885832699",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -5514,7 +5847,21 @@
         }
       },
       "defect": null,
-      "limitations": []
+      "limitations": [],
+      "functional": [
+        {
+          "flow": "liquidglass",
+          "platform": "ios",
+          "status": "failed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/liquidglass/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/liquidglass/iphone-simulator-failed-after.png",
+          "error": "AssertionError(\"could not scroll to 'Glass click 0'\")",
+          "reason": null
+        }
+      ]
     },
     {
       "id": "UI-LIQUID-003",
@@ -5541,7 +5888,7 @@
       "flowId": "android-phone-liquidglassslider-continuous-and-disabled",
       "screenshot": {
         "android": "screenshots/android/ui-liquid-glass/overview/api35-phone.png",
-        "ios": "screenshots/ios/ui-liquid-glass/overview/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/liquidglass/iphone-simulator-failed-after.png"
       },
       "execution": {
         "android": {
@@ -5551,10 +5898,10 @@
           "job": null
         },
         "ios": {
-          "status": "captured",
-          "run": "46114716852",
+          "status": "failed",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140885832699",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -5571,7 +5918,21 @@
         }
       },
       "defect": null,
-      "limitations": []
+      "limitations": [],
+      "functional": [
+        {
+          "flow": "liquidglass",
+          "platform": "ios",
+          "status": "failed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/liquidglass/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/liquidglass/iphone-simulator-failed-after.png",
+          "error": "AssertionError(\"could not scroll to 'Glass click 0'\")",
+          "reason": null
+        }
+      ]
     },
     {
       "id": "UI-LIQUID-004",
@@ -5707,7 +6068,7 @@
       "flowId": "android-phone-readsms-receivesms-sendsms-legacy-sms-routes",
       "screenshot": {
         "android": "screenshots/android/functional/permissions-sms-rows/api35-phone-after.png",
-        "ios": "screenshots/ios/permissions/overview/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/permissions-sms-rows/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -5719,9 +6080,9 @@
         },
         "ios": {
           "status": "passed",
-          "run": "46108448068",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140866374272",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -5823,6 +6184,18 @@
           "after": "screenshots/android/functional/permissions-sms-rows/api35-phone-after.png",
           "error": null,
           "reason": null
+        },
+        {
+          "flow": "permissions-sms-rows",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/permissions-sms-rows/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/permissions-sms-rows/iphone-simulator-after.png",
+          "error": null,
+          "reason": null
         }
       ]
     },
@@ -5852,7 +6225,7 @@
       "flowId": "android-phone-cupertinoicon-catalog-category-filters",
       "screenshot": {
         "android": "screenshots/android/functional/icons-category/api35-phone-after.png",
-        "ios": "screenshots/ios/ui-cupertino-icons/category-communication/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/icons-category/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -5864,9 +6237,9 @@
         },
         "ios": {
           "status": "passed",
-          "run": "46108448068",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140866374272",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -5956,6 +6329,18 @@
           "after": "screenshots/android/functional/icons-category/api35-phone-after.png",
           "error": null,
           "reason": null
+        },
+        {
+          "flow": "icons-category",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/icons-category/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/icons-category/iphone-simulator-after.png",
+          "error": null,
+          "reason": null
         }
       ]
     },
@@ -5996,9 +6381,9 @@
         },
         "ios": {
           "status": "passed",
-          "run": "46108448068",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140866374272",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -6014,13 +6399,7 @@
           "job": null
         }
       },
-      "defect": {
-        "platform": "ios",
-        "run": "46114716852",
-        "attempt": "1",
-        "job": "140885832699",
-        "error": "RuntimeError(\"could not scroll to 'Show ActionSheet'\")"
-      },
+      "defect": null,
       "limitations": [],
       "functional": [
         {
@@ -6042,6 +6421,18 @@
           "run": "46108448068",
           "attempt": "1",
           "job": "140866374272",
+          "before": "screenshots/ios/functional/alert-text-field/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/alert-text-field/iphone-simulator-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "alert-text-field",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
           "before": "screenshots/ios/functional/alert-text-field/iphone-simulator-before.png",
           "after": "screenshots/ios/functional/alert-text-field/iphone-simulator-after.png",
           "error": null,
@@ -6435,9 +6826,9 @@
         },
         "ios": {
           "status": "passed",
-          "run": "46180867216",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "141089862618",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -6539,6 +6930,18 @@
           "after": "screenshots/android/functional/sheet-veto/api35-phone-after.png",
           "error": null,
           "reason": null
+        },
+        {
+          "flow": "sheet-veto",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/sheet-veto/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/sheet-veto/iphone-simulator-after.png",
+          "error": null,
+          "reason": null
         }
       ]
     },
@@ -6638,7 +7041,7 @@
       "flowId": "android-phone-adaptivetimepicker-24-hour-state",
       "screenshot": {
         "android": "screenshots/android/functional/time-24h/api35-phone-after.png",
-        "ios": "screenshots/ios/ui-adaptive-time-picker/overview/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/time-24h/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -6650,9 +7053,9 @@
         },
         "ios": {
           "status": "passed",
-          "run": "46108448068",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140866374272",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -6740,6 +7143,18 @@
           "job": "141129483361",
           "before": "screenshots/android/functional/time-24h/api35-phone-before.png",
           "after": "screenshots/android/functional/time-24h/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "time-24h",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/time-24h/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/time-24h/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -6942,7 +7357,7 @@
       "flowId": "android-phone-websettings-javascript-off-and-on",
       "screenshot": {
         "android": "screenshots/android/functional/webview-js/api35-phone-after.png",
-        "ios": "screenshots/ios/webview/after-back/iphone-simulator.png"
+        "ios": "screenshots/ios/functional/webview-js/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -6954,9 +7369,9 @@
         },
         "ios": {
           "status": "passed",
-          "run": "46108448068",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140866374272",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -6972,13 +7387,7 @@
           "job": null
         }
       },
-      "defect": {
-        "platform": "ios",
-        "run": "46114716852",
-        "attempt": "1",
-        "job": "140885832699",
-        "error": "RuntimeError(\"No visible element for 'Evaluate JavaScript title'\")"
-      },
+      "defect": null,
       "limitations": [],
       "functional": [
         {
@@ -7052,6 +7461,18 @@
           "after": "screenshots/android/functional/webview-js/api35-phone-after.png",
           "error": null,
           "reason": null
+        },
+        {
+          "flow": "webview-js",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/webview-js/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/webview-js/iphone-simulator-after.png",
+          "error": null,
+          "reason": null
         }
       ]
     },
@@ -7092,10 +7513,10 @@
           "device": "api35-phone"
         },
         "ios": {
-          "status": "captured",
-          "run": "46114716852",
+          "status": "not-applicable",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "140885832699",
+          "job": "141520031592",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -7125,6 +7546,18 @@
           "after": "screenshots/android/functional/file-picker/api35-phone-after.png",
           "error": null,
           "reason": null
+        },
+        {
+          "flow": "file-picker",
+          "platform": "ios",
+          "status": "not-applicable",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": null,
+          "after": null,
+          "error": null,
+          "reason": "sample section is android-only"
         }
       ]
     },
@@ -7225,9 +7658,9 @@
         },
         "ios": {
           "status": "passed",
-          "run": "46180867216",
+          "run": "46318229612",
           "attempt": "1",
-          "job": "141089862618",
+          "job": "141520031592",
           "reason": "the pinned ui-test-actions revision exposes no iOS rotation command",
           "device": "iphone-simulator"
         },
@@ -7304,6 +7737,18 @@
           "job": "141129483361",
           "before": "screenshots/android/functional/nav-restore/api35-phone-before.png",
           "after": "screenshots/android/functional/nav-restore/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "nav-restore",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46318229612",
+          "attempt": "1",
+          "job": "141520031592",
+          "before": "screenshots/ios/functional/nav-restore/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/nav-restore/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }

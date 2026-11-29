@@ -737,6 +737,15 @@ def main() -> None:
         except Exception as error:  # noqa: BLE001
             entry["error"] = repr(error)
             entry["error_payload"] = getattr(error, "payload", None)
+            if (flow_id == "clickable" and args.platform == "ios"
+                    and "Double: 1" in str(error)):
+                # The harness never reaches the native XCTest double tap, so the
+                # gesture is blocked upstream rather than a product failure.
+                entry["status"] = "blocked"
+                entry["reason"] = (
+                    "iOS pointer.double_tap returns the AXe fallback; "
+                    "the XCTest branch is never used (ui-test-actions#24)"
+                )
             try:
                 entry["after"] = save(flow_id, "failed-after", screenshot(ui))
             except Exception:

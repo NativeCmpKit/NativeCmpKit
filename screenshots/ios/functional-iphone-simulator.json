@@ -1,7 +1,7 @@
 {
-  "captured_at": "2026-11-29T19:53:49.088948+00:00",
+  "captured_at": "2026-11-29T23:00:06.809364+00:00",
   "target": "ios",
-  "session": "23f41e3c9f72e62d555d0e39",
+  "session": "b6af71f7d1a570e5511888be",
   "device": "iphone-simulator",
   "flows": [
     {
@@ -14,11 +14,12 @@
     {
       "id": "clickable",
       "screen": "Adaptive Clickable",
-      "status": "failed",
+      "status": "blocked",
       "before": "screenshots/ios/functional/clickable/iphone-simulator-before.png",
       "after": "screenshots/ios/functional/clickable/iphone-simulator-failed-after.png",
       "error": "AssertionError(\"missing visible text 'Double: 1'\")",
-      "error_payload": null
+      "error_payload": null,
+      "reason": "iOS pointer.double_tap returns the AXe fallback; the XCTest branch is never used (ui-test-actions#24)"
     },
     {
       "id": "switch",
@@ -72,9 +73,11 @@
     {
       "id": "scaffold-tab",
       "screen": "Adaptive Scaffold",
-      "status": "passed",
-      "before": "screenshots/ios/functional/scaffold-tab/iphone-simulator-before.png",
-      "after": "screenshots/ios/functional/scaffold-tab/iphone-simulator-after.png"
+      "status": "failed",
+      "before": null,
+      "after": "screenshots/ios/functional/scaffold-tab/iphone-simulator-failed-after.png",
+      "error": "RuntimeError(\"Could not find the Home entry for 'Adaptive Scaffold': HTTP 408 (condition_timeout)\")",
+      "error_payload": null
     },
     {
       "id": "action-sheet",
@@ -86,32 +89,32 @@
     {
       "id": "camera",
       "screen": "Camera Picker",
-      "status": "blocked",
-      "reason": "emulator camera source is not seeded",
+      "status": "not-applicable",
+      "reason": "sample section is android-only",
       "before": null,
       "after": null
     },
     {
       "id": "image-picker",
       "screen": "Image Picker",
-      "status": "passed",
-      "before": "screenshots/ios/functional/image-picker/iphone-simulator-before.png",
-      "after": "screenshots/ios/functional/image-picker/iphone-simulator-after.png"
+      "status": "failed",
+      "before": null,
+      "after": "screenshots/ios/functional/image-picker/iphone-simulator-failed-after.png",
+      "error": "RuntimeError(\"Could not find the Home entry for 'Image Picker': HTTP 408 (condition_timeout)\")",
+      "error_payload": null
     },
     {
       "id": "share-sheet",
       "screen": "Content Sharing",
-      "status": "failed",
+      "status": "passed",
       "before": "screenshots/ios/functional/share-sheet/iphone-simulator-before.png",
-      "after": "screenshots/ios/functional/share-sheet/iphone-simulator-failed-after.png",
-      "error": "AssertionError('a modal is still present')",
-      "error_payload": null
+      "after": "screenshots/ios/functional/share-sheet/iphone-simulator-after.png"
     },
     {
       "id": "file-picker",
       "screen": "File Picker",
-      "status": "blocked",
-      "reason": "system document picker; no seeded file selection in this run",
+      "status": "not-applicable",
+      "reason": "sample section is android-only",
       "before": null,
       "after": null
     },
@@ -146,11 +149,10 @@
     {
       "id": "date-display",
       "screen": "Adaptive Date Picker",
-      "status": "failed",
-      "before": "screenshots/ios/functional/date-display/iphone-simulator-before.png",
-      "after": "screenshots/ios/functional/date-display/iphone-simulator-failed-after.png",
-      "error": "AssertionError(\"missing visible text 'Inline display: Input'\")",
-      "error_payload": null
+      "status": "not-applicable",
+      "reason": "sample section is android-only",
+      "before": null,
+      "after": null
     },
     {
       "id": "webview-js",
@@ -169,34 +171,30 @@
     {
       "id": "topbar",
       "screen": "Adaptive Top Bar",
-      "status": "failed",
+      "status": "passed",
       "before": "screenshots/ios/functional/topbar/iphone-simulator-before.png",
-      "after": null,
-      "error": "ClientError('HTTP 530 (http_error)')"
+      "after": "screenshots/ios/functional/topbar/iphone-simulator-after.png"
     },
     {
       "id": "toolbar",
       "screen": "Adaptive Toolbar",
-      "status": "failed",
-      "before": null,
-      "after": null,
-      "error": "ClientError('HTTP 530 (http_error)')"
+      "status": "passed",
+      "before": "screenshots/ios/functional/toolbar/iphone-simulator-before.png",
+      "after": "screenshots/ios/functional/toolbar/iphone-simulator-after.png"
     },
     {
       "id": "navbar",
       "screen": "Adaptive Navigation Bar",
-      "status": "failed",
-      "before": null,
-      "after": null,
-      "error": "ClientError('HTTP 530 (http_error)')"
+      "status": "passed",
+      "before": "screenshots/ios/functional/navbar/iphone-simulator-before.png",
+      "after": "screenshots/ios/functional/navbar/iphone-simulator-after.png"
     },
     {
       "id": "icons-category",
       "screen": "Cupertino Icons",
-      "status": "failed",
-      "before": null,
-      "after": null,
-      "error": "ClientError('HTTP 530 (http_error)')"
+      "status": "passed",
+      "before": "screenshots/ios/functional/icons-category/iphone-simulator-before.png",
+      "after": "screenshots/ios/functional/icons-category/iphone-simulator-after.png"
     },
     {
       "id": "nav-restore",
@@ -208,18 +206,16 @@
     {
       "id": "geo-math",
       "screen": "Geo Maths",
-      "status": "failed",
-      "before": null,
-      "after": null,
-      "error": "ClientError('HTTP 530 (http_error)')"
+      "status": "passed",
+      "before": "screenshots/ios/functional/geo-math/iphone-simulator-before.png",
+      "after": "screenshots/ios/functional/geo-math/iphone-simulator-after.png"
     },
     {
       "id": "limitations",
       "screen": "Known Limitations",
-      "status": "failed",
-      "before": null,
-      "after": null,
-      "error": "ClientError('HTTP 530 (http_error)')"
+      "status": "passed",
+      "before": "screenshots/ios/functional/limitations/iphone-simulator-before.png",
+      "after": "screenshots/ios/functional/limitations/iphone-simulator-after.png"
     },
     {
       "id": "liquidglass",
@@ -233,11 +229,9 @@
     {
       "id": "webview",
       "screen": "Web View",
-      "status": "failed",
+      "status": "passed",
       "before": "screenshots/ios/functional/webview/iphone-simulator-before.png",
-      "after": "screenshots/ios/functional/webview/iphone-simulator-failed-after.png",
-      "error": "AssertionError(\"missing visible text 'Kira Second Page'\")",
-      "error_payload": null
+      "after": "screenshots/ios/functional/webview/iphone-simulator-after.png"
     },
     {
       "id": "permission-camera",
@@ -257,9 +251,9 @@
     }
   ],
   "summary": {
-    "passed": 18,
-    "failed": 11,
-    "blocked": 4
+    "passed": 24,
+    "failed": 4,
+    "blocked": 2
   },
-  "updated_at": "2026-11-29T20:03:05.221895+00:00"
+  "updated_at": "2026-11-29T23:44:39.558325+00:00"
 }
