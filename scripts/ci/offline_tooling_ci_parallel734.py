@@ -8,9 +8,11 @@ private directory. No worker starts a new group/session or resets that budget.
 from __future__ import annotations
 
 from contextlib import ExitStack
+import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import signal
 import stat
 import sys
@@ -32,8 +34,13 @@ MAX_TESTS = 100000
 MAX_MODULE_SUITES = 4096
 MAX_NODES = 200000
 MAX_RESULT_BYTES = 65536
-RESULT_SCHEMA = "nativecmpkit-ci-fork2-worker734-v1"
+MAX_FAILED_CASES = 4
+RESULT_SCHEMA = "nativecmpkit-ci-fork2-worker734-v2"
 METRICS = ("failures", "errors", "skipped", "expected_failures", "unexpected_successes")
+_TESTCASE_ID = re.compile(r"(?:[A-Za-z_][A-Za-z0-9_]*\.)+test[A-Za-z0-9_]*", re.ASCII)
+_FIXTURE_ID = re.compile(
+    r"(?:setUp|tearDown)(?:Class|Module) \([A-Za-z_][A-Za-z0-9_.]*\)", re.ASCII
+)
 
 
 def require(value, message):
@@ -156,6 +163,28 @@ class _Stream:
         self.write("\n")
 
 
+def _failed_case_digests(result):
+    """Retain parent IDs without subtest parameters, display names or tracebacks."""
+    digests = set()
+    for entries in (result.failures, result.errors):
+        for case, _ in entries:
+            if isinstance(case, unittest.case._SubTest):
+                case = case.test_case
+            if isinstance(case, unittest.TestCase):
+                identifier = unittest.TestCase.id(case)
+                pattern = _TESTCASE_ID
+            elif isinstance(case, unittest.suite._ErrorHolder):
+                identifier = case.id()
+                pattern = _FIXTURE_ID
+            else:
+                continue
+            if len(identifier) <= 384 and pattern.fullmatch(identifier):
+                digests.add(hashlib.sha256(identifier.encode("ascii")).hexdigest())
+                if len(digests) == MAX_FAILED_CASES:
+                    return sorted(digests)
+    return sorted(digests)
+
+
 def _worker(lane, indexes, suite, expected, home, temporary, descriptor, leader):
     result = unittest.TextTestResult(_Stream(sys.stderr), True, 2)
     result.failfast = result.buffer = result.tb_locals = False
@@ -188,8 +217,13 @@ def _worker(lane, indexes, suite, expected, home, temporary, descriptor, leader)
                                         "unexpected_successes": "unexpectedSuccesses"}.get(name, name)))
                for name in METRICS}
     passed = complete and result.testsRun == expected and not any(metrics.values())
+    try:
+        failed_case_digests = _failed_case_digests(result)
+    except Exception:
+        failed_case_digests = []  # Diagnostic metadata must not replace the worker outcome.
     packet = {"schema": RESULT_SCHEMA, "lane": lane, "units": indexes, "assigned_tests": expected,
-              "tests_run": result.testsRun, "complete": complete, "passed": passed, **metrics}
+              "tests_run": result.testsRun, "complete": complete, "passed": passed,
+              "failed_case_digests": failed_case_digests, **metrics}
     try:
         raw = json.dumps(packet, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")
         require(len(raw) <= MAX_RESULT_BYTES, "Worker result exceeds its bound")
@@ -213,7 +247,8 @@ def _packet(raw, lane, indexes, expected, exitcode):
     require(type(raw) is bytes and 0 < len(raw) <= MAX_RESULT_BYTES, "Missing or unbounded worker result")
     value = json.loads(raw.decode("ascii"), object_pairs_hook=_pairs,
                        parse_constant=lambda token: require(False, "Nonfinite worker result"))
-    fields = {"schema", "lane", "units", "assigned_tests", "tests_run", "complete", "passed", *METRICS}
+    fields = {"schema", "lane", "units", "assigned_tests", "tests_run", "complete", "passed",
+              "failed_case_digests", *METRICS}
     require(type(value) is dict and set(value) == fields and value["schema"] == RESULT_SCHEMA,
             "Unknown worker result")
     require(type(value["lane"]) is int and value["lane"] == lane
@@ -225,6 +260,10 @@ def _packet(raw, lane, indexes, expected, exitcode):
                     for name in METRICS)
             and type(value["complete"]) is bool and type(value["passed"]) is bool,
             "Unknown worker outcome")
+    digests = value["failed_case_digests"]
+    require(type(digests) is list and len(digests) <= min(MAX_FAILED_CASES, value["failures"] + value["errors"])
+            and all(type(digest) is str and re.fullmatch(r"[0-9a-f]{64}", digest) for digest in digests)
+            and sorted(set(digests)) == digests, "Unknown worker failure diagnostics")
     passed = value["complete"] and value["tests_run"] == expected and not any(value[name] for name in METRICS)
     require(value["passed"] is passed and type(exitcode) is int and (exitcode == 0) is passed,
             "Worker exit/result disagreement")
@@ -345,6 +384,10 @@ def main():
     totals = {name: sum(value[name] for value in outcomes) for name in METRICS}
     refused = sum(not value["complete"] for value in outcomes)
     passed = total == discovered.countTestCases() and all(value["passed"] for value in outcomes)
+    for outcome in outcomes:
+        if outcome["failures"] or outcome["errors"]:
+            report = {name: outcome[name] for name in ("lane", "failures", "errors", "failed_case_digests")}
+            print("[offline-ci-failed-cases] " + json.dumps(report, separators=(",", ":")), file=sys.stderr)
     print("\nRan " + str(total) + " tests in " + format(time.monotonic() - started, ".3f") + "s", file=sys.stderr)
     if passed:
         print("\nOK", file=sys.stderr, flush=True)

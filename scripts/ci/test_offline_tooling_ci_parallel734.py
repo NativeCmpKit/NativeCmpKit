@@ -1,5 +1,6 @@
 """NEW fixed CI fork2 controls; synthetic source fixtures, not native results."""
 from contextlib import redirect_stderr, redirect_stdout
+import hashlib
 import io
 import json
 import os
@@ -397,11 +398,14 @@ class Fixture(unittest.TestCase):
 
     def test_worker_packet_refuses_missing_duplicate_foreign_or_incomplete_green(self):
         good = {"schema": p.RESULT_SCHEMA, "lane": 0, "units": [0], "assigned_tests": 2,
-                "tests_run": 2, "complete": True, "passed": True, **{name: 0 for name in p.METRICS}}
+                "tests_run": 2, "complete": True, "passed": True, "failed_case_digests": [],
+                **{name: 0 for name in p.METRICS}}
         raw = lambda value: json.dumps(value, separators=(",", ":")).encode("ascii")
         self.assertTrue(p._packet(raw(good), 0, [0], 2, 0)["passed"])
         bads = [{**good, "lane": True}, {**good, "units": [0, 0]}, {**good, "schema": "foreign"},
                 {**good, "complete": False}, {**good, "tests_run": 1}, {**good, "expected_failures": 1},
+                {**good, "failed_case_digests": ["0" * 64]},
+                {**good, "failures": 1, "passed": False, "failed_case_digests": ["FOREIGN DIAGNOSTIC"]},
                 {key: value for key, value in good.items() if key != "errors"}]
         for value in bads:
             with self.subTest(fields=sorted(value)):
@@ -433,6 +437,27 @@ class Fixture(unittest.TestCase):
         self.assertEqual(1, stopped.exception.code)
         self.assertFalse(packets[0]["complete"])
         self.assertFalse(packets[0]["passed"])
+
+    def test_failed_subtests_retain_only_the_parent_fingerprint_in_the_final_tail(self):
+        left = """import unittest
+class Fixture(unittest.TestCase):
+    def test01_numbered(self):
+        for value in ("PRIVATE_PARAM_ONE", "PRIVATE_PARAM_TWO"):
+            with self.subTest(value=value):
+                self.fail("PRIVATE_MESSAGE")
+"""
+        right = "import unittest\nclass Fixture(unittest.TestCase):\n def test_body(self): pass\n"
+        result, output = self.run_fixture(left, right)
+        self.assertFalse(result["passed"])
+        self.assertEqual(1, result["returncode"])
+        self.assertEqual(2, result["tests"])
+        prefix = b"[offline-ci-failed-cases] "
+        diagnostic, = [line[len(prefix):] for line in output.splitlines()[-100:] if line.startswith(prefix)]
+        expected = hashlib.sha256(b"test_left.Fixture.test01_numbered").hexdigest()
+        self.assertEqual({"lane": 0, "failures": 2, "errors": 0, "failed_case_digests": [expected]},
+                         json.loads(diagnostic))
+        self.assertNotIn(b"PRIVATE", diagnostic)
+        self.assertIn(b"FAILED (failures=2)", output)
 
     def test_full_failure_skip_expected_failure_and_unexpected_success_aggregation(self):
         pass_case = "import unittest\nclass Fixture(unittest.TestCase):\n def test_body(self): self.assertTrue(True)\n"
