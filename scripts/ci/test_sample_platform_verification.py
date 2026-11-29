@@ -31,10 +31,13 @@ class SamplePlatformVerificationTests(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/build-native-libs.yml").read_text()
         step = workflow.split("- name: Build the NativeCmpKit sample application with Xcode", 1)[1]
         step = step.split("- name: Retain bounded Xcode sample failure diagnostics", 1)[0]
+        build, marker, automation = step.partition('if [[ "$IDENTITY_PROFILE" == identity-apple-sample-automation ]]; then')
+        self.assertTrue(marker)
         self.assertIn("xcrun simctl create", step)
         self.assertIn('xcrun simctl delete "$device"', step)
-        self.assertNotIn("simctl boot", step)
-        self.assertIn('--simulator "$device" --timeout 3600 --xcode-timeout 1200', step)
+        self.assertNotIn("simctl boot", build)
+        self.assertIn("simctl boot", automation)
+        self.assertIn('--simulator "$device" --timeout 3600 --xcode-timeout 1200', build)
         arguments = ["sample_platform_verification.py", "run", "--mode", "apple", "--build-only", "--simulator",
                      "11111111-1111-1111-1111-111111111111", "--timeout", "3600", "--xcode-timeout", "1200"]
         with mock.patch.object(sys, "argv", arguments), mock.patch.object(sample, "run", return_value={"passed": True}) as run, \

@@ -101,7 +101,7 @@ class CacheSelectionTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         runner_os = {
             "ubuntu-24.04": "Linux", "ubuntu-24.04-arm": "Linux",
-            "macos-26": "macOS", "macos-26-intel": "macOS", "windows-2025": "Windows",
+            "macos-15": "macOS", "macos-26": "macOS", "macos-26-intel": "macOS", "windows-2025": "Windows",
         }
         for profile in m.PROFILES:
             rows = m.matrix(profile)["include"]

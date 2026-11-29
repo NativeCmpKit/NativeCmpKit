@@ -185,13 +185,7 @@ def staged_inputs(repository: Path) -> dict[str, dict]:
 
 
 def module_file_bindings(repository: Path, staged: dict[str, dict]) -> dict[str, dict]:
-    """Bind Gradle's display/cache names to canonical Maven URLs and held bytes.
-
-    KGP retains project-based files.name while publishing a nativeCmpkit files.url.
-    Only the two known native/retained primary labels are eligible; the ACTUAL
-    declared label, root redirect, metadata hash, size and payload hash all bind.
-    Never accepts arbitrary aliases, URL traversal, source JARs or POM fallback.
-    """
+    """Bind the canonical Maven filename to the held Gradle metadata and payload."""
     bindings = {}
     for root in ROOTS:
         module = root + '-desktop'
@@ -213,7 +207,6 @@ def module_file_bindings(repository: Path, staged: dict[str, dict]) -> dict[str,
         need(isinstance(variants, list) and 1 <= len(variants) <= 128, "Missing or unbounded target metadata variants")
         primary, usages = [], []
         canonical = module + '-' + VERSION + '.jar'
-        allowed_names = {canonical, module.replace('nativecmpkit-', 'nativecmpkit-', 1) + '-' + VERSION + '.jar'}
         for variant in variants:
             need(isinstance(variant, dict), "Non-object target metadata variant")
             attributes = variant.get('attributes')
@@ -227,8 +220,8 @@ def module_file_bindings(repository: Path, staged: dict[str, dict]) -> dict[str,
             need(isinstance(files, list) and len(files) == 1 and isinstance(files[0], dict),
                  "Exactly one primary file per desktop API/runtime metadata variant is required")
             file = files[0]
-            need(file.get('name') in allowed_names and file.get('url') == canonical,
-                 "Primary metadata name/URL must be the exact known candidate label and canonical Maven filename")
+            need(file.get('name') == file.get('url') == canonical,
+                 "Primary metadata name and URL must match the canonical Maven filename")
             relative = directory + canonical
             need(relative in staged and type(file.get('size')) is int and file['size'] > 0
                  and file.get('size') == staged[relative]['bytes'] and file.get('sha256') == staged[relative]['sha256'],

@@ -29,8 +29,8 @@ class MetadataAndCacheTests(unittest.TestCase):
                 component = {"group": c.GROUP, "module": module, "version": c.VERSION}
                 if suffix:
                     component['url'] = f'../../{module}/{c.VERSION}/{module}-{c.VERSION}.module'
-                entry = {"name": coordinate.replace('nativecmpkit-', 'nativecmpkit-', 1) + '-' + c.VERSION + '.jar',
-                         "url": primary, "size": len(payload), "sha256": hashlib.sha256(payload).hexdigest()}
+                entry = {"name": primary, "url": primary, "size": len(payload),
+                         "sha256": hashlib.sha256(payload).hexdigest()}
                 variants = [{"name": name, "attributes": {"org.gradle.category": "library",
                              "org.gradle.libraryelements": "jar", "org.gradle.usage": usage,
                              "org.jetbrains.kotlin.platform.type": "jvm"}, "files": [deepcopy(entry)]}
@@ -52,7 +52,7 @@ class MetadataAndCacheTests(unittest.TestCase):
         return {"schema_version": 2, "scope": "PARTIAL Core/IO desktop Maven consumer",
                 "candidate_group": c.GROUP, "candidate_version": c.VERSION,
                 "publication_roots_requested": list(c.ROOTS), "candidate_variants_resolved": sorted(bindings),
-                "complete_21_root_KMP_matrix_requested": False, "release_readiness_certified": False,
+                "complete_23_root_KMP_matrix_requested": False, "release_readiness_certified": False,
                 "resolved_artifacts": rows}
 
     def change(self, key, value):
@@ -81,12 +81,12 @@ class MetadataAndCacheTests(unittest.TestCase):
         self.assertEqual(8, len(result['candidate_artifact_rows']))
 
     def test_canonical_display_name_is_accepted_only_when_actually_declared(self):
-        for coordinate, (path, document) in self.metadata.items():
-            for variant in document['variants']:
-                variant['files'][0]['name'] = coordinate + '-' + c.VERSION + '.jar'
-            path.write_text(json.dumps(document))
         values = self.bindings()
-        c.resolution_contract(self.resolution(values), c.staged_inputs(self.repository), values)
+        for coordinate, value in values.items():
+            self.assertEqual(coordinate + '-' + c.VERSION + '.jar', value['declared_file_name'])
+        self.change('name', None)
+        with self.assertRaises(c.ConsumerEvidenceError):
+            self.bindings()
 
     def test_arbitrary_old_group_or_unrelated_display_aliases_are_rejected(self):
         for name in ('unrelated.jar', 'nativecmpkit-share-desktop-' + c.VERSION + '.jar',
@@ -115,7 +115,7 @@ class MetadataAndCacheTests(unittest.TestCase):
 
     def test_metadata_identity_and_root_redirect_cannot_change(self):
         path, original = self.metadata[c.ROOTS[0] + '-desktop']
-        for key, value in (('group', 'io.github.apdelrahman1911.nativecmpkit'), ('module', 'nativecmpkit-io'),
+        for key, value in (('group', 'io.example.unrelated'), ('module', 'nativecmpkit-io'),
                            ('version', '0.1.0-preview.2'), ('url', '../../elsewhere.module')):
             with self.subTest(key=key):
                 changed = deepcopy(original)
@@ -140,7 +140,7 @@ class MetadataAndCacheTests(unittest.TestCase):
             with self.subTest(modification=modification):
                 changed = deepcopy(original)
                 if modification == 'conflict':
-                    changed['variants'][0]['files'][0]['name'] = 'nativecmpkit-core-desktop-' + c.VERSION + '.jar'
+                    changed['variants'][0]['files'][0]['name'] = c.ROOTS[1] + '-desktop-' + c.VERSION + '.jar'
                 elif modification == 'missing':
                     changed['variants'].pop()
                 else:
@@ -162,11 +162,11 @@ class MetadataAndCacheTests(unittest.TestCase):
                 path.write_text(payload)
                 with self.assertRaises(c.ConsumerEvidenceError): self.bindings()
 
-    def test_resolution_cannot_use_the_other_known_name_or_switch_metadata_paths(self):
+    def test_resolution_cannot_use_another_artifacts_name_or_metadata_path(self):
         values = self.bindings()
         good = self.resolution(values)
-        changes = [('file', 'nativecmpkit-core-desktop-' + c.VERSION + '.jar'),
-                   ('declared_file_name', 'nativecmpkit-core-desktop-' + c.VERSION + '.jar'),
+        unrelated_primary = c.ROOTS[1] + '-desktop-' + c.VERSION + '.jar'
+        changes = [('file', unrelated_primary), ('declared_file_name', unrelated_primary),
                    ('declared_file_url', '../escape.jar'), ('staged_file', '../escape.jar'),
                    ('metadata_file', values[c.ROOTS[1] + '-desktop']['metadata_file']), ('metadata_sha256', 'f' * 64)]
         for key, value in changes:
