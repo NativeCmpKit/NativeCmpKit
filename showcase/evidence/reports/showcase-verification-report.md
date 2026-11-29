@@ -15,8 +15,8 @@ This report was first written against ui-test-actions v3 (`0c818c5d…`). The
 Showcase now runs **ui-test-actions v4.4.0**
 (`fc67fd7fbd1b89953f3eccd76a2871fe3f50e157`) and the current contract state is:
 
-- Android: **36 passed / 0 failed / 32 captured / 20 not-applicable**.
-- iOS: **23 passed / 0 failed / 1 blocked / 54 captured / 10 not-applicable**.
+- Android: **39 passed / 0 failed / 29 captured / 20 not-applicable**.
+- iOS: **26 passed / 0 failed / 1 blocked / 51 captured / 10 not-applicable**.
 - iPad full suite (33 flows, v4.4.0, run `46306469084`): **25 passed /
   3 failed / 2 blocked / 3 not-applicable**. All four iPad tablet rows pass.
   Failures: `clickable` (upstream #24), `share-sheet` and `topbar` (driver Home
@@ -195,7 +195,7 @@ perform an action and assert a readout. They fall into two groups:
   they are not claimed as verified today. The primary variant of each
   component is asserted (see the passed rows).
 
-Android has 32 such rows for the same reason. No row is marked `passed`
+Android has 29 such rows for the same reason. No row is marked `passed`
 without a functional assertion in `functional.json`.
 
 | ID | Component | Variant | Android / iOS support | Route | Android | iOS |
