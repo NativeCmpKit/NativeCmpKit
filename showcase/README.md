@@ -73,7 +73,7 @@ printf '3\n' > ci/showcase-trigger
 
 The repository Actions allowlist does not include the ui-test-actions composite
 action. The workflow therefore clones the reviewed commit
-`b26ae05859d24b771ccc52aaaa2c38e434bc3870` and runs its `lifecycle.py` directly.
+`ba613cfd496c4bac706ce012fa6f0672e6cb7890` and runs its `lifecycle.py` directly.
 Only allowlisted actions (`checkout`, `setup-java`, `gradle/actions`,
 `upload-artifact`) are referenced. This does not change repository settings.
 

@@ -6,7 +6,7 @@ the external-client scripts used to drive and capture it.
 
 ## Pinned execution
 
-- Runner scripts: `b26ae05859d24b771ccc52aaaa2c38e434bc3870`
+- Runner scripts: `ba613cfd496c4bac706ce012fa6f0672e6cb7890`
 - Captured by `.github/workflows/showcase-ui.yml`; the action itself is not on
   this repository's Actions allowlist, so the workflow clones that exact commit
   and starts `lifecycle.py` directly.
