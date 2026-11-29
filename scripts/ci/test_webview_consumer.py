@@ -3,10 +3,12 @@ from copy import deepcopy
 import json
 import os
 from pathlib import Path
+import sys
 import tempfile
 import time
+from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import webview_consumer as c
 
@@ -217,6 +219,51 @@ class WebViewConsumerControllerTests(unittest.TestCase):
             self.assertFalse(any('allowPublishing' in value or value.startswith('publish') for value in child))
         with self.assertRaises(c.EvidenceError):
             c.commands(c.ROOT, c.ROOT / 'fixture', 'pom,arbitrary')
+
+    def test_stage_only_requires_both_publication_markers_and_does_not_execute_consumers(self):
+        revision = 'a' * 40
+        runtime = {'source_revision': revision, 'host': {'system': 'Linux'}}
+        package = Mock()
+        package.run.return_value = {
+            'success': True, 'modules': [c.MODULE], 'targets': ['metadata', 'desktop'],
+            'release_readiness_certified': False,
+        }
+        artifact_verifier = SimpleNamespace(ArtifactVerifier=Mock(return_value=package))
+        tasks = [f':nativecmpkit-webview:publish{name}PublicationToNativecmpkitVerificationRepository'
+                 for name in ('Desktop', 'KotlinMultiplatform')]
+
+        def execute(root, command, log, *_args, **_kwargs):
+            self.assertEqual(c.commands(root, None), command)
+            text = ''.join(f'NATIVECMPKIT_WEBVIEW_STAGE task={task} group={c.GROUP} version={c.VERSION}\n'
+                           for task in markers)
+            log.write_text(text, encoding='utf-8')
+            return {'exit_code': 0}
+
+        for markers in (tasks, tasks[:1]):
+            with (
+                self.subTest(publications=len(markers)), tempfile.TemporaryDirectory() as directory,
+                patch.object(c.lt, 'git_revision', return_value=revision),
+                patch.object(c.shutil, 'disk_usage', return_value=SimpleNamespace(free=10 * 1024**3)),
+                patch.object(c.runtime_context, 'capture', return_value=runtime),
+                patch.object(c, 'inputs', return_value={'held': 'b' * 64}),
+                patch.object(c, 'cache_state', return_value={'candidate_group_absent': True}),
+                patch.object(c, 'environment', return_value={}),
+                patch.object(c.lt, 'execute', side_effect=execute) as runner,
+                patch.object(c.daemon_jvm, 'observation', return_value={}),
+                patch.object(c, 'staged_inputs', return_value={'verified-staged-input': 'c' * 64}),
+                patch.object(c, 'selectors', return_value={}),
+                patch.dict(sys.modules, {'verify_artifacts': artifact_verifier}),
+                patch.object(sys, 'path', sys.path[:]),
+            ):
+                result = c.run(Path(directory), 'build/ci-webview-consumer/staging', 'linux-arm64', stage_only=True)
+                runner.assert_called_once()
+                self.assertEqual(len(markers) == 2, result['passed'])
+                self.assertEqual([], result['metadata_modes_requested'])
+                self.assertEqual({}, result['modes'])
+                if result['passed']:
+                    self.assertEqual(tasks, result['actual_publication_tasks'])
+                else:
+                    self.assertIn('Exactly two actual WebView staging task markers required', result['error']['contract'])
 
     def test_fixture_uses_public_composable_attached_native_panel_and_strict_pom_mode(self):
         source = (c.ROOT / c.FIXTURE / c.FILES[-1]).read_text()

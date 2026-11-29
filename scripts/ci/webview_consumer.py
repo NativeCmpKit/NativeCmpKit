@@ -375,14 +375,17 @@ def commands(root: Path, consumer: Path | None, mode=None, javafx_repository=Non
     return invocation
 
 
-def run(root: Path, relative: str, host: str, timeout=4200, *, source_javafx=False):
+def run(root: Path, relative: str, host: str, timeout=4200, *, source_javafx=False, stage_only=False):
     need(host in HOSTS and 600 <= timeout <= 4800, "Finite actual host and bounded timeout required")
+    need(not (source_javafx and stage_only), "The staging profile does not resolve a source-built OpenJFX runtime")
     output = lt.safe_path(root, relative)
     base = lt.safe_path(root, 'build/ci-webview-consumer')
     need(output != base and output.is_relative_to(base) and not output.exists(), "Fresh confined WebView consumer output required")
     output.mkdir(parents=True)
-    record = {'schema_version': 1, 'scope': SCOPE, 'passed': False, 'source_revision': lt.git_revision(root), 'host': host,
-              'candidate_group': GROUP, 'candidate_version': VERSION, 'metadata_modes_requested': list(MODES), 'started_utc': lt.utc_now(),
+    modes = () if stage_only else MODES
+    scope = "Local WebView metadata and Desktop publication staging" if stage_only else SCOPE
+    record = {'schema_version': 1, 'scope': scope, 'passed': False, 'source_revision': lt.git_revision(root), 'host': host,
+              'candidate_group': GROUP, 'candidate_version': VERSION, 'metadata_modes_requested': list(modes), 'started_utc': lt.utc_now(),
               'packages_published': False, 'release_created': False, 'release_readiness_certified': False, 'ordinary_dependency_trust_certified': False,
               'process_cleanup_scope': 'Owned bounded process groups only; not detached-process/OS sandbox attestation', 'executions': [], 'modes': {}}
     began, phase, before, staged = time.monotonic(), 'preflight', None, None
@@ -428,7 +431,7 @@ def run(root: Path, relative: str, host: str, timeout=4200, *, source_javafx=Fal
         need(static_report.get('success') is True and static_report.get('modules') == [MODULE] and static_report.get('targets') == ['metadata', 'desktop'] and
              static_report.get('release_readiness_certified') is False, "Actual WebView package inspection failed")
         write(output / 'dependency-selectors.json', selectors(repository))
-        for mode in MODES:
+        for mode in modes:
             phase = 'independent-consumer-' + mode
             consumer = output / mode / 'independent-consumer'
             consumer.mkdir(parents=True)
@@ -465,7 +468,7 @@ def run(root: Path, relative: str, host: str, timeout=4200, *, source_javafx=Fal
             need(result['exit_code'] == 0 and not result.get('stop_reason'), "Actual independent consumer build failed")
         runtime_after = runtime_context.capture(expected_arch=HOSTS[host][1], android_package='android-37.0', require_clean=True)
         write(output / 'runtime-after.json', runtime_after)
-        need(all(runtime_after.get(k) == runtime.get(k) for k in ('source_revision', 'source_tree_dirty', 'host', 'java', 'rust', 'android_platform', 'compiler_runtime_fingerprint')), 'Actual runtime/source identity changed during consumption')
+        need(all(runtime_after.get(k) == runtime.get(k) for k in ('source_revision', 'source_tree_dirty', 'host', 'java', 'rust', 'android_platform', 'compiler_runtime_fingerprint')), 'Actual runtime/source identity changed during verification')
         record['passed'] = True
     except (EvidenceError, OSError, ValueError, KeyError, TypeError) as failure:
         record['error'] = {'phase': phase, 'type': type(failure).__name__, 'contract': str(failure) if isinstance(failure, EvidenceError)
@@ -538,9 +541,11 @@ def main():
     parser.add_argument('--host', choices=tuple(HOSTS), required=True)
     parser.add_argument('--output', required=True)
     parser.add_argument('--timeout', type=int, default=4200)
-    parser.add_argument('--source-javafx', action='store_true', help='Require the staged full-source OpenJFX SDK for both metadata modes')
+    operation = parser.add_mutually_exclusive_group()
+    operation.add_argument('--source-javafx', action='store_true', help='Require the staged full-source OpenJFX SDK for both metadata modes')
+    operation.add_argument('--stage-only', action='store_true', help='Stage and inspect the WebView publications')
     args = parser.parse_args()
-    result = run(ROOT, args.output, args.host, args.timeout, source_javafx=args.source_javafx)
+    result = run(ROOT, args.output, args.host, args.timeout, source_javafx=args.source_javafx, stage_only=args.stage_only)
     print(json.dumps({key: result[key] for key in ('passed', 'scope', 'host', 'error') if key in result}))
     return 0 if result['passed'] else 1
 
