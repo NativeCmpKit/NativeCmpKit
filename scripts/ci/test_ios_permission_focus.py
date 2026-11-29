@@ -1,7 +1,9 @@
 """Focused native factory selection only; these fixtures are not iOS execution."""
 import copy
 from collections import Counter
+import hashlib
 from pathlib import Path
+import subprocess
 import tempfile
 import time
 import unittest
@@ -78,11 +80,22 @@ class IOSPermissionFocusTests(unittest.TestCase):
                          r.gradle_command("ios", self.plan(),
                                           simulator="00000000-0000-4000-8000-000000000001")[-2:])
 
-    def test_held_actual_native_xml_passes_the_strict_collector_without_runtime_replay(self):
-        report = r.ROOT / ("docs/development/evidence/permission-ios-important-20261028/"
-                           "fixed001-attempt2/reports/TEST-iosSimulatorArm64Test."
-                           "io.github.apdelrahman1911.nativecmpkit.permissions.IOSPublicPermissionFactoryTest.xml")
-        result = self.collect_xml([report.read_bytes()])
+    def test_collector_accepts_migrated_identities_and_refuses_the_held_original_report(self):
+        # The archived October run contains the exact original package names.
+        original = subprocess.check_output(
+            ["git", "cat-file", "blob", "345925d5c788994fe22c328588edf71e64a419b4"],
+            cwd=r.ROOT, timeout=15,
+        )
+        self.assertEqual("769cf1f5dff081147adf41a01c9dfd7a70df1a9c7b4522c83ecc6c691a2d8fa6",
+                         hashlib.sha256(original).hexdigest())
+        rejected = self.collect_xml([original])
+        self.assertEqual(7, rejected["totals"]["tests"])
+        self.assertEqual([{
+            "module": r.IOS_PERMISSION_MODULE,
+            "error": "iOS public permission XML must contain exactly all 7 methods, no missing or unrelated cases",
+        }], rejected["errors"])
+
+        result = self.collect_xml([self.native_xml()])
         self.assertFalse(result["errors"])
         self.assertEqual(7, result["totals"]["passed"])
         self.assertEqual(0, result["totals"]["not_applicable"])
