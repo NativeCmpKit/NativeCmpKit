@@ -26,14 +26,14 @@ release notes alone.
 | Limitation | Observation | Status |
 | --- | --- | --- |
 | Double tap | `pointer.double_tap` and `element.click count=2` do not increment the Compose `Double` counter on iOS; Android double tap passes | **open**; `UI-CLICK-001` iOS recorded `blocked` |
-| Native pickers | v4.2 `ui.windows` exposed DocumentsUI; the seeded `kira-fixture.txt` was selected and the app readout asserted (`file-picker` passed). The Android photo picker selected the seeded photo (`image-picker` passed) | **resolved on Android**; iOS picker still unverified |
-| System share sheet | v4.2 exposed `com.android.intentresolver`; the sheet asserted “Sharing text”/“Copy” and was dismissed with BACK (`share-sheet` passed) | **resolved on Android**; iOS unverified |
+| Native pickers | v4.2 `ui.windows` exposed DocumentsUI; the seeded `kira-fixture.txt` was selected and the app readout asserted (`file-picker` passed). The Android photo picker selected the seeded photo (`image-picker` passed). On iPhone the PHPicker opened but its contents were a remote XPC view invisible to AX; tapping the first (seeded) tile by coordinate produced `1 image picked:` and the flow passed | **resolved on Android; iOS photo picker via coordinate + in-app readout**; iOS document picker unverified |
+| System share sheet | v4.2 exposed `com.android.intentresolver`; the sheet asserted “Sharing text”/“Copy” and was dismissed with BACK (`share-sheet` passed). iOS sheet is a remote XPC view not in `ui.windows`/AX; only a screenshot proves it | **resolved on Android; iOS blocked** |
 | Camera | Permission dialog → Camera2 → Shutter → Done → app `Name:` readout (`camera` passed) | **resolved on Android emulator**; iOS simulator camera unsupported |
 | Date display mode | A plain button/row toggles on Android in isolation, but the automated flow still cannot observe `Inline display: Input` reliably at phone width | **open**; `UI-DATE-006` failed on both phones |
 | WebView second page on iOS | Tapping the labelled toolbar item does not change `pageTitle`; the page remains `Kira WebView Demo` | **likely NativeCmpKit WKWebView defect** (unconfirmed); `WEB-002` remains `captured` |
 | Liquid Glass click | Screen opens, but the scroll helper could not reach `Glass click 0` on iPhone | retest pending; `UI-LIQUID-*` captured |
 
-## New issues introduced or exposed by v4.1
+## New issues introduced or exposed by v4.1 / v4.2
 
 1. **Rapid-snapshot stale/ambiguous errors.** The persistent daemon invalidates
    snapshots quickly; id + `snapshot_id` clicks intermittently raise
@@ -47,8 +47,16 @@ release notes alone.
    `HTTP 530`; incremental result files are required. Our driver writes after
    every flow.
 4. **iOS XCTest runner is required for cross-process pickers,** and its build
-   adds several minutes to the iOS job. It built successfully in run
-   46180867216 (step “Build the iOS XCTest runner”: success).
+   adds several minutes to the iOS job. It built successfully in runs
+   46180867216 and 46201911669.
+5. **Remote XPC system views remain invisible.** Even with the XCTest runner,
+   PHPicker/UIDocumentPicker/share-sheet contents do not appear in
+   `ui.windows` or the accessibility tree; a screenshot is the only observation.
+   File selection can still be driven by known coordinates, but not verified
+   semantically.
+6. **v4.2.1 fixed the upstream #16 `404 after tap` formatter crash** (released
+   22:14 UTC). The Showcase pin is `16d9dd50…`; the last validated Android run
+   used v4.2.0 before this fix.
 
 ## Measurement notes
 

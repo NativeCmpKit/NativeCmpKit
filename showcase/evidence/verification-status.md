@@ -63,14 +63,19 @@ Android tablet: run [46107087160](https://github.com/NativeCmpKit/NativeCmpKit/a
 
 ## Final contract state
 
-- Android: **35 passed**, 33 captured, 0 failed, 20 not-applicable (88 rows),
+- Android: **36 passed**, 32 captured, 0 failed, 20 not-applicable (88 rows),
   including the real document picker, photo picker, share sheet and camera
   capture.
-- iOS: 23 passed, 55 captured, 1 failed, 9 not-applicable, 1 blocked.
+- iOS: **23 passed**, 54 captured, 1 failed (`UI-DATE-006`), 1 blocked
+  (`UI-CLICK-001` double tap), 9 not-applicable.
 - Android now also verifies the real document picker, photo picker, share sheet
   and camera capture (runs 46193526066 / 46196314435 era).
-- The remaining failed row is `UI-DATE-006` on iOS only; `UI-CLICK-001` iOS is
-  blocked on double tap (single/long verified).
+- The iOS photo picker passed with the seeded fixture (coordinate tile tap plus
+  in-app `1 image picked:` assertion). iOS share sheet and document picker are
+  remote XPC views whose contents are not exposed to the accessibility tree, so
+  they remain unverified/blocked.
+- The remaining failed row is `UI-DATE-006` on iOS; the overlay toggle fix was
+  built but not yet re-run when GitHub API rate limiting stopped dispatch.
 
 ## Outstanding verification
 
