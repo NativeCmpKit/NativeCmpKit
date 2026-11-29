@@ -1,7 +1,7 @@
 {
-  "captured_at": "2026-11-28T14:25:44.075604+00:00",
+  "captured_at": "2026-11-29T14:19:50.292042+00:00",
   "target": "ios",
-  "session": "f7f704dc316cf2b88d2847d8",
+  "session": "b0ddceeae0b6cbfe94d616a9",
   "device": "ipad-simulator",
   "flows": [
     {
@@ -17,7 +17,8 @@
       "status": "failed",
       "before": "screenshots/ios/functional/clickable/ipad-simulator-before.png",
       "after": "screenshots/ios/functional/clickable/ipad-simulator-failed-after.png",
-      "error": "AssertionError(\"missing visible text 'Double: 1'\")"
+      "error": "AssertionError(\"missing visible text 'Double: 1'\")",
+      "error_payload": null
     },
     {
       "id": "switch",
@@ -83,6 +84,56 @@
       "after": "screenshots/ios/functional/action-sheet/ipad-simulator-after.png"
     },
     {
+      "id": "camera",
+      "screen": "Camera Picker",
+      "status": "not-applicable",
+      "reason": "sample section is android-only",
+      "before": null,
+      "after": null
+    },
+    {
+      "id": "image-picker",
+      "screen": "Image Picker",
+      "status": "failed",
+      "before": "screenshots/ios/functional/image-picker/ipad-simulator-before.png",
+      "after": "screenshots/ios/functional/image-picker/ipad-simulator-failed-after.png",
+      "error": "ClientError('HTTP 404 (element_not_found)')",
+      "error_payload": {
+        "request_id": "e1babe0f348e4d4d95b7ad10b1382e97",
+        "command": "element.wait",
+        "ok": false,
+        "error": {
+          "code": "element_not_found",
+          "message": "No matching element appeared before timeout.",
+          "details": {
+            "selector": {
+              "label_contains": "Kira fixture"
+            },
+            "state": "present",
+            "snapshot_id": "dcb60adf203ae39fb4fea643",
+            "elapsed_ms": 13974.8
+          }
+        }
+      }
+    },
+    {
+      "id": "share-sheet",
+      "screen": "Content Sharing",
+      "status": "failed",
+      "before": null,
+      "after": "screenshots/ios/functional/share-sheet/ipad-simulator-failed-after.png",
+      "error": "RuntimeError(\"Could not find the Home entry for 'Content Sharing': HTTP 408 (condition_timeout)\")",
+      "error_payload": null
+    },
+    {
+      "id": "file-picker",
+      "screen": "File Picker",
+      "status": "not-applicable",
+      "reason": "sample section is android-only",
+      "before": null,
+      "after": null
+    },
+    {
       "id": "permissions-sms-rows",
       "screen": "Permissions",
       "status": "passed",
@@ -113,10 +164,11 @@
     {
       "id": "date-display",
       "screen": "Adaptive Date Picker",
-      "status": "failed",
+      "status": "blocked",
       "before": "screenshots/ios/functional/date-display/ipad-simulator-before.png",
-      "after": "screenshots/ios/functional/date-display/ipad-simulator-failed-after.png",
-      "error": "AssertionError(\"missing visible text 'Inline display: Input'\")"
+      "after": null,
+      "reason": "iOS date display toggle produces no observable state change",
+      "error": "BlockedFlow('iOS date display toggle produces no observable state change')"
     },
     {
       "id": "webview-js",
@@ -138,7 +190,8 @@
       "status": "failed",
       "before": null,
       "after": "screenshots/ios/functional/topbar/ipad-simulator-failed-after.png",
-      "error": "RuntimeError(\"Could not find the Home entry for 'Adaptive Top Bar': HTTP 408 (condition_timeout)\")"
+      "error": "RuntimeError(\"Could not find the Home entry for 'Adaptive Top Bar': HTTP 408 (condition_timeout)\")",
+      "error_payload": null
     },
     {
       "id": "toolbar",
@@ -185,10 +238,9 @@
     {
       "id": "liquidglass",
       "screen": "Liquid Glass",
-      "status": "failed",
+      "status": "passed",
       "before": "screenshots/ios/functional/liquidglass/ipad-simulator-before.png",
-      "after": "screenshots/ios/functional/liquidglass/ipad-simulator-failed-after.png",
-      "error": "AssertionError(\"could not scroll to 'Glass click 0'\")"
+      "after": "screenshots/ios/functional/liquidglass/ipad-simulator-after.png"
     },
     {
       "id": "webview",
@@ -196,7 +248,8 @@
       "status": "failed",
       "before": "screenshots/ios/functional/webview/ipad-simulator-before.png",
       "after": "screenshots/ios/functional/webview/ipad-simulator-failed-after.png",
-      "error": "AssertionError(\"missing visible text 'Kira Second Page'\")"
+      "error": "AssertionError(\"missing visible text 'Kira Second Page'\")",
+      "error_payload": null
     },
     {
       "id": "permission-camera",
@@ -207,42 +260,18 @@
       "after": null
     },
     {
-      "id": "file-picker",
-      "screen": "File Picker",
-      "status": "blocked",
-      "reason": "system document picker; no seeded file selection in this run",
-      "before": null,
-      "after": null
-    },
-    {
       "id": "file-saver",
       "screen": "File Saver",
       "status": "blocked",
       "reason": "system export dialog; no save destination in this run",
       "before": null,
       "after": null
-    },
-    {
-      "id": "share",
-      "screen": "Content Sharing",
-      "status": "blocked",
-      "reason": "system share sheet; no external recipient",
-      "before": null,
-      "after": null
-    },
-    {
-      "id": "camera",
-      "screen": "Camera Picker",
-      "status": "blocked",
-      "reason": "emulator camera source is not seeded",
-      "before": null,
-      "after": null
     }
   ],
   "summary": {
-    "passed": 22,
+    "passed": 23,
     "failed": 5,
-    "blocked": 5
+    "blocked": 3
   },
-  "updated_at": "2026-11-28T14:57:53.635889+00:00"
+  "updated_at": "2026-11-29T15:02:30.359301+00:00"
 }

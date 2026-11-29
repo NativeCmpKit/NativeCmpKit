@@ -84,7 +84,7 @@ Functional flow evidence lives under [evidence/](evidence/) and `screenshots/<pl
 | PERM-SMS-001 | ReadSms, ReceiveSms, SendSms | legacy SMS routes | supported | supported | Permission | passed (46193526066) | passed (46108448068) |
 | UI-ICON-004 | CupertinoIcon catalog | category filters | supported | supported | CupertinoIconsCatalog | passed (46193526066) | passed (46108448068) |
 | UI-ALERT-005 | AdaptiveBasicAlertDialog | text field and critical severity | unsupported | supported | Dialog | not-applicable | passed (46108448068) |
-| UI-ALERT-006 | AlertDialogIosStyle.ActionSheet | iPad popover | unsupported | supported | Dialog | not-applicable | passed (46152315681) |
+| UI-ALERT-006 | AlertDialogIosStyle.ActionSheet | iPad popover | unsupported | supported | Dialog | not-applicable | passed (46268994724) |
 | NAV-004 | HomeScreen | large-screen index layout | supported | supported | Home | captured (46207961160) | captured (46099392157) |
 | UI-BAR-008 | AdaptiveScaffold | tablet tab and bar layout | supported | supported | Scaffold | captured (46207961160) | captured (46099392157) |
 | UI-SHEET-003 | AdaptiveBottomSheet | tablet presentation | supported | supported | BottomSheet | captured (46207961160) | captured (46099392157) |

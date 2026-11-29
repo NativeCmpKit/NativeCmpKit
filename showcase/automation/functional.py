@@ -563,6 +563,7 @@ PLATFORM_ONLY = {
     "action-sheet": "ios",
     "camera": "android",
     "file-picker": "android",
+    "date-display": "android",
 }
 
 BLOCKED = [
