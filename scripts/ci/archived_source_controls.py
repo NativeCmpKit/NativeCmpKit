@@ -73,10 +73,14 @@ HISTORICAL_MODULES = {
         "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "Ci668OuterIngressTests", 8, 180),
     "test_ci_source_domain740": (
         PRE_MIGRATION_SOURCE, "CiSourceDomain740R2Controls", 10, 120),
+    "test_desktop_policy_creation_recovery": (
+        "e88434bc35df2f76393fdb488656dda0179acc4f", "DesktopPolicyCreationRecoveryControls", 13, 120),
     "test_desktop_policy_history_readers": (
         "635202b7336429b821ef85e9261f42f5838a6a23", "DesktopPolicyHistoryReaderControls", 2, 120),
     "test_desktop_windows_tls_recovery": (
         "c5bc917a5e56d0249383ae2e3e8f0cd65b60ba58", "DesktopWindowsTlsRecoveryControls", 8, 120),
+    "test_foojay_six_owner_settings_history742": (
+        "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "FoojaySixOwnerSettingsHistoryControls", 4, 120),
     "test_ios_geometry_simulator_source_projection": (
         "f566078507bbfc000244561ed925565913c3342b", "OwnedGeometrySourceControls", 8, 120),
     "test_ios_modal_fixture_reader_recovery": (
