@@ -647,12 +647,15 @@ def main() -> None:
             continue
         entry = {"id": flow_id, "screen": screen, "status": "failed", "before": None, "after": None}
         try:
-            try:
-                ui.action("app.restart", {"id": tour.ANDROID_APP_ID, "wait_ready": True, "timeout_ms": 20000})
-            except Exception:
-                ui.action("app.restart", {"id": tour.ANDROID_APP_ID})
-            if not tour.wait_home(ui):
-                tour.find(ui, {"text_contains": "component screens"}, timeout_ms=10000)
+            if args.no_restart:
+                tour.ensure_home(ui)
+            else:
+                try:
+                    ui.action("app.restart", {"id": tour.ANDROID_APP_ID, "wait_ready": True, "timeout_ms": 20000})
+                except Exception:
+                    ui.action("app.restart", {"id": tour.ANDROID_APP_ID})
+                if not tour.wait_home(ui):
+                    tour.find(ui, {"text_contains": "component screens"}, timeout_ms=10000)
             tour.open_screen(ui, screen, use_search=args.platform == "android")
             entry["before"] = save(flow_id, "before", screenshot(ui))
             action(ui, args.platform)
