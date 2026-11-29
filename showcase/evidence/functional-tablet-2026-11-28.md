@@ -2,7 +2,20 @@
 
 Two large-screen sessions, one per platform. Neither result is a phone verdict.
 
-## iPad (iPad Pro 13-inch (M4), iOS 26.5)
+## iPad v4.3.2 retest (29 Nov)
+
+- Run [46268994724](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46268994724)
+- 23 passed / 5 failed / 3 blocked in `--no-restart` mode.
+- Passed: switches, slider, menus, alerts (including text field), action sheet
+  (`alert.dismiss`), permissions, sheet veto, WebView JS, toolbar, nav bar, icon
+  filters, rotation, geo, limitations, Liquid Glass.
+- Failed: `clickable` (double tap still 0, upstream #24), `image-picker` (iPad
+  picker did not present / label 404), `share-sheet` (not reached after the
+  picker left a remote surface), `topbar` (HTTP 408 Home lookup), `webview`
+  (second HTML page title not updated — likely NativeCmpKit WKWebView).
+- `date-display` is not applicable on iOS (Material-only property).
+
+## iPad (iPad Pro 13-inch (M4), iOS 26.5) — first pass
 
 - Run: [46099392157](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46099392157)
 - iOS job: `140838141915`
