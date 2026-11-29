@@ -130,7 +130,7 @@ fun DatePickerScreen(
         },
         iosTrailingItems = listOf(
             UIKitUIBarButtonItem(
-                title = "Display",
+                title = if (inlineState.displayMode == DisplayMode.Input) "Display: Input" else "Display: Picker",
                 onClick = {
                     inlineState.displayMode = if (inlineState.displayMode == DisplayMode.Input) {
                         DisplayMode.Picker

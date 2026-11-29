@@ -454,8 +454,8 @@ FLOWS = [
     )),
     ("date-display", "Adaptive Date Picker", lambda ui, p: (
         (lambda: None)(),
-        (tour.click_text(ui, "Display"), ui.action("element.scroll_into_view", {"selector": {"text": "Inline display: Input"}}),
-         assert_text(ui, "Inline display: Input", timeout_ms=8000)) if p == "ios"
+        (tour.click_text(ui, "Display: Picker"),
+         assert_text(ui, "Display: Input", timeout_ms=8000)) if p == "ios"
         else (assert_text(ui, "Inline display: Picker"),
               tour.click_text(ui, "Inline display: Picker"),
               assert_text(ui, "Inline display: Input", timeout_ms=8000)),
