@@ -91,8 +91,10 @@ Android tablet: run [46107087160](https://github.com/NativeCmpKit/NativeCmpKit/a
   assertion. The iOS share sheet is driven end to end on v4.4.0: content is
   asserted, the popover is dismissed, and dismissal is verified.
 - External blockers filed: #24 double tap, #25 remote XPC share/document
-  windows, #26 iOS camera wedge. #25/#26 are fixed upstream and are being
-  re-verified; the camera flow stays Android-only.
+  windows, #26 iOS camera wedge, #44 share-popover dismissal activates an
+  activity. #25/#26 are fixed upstream and re-verified on v4.4.0; #44 is
+  reproduced on v4.4.0 with a documented local workaround; the camera flow
+  stays Android-only.
 
 ## Outstanding verification
 
