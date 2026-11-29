@@ -708,7 +708,7 @@ unrelated platform suites, broader fallback, security bypass or issue closure.
 Finite **`consumer-core-io`** dispatch stages exactly four real Core/IO
 metadata+desktop publications into the existing isolated file repository and
 copies [the standalone JVM fixture](../../tests/consumer/io-desktop/README.md)
-independently. It skips the library matrix, not the full21-root release gate.
+independently. The full release gate still covers all 23 publication roots.
 All four classpaths must resolve exact staged desktop JARs; actual loaded class
 origins/names/hashes and **seven named methods/two fresh XML/zero skips** are
 required. Six IO methods reuse the full consumer byte-identically, plus one new

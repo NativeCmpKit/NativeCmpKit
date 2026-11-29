@@ -166,6 +166,53 @@ checks, with identical before and after source and package inventories. The
 full ARM64 SDK and independent consumer job has its own execution scope.
 [Direct task failure](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46254891830/artifacts/15307199254) · [Successful staging](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46255372876/artifacts/15307653605) · [Full ARM64 run](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46255812825)
 
+## Timestamp-pinned Linux ARM64 build and consumer
+
+Run `46255812825`, attempt 1, job `141324053900`, built the SDK at
+`bd2b1a621550eeae0971b17ad0893dfcc65c7fe0`. Gradle exited 0 in 3h38m48s after
+executing all 148 tasks. The SDK emitted eight JavaFX JARs and 22 AArch64 ELF
+libraries. The native ABI inspection confirmed glibc 2.35 and zero shared GCC
+or C++ runtime dependencies. The six staged JavaFX modules matched the public
+and protected JVM declarations and JPMS exports and transitive requires of
+ordinary OpenJFX 21.0.13.
+
+All four HTTP/1 tests passed. The peer observed cancellation before fixture
+cleanup in each case. Sixteen repeat requests reached peer EOF, with 24 open
+file descriptors both before and after. On one HTTP/2 connection, the peer
+received `RST_STREAM CANCEL` for stream 1 and completed streams 3 and 5.
+Navigation timings stayed within the specified performance margins.
+
+Both WebView publication tasks executed. Static inspection passed all 903
+checks. The Gradle Module Metadata and POM-only consumers each executed
+and passed three tests with zero failures, errors or skips. Their actual runs
+verified public Stop, navigation replacement and disposal of the staged WebView.
+
+The first timestamp-pinned ARM64 build supplies 32 WebKit ELF section records.
+The earlier ARM64 build used different source timestamps, and 29 of its 30 SDK
+binary hashes match. A second matching-input build is required to verify
+binary reproducibility. The artifact ZIP SHA-256 is
+`323e2febc14fbf23122f0800f6b8613939e24ce927673a6de34f1642d6d4104c`.
+[Authenticated build and consumer artifact](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46255812825/artifacts/15316275200)
+
+## macOS Media build on Xcode 26
+
+The first macOS ARM64 run exited 1 at `:media:buildMacGStreamer` after executing
+36 Gradle tasks. OpenJFX used the proper `arm64` compiler target but passed
+`ARCH=aarch64` to the Media makefiles. Their check for `arm64` consequently
+enabled `-msse2`, which Apple Clang 21 rejected on ARM64. The setup verified
+the pinned CMake, Xcode 26.6 and SDK 26.5. The run ended before native
+cancellation and consumer tests.
+[Failed run and source evidence](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46277644375/artifacts/15316912809)
+
+The macOS profile backports Kevin Rushforth's reviewed OpenJFX fix for
+JDK-8393895. It removes the obsolete SSE2 flag from the three macOS Media
+makefiles. The source lock binds the upstream patch, all exact 21u input
+hashes, and all three resulting hashes. The SDK verifier checks those files
+before and after compilation. Other Desktop hosts continue with the original
+cancellation patch. Full SDK and packaged consumer qualification on macOS
+requires a hosted retry.
+[Upstream fix and review](https://github.com/openjdk/jfx/commit/3fd289f7bead5905d6fd947175e9f60e695d8685)
+
 ## Production qualification
 
 Production qualification additionally requires a repeatable image and toolchain, matching native corresponding sources and notices for every shipped classifier, dependency provenance and security review, and ABI and packaged consumer results on Linux x64, Linux ARM64, macOS x64, macOS ARM64 and Windows x64. Verify public Stop, repeated loads, navigation replacement and disposal while work is pending. Observe peer termination, resource accounting after repeated use, concurrent isolation, and performance against the ordinary dependency. The physical-device and publication gates are required independently.

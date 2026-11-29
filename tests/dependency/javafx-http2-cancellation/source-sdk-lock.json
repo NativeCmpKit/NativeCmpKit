@@ -7,6 +7,25 @@
   "loader_sha256": "e2413d1ac8cb78be77f97fc6add5e17bee1859e1c5fcbb97481444eb62eac43f",
   "patch_sha256": "12e0dce72745fd747f653ae4b555d7b87ae28973e72fdd982adee25b3eb45624",
   "gradle_wrapper_properties_sha256": "eb62b1afb8d95f61cd229ecc30efe4662f9745edcb42a0edfa8903efcf81981c",
+  "macos_media_backport": {
+    "upstream_revision": "3fd289f7bead5905d6fd947175e9f60e695d8685",
+    "upstream_patch_sha256": "a99d28da33f77ab15238505313e448c072c977ab0f86d4d8aeaef21a88cf0dad",
+    "patch_sha256": "b5a65b90439c615e22e29b359cd751002001adcdeaef3f2b25acf5ab15c64502",
+    "files": {
+      "modules/javafx.media/src/main/native/gstreamer/projects/mac/fxplugins/Makefile": {
+        "original_sha256": "b4c92747583d0602d7a9ffcefa26b88c60d80a0af83c13d877b8341a904fc1d2",
+        "patched_sha256": "6518197e9187f7a4c711471affffe284b761e4107c4766262a5ed2a95a051b6e"
+      },
+      "modules/javafx.media/src/main/native/gstreamer/projects/mac/gstreamer-lite/Makefile": {
+        "original_sha256": "eeabe12bb46aeed10fee654d7706823db6c9a5ee3b55299d3ea68bdac5140dc0",
+        "patched_sha256": "7429fe264256919795cf9df9f4fb69bfd31eee263a222f10a31036d9a1226ee6"
+      },
+      "modules/javafx.media/src/main/native/jfxmedia/projects/mac/Makefile": {
+        "original_sha256": "9f6fb69aed4b6e4fbb5a72c11206d1d567eeb792425e838734432bb037086b35",
+        "patched_sha256": "5ddeb53dcbc3b4ae3adb3c6006e0a5e0a7233c548799d11e0bbf3a1ab9b9bbc2"
+      }
+    }
+  },
   "materials": [
     {
       "file": "gcc-13.5.0.tar.xz",

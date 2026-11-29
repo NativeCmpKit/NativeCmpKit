@@ -27,6 +27,7 @@ LOCK = HERE / "source-sdk-lock.json"
 LOADER = "modules/javafx.web/src/main/java/com/sun/webkit/network/HTTP2Loader.java"
 BYTECODE_VERSION = "modules/javafx.web/src/main/native/Source/JavaScriptCore/runtime/JSCBytecodeCacheVersion.cpp"
 PATCH = HERE / "cancel-response-future.patch"
+MACOS_MEDIA_PATCH = HERE / "macos-media-xcode26.patch"
 WRAPPER = "gradle/wrapper/gradle-wrapper.properties"
 CONSUMER_VERSION = "21.0.13.1-nativecmpkit-verification.1"
 CONSUMER_MODULES = ("base", "graphics", "controls", "media", "web", "swing")
@@ -68,13 +69,24 @@ def git(source, *args):
     return subprocess.check_output(["git", "-C", str(source), *args], timeout=120)
 
 
-def source_identity(source, lock, *, patched):
+def source_identity(source, lock, target, *, patched):
     for ref, expected in (("HEAD", lock["revision"]), ("HEAD^{tree}", lock["tree"]),
                           (f"refs/tags/{lock['tag']}", lock["tag_object"]),
                           (f"refs/tags/{lock['tag']}^{{commit}}", lock["revision"])):
         need(git(source, "rev-parse", "--verify", ref).decode().strip() == expected, f"Unexpected source {ref}")
+    media_backport = lock["macos_media_backport"] if target == "macos" else None
+    changed_files = {LOADER}
+    if media_backport:
+        need(sha256(MACOS_MEDIA_PATCH) == media_backport["patch_sha256"], "macOS Media build patch differs")
+        changed_files.update(media_backport["files"])
+        for relative, fingerprints in media_backport["files"].items():
+            original_digest = hashlib.sha256(git(source, "show", f"HEAD:{relative}")).hexdigest()
+            need(original_digest == fingerprints["original_sha256"], f"Pinned upstream Media source differs: {relative}")
+            state = "patched_sha256" if patched else "original_sha256"
+            need(sha256(source / relative) == fingerprints[state], f"Working Media source differs: {relative}")
     status = git(source, "status", "--porcelain", "--untracked-files=no").decode().splitlines()
-    need(status == ([f" M {LOADER}"] if patched else []), "Unexpected OpenJFX source changes")
+    need(status == (sorted(f" M {name}" for name in changed_files) if patched else []),
+         "Unexpected OpenJFX source changes")
     need(sha256(source / WRAPPER) == lock["gradle_wrapper_properties_sha256"], "Wrapper properties differ")
     need(sha256(PATCH) == lock["patch_sha256"], "Cancellation patch differs")
     original = git(source, "show", f"HEAD:{LOADER}")
@@ -113,8 +125,8 @@ def bind_webkit_source_clock(source, output, *, prepare=False):
          "WebKit bytecode cache version has an unpinned source timestamp")
 
 
-def prepare(source, output, lock, materials):
-    source_identity(source, lock, patched=False)
+def prepare(source, output, lock, materials, target):
+    source_identity(source, lock, target, patched=False)
     output.mkdir(parents=True)
     for folder in ("ivy", "sources"):
         (output / folder).mkdir()
@@ -128,9 +140,12 @@ def prepare(source, output, lock, materials):
                             "--max-time", "100", "--max-filesize", str(row["bytes"]),
                             "--output", str(file), row["url"]], check=True, timeout=240)
     verify_materials(output, lock)
-    subprocess.run(["git", "-C", str(source), "apply", "--check", "--", str(PATCH)], check=True)
-    subprocess.run(["git", "-C", str(source), "apply", "--", str(PATCH)], check=True)
-    source_identity(source, lock, patched=True)
+    patches = [str(PATCH)]
+    if target == "macos":
+        patches.append(str(MACOS_MEDIA_PATCH))
+    subprocess.run(["git", "-C", str(source), "apply", "--check", "--", *patches], check=True)
+    subprocess.run(["git", "-C", str(source), "apply", "--", *patches], check=True)
+    source_identity(source, lock, target, patched=True)
     bind_webkit_source_clock(source, output, prepare=True)
 
     # A Git tree inventory holds every byte via its blob ID, including legal and build sources.
@@ -152,14 +167,17 @@ def prepare(source, output, lock, materials):
     need(legal.issubset(legal_inputs) and "modules/javafx.web/src/main/legal/webkit.md" in legal_inputs,
          "The pinned source is missing its license or WebKit notice")
     write_json(output / "legal-source-inventory.json", legal_inputs)
-    write_json(output / "source.json", {
+    record = {
         "repository": lock["repository"], "tag": lock["tag"], "tag_object": lock["tag_object"],
         "revision": lock["revision"], "tree": lock["tree"], "native_source_entries": native_counts,
         "tree_entries": len(rows), "manifest_sha256": sha256(output / "source-tree.tsv"),
         "patch_sha256": lock["patch_sha256"], "loader_sha256": sha256(source / LOADER),
-        "materials": lock["materials"], "check": "full Git tree identity and one reproducible source patch",
+        "materials": lock["materials"], "check": "full Git tree identity and pinned source patches",
         "production_qualified": False,
-    })
+    }
+    if target == "macos":
+        record["macos_media_backport"] = lock["macos_media_backport"]
+    write_json(output / "source.json", record)
 
 
 def run_probe(sdk, classes, output, evidence_name, class_name, *options, java_options=(), benchmark=None):
@@ -572,7 +590,7 @@ def compare_packaged_api(output, target, architecture):
 
 
 def verify_sdk(source, output, lock, target, architecture):
-    source_identity(source, lock, patched=True)
+    source_identity(source, lock, target, patched=True)
     bind_webkit_source_clock(source, output)
     verify_materials(output, lock)
     sdk = source / "build/sdk"
@@ -623,7 +641,7 @@ def verify_sdk(source, output, lock, target, architecture):
     verify_http2(module_path, classes, output, lock)
     compare_navigation_performance(module_path, classes, output, target, architecture)
     need(before == {path.name: sha256(path) for path in binaries}, "SDK binaries changed during execution")
-    source_identity(source, lock, patched=True)
+    source_identity(source, lock, target, patched=True)
     verify_materials(output, lock)
     stage_consumer_jars(source, output, target, architecture, before)
 
@@ -643,7 +661,7 @@ if __name__ == "__main__":
                         if item.get("platform", options.platform) == options.platform
                         and item.get("architecture", options.arch) == options.arch]
     if options.operation == "prepare":
-        prepare(checkout, evidence, pin, options.materials)
+        prepare(checkout, evidence, pin, options.materials, options.platform)
     elif options.operation == "baseline":
         qualify_arm64_baseline(evidence, options.platform, options.arch)
     elif options.operation == "compare-api":

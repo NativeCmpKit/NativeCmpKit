@@ -1,0 +1,56 @@
+From 3fd289f7bead5905d6fd947175e9f60e695d8685 Mon Sep 17 00:00:00 2001
+From: Kevin Rushforth <kcr@openjdk.org>
+Date: Fri, 9 Oct 2026 20:30:44 +0000
+Subject: [PATCH] 8393895: [macOS] Media build with Xcode 26.x fails:
+ unsupported option '-msse2'
+
+Reviewed-by: angorya, almatvee
+---
+ .../src/main/native/gstreamer/projects/mac/fxplugins/Makefile | 4 ----
+ .../native/gstreamer/projects/mac/gstreamer-lite/Makefile     | 4 ----
+ .../src/main/native/jfxmedia/projects/mac/Makefile            | 4 ----
+ 3 files changed, 12 deletions(-)
+
+diff --git a/modules/javafx.media/src/main/native/gstreamer/projects/mac/fxplugins/Makefile b/modules/javafx.media/src/main/native/gstreamer/projects/mac/fxplugins/Makefile
+index 385358016af..9c5e688620f 100644
+--- a/modules/javafx.media/src/main/native/gstreamer/projects/mac/fxplugins/Makefile
++++ b/modules/javafx.media/src/main/native/gstreamer/projects/mac/fxplugins/Makefile
+@@ -36,8 +36,4 @@ else
+     CFLAGS += -O0 -g -Wall
+ endif
+
+-ifneq ($(ARCH), arm64)
+-    CFLAGS += -msse2
+-endif
+-
+ INCLUDES = $(addprefix -I$(SRCBASE_DIR)/,$(DIRLIST))   \
+diff --git a/modules/javafx.media/src/main/native/gstreamer/projects/mac/gstreamer-lite/Makefile b/modules/javafx.media/src/main/native/gstreamer/projects/mac/gstreamer-lite/Makefile
+index d856a5a10f5..3e767ac897e 100644
+--- a/modules/javafx.media/src/main/native/gstreamer/projects/mac/gstreamer-lite/Makefile
++++ b/modules/javafx.media/src/main/native/gstreamer/projects/mac/gstreamer-lite/Makefile
+@@ -58,10 +58,6 @@ else
+     CFLAGS += -O0 -g -Wall
+ endif
+
+-ifneq ($(ARCH), arm64)
+-    CFLAGS += -msse2
+-endif
+-
+ INCLUDES = $(addprefix -I$(SRCBASE_DIR)/,$(DIRLIST)) \
+            -I$(BASE_DIR)/plugins/ \
+            -I$(SRCBASE_DIR)/projects/plugins \
+diff --git a/modules/javafx.media/src/main/native/jfxmedia/projects/mac/Makefile b/modules/javafx.media/src/main/native/jfxmedia/projects/mac/Makefile
+index deeac0a0b23..a19b9c1d086 100644
+--- a/modules/javafx.media/src/main/native/jfxmedia/projects/mac/Makefile
++++ b/modules/javafx.media/src/main/native/jfxmedia/projects/mac/Makefile
+@@ -64,10 +64,6 @@ else
+     CFLAGS += -O0 -g -Wall
+ endif
+
+-ifneq ($(ARCH), arm64)
+-    CFLAGS += -msse2
+-endif
+-
+ INCLUDES = -I$(JAVA_HOME)/include \
+            -I$(JAVA_HOME)/include/darwin \
+            -I$(SRCBASE_DIR) \
