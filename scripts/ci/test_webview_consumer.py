@@ -209,7 +209,7 @@ class WebViewConsumerControllerTests(unittest.TestCase):
                         self.assertTrue((output / 'module/test-outcomes.json').is_file(), 'Preserve actual observed failures')
 
     def test_consumer_commands_are_local_exact_and_never_select_publication_tasks(self):
-        producer = c.commands(c.ROOT, None)
+        producer = c.commands(c.ROOT, None, host='linux-x64')
         self.assertIn('--stacktrace', producer, 'Expose an actual producer failure location without exporting the full log')
         self.assertEqual([
             ':nativecmpkit-webview:publishKotlinMultiplatformPublicationToNativecmpkitVerificationRepository',
@@ -218,11 +218,16 @@ class WebViewConsumerControllerTests(unittest.TestCase):
         self.assertIn('-PnativecmpkitVerification=true', producer)
         self.assertIn('-PnativecmpkitVerificationTargets=desktop', producer)
         self.assertFalse(any('allowPublishing' in value or 'MavenCentral' in value for value in producer))
+        opt_in = '-Pkotlin.internal.mpp.allowMultiplatformPublicationsOnUnsupportedHost=true'
+        for host in c.HOSTS:
+            with self.subTest(host=host):
+                self.assertEqual(int(host == 'linux-arm64'), c.commands(c.ROOT, None, host=host).count(opt_in))
         for mode in c.MODES:
             child = c.commands(c.ROOT, c.ROOT / 'build/ci-webview-consumer/fixture', mode)
             self.assertIn('-PnativecmpkitMetadataMode=' + mode, child)
             self.assertIn('test', child)
             self.assertFalse(any('allowPublishing' in value or value.startswith('publish') for value in child))
+            self.assertNotIn(opt_in, child)
         with self.assertRaises(c.EvidenceError):
             c.commands(c.ROOT, c.ROOT / 'fixture', 'pom,arbitrary')
 
@@ -239,7 +244,7 @@ class WebViewConsumerControllerTests(unittest.TestCase):
                  for name in ('Desktop', 'KotlinMultiplatform')]
 
         def execute(root, command, log, *_args, **_kwargs):
-            self.assertEqual(c.commands(root, None), command)
+            self.assertEqual(c.commands(root, None, host='linux-arm64'), command)
             text = ''.join(f'NATIVECMPKIT_WEBVIEW_STAGE task={task} group={c.GROUP} version={c.VERSION}\n'
                            for task in markers)
             log.write_text(text, encoding='utf-8')

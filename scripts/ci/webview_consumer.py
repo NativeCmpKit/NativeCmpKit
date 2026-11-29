@@ -362,12 +362,17 @@ def fresh_tests(consumer: Path, output: Path, mode: str, start: int, end: int, l
     return observation
 
 
-def commands(root: Path, consumer: Path | None, mode=None, javafx_repository=None):
+def commands(root: Path, consumer: Path | None, mode=None, javafx_repository=None, *, host=None):
     wrapper = root / ('gradlew.bat' if os.name == 'nt' else 'gradlew')
     base = [str(wrapper), '--no-daemon', '--no-parallel', '--no-configuration-cache', '--no-build-cache', '--console=plain', '--max-workers=2',
             '--dependency-verification', 'strict', '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8', '-Pkotlin.compiler.execution.strategy=in-process',
             '--init-script', str(root / ('scripts/ci/daemon-jvm.init.gradle.kts' if consumer is None else 'scripts/ci/webview-consumer-daemon.init.gradle.kts'))]
     if consumer is None:
+        need(host in HOSTS, "WebView staging requires an explicit producer host")
+        # The Kotlin/Native host check otherwise disables all publications on
+        # Linux ARM64. Match the 23-root verification's local Desktop opt-in.
+        if host == 'linux-arm64':
+            base.append('-Pkotlin.internal.mpp.allowMultiplatformPublicationsOnUnsupportedHost=true')
         return [*base, '--stacktrace', '-Dnativecmpkit.webviewStagingRoot=' + str(root), '--init-script', str(root / 'scripts/ci/stage-webview.init.gradle.kts'),
                 '-PnativecmpkitVerification=true', '-PnativecmpkitVerificationTargets=desktop', '-PnativeCmpkit.version=' + VERSION,
                 *PUBLICATION_TASKS]
@@ -416,7 +421,7 @@ def run(root: Path, relative: str, host: str, timeout=4200, *, source_javafx=Fal
         need(cache['candidate_group_absent'], "Candidate in producer cache; no build/export allowed")
         phase = 'actual-local-producer-staging'
         producer_log = output / 'producer.log'
-        command = commands(root, None)
+        command = commands(root, None, host=host)
         result = lt.execute(root, command, producer_log, min(2400, timeout - 120), 8192, env=environment(root, output))
         record['executions'].append({'phase': phase, 'command': command, 'execution': result, 'log_sha256': lt.sha256(producer_log)})
         need(result['exit_code'] == 0 and not result.get('stop_reason'), "Actual two-publication staging failed")
