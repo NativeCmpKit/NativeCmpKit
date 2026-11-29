@@ -11,6 +11,7 @@ from pathlib import Path
 import platform
 import re
 import shutil
+import stat
 from statistics import median
 import subprocess
 import sys
@@ -113,15 +114,24 @@ def bind_webkit_source_clock(source, output, *, prepare=False):
     path = source / BYTECODE_VERSION
     epoch = int(git(source, "log", "-1", "--format=%ct"))
     mtime = epoch * 1_000_000_000
-    before = path.stat()
+    before = path.lstat()
     pinned = git(source, "show", f"HEAD:{BYTECODE_VERSION}")
-    need(not path.is_symlink() and path.read_bytes() == pinned, "WebKit bytecode cache version source changed")
+    reparse = getattr(before, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    need(stat.S_ISREG(before.st_mode) and not reparse and path.read_bytes() == pinned,
+         "WebKit bytecode cache version source changed")
     receipt = output / "webkit-source-clock.json"
     record = {"source": BYTECODE_VERSION, "sha256": hashlib.sha256(pinned).hexdigest(), "commit_epoch": epoch}
     if prepare:
-        os.utime(path, ns=(before.st_atime_ns, mtime), follow_symlinks=False)
+        times = (before.st_atime_ns, mtime)
+        if os.utime in os.supports_follow_symlinks:
+            os.utime(path, ns=times, follow_symlinks=False)
+        else:
+            # Windows Python accepts the regular checkout path without the no-follow keyword.
+            os.utime(path, ns=times)
         write_json(receipt, record)
-    need(path.stat().st_mtime_ns == mtime and document(receipt.read_text(encoding="utf-8")) == record,
+    after = path.lstat()
+    need(os.path.samestat(before, after) and after.st_mtime_ns == mtime
+         and document(receipt.read_text(encoding="utf-8")) == record,
          "WebKit bytecode cache version has an unpinned source timestamp")
 
 

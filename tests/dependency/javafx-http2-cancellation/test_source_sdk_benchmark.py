@@ -2,8 +2,10 @@
 from pathlib import Path
 import json
 import os
+import stat
 import subprocess
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -83,3 +85,35 @@ class SourceBenchmarkTest(unittest.TestCase):
                 os.utime(path, (epoch + 15, epoch + 15))
                 with self.assertRaisesRegex(ValueError, "unpinned source timestamp"):
                     sdk.bind_webkit_source_clock(output, output)
+
+    def test_windows_utime_does_not_receive_the_unsupported_no_follow_keyword(self):
+        native_utime = os.utime
+
+        def windows_utime(path, *, ns):
+            native_utime(path, ns=ns)
+
+        with TemporaryDirectory() as scratch:
+            output = Path(scratch)
+            path = output / sdk.BYTECODE_VERSION
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b"pinned source")
+            epoch = 1_700_000_000
+            with patch.object(sdk, "git", side_effect=[str(epoch).encode(), b"pinned source"] * 2), \
+                    patch.object(sdk.os, "supports_follow_symlinks", set()), \
+                    patch.object(sdk.os, "utime", side_effect=windows_utime) as clock:
+                sdk.bind_webkit_source_clock(output, output, prepare=True)
+                sdk.bind_webkit_source_clock(output, output)
+            self.assertEqual(clock.call_count, 1)
+            self.assertEqual(path.stat().st_mtime_ns, epoch * 1_000_000_000)
+            self.assertEqual(path.read_bytes(), b"pinned source")
+
+    def test_windows_reparse_points_are_refused_before_the_source_is_opened(self):
+        attributes = SimpleNamespace(st_mode=stat.S_IFREG, st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT)
+        root = Path("/owned-source")
+        with patch.object(sdk, "git", side_effect=[b"1700000000", b"pinned source"]), \
+                patch.object(Path, "lstat", return_value=attributes), \
+                patch.object(Path, "read_bytes") as read_source, patch.object(sdk.os, "utime") as clock:
+            with self.assertRaisesRegex(ValueError, "bytecode cache version source changed"):
+                sdk.bind_webkit_source_clock(root, root, prepare=True)
+        read_source.assert_not_called()
+        clock.assert_not_called()
