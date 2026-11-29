@@ -116,11 +116,21 @@ class AndroidGeoPrerequisitesTests(unittest.TestCase):
         for token in ["maven-publish", "module.publication", "publishing {", "publishTo"]: self.assertNotIn(token, build)
 
     def test_two_accepted_injected_native_method_bodies_are_byte_identical_to_the_actual_failed_run(self):
-        current = (l.ROOT / l.ANDROID_GEO_PROVIDER_SOURCE).read_text()
-        historical = subprocess.check_output(["git", "show", "c446bad36492aec4308c63e0d6c5513b5c18af39:" + l.ANDROID_GEO_PROVIDER_SOURCE], cwd=l.ROOT, text=True)
-        for method in l.ANDROID_GEO_PROVIDER_METHODS[3:]:
-            pattern = r"    @Test fun " + method + r"\(\) \{[\s\S]*?(?=\n    (?:@Test|private fun))"
-            self.assertEqual(re.search(pattern, historical).group(), re.search(pattern, current).group())
+        current = (l.ROOT / l.ANDROID_GEO_PROVIDER_SOURCE).read_bytes()
+        # Original provider test source blob from the failed-run revision c446bad3.
+        historical = subprocess.check_output(
+            ["git", "cat-file", "blob", "5fbdda183959ffa46a1fcbeeda712a7f270a279c"],
+            cwd=l.ROOT, timeout=15,
+        )
+        methods = l.ANDROID_GEO_PROVIDER_METHODS[3:]
+        self.assertEqual(2, len(methods))
+        for method in methods:
+            pattern = rb"    @Test fun " + re.escape(method.encode()) + rb"\(\) \{[\s\S]*?(?=\n    (?:@Test|private fun))"
+            original_body = re.search(pattern, historical)
+            migrated_body = re.search(pattern, current)
+            self.assertIsNotNone(original_body, method)
+            self.assertIsNotNone(migrated_body, method)
+            self.assertEqual(original_body.group(), migrated_body.group(), method)
 
 
 if __name__ == "__main__": unittest.main()

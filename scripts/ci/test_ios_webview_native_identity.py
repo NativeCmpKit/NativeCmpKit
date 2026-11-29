@@ -146,14 +146,14 @@ class IosWebViewNativeIdentityTests(unittest.TestCase):
         self.assertIn("systemUptime + 10.0", host)
 
     def test_four_previously_accepted_host_methods_and_helpers_are_byte_identical(self):
-        revision = "16c9a53026cb087f359a45bcfbbe4d56c1473243"
+        from test_webview_final_interop_release import migrated_prior_webview_source, without_reviewed_final_interop_witness
+
         for path in lt.IOS_WEBVIEW_APPLICATION_SOURCES:
-            original = subprocess.check_output(["git", "show", revision + ":" + path], cwd=lt.ROOT)
-            actual = (lt.ROOT / path).read_bytes()
+            original = migrated_prior_webview_source(path)
+            actual = (lt.ROOT / path).read_bytes().decode("utf-8")
             if path == lt.IOS_WEBVIEW_APPLICATION_SOURCES[0]:
-                from test_webview_final_interop_release import without_reviewed_final_interop_witness
-                actual = without_reviewed_final_interop_witness(actual.decode()).encode()
-            self.assertEqual(original, actual)
+                actual = without_reviewed_final_interop_witness(actual)
+            self.assertEqual(original, actual, path)
 
 
 if __name__ == "__main__":

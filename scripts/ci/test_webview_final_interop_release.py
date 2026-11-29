@@ -1,10 +1,34 @@
 """Owning lifecycle/selection guards; not native runtime or library passes."""
 from pathlib import Path
+import re
 import subprocess
 import unittest
 
 import library_tests as lt
 import workflow_matrix as wm
+
+
+# Source blobs from the verified run's revision 16c9a530.
+ORIGINAL_SOURCES = {
+    "NativeWebViewApplicationHost.kt": "54dd1278bc9ea1c405185fea47fa3ea8d03377a9",
+    "NativeWebViewApplicationHostTest.kt": "fee1071c0744747b1b41c7e5d4d0e1d243bf9abb",
+    "NativeObjectIdentity.kt": "b725776526aa698f454990485c700c0f16c9d346",
+}
+
+
+def migrated_prior_webview_source(path):
+    """Read the original source and apply the single reviewed package declaration change."""
+    original = subprocess.check_output(
+        ["git", "cat-file", "blob", ORIGINAL_SOURCES[Path(path).name]],
+        cwd=lt.ROOT, timeout=15,
+    ).decode("utf-8")
+    migrated, declarations = re.subn(
+        r"^package [\w.]+$", "package io.github.apdelrahman1911.nativecmpkit.ui.web.internal",
+        original, flags=re.MULTILINE,
+    )
+    if declarations != 1:
+        raise ValueError("Expected one package declaration in the pinned original source")
+    return migrated
 
 
 # Exact reviewed additions only. Removing them must recover the original worker,
@@ -57,9 +81,8 @@ def without_reviewed_final_interop_witness(source):
 class WebViewFinalInteropReleaseTests(unittest.TestCase):
     def test_normalization_recovers_exact_prior_host_not_changed_worker_or_test_bytes(self):
         path = lt.IOS_WEBVIEW_APPLICATION_SOURCES[0]
-        original = subprocess.check_output(['git', 'show', '16c9a53026cb087f359a45bcfbbe4d56c1473243:' + path],
-                                           cwd=lt.ROOT, text=True)
-        current = (lt.ROOT / path).read_text()
+        original = migrated_prior_webview_source(path)
+        current = (lt.ROOT / path).read_bytes().decode("utf-8")
         self.assertEqual(original, without_reviewed_final_interop_witness(current))
         changed_worker = current.replace('check(!started && worker == null', 'check(started && worker == null')
         self.assertNotEqual(original, without_reviewed_final_interop_witness(changed_worker))
