@@ -177,11 +177,11 @@ def click_node(ui, text, count=1, hold_ms=0, double=False):
     last = None
     selector = {"properties": {"clickable": True}, "has_child": {"text": text}}
     if double:
+        # No hold_ms: the AXe driver only uses the native XCTest double tap
+        # when no hold is requested; a hold falls back to two single taps.
         ui.action("pointer.double_tap", {
             "x": bounds["x"] + bounds["width"] // 2,
             "y": bounds["y"] + bounds["height"] // 2,
-            "interval_ms": 120,
-            "hold_ms": 40,
         })
         return
     if hold_ms:
