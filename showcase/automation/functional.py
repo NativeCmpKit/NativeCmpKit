@@ -20,6 +20,11 @@ class BlockedFlow(Exception):
     """A flow that the pinned harness/OS cannot drive reliably."""
 
 
+def assert_no_alert(ui):
+    if ui.action("alert.present")["result"].get("present"):
+        raise AssertionError("a modal is still present")
+
+
 def assert_text(ui, text: str, timeout_ms: int = 6000):
     for _ in range(3):
         observation = tour.soft_find(ui, {"label_contains": text}, timeout_ms=timeout_ms)
@@ -460,7 +465,7 @@ FLOWS = [
         (ui.action("keyboard.press", {"keys": ["BACK"]}) if p == "android"
          else ui.action("alert.dismiss", {"timeout_ms": 5000})),
         (assert_absent(ui, "Sharing text", timeout_ms=8000) if p == "android"
-         else assert_text(ui, "Content Sharing", timeout_ms=8000)),
+         else assert_no_alert(ui)),
     )),
     ("file-picker", "File Picker", lambda ui, p: (
         tour.click_text(ui, "Pick Files"),

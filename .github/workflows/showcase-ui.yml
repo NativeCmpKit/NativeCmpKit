@@ -504,8 +504,10 @@ jobs:
           UI_TEST_TRANSPORT: auto
           UI_TEST_TRANSPORT_FALLBACK: none
           UI_TEST_IOS_AXE: ${{ env.AXE_READY == '1' && env.AXE_BINARY || '' }}
+          UI_TEST_IOS_XCTEST_RUN: ${{ env.UI_TEST_IOS_XCTEST_RUN }}
           PYTHONUNBUFFERED: '1'
         run: |
+          echo "XCTest run env: ${UI_TEST_IOS_XCTEST_RUN:-unset}"
           UI_TEST_APP_INSTALLS="{\"$IOS_BUNDLE_ID\":\"$SHOWCASE_IOS_APP\"}"
           export UI_TEST_APP_INSTALLS
           echo "UI_TEST_APP_INSTALLS=$UI_TEST_APP_INSTALLS" >> "$GITHUB_ENV"
