@@ -399,6 +399,13 @@ HISTORICAL_METHODS["test_ci_fixture_successor730"] += (
     (PRE_MIGRATION_SOURCE, "JsonScalarMaterialization743Tests", (
         "test_new08_original_filesystem_parser_shape_and_custody_guards_are_unchanged",
     )),
+    (PRE_MIGRATION_SOURCE, "CiFixtureSuccessor730Controls", (
+        "test_new05_ordinary_six_roundtrips_refuse_old_partial_foreign_and_preserve_original730_bytes",
+        "test_new07_related_ten_roundtrips_strict_current_and_history_keep_copied777_out_of_raw301",
+        "test_new08_related_previous_first_nine_and_original730_are_exact_data_not_reexecuted_source",
+        "test_new12_ancestor_cache_hits_keep_fresh_ordinary_json_and_all34_bindings",
+        "test_new14_warm_changed_parser_tree_still_faces_exact_ancestor_hash",
+    ), True),
 )
 
 
@@ -520,12 +527,16 @@ def bind_archived_methods(module, bindings, suite):
     owners = {type(case).__name__: type(case) for case in cases
               if isinstance(case, unittest.TestCase) and type(case).__module__ == module}
     seen = set()
-    for revision, class_name, methods in bindings:
+
+    def bind(revision, class_name, methods, use_current_case=False):
         identities = {(class_name, name) for name in methods}
         if class_name not in owners or seen & identities:
             raise ValueError(f"Historical methods no longer match distinct discovery cases in {module}")
-        archived_source_controls(revision, methods, timeout=120)(owners[class_name])
+        archived_source_controls(revision, methods, timeout=120, use_current_case=use_current_case)(owners[class_name])
         seen.update(identities)
+
+    for binding in bindings:
+        bind(*binding)
 
 
 def original_kotlin_source(revision, relative):

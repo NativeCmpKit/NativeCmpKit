@@ -284,9 +284,11 @@ class CiFixtureSuccessor730Controls(unittest.TestCase):
         document = successor._document(ROOT)
         self.assertEqual(6, len(successor.ORDINARY_FIXTURES))
         self.assertEqual(11, len(successor.BASE_MODIFIED)); self.assertEqual(16, len(successor.ORDINARY_MODIFIED))
-        self.assertEqual(successor.ORDINARY_MODIFIED | successor.RELATED_MODIFIED | successor.FAILURE_MODIFIED,
+        self.assertEqual(successor.ORDINARY_MODIFIED | successor.RELATED_MODIFIED | successor.FAILURE_MODIFIED |
+                         successor.PLATFORM_CUSTODY_MODIFIED743,
                          successor.MODIFIED)
-        legacy = {key: value for key, value in document.items() if key not in
+        sealed_r2 = successor._platform_previous_document743(document)
+        legacy = {key: value for key, value in sealed_r2.items() if key not in
                   {"ordinary_fixture_scope", "ordinary_fixture_bindings", "ordinary_previous730",
                    "related_scope", "related_bindings", "related_previous730", "related_copied",
                     "failure_scope", "failure_bindings", "failure_previous730", "failure_copied"}}
@@ -348,6 +350,10 @@ class CiFixtureSuccessor730Controls(unittest.TestCase):
                 for fragment in document["failure_bindings"][relative]["fragments"]:
                     self.assertEqual(1, forward.count(fragment["before"].encode()), relative)
                     forward = forward.replace(fragment["before"].encode(), fragment["after"].encode(), 1)
+            if relative in successor.PLATFORM_CUSTODY_MODIFIED743:
+                for fragment in document["platform_custody_bindings743"][relative]["fragments"]:
+                    self.assertEqual(1, forward.count(fragment["before"].encode()), relative)
+                    forward = forward.replace(fragment["before"].encode(), fragment["after"].encode(), 1)
             self.assertEqual(raw, forward, relative)
             self.assertEqual(original, successor.peel_fixture_successor_for_history(relative, raw, ROOT))
             self.assertIs(original, successor.peel_fixture_successor_for_history(relative, original, ROOT))
@@ -370,7 +376,8 @@ class CiFixtureSuccessor730Controls(unittest.TestCase):
 
     def test_new08_related_previous_first_nine_and_original730_are_exact_data_not_reexecuted_source(self):
         document = successor._document(ROOT)
-        v1 = {key: value for key, value in document.items() if key not in
+        sealed_r2 = successor._platform_previous_document743(document)
+        v1 = {key: value for key, value in sealed_r2.items() if key not in
               {"failure_scope", "failure_bindings", "failure_previous730", "failure_copied"}}
         v1["control"] = successor.FAILURE_PREVIOUS730["control"]
         v1["own_guard"] = successor.FAILURE_PREVIOUS730["own_guard"]
@@ -523,8 +530,8 @@ class CiFixtureSuccessor730Controls(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertIsNot(first, second)
         self.assertEqual(2, ordinary.call_count)
-        self.assertEqual(2, parser.call_count)
-        self.assertEqual(68, binding.call_count)
+        self.assertEqual(4, parser.call_count)  # Fresh current and sealed R2 JSON on each call.
+        self.assertEqual(2 * (34 + len(successor.PLATFORM_CUSTODY_BOUND743)), binding.call_count)
         self.assertEqual((3, 3), (cold.misses, cold.currsize))
         self.assertEqual(3, warm.hits - cold.hits)
         self.assertEqual(3, warm.maxsize)
@@ -571,17 +578,16 @@ class CiFixtureSuccessor730Controls(unittest.TestCase):
         selected = next(iter(document["bindings"]))
         changed = copy.deepcopy(document)
         changed["bindings"][selected]["after_sha256"] = "0" * 64
+        sealed_r2 = json.loads(document["platform_custody_previous730"]["source"])
         before = successor._ancestor_cached743.cache_info()
-        with patch.object(joint, "_json", return_value=changed):
+        with patch.object(joint, "_json", side_effect=(changed, sealed_r2, changed, sealed_r2)):
             for attempt in range(2):
                 with self.subTest(attempt=attempt), self.assertRaisesRegex(
-                    ValueError, "all-sealed-V1-related-and-ordinary-bindings"
+                    ValueError, "every-unchanged-R2-binding-metadata-and-control-byte-required"
                 ):
                     successor._document(ROOT)
         after = successor._ancestor_cached743.cache_info()
-        self.assertEqual(before.currsize, after.currsize)
-        self.assertEqual(before.misses + 2, after.misses)
-        self.assertEqual(before.hits, after.hits)
+        self.assertEqual(before, after)
 
     def test_new15_warm_serializer_and_helper_drift_use_original_uncached_behavior(self):
         successor._ancestor_cached743.cache_clear()
