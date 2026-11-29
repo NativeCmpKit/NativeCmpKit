@@ -127,9 +127,8 @@ class AndroidWebViewStopRedirectRecoveryControls(unittest.TestCase):
     def test_public_source_keeps_requested_navigation_independent_of_declarative_content(self):
         shared = (r.ROOT / "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.kt").read_text()
         android = (r.ROOT / "nativecmpkit-webview/src/androidMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/WebView.android.kt").read_text()
-        from platform_recovery659_source_projection import current_source_before_platform_recovery659
         relative = "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebViewContracts.kt"
-        contracts = current_source_before_platform_recovery659(relative, (r.ROOT / relative).read_bytes()).decode()
+        contracts = (r.ROOT / relative).read_text(encoding="utf-8")
         load_url = source_guard.body_after(shared, "public fun loadUrl(")
         self.assertIn("enqueue(NavigationEvent.LoadUrl(url, additionalHttpHeaders.toMap()))", load_url)
         load = source_guard.body_after(android, "internal fun loadAndroidContent(")
@@ -143,7 +142,8 @@ class AndroidWebViewStopRedirectRecoveryControls(unittest.TestCase):
         begin = source_guard.body_after(contracts, "internal fun WebViewState.beginRequest(")
         accept = source_guard.body_after(contracts, "internal fun WebViewState.acceptContent(")
         self.assertIn("requestedUrl = url", begin)
-        self.assertIn("beginRequest((content as? WebContent.Url)?.url)", accept)
+        self.assertIn('beginRequest((content as? WebContent.Url)?.url?.takeUnless {\n'
+                      '        platform == WebContentPlatform.Desktop && it.startsWith("data:", ignoreCase = true)', accept)
         for block in (load_url, load, navigation):
             self.assertFalse(re.search(r"\bstate\.content\s*=", block))
         for block in (begin, accept):

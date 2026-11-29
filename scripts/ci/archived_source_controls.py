@@ -108,6 +108,9 @@ HISTORICAL_CLASSES = {
     "test_android_camera_settings_activity_boundary": (
         ("e16268a68e6582a4cceeed3c18335789d99646d0", "ActivityBoundarySourceGuard", 2, 120),
     ),
+    "test_android_webview_request_selector": (
+        (PRE_MIGRATION_SOURCE, "AndroidHeldStartDiagnosticGuardControls", 13, 120),
+    ),
     "test_camera_recents_observation": (
         (PRE_MIGRATION_SOURCE, "CameraRecentsSourceControls", 4, 120),
         (PRE_MIGRATION_SOURCE, "CameraRecentsHistoricalCompositionControls", 3, 120),
@@ -138,6 +141,34 @@ HISTORICAL_METHODS = {
     "test_android_permission_demo_selector": (
         PRE_MIGRATION_SOURCE, "AndroidPermissionDemoSelectorGuards", (
             "test_removing_only_selection_metadata_restores_every_original_source_byte",
+        ),
+    ),
+    "test_android_webview_request_selector": (
+        PRE_MIGRATION_SOURCE, "AndroidWebViewRequestSelectorModels", (
+            "test_compiled_projection_keeps_exact_diagnostic_hash_and_refuses_partial_metadata_or_body_changes",
+            "test_stripping_only_selection_metadata_preserves_both_original_bodies_and_exact_diagnostic_helpers",
+        ),
+    ),
+    "test_android_webview_request_state": (
+        PRE_MIGRATION_SOURCE, "AndroidWebViewRequestStateGuards", (
+            "test_full_source_manual_reset_is_refused_before_separate_helper_projection",
+            "test_normal_native_source_has_exact_forwarded_owned_start_error_loading_reload_dom_and_cleanup_witnesses",
+            "test_public_stop_actual302_and_final_url_reload_require_real_forwarded_eof_metadata_owner_and_dom_witnesses",
+            "test_separate_stop_redirect_source_preserves_compiled_method_and_exact_reviewed_diagnostic_projection",
+            "test_stop_redirect_source_models_reject_host_disconnect_fake302_raw_stop_or_metadata_and_cleanup_shortcuts",
+        ),
+    ),
+    "test_android_webview_stop_redirect_recovery": (
+        PRE_MIGRATION_SOURCE, "AndroidWebViewStopRedirectRecoveryControls", (
+            "test_four_seed_expectations_and_exact_original_inverse_preserve_all_helpers_and_accepted_body",
+            "test_inverse_barrier_refuses_old_partial_duplicate_unknown_native_changes",
+            "test_retained_native_witnesses_refuse_eof302_reload_or_cleanup_shortcuts",
+        ),
+    ),
+    "test_desktop_webview_stop_windows_recovery": (
+        PRE_MIGRATION_SOURCE, "DesktopWebViewStopWindowsRecoveryTests", (
+            "test_failure_resource_capture_is_one_post_refusal_guarded_call_with_original_fixture_bytes_preserved",
+            "test_sole_fixture_insertion_accepted_bodies_production_and_evidence_pipeline_are_unchanged",
         ),
     ),
     "test_tooling656_fixture_recovery": (
