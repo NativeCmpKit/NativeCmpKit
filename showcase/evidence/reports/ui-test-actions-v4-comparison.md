@@ -3,7 +3,8 @@
 Compares the previously reported limitations (revision
 `0c818c5d72e8c30c59bd1287c330a40392bf8e89`) with the upgraded stack
 (`v4.0.0` = `1c0d90de…`, `v4.1.0` = `e22f6c35…`, `v4.2.0` = `92b60e16…`,
-`v4.2.1` = `16d9dd50…`, the current pin)
+`v4.2.1` = `16d9dd50…`, `v4.2.4` = `ba613cfd…`, `v4.3.2` = `f873dd45…`,
+`v4.4.0` = `fc67fd7f…`, the current pin)
 as observed in the NativeCmpKit Showcase.
 
 All results are from hosted Android/iOS sessions; no claim is made from the
@@ -83,10 +84,11 @@ All three were confirmed, fixed in **v4.2.4** (PR #27, commit
 that commit. Re-verification on hosted iOS is pending a runner lane.
 
 - #24 iOS double tap not observed: https://github.com/ui-test-actions/ui-test-actions/issues/24
-  — v4.2.4 routes `pointer.double_tap`/`count:2` through native XCTest double-tap
-  or two timed AXe taps; **still reproducible on iPad v4.2.4** (run 46242410969,
-  `Clicks: 2 · Long: 1 · Double: 0`), commented
-  https://github.com/ui-test-actions/ui-test-actions/issues/24#issuecomment-7253939448.
+  — v4.4.0 starts `UitaXCTestRunner`, but `pointer.double_tap` still returns
+  `{"method": "axe_serve_double_tap"}`, so the native XCTest branch is silently
+  falling back. Evidence: run 46290611454, screenshot `Clicks: 2 · Double: 0`;
+  commented
+  https://github.com/ui-test-actions/ui-test-actions/issues/24#issuecomment-7260528123.
 - #25 iOS remote XPC share/document/PHPicker views absent from windows/AX:
   https://github.com/ui-test-actions/ui-test-actions/issues/25 — v4.2.4 preserves
   `owner_app`, marks remote hosts modal/dismissible and unifies windows/tree/alert.
