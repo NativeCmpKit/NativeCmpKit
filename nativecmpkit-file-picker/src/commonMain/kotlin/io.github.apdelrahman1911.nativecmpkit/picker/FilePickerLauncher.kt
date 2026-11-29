@@ -67,9 +67,14 @@ sealed class FilePickerFileType(vararg val value: String) {
     data object All: FilePickerFileType(AllContentType)
 
     /**
-     * Custom file type
+     * MIME-type filter hints for the file dialog.
      *
-     * @param contentType List of content types
+     * On Desktop, every MIME type or wildcard must match a registered extension. An unsupported
+     * entry, even in a mixed list, throws [IllegalArgumentException] before the dialog opens.
+     * Use [Extension] for formats absent from the table. The caller validates file content and
+     * decoder support.
+     *
+     * @param contentType MIME types and wildcards for this filter.
      */
     data class Custom(val contentType: List<String>): FilePickerFileType(*contentType.toTypedArray())
 
