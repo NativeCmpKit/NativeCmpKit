@@ -224,6 +224,7 @@ class Original(unittest.TestCase):
                 self.assertEqual(variant == "passing", result.wasSuccessful())
                 if variant == "skipped":
                     self.assertIn("fixture skip", result.errors[0][1])
+                    self.assertNotIn("\nRan ", result.errors[0][1])
 
     def test_borrowed_case_load_tests_preserves_A_B_A_fixture_transitions(self):
         self.write_trace_fixture()

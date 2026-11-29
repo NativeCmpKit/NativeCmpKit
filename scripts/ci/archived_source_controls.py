@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tarfile
 from tempfile import TemporaryDirectory
+from textwrap import indent
 import unittest
 
 
@@ -34,6 +35,10 @@ HISTORICAL_MODULES = {
         "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "CameraActivityReferencePrefixDiagnosticsNewOnlyTests", 9, 120),
     "test_android_camera_startup_readiness": (
         "34a533b93599b00a15d80b4445ce332335a98c60", "CameraStartupReadinessNewOnlyTests", 18, 120),
+    "test_android_io_named_system_resource_qualification": (
+        "d968257ff8dd3340f6b4cda2f1b890044679635f", "NamedSystemFixedCandidateQualificationControls", 22, 90),
+    "test_android_io_named_system_resource_refusal": (
+        "d968257ff8dd3340f6b4cda2f1b890044679635f", "NamedSystemResourceRefusalControls", 13, 90),
     "test_apple_image_launcher_source_projection": (
         "ee879e2cb529d2f75a6eadb8ac0156e5808321ba", "ImageLauncherSourceProjectionControls", 12, 120),
     "test_ui_alert_important_recovery": (
@@ -119,7 +124,7 @@ def archived_module_suite(module, binding, loader, root=ROOT):
                                     stderr=subprocess.STDOUT, text=True, timeout=timeout)
             if result.returncode != 0:
                 raise AssertionError(f"Historical suite {qualified_class} at {revision} exited {result.returncode}\n"
-                                     f"{result.stdout[-12000:]}")
+                                     f"{indent(result.stdout[-12000:], '    ')}")
             successes = json.loads(receipt.read_text(encoding="ascii"))
             if type(successes) is not list or len(successes) != count or set(successes) != expected:
                 raise AssertionError(f"Historical suite {qualified_class} did not execute its exact test population")
@@ -186,7 +191,8 @@ def archived_source_controls(revision, methods=None, *, timeout=60, use_current_
                                         text=True, timeout=timeout)
                 if (result.returncode != 0 or not re.search(r"(?m)^Ran 1 test in\b", result.stdout)
                         or not result.stdout.rstrip().endswith("\nOK")):
-                    self.fail(f"Historical control {case} at {revision} exited {result.returncode}\n{result.stdout[-4000:]}")
+                    self.fail(f"Historical control {case} at {revision} exited {result.returncode}\n"
+                              f"{indent(result.stdout[-4000:], '    ')}")
             return run
 
         def current_fixture(fixture):
