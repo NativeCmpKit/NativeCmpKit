@@ -50,8 +50,8 @@ gh workflow run showcase-ui.yml -R NativeCmpKit/NativeCmpKit \
 gh run download <RUN> -R NativeCmpKit/NativeCmpKit \
   -n ui-session-ios-phone-<attempt>-<session> -D /tmp/opencode/session-ios
 python3 -u showcase/automation/functional.py ... --platform ios \
-  --device iphone-simulator \
-  --only clickable,slider,date-bounds,sheet-veto,date-display,webview-js
+  --device iphone-simulator --no-restart \
+  --only clickable,slider,date-bounds,sheet-veto,webview-js,share-sheet
 python3 -u showcase/automation/tour.py ... --platform ios \
   --device iphone-simulator --output-root screenshots --continue-on-error
 python3 showcase/automation/record_functional.py \
@@ -89,7 +89,24 @@ python3 showcase/automation/index.py
 `record.py --tablet` writes only the tablet-window rows; phone rows are never
 touched. `record_functional.py` refuses `ipad-simulator` without
 `--allow-device`; keep tablet functional results as separate evidence rather than
-overwriting the canonical phone execution slots.
+overwriting the canonical phone execution slots. For the iPad use
+`record_functional.py --tablet-rows --allow-device`: the tablet rows cover
+`UI-ALERT-006`, `NAV-004`, `UI-BAR-008` and `UI-SHEET-003`.
+
+## 3.1 iOS navigation and modals (v4.4.0)
+
+- The iOS Home list must be scrolled in 30-point steps (`pointer.scroll` clamps
+  `dx`/`dy` to ±30). Three-point steps never reach the Platform APIs or
+  Navigation sections, so `share-sheet`/`topbar` fail with HTTP 408. The driver
+  anchors `scroll_to_top` on the “All adaptive components in a single view”
+  banner and steps by 30 (`tour.py`).
+- `alert.dismiss` on a share popover reports `method: outside_tap` and can
+  activate “Save to Files” (upstream #44). `functional.dismiss_modal` taps a
+  point outside the reported popover bounds (bottom corners, then top centre)
+  and verifies `alert.present == false`.
+- The iPad photo picker is a centred form sheet: tap the seeded `Kira fixture`
+  tile at `(470, 585)` when the semantic label lookup does not resolve; the
+  in-app `1 image picked:` readout is the assertion.
 
 ## 4. Android tablet
 
