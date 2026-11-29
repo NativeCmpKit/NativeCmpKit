@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import mmap
 import os
 from pathlib import Path
 import platform
@@ -24,6 +25,7 @@ from probe_runner import CASES, HERE, case_results, checked_artifact, compare_pa
 
 LOCK = HERE / "source-sdk-lock.json"
 LOADER = "modules/javafx.web/src/main/java/com/sun/webkit/network/HTTP2Loader.java"
+BYTECODE_VERSION = "modules/javafx.web/src/main/native/Source/JavaScriptCore/runtime/JSCBytecodeCacheVersion.cpp"
 PATCH = HERE / "cancel-response-future.patch"
 WRAPPER = "gradle/wrapper/gradle-wrapper.properties"
 CONSUMER_VERSION = "21.0.13.1-nativecmpkit-verification.1"
@@ -86,6 +88,24 @@ def verify_materials(output, lock):
              f"Source build material differs: {file.name}")
 
 
+def bind_webkit_source_clock(source, output, *, prepare=False):
+    # The Java port uses __TIMESTAMP__ here. GCC reads the source mtime, which
+    # is set at checkout and unaffected by the SOURCE_DATE_EPOCH environment.
+    path = source / BYTECODE_VERSION
+    epoch = int(git(source, "log", "-1", "--format=%ct"))
+    mtime = epoch * 1_000_000_000
+    before = path.stat()
+    pinned = git(source, "show", f"HEAD:{BYTECODE_VERSION}")
+    need(not path.is_symlink() and path.read_bytes() == pinned, "WebKit bytecode cache version source changed")
+    receipt = output / "webkit-source-clock.json"
+    record = {"source": BYTECODE_VERSION, "sha256": hashlib.sha256(pinned).hexdigest(), "commit_epoch": epoch}
+    if prepare:
+        os.utime(path, ns=(before.st_atime_ns, mtime), follow_symlinks=False)
+        write_json(receipt, record)
+    need(path.stat().st_mtime_ns == mtime and document(receipt.read_text(encoding="utf-8")) == record,
+         "WebKit bytecode cache version has an unpinned source timestamp")
+
+
 def prepare(source, output, lock, materials):
     source_identity(source, lock, patched=False)
     output.mkdir(parents=True)
@@ -104,6 +124,7 @@ def prepare(source, output, lock, materials):
     subprocess.run(["git", "-C", str(source), "apply", "--check", "--", str(PATCH)], check=True)
     subprocess.run(["git", "-C", str(source), "apply", "--", str(PATCH)], check=True)
     source_identity(source, lock, patched=True)
+    bind_webkit_source_clock(source, output, prepare=True)
 
     # A Git tree inventory holds every byte via its blob ID, including legal and build sources.
     full_manifest = git(source, "ls-tree", "-r", "HEAD")
@@ -351,6 +372,25 @@ def linux_binary_inventory(sdk, binaries, architecture):
     return inventory
 
 
+def webkit_elf_sections(path):
+    listing = subprocess.check_output(["readelf", "--sections", "--wide", path], timeout=30, text=True)
+    count = re.search(r"(?m)^There are (\d+) section headers,", listing)
+    rows = [line.split("]", 1)[1].split() for line in listing.splitlines() if re.match(r"\s+\[\s*\d+\]", line)]
+    need(count and len(rows) == int(count[1]) and rows[0][0] == "NULL", "Incomplete WebKit ELF section inventory")
+    sections = []
+    with path.open("rb") as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as binary:
+        for row in rows[1:]:
+            name, kind, address, raw_offset, raw_size = row[:5]
+            offset, size = int(raw_offset, 16), int(raw_size, 16)
+            digest = None
+            if kind != "NOBITS":
+                need(offset + size <= len(binary), "WebKit ELF section extends beyond the native file")
+                digest = hashlib.sha256(memoryview(binary)[offset:offset + size]).hexdigest()
+            sections.append({"name": name, "type": kind, "address": int(address, 16), "offset": offset,
+                             "bytes": size, "sha256": digest})
+    return sections
+
+
 def macos_binary_inventory(sdk, binaries, architecture):
     expected_cpu = {"x64": "x86_64", "arm64": "arm64"}[architecture]
     need(platform.system() == "Darwin" and platform.machine() == expected_cpu, "macOS runtime architecture differs")
@@ -473,6 +513,7 @@ def stage_consumer_jars(source, output, target, architecture, sdk_hashes):
 
 def verify_sdk(source, output, lock, target, architecture):
     source_identity(source, lock, patched=True)
+    bind_webkit_source_clock(source, output)
     verify_materials(output, lock)
     sdk = source / "build/sdk"
     module_path = sdk / "lib"
@@ -493,6 +534,8 @@ def verify_sdk(source, output, lock, target, architecture):
     need("java/util/concurrent/CompletableFuture.cancel:(Z)Z" in cancel_method, "Source change absent from SDK")
     before = {path.name: sha256(path) for path in binaries}
     write_json(output / "sdk-binaries.json", before)
+    if target == "linux":
+        write_json(output / "webkit-elf-sections.json", webkit_elf_sections(module_path / "libjfxwebkit.so"))
     (output / "native-binary-inventory.txt").write_text(native_inventory, encoding="utf-8")
     write_json(output / "native-abi-floor.json", native_abi_floor(native_inventory, target, architecture))
     (output / "loader-cancellation.txt").write_text(cancel_method, encoding="utf-8")

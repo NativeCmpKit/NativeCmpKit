@@ -1,6 +1,7 @@
 """Regression tests for the ARM64 comparator setup without launching an SDK."""
 from pathlib import Path
 import json
+import os
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
@@ -66,3 +67,19 @@ class SourceBenchmarkTest(unittest.TestCase):
             report = json.loads((output / "navigation-performance.json").read_text())
             self.assertEqual(report["benchmark_container"], self.image)
             self.assertEqual(report["suspect_regressions"], [])
+
+    def test_only_the_exact_webkit_source_gets_the_commit_clock(self):
+        with TemporaryDirectory() as scratch:
+            output = Path(scratch)
+            path = output / sdk.BYTECODE_VERSION
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b"pinned source")
+            epoch = 1_700_000_000
+            with patch.object(sdk, "git", side_effect=[str(epoch).encode(), b"pinned source"] * 3):
+                sdk.bind_webkit_source_clock(output, output, prepare=True)
+                self.assertEqual(path.read_bytes(), b"pinned source")
+                self.assertEqual(path.stat().st_mtime_ns, epoch * 1_000_000_000)
+                sdk.bind_webkit_source_clock(output, output)
+                os.utime(path, (epoch + 15, epoch + 15))
+                with self.assertRaisesRegex(ValueError, "unpinned source timestamp"):
+                    sdk.bind_webkit_source_clock(output, output)
