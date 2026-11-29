@@ -429,11 +429,13 @@ FLOWS = [
     )),
     ("share-sheet", "Content Sharing", lambda ui, p: (
         tour.click_text(ui, "Share Text"),
-        assert_text(ui, "Sharing text", timeout_ms=10000),
+        (assert_text(ui, "Sharing text", timeout_ms=10000) if p == "android"
+         else assert_text(ui, "Hello from Kira!", timeout_ms=12000)),
         assert_text(ui, "Copy"),
         (ui.action("keyboard.press", {"keys": ["BACK"]}) if p == "android"
          else ui.action("alert.dismiss", {"timeout_ms": 5000})),
-        assert_absent(ui, "Sharing text", timeout_ms=8000),
+        (assert_absent(ui, "Sharing text", timeout_ms=8000) if p == "android"
+         else assert_text(ui, "Content Sharing", timeout_ms=8000)),
     )),
     ("file-picker", "File Picker", lambda ui, p: (
         tour.click_text(ui, "Pick Files"),
@@ -549,7 +551,6 @@ PLATFORM_ONLY = {
     "action-sheet": "ios",
     "camera": "android",
     "file-picker": "android",
-    "share-sheet": "android",
 }
 
 BLOCKED = [
