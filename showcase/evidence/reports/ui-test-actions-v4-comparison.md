@@ -84,7 +84,9 @@ that commit. Re-verification on hosted iOS is pending a runner lane.
 
 - #24 iOS double tap not observed: https://github.com/ui-test-actions/ui-test-actions/issues/24
   — v4.2.4 routes `pointer.double_tap`/`count:2` through native XCTest double-tap
-  or two timed AXe taps; fix includes a qualification test.
+  or two timed AXe taps; **still reproducible on iPad v4.2.4** (run 46242410969,
+  `Clicks: 2 · Long: 1 · Double: 0`), commented
+  https://github.com/ui-test-actions/ui-test-actions/issues/24#issuecomment-7253939448.
 - #25 iOS remote XPC share/document/PHPicker views absent from windows/AX:
   https://github.com/ui-test-actions/ui-test-actions/issues/25 — v4.2.4 preserves
   `owner_app`, marks remote hosts modal/dismissible and unifies windows/tree/alert.
