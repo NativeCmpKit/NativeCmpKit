@@ -200,10 +200,14 @@ def scroll_list(ui, dy: int):
 
 
 def scroll_to_top(ui):
-    for _ in range(20):
-        if soft_find(ui, {"text_contains": "UI Components"}, timeout_ms=600).get("satisfied"):
+    # Anchor on the banner above the first section: `UI Components` can be
+    # visible while the banner (and nothing else) is still above the viewport.
+    for attempt in range(60):
+        if attempt % 3 == 0 and soft_find(
+                ui, {"text_contains": "All adaptive components in a single view"},
+                timeout_ms=500).get("satisfied"):
             return
-        scroll_list(ui, -5)
+        scroll_list(ui, -30)
 
 
 def wait_home(ui, attempts: int = 12):
@@ -272,14 +276,17 @@ def _open_screen_once(ui, title: str, use_search: bool = True):
             return
         except Exception:
             pass
-    for _ in range(40):
+    # iPad needs full-step scrolling: a 3-point step covers only a few rows and
+    # never reaches sections below the fold (Content Sharing, Top Bar).
+    step = 3 if use_search else 30
+    for _ in range(40 if use_search else 60):
         observation = soft_find(ui, {"text_contains": title}, timeout_ms=800)
         nodes = observation.get("nodes", [])
         if observation.get("satisfied") and nodes:
             click_text(ui, title)
             find(ui, {"text_contains": "component screens"}, state="absent", timeout_ms=10000)
             return
-        scroll_list(ui, 3)
+        scroll_list(ui, step)
     raise RuntimeError(f"Could not find the Home entry for {title!r}")
 
 
