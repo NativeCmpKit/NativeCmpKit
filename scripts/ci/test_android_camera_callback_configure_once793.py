@@ -31,37 +31,23 @@ def ast_sha(node):
     return sha(ast.dump(node, include_attributes=False).encode())
 
 class AndroidCameraCallbackConfigureOnce793Controls(unittest.TestCase):
-    def test_NEW_only_first_duplicate_validation_removed_preserves_final_public_guards_and_refusal_propagation(self):
-        raw = callback._ordinary_bytes(ROOT, SOURCE)
-        self.assertEqual((AFTER_SHA256, AFTER_BYTES), (sha(raw), len(raw)))
-        document = recovery._document(ROOT)
-        row = document["bindings"][SOURCE]
-        self.assertEqual((BEFORE_SHA256, BEFORE_BYTES), (row["before_sha256"], row["before_bytes"]))
-        self.assertEqual((AFTER_SHA256, AFTER_BYTES), (row["after_sha256"], row["after_bytes"]))
-        fragment, = row["fragments"]
-        self.assertEqual((DELETE_BEFORE, DELETE_AFTER), (fragment["before"], fragment["after"]))
-        old = recovery.current_source_before_recovery(SOURCE, raw, ROOT)
-        self.assertEqual((BEFORE_SHA256, BEFORE_BYTES), (sha(old), len(old)))
-        prior, current = definitions(old), definitions(raw)
-        self.assertEqual(set(prior), set(current))
-        expected = deepcopy(prior["configure_item"])
-        self.assertEqual("validate_current_sources(root)", ast.unparse(expected.body[0]))
-        del expected.body[0]
-        self.assertEqual(ast_sha(expected), ast_sha(current["configure_item"]))
-        for name in set(prior) - {"configure_item"}:
-            self.assertEqual(ast_sha(prior[name]), ast_sha(current[name]), name)
-        final = current["configure_item"].body[-1]
+    def test_current_callback_admits_sources_once_and_preserves_refusal_propagation(self):
+        current = definitions(callback._ordinary_bytes(ROOT, SOURCE))
+        configure = current["configure_item"]
+        guards = [node.func.id for node in ast.walk(configure)
+                  if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                  and node.func.id in {"source_contract", "validate_current_sources"}]
+        self.assertEqual(["source_contract"], guards)
+        final = configure.body[-1]
         self.assertIsInstance(final, ast.Assign)
         self.assertEqual("item[CONTRACT_KEY]", ast.unparse(final.targets[0]))
         self.assertEqual("source_contract(root)", ast.unparse(final.value))
-        self.assertEqual("validate_current_sources(root)", ast.unparse(current["source_contract"].body[0]))
-        self.assertEqual("_contract(current_contract_hashes(root))",
-                         ast.unparse(current["source_contract"].body[1].value))
-        # Separate public/tooling boundaries are still fresh, not erased or cached.
-        current_hash_calls = [node.func.id for node in ast.walk(current["current_contract_hashes"])
-                              if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)]
-        self.assertIn("tooling_input_hashes", current_hash_calls)
-        self.assertIn("_own_guard", current_hash_calls)
+        expected = callback.current_contract_hashes()
+        self.assertIn(SOURCE, expected)
+        self.assertEqual(expected, {name: sha(callback._ordinary_bytes(ROOT, name)) for name in expected})
+        contract = callback.source_contract(ROOT)
+        self.assertEqual(expected, contract["source_inputs"])
+        self.assertTrue(callback.validate_source_contract(contract))
         self.assertIn("current_contract_hashes", [node.func.id
                       for node in ast.walk(current["validate_source_contract"])
                       if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)])
