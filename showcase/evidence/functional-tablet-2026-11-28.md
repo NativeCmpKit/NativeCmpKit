@@ -2,6 +2,16 @@
 
 Two large-screen sessions, one per platform. Neither result is a phone verdict.
 
+## Android tablet v4.4.0 retest (30 Nov, run 46350886569)
+
+- Targeted retest of the one earlier failure plus the three tablet rows:
+  `clickable`, `scaffold-tab`, `nav-restore`, `sheet` — **all passed**.
+- `clickable` now records `Clicks: 1`, `Long: 1` and `Double: 1` on the tablet
+  viewport; the earlier single missed read does not reproduce.
+- Tablet rows `NAV-004`, `UI-BAR-008`, `UI-SHEET-003` are now cited to this run;
+  `UI-ALERT-006` remains iOS-only.
+- Driver: 29 passed / 0 failed / 2 blocked / 2 n/a for the tablet device file.
+
 ## iPad v4.4.0 final rerun (30 Nov, run 46341137326)
 
 - **27 passed / 0 failed / 3 blocked / 3 not-applicable** across 33 flows.

@@ -20,8 +20,11 @@ Showcase now runs **ui-test-actions v4.4.0**
 - iPad full suite (33 flows, v4.4.0, run `46341137326`): **27 passed /
   0 failed / 3 blocked / 3 not-applicable**. All four iPad tablet rows pass;
   `share-sheet` and `topbar` pass after the Home-scrolling fix.
-- Android tablet (33 flows, run `46107087160`): **28 passed / 1 failed /
-  2 blocked / 2 not-applicable**; its three Android tablet rows pass.
+- iPhone full suite (33 flows, runs `46318229612` + `46334540493`): **27 passed
+  / 0 failed / 3 blocked / 3 not-applicable**; `clickable` is the only blocked
+  row (#24).
+- Android tablet (33 flows, runs `46107087160` + `46350886569`): **29 passed /
+  0 failed / 2 blocked / 2 not-applicable**; its three Android tablet rows pass.
 
 Resolved by the upgrades (independently tested): semantic switch/slider control,
 iOS rotation (`NAV-003`), scroll-into-view (`UI-SHEET-002`), native modal/popover
@@ -574,17 +577,17 @@ Committed verbatim (no tokens or tunnel URLs): `showcase/evidence/logs/`.
 | `ipad8-functional.log` | iPad v4.4.0 full suite, 25 passed / 3 failed / 2 blocked |
 | `i17b.log` | iPhone v4.3.2 job log with the XCTest runner and the double-tap fallback |
 
-### Repository evidence (pinned to `b4b21c26`)
+### Repository evidence (pinned to `56b42fe4`)
 
-- Contract: [`showcase/coverage.json`](https://github.com/NativeCmpKit/NativeCmpKit/blob/b4b21c26/showcase/coverage.json),
-  [`showcase/COVERAGE.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/b4b21c26/showcase/COVERAGE.md)
-- Inventory: [`showcase/INVENTORY.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/b4b21c26/showcase/INVENTORY.md),
-  [`showcase/public-api.json`](https://github.com/NativeCmpKit/NativeCmpKit/blob/b4b21c26/showcase/public-api.json)
-- Status: [`showcase/evidence/verification-status.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/b4b21c26/showcase/evidence/verification-status.md)
-- Matrix: [`showcase/evidence/functional-matrix.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/b4b21c26/showcase/evidence/functional-matrix.md)
-- Tablet evidence: [`showcase/evidence/functional-tablet-2026-11-28.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/b4b21c26/showcase/evidence/functional-tablet-2026-11-28.md)
-- Runbook: [`showcase/evidence/session-runbook.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/b4b21c26/showcase/evidence/session-runbook.md)
-- Screenshots: [`screenshots/INDEX.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/b4b21c26/screenshots/INDEX.md),
+- Contract: [`showcase/coverage.json`](https://github.com/NativeCmpKit/NativeCmpKit/blob/56b42fe4/showcase/coverage.json),
+  [`showcase/COVERAGE.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/56b42fe4/showcase/COVERAGE.md)
+- Inventory: [`showcase/INVENTORY.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/56b42fe4/showcase/INVENTORY.md),
+  [`showcase/public-api.json`](https://github.com/NativeCmpKit/NativeCmpKit/blob/56b42fe4/showcase/public-api.json)
+- Status: [`showcase/evidence/verification-status.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/56b42fe4/showcase/evidence/verification-status.md)
+- Matrix: [`showcase/evidence/functional-matrix.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/56b42fe4/showcase/evidence/functional-matrix.md)
+- Tablet evidence: [`showcase/evidence/functional-tablet-2026-11-28.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/56b42fe4/showcase/evidence/functional-tablet-2026-11-28.md)
+- Runbook: [`showcase/evidence/session-runbook.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/56b42fe4/showcase/evidence/session-runbook.md)
+- Screenshots: [`screenshots/INDEX.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/56b42fe4/screenshots/INDEX.md),
   `screenshots/compare/` (36 phone sheets), `screenshots/compare-tablet/` (31 tablet sheets)
 - Functional result files: `screenshots/android/functional-api35-phone.json`,
   `screenshots/android/functional-api35-tablet.json`,
@@ -610,7 +613,7 @@ Current flow-level results (33 flows per device, latest coherent runs):
 | Device | Passed | Failed | Blocked | n/a | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | Android phone (Pixel 6, API 35) | 29 | 0 | 2 | 2 | 46327496690 (v4.4.0) |
-| Android tablet (1600×2560) | 28 | 1 | 2 | 2 | 46107087160 |
+| Android tablet (1600×2560) | 29 | 0 | 2 | 2 | 46107087160 + 46350886569 |
 | iPhone 17 Pro | 27 | 0 | 3 | 3 | 46318229612 + 46334540493 (v4.4.0) |
 | iPad Pro 13" | 27 | 0 | 3 | 3 | 46341137326 (v4.4.0) |
 
@@ -637,8 +640,9 @@ green”:
   rows pass.
 - **Driver, fixed after the run** — iPad `share-sheet`/`topbar` HTTP 408 was a
   3-point Home scroll that could not reach the lower sections (`f777d8fb`).
-- **Android tablet `clickable`** — one missed `Clicks: 1` read; `tap_until`
-  retry added, confirming rerun pending.
+- **Android tablet `clickable`** — the one-off missed `Clicks: 1` read does not
+  reproduce in `46350886569`; `clickable`, `scaffold-tab`, `nav-restore` and
+  `sheet` all pass.
 - **Blocked surfaces** — Android camera permission dialog and the system save
   dialog are not driven; the iOS camera remains Android-only by decision (#26).
 

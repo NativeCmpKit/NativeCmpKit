@@ -85,9 +85,9 @@ Functional flow evidence lives under [evidence/](evidence/) and `screenshots/<pl
 | UI-ICON-004 | CupertinoIcon catalog | category filters | supported | supported | CupertinoIconsCatalog | passed (46327496690) | passed (46318229612) |
 | UI-ALERT-005 | AdaptiveBasicAlertDialog | text field and critical severity | unsupported | supported | Dialog | not-applicable | passed (46318229612) |
 | UI-ALERT-006 | AlertDialogIosStyle.ActionSheet | iPad popover | unsupported | supported | Dialog | not-applicable | passed (46341137326) |
-| NAV-004 | HomeScreen | large-screen index layout | supported | supported | Home | passed (46107087160) | passed (46341137326) |
-| UI-BAR-008 | AdaptiveScaffold | tablet tab and bar layout | supported | supported | Scaffold | passed (46107087160) | passed (46341137326) |
-| UI-SHEET-003 | AdaptiveBottomSheet | tablet presentation | supported | supported | BottomSheet | passed (46107087160) | passed (46341137326) |
+| NAV-004 | HomeScreen | large-screen index layout | supported | supported | Home | passed (46350886569) | passed (46341137326) |
+| UI-BAR-008 | AdaptiveScaffold | tablet tab and bar layout | supported | supported | Scaffold | passed (46350886569) | passed (46341137326) |
+| UI-SHEET-003 | AdaptiveBottomSheet | tablet presentation | supported | supported | BottomSheet | passed (46350886569) | passed (46341137326) |
 | UI-SHEET-002 | AdaptiveSheetState | detents, veto and dismissal | supported | supported | BottomSheet | passed (46327496690) | passed (46318229612) |
 | UI-DATE-006 | AdaptiveDatePicker | Material picker and input display modes | supported | unsupported | DatePicker | passed (46327496690) | not-applicable |
 | UI-TIME-002 | AdaptiveTimePicker | 24-hour state | supported | supported | TimePicker | passed (46327496690) | passed (46318229612) |
