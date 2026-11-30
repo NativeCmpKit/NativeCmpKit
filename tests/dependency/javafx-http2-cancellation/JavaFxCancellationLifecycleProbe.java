@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import javafx.application.Platform;
 import javafx.concurrent.Worker;
 import javafx.scene.Scene;
@@ -28,7 +29,8 @@ public final class JavaFxCancellationLifecycleProbe {
         var process = new ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
             "(Get-Process -Id " + ProcessHandle.current().pid() + " -ErrorAction Stop).HandleCount")
             .redirectErrorStream(true).start();
-        try (var output = process.getInputStream()) {
+        try (var stdin = process.getOutputStream(); var output = process.getInputStream()) {
+            stdin.close();
             JavaFxPublicCancellationProbe.require(process.waitFor(10, TimeUnit.SECONDS), "Windows handle query timeout");
             JavaFxPublicCancellationProbe.require(process.exitValue() == 0, "Windows handle query failed");
             return Long.parseLong(new String(output.readNBytes(64), StandardCharsets.US_ASCII).trim());
@@ -111,19 +113,26 @@ public final class JavaFxCancellationLifecycleProbe {
                 WebEngine engine = fixture.engine();
                 navigationReplacesPendingExchange(engine);
                 for (int cycle = 0; cycle < 3; cycle++) cancelExchange(engine);
+                if (windows) openResources(true);
                 long resourcesBefore = openResources(windows);
                 long worstCancelNanos = 0;
                 for (int cycle = 0; cycle < REPEATS; cycle++) {
                     worstCancelNanos = Math.max(worstCancelNanos, cancelExchange(engine));
                 }
-                JavaFxPublicCancellationProbe.waitFor(() -> openResources(windows) <= resourcesBefore + 4,
-                    "process resources after repeated cancellation settle near the warm baseline");
-                long resourcesAfter = openResources(windows);
+                var resourcesAfter = new AtomicLong(-1L);
+                JavaFxPublicCancellationProbe.waitFor(() -> {
+                    long current = openResources(windows);
+                    if (current <= resourcesBefore + 4) {
+                        resourcesAfter.set(current);
+                        return true;
+                    }
+                    return false;
+                }, "process resources after repeated cancellation settle near the warm baseline");
                 detachAfterCancelling(fixture.stage(), engine);
                 System.out.printf("{\"replacementNavigation\":true,\"detachAfterCancel\":true,"
                     + "\"repeatPeerEofs\":%d,\"resourceMetric\":\"%s\",\"openResourcesBefore\":%d,"
                     + "\"openResourcesAfter\":%d,\"worstCancelNanos\":%d}%n",
-                    REPEATS, resourceMetric, resourcesBefore, resourcesAfter, worstCancelNanos);
+                    REPEATS, resourceMetric, resourcesBefore, resourcesAfter.get(), worstCancelNanos);
             } finally {
                 JavaFxPublicCancellationProbe.fx(() -> { fixture.stage().close(); return null; });
             }

@@ -117,3 +117,16 @@ class SourceBenchmarkTest(unittest.TestCase):
                 sdk.bind_webkit_source_clock(root, root, prepare=True)
         read_source.assert_not_called()
         clock.assert_not_called()
+
+    def test_windows_lifecycle_probe_warms_handle_query_and_retains_passing_sample(self):
+        probe = (Path(__file__).resolve().parent / "JavaFxCancellationLifecycleProbe.java").read_text(encoding="utf-8")
+        self.assertIn("if (windows) openResources(true);", probe)
+        self.assertIn("try (var stdin = process.getOutputStream(); var output = process.getInputStream())", probe)
+        self.assertIn("resourcesAfter.set(current);", probe)
+        self.assertNotIn("long resourcesAfter = openResources(windows);", probe)
+
+    def test_windows_sdk_workflow_verifies_and_passes_brepro_flags(self):
+        workflow = (Path(__file__).resolve().parents[3] / ".github/workflows/build-native-libs.yml").read_text(encoding="utf-8")
+        self.assertIn("$env:_CL_ = '/Brepro'", workflow)
+        self.assertIn("$env:_LINK_ = '/Brepro'", workflow)
+        self.assertIn("windows-brepro-preflight.json", workflow)
