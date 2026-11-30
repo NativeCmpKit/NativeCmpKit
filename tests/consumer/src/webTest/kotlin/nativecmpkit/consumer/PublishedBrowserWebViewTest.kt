@@ -44,31 +44,37 @@ class PublishedBrowserWebViewTest {
         val content = mutableStateOf<(@Composable () -> Unit)?>({
             WebView(state, Modifier.fillMaxSize(), onCreated = { created++ }, onDispose = { disposed++ })
         })
+        fun progress() = "created=$created disposed=$disposed frameConnected=${state.iframe?.isConnected} " +
+            "loading=${state.loadingState} title=${state.pageTitle} errors=${state.errorsForCurrentRequest.size}"
         try {
             assertNotNull(document.body).appendChild(container)
             ComposeViewport(container) { content.value?.invoke() }
-            await("isolated iframe ready") { state.iframe?.isConnected == true && state.loadingState == LoadingState.Finished }
+            await("isolated iframe ready", ::progress) {
+                state.iframe?.isConnected == true && state.loadingState == LoadingState.Finished
+            }
             state.evaluateJavascriptResult("document.title") { assertIs<JavascriptResult.Unavailable>(it) }
             state.settings.browserSandboxPolicy = BrowserSandboxPolicy.Trusted
             state.content = WebContent.Data("<html><head><title>$title</title></head><body>Trusted owned fixture</body></html>")
-            await("trusted iframe document") {
+            await("trusted iframe document", ::progress) {
                 state.loadingState == LoadingState.Finished && state.pageTitle == title && state.iframe?.contentDocument?.title == title
             }
             assertEquals(1, created)
             state.evaluateJavascriptResult("document.title") { assertEquals(JavascriptResult.Value("\"$title\""), it) }
             val frame = assertNotNull(state.iframe)
             content.value = null
-            await("real iframe disposal") { !frame.isConnected && state.iframe == null && disposed == 1 }
+            await("real iframe disposal", ::progress) { !frame.isConnected && state.iframe == null && disposed == 1 }
         } finally {
             content.value = null
             container.remove()
         }
     }
 
-    private suspend fun await(label: String, condition: () -> Boolean) {
+    private suspend fun await(label: String, progress: () -> String, condition: () -> Boolean) {
         val start = TimeSource.Monotonic.markNow()
         while (!condition()) {
-            check(start.elapsedNow() < 12.seconds) { "Timed out waiting for $label" }
+            check(start.elapsedNow() < 12.seconds) {
+                "Timed out waiting for $label (${progress()})".also(::println)
+            }
             suspendCancellableCoroutine { continuation ->
                 val handle = window.setTimeout({
                     continuation.resume(Unit)

@@ -16,6 +16,10 @@ on:
         type: choice
         options: [axe-xctest, axe, xctest, retest, xctest-v440]
         default: axe-xctest
+      apple_browser_only:
+        description: For identity-apple-consumer-package, stage all roots and run only the packaged browser tests
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -664,6 +668,7 @@ jobs:
       IDENTITY_STAGING_VERSION: '0.1.0-preview.1'
       IDENTITY_PROFILE: ${{ inputs.profile }}
       APPLE_CONSUMER_ENABLED: ${{ inputs.profile == 'identity-apple-consumer-package' || inputs.profile == 'identity-apple-consumer-desktop-package' }}
+      APPLE_BROWSER_ONLY: ${{ inputs.profile == 'identity-apple-consumer-package' && inputs.apple_browser_only }}
       ANDROID_WEBVIEW_FOCUS: ${{ inputs.profile == 'identity-linux-android-webview-restore' && 'webview-content-policy-android-restore' || 'webview-content-policy-android' }}
       ANDROID_REMOTE_IO_ENABLED: ${{ contains(fromJSON('["identity-linux-android-ownership","identity-linux-android-remote-io","identity-linux-android-remote-io-cancel"]'), inputs.profile) }}
       ANDROID_REMOTE_IO_FOCUS: ${{ inputs.profile == 'identity-linux-android-remote-io-cancel' && 'android-io-controlled-remote-cancel' || 'android-io-controlled-remote' }}
@@ -1076,7 +1081,7 @@ jobs:
             -PnativecmpkitExpectedNativeRevision="$GITHUB_SHA" -PnativecmpkitProducerSourceRoot="$PWD" \
             --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
       - name: Test independent Maven resolution and selected platform runtimes
-        if: env.APPLE_CONSUMER_ENABLED == 'true'
+        if: env.APPLE_CONSUMER_ENABLED == 'true' && env.APPLE_BROWSER_ONLY != 'true'
         shell: bash
         run: |
           test "$RUNNER_OS/$RUNNER_ARCH" = macOS/ARM64
@@ -1125,6 +1130,14 @@ jobs:
           if [[ "$status" == 0 || -f "$consumer/build/reports/consumer-resolution.txt" ]]; then
             mv "$consumer/build/reports/consumer-resolution.txt" build/ci-identity/consumer/consumer-resolution-web.txt
           fi
+          shopt -s nullglob
+          for target in jsBrowserTest wasmJsBrowserTest; do
+            reports=("$consumer/build/test-results/$target"/TEST-*.xml)
+            if (( ${#reports[@]} )); then
+              mkdir -p "build/ci-identity/consumer/junit/$target"
+              cp -- "${reports[@]}" "build/ci-identity/consumer/junit/$target/"
+            fi
+          done
           exit "$status"
       - name: Require fresh consumer JUnit counts for the selected runtime targets
         if: ${{ !cancelled() && env.APPLE_CONSUMER_ENABLED == 'true' }}
@@ -1133,7 +1146,7 @@ jobs:
           root="$RUNNER_TEMP/nativecmpkit-consumer/independent-consumer"
           receipt=build/ci-identity/consumer/target-junit-summary.json
           python3 scripts/audit/summarize_junit.py --root "$root" --output "$receipt" --require-reports
-          python3 - "$receipt" "$IDENTITY_PROFILE" <<'PY'
+          python3 - "$receipt" "$IDENTITY_PROFILE" "$APPLE_BROWSER_ONLY" <<'PY'
           import json
           import sys
           from pathlib import Path
@@ -1141,7 +1154,10 @@ jobs:
           reports = json.loads(Path(sys.argv[1]).read_text())["by_task"]
           expected = {"desktopTest": 19}
           if sys.argv[2] == "identity-apple-consumer-package":
-              expected.update(testAndroidHostTest=10, jsBrowserTest=11, wasmJsBrowserTest=11, iosSimulatorArm64Test=10)
+              if sys.argv[3] == "true":
+                  expected = {"jsBrowserTest": 11, "wasmJsBrowserTest": 11}
+              else:
+                  expected.update(testAndroidHostTest=10, jsBrowserTest=11, wasmJsBrowserTest=11, iosSimulatorArm64Test=10)
           elif sys.argv[2] != "identity-apple-consumer-desktop-package":
               raise SystemExit("Unsupported Apple consumer profile")
           if set(reports) != set(expected) or any(
