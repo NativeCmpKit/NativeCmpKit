@@ -2,6 +2,20 @@
 
 Two large-screen sessions, one per platform. Neither result is a phone verdict.
 
+## iPad v4.4.0 final rerun (30 Nov, run 46341137326)
+
+- **27 passed / 0 failed / 3 blocked / 3 not-applicable** across 33 flows.
+- `share-sheet` and `topbar` now pass: the Home card is resolved by its first
+  label segment and tapped by its own bounds, with a viewport drag to the top
+  (`d9574ae2`, `9d443048`).
+- `image-picker` passes with the tile tap plus the in-app `1 image picked:`.
+- `webview` passes with the second page, JS on/off, cookie round-trip and the
+  invalid-URL error counter.
+- Blocked: `clickable` (upstream #24 XCTest double tap), `permission-camera`,
+  `file-saver`. Not applicable: `camera`, `file-picker`, `date-display`.
+- All four iPad tablet rows (`UI-ALERT-006`, `NAV-004`, `UI-BAR-008`,
+  `UI-SHEET-003`) are `passed` with run `46341137326`.
+
 ## iPad v4.4.0 rerun (29 Nov, run 46306469084)
 
 - Harness **v4.4.0** `fc67fd7f`, branch build `6e626b60`, 33 flows in
