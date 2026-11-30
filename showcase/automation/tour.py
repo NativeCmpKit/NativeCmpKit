@@ -149,6 +149,20 @@ def click_text(ui, text: str):
     raise RuntimeError(f"No clickable element for {text!r}: {last}")
 
 
+def _entry_node(ui, title):
+    """Resolve a Home card by its exact title before falling back to substring.
+
+    Descriptions also contain component names ("Sliders with Liquid Glass…"), so
+    a substring match can open the wrong screen.
+    """
+    for selector in ({"label": title}, {"text": title}, {"text_contains": title}):
+        observation = soft_find(ui, selector, timeout_ms=800)
+        nodes = observation.get("nodes") or []
+        if observation.get("satisfied") and nodes:
+            return nodes[0]
+    return None
+
+
 def soft_find(ui, selector: dict, timeout_ms: int = 2500):
     try:
         return find(ui, selector, timeout_ms=timeout_ms)
