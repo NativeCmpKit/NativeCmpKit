@@ -288,22 +288,36 @@ def _open_screen_once(ui, title: str, use_search: bool = True):
     # maximum and let the list settle before snapshotting or clicking, otherwise
     # the tap lands during deceleration and is consumed as a scroll stop.
     step = 3 if use_search else 30
+    width, height = screen_size(ui)
     for _ in range(40 if use_search else 45):
-        observation = soft_find(ui, {"text_contains": title}, timeout_ms=800)
-        nodes = observation.get("nodes", [])
-        if observation.get("satisfied") and nodes:
-            time.sleep(0.4)
-            click_text(ui, title)
-            try:
-                find(ui, {"text_contains": "component screens"}, state="absent", timeout_ms=6000)
-                return
-            except Exception:
-                # One retry: a tap that lands exactly as the scroll settles can be
-                # swallowed without navigating.
-                time.sleep(0.8)
+        node = _entry_node(ui, title)
+        if node is not None:
+            # A card that is only half visible at the bottom is under the system
+            # home-indicator gesture area; its taps are swallowed. Bring it into
+            # the safe area before clicking.
+            for _ in range(3):
+                bounds = node.get("bounds") or {}
+                bottom = bounds.get("y", 0) + bounds.get("height", 0)
+                if bottom <= height - 140:
+                    break
+                scroll_list(ui, 20)
+                time.sleep(0.35)
+                node = _entry_node(ui, title)
+                if node is None:
+                    break
+            if node is not None:
+                time.sleep(0.4)
                 click_text(ui, title)
-                find(ui, {"text_contains": "component screens"}, state="absent", timeout_ms=8000)
-                return
+                try:
+                    find(ui, {"text_contains": "component screens"}, state="absent", timeout_ms=6000)
+                    return
+                except Exception:
+                    # One retry: a tap that lands exactly as the scroll settles can
+                    # be swallowed without navigating.
+                    time.sleep(0.8)
+                    click_text(ui, title)
+                    find(ui, {"text_contains": "component screens"}, state="absent", timeout_ms=8000)
+                    return
         scroll_list(ui, step)
         time.sleep(0.35)
     raise RuntimeError(f"Could not find the Home entry for {title!r}")
