@@ -96,11 +96,20 @@ that commit. Re-verification on hosted iOS is pending a runner lane.
   https://github.com/ui-test-actions/ui-test-actions/issues/26 — v4.2.4 falls back
   to XCTest for remote camera/SpringBoard surfaces and resets wedged AXe state.
 - #44 `alert.dismiss` on a share popover activates "Save to Files":
-  https://github.com/ui-test-actions/ui-test-actions/issues/44 — v4.4.0 reports
-  `method: outside_tap` at `(201, 249)` and the Files document picker opens as a
-  new modal (`com.apple.DocumentManagerUICore.Service`). Evidence: run
-  46300862991; the Showcase flow dismisses popovers with a chosen empty point
-  until the harness point is fixed.
+  https://github.com/ui-test-actions/ui-test-actions/issues/44 — v4.4.0 reported
+  `method: outside_tap` at `(201, 249)` and the Files document picker opened as a
+  new modal. **Closed fixed in v4.4.1** (`7cb4a7d`,
+  `fix(v4.4.1): safe iOS share popover modal bounds and outside_tap_point`);
+  re-verified in this project on v4.4.2.
+- #50 lost action response keeps the session lock:
+  https://github.com/ui-test-actions/ui-test-actions/issues/50 — reproduced
+  independently on v4.4.0 (lost response at 23:52/00:45, then `429 session_busy`
+  for a fresh client); commented with the Showcase runs. Open.
+- #24 status note: the issue was closed on 29 Nov 07:14 **before** the v4.4.0
+  evidence was posted, and `ios_axe._double_tap` is byte-identical between
+  v4.4.0 and v4.4.2. The gesture still returns `axe_serve_double_tap` and the
+  Compose counter stays at 0; `UI-CLICK-001` therefore remains `blocked` in the
+  contract despite the closed issue.
 
 ## Evidence
 

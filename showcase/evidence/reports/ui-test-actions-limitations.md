@@ -43,9 +43,13 @@ unverified here even with the XCTest runner built. See
 [ui-test-actions-v4-comparison.md](ui-test-actions-v4-comparison.md) and the
 v4.1 backlog addendum at the end of this document.
 
-## 0b. v4.4.0 addendum (29 Nov 2026)
+## 0b. v4.4.x addendum (29–30 Nov 2026)
 
-The current pin is **v4.4.0** (`fc67fd7fbd1b89953f3eccd76a2871fe3f50e157`).
+The current pin is **v4.4.2**
+(`8d1fdc28f271bcc12778255d803723ab76a0c033`). v4.4.1 fixed the share-popover
+`outside_tap_point` (#44) and v4.4.2 fixed two macOS WebKit/AX issues (#46/#47);
+neither release changes `ios_axe`/`ios_xctest`, so the double-tap finding below
+still applies. The quote below is the v4.4.0 evidence set.
 Independently verified here: standalone XCTest non-modal taps (#41), workflow
 `selector.index` replay (#39), iOS `app.status` after readiness (#38), iOS
 menu/keyboard wait timeouts (#40), the iOS hybrid snapshot deadlines (#28) and
@@ -61,14 +65,14 @@ Two findings remain open:
   `{"method": "axe_serve_double_tap", "taps": 2}` and Compose records one
   click. The XCTest branch appears to raise and is silently swallowed by the
   `except (OSError, RuntimeError, ValueError)` fallback in `_double_tap`.
-- **#44 popover dismissal performs an activity.** `alert.dismiss` on a
-  `UIActivityViewController` popover reports
+- **#44 popover dismissal performs an activity — fixed in v4.4.1.** On v4.4.0
+  `alert.dismiss` on a `UIActivityViewController` popover reported
   `{"dismissed": true, "method": "outside_tap", "point": {"x": 201, "y": 249}}`
-  and the Files document picker opens immediately afterwards
-  (`com.apple.DocumentManagerUICore.Service`, `title: "Files"`). Tapping a
-  chosen point above the reported popover bounds (`pointer.click` at `200,150`)
-  closes the sheet with no follow-up surface. The Showcase flow uses that
-  workaround and files the defect upstream.
+  and the Files document picker opened immediately afterwards. The fix makes
+  the popover bounds/outside point safe; v4.4.2 is re-verified in this project.
+- **#50 lost response keeps the session lock.** A lost action response leaves
+  the session in `429 session_busy` for the next client until the lease ends.
+  Reproduced twice on v4.4.0 (Showcase iPhone sessions); commented upstream.
 
 ## 0. Executive summary
 
