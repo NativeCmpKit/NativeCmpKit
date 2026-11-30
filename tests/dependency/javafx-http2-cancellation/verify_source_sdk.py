@@ -30,7 +30,7 @@ BYTECODE_VERSION = "modules/javafx.web/src/main/native/Source/JavaScriptCore/run
 PATCH = HERE / "cancel-response-future.patch"
 PLATFORM_SOURCE_PATCHES = {
     "macos": ("macos_media_backport", HERE / "macos-media-xcode26.patch"),
-    "windows": ("windows_webkit_gperf_patch", HERE / "windows-webkit-gperf-lf.patch"),
+    "windows": ("windows_webkit_build_patch", HERE / "windows-webkit-build.patch"),
 }
 WRAPPER = "gradle/wrapper/gradle-wrapper.properties"
 CONSUMER_VERSION = "21.0.13.1-nativecmpkit-verification.1"

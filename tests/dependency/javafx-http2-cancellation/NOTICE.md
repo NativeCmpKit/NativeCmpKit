@@ -25,10 +25,11 @@ Selected unmodified source SHA256:
 `e2413d1ac8cb78be77f97fc6add5e17bee1859e1c5fcbb97481444eb62eac43f`.
 See `artifacts.json` and the dated source-acquisition evidence for exact pins.
 
-The separate `windows-webkit-gperf-lf.patch` modifies only how four WebKit build
-scripts write their generated gperf inputs. It retains the original copyright
-notices and BSD license terms from Apple Inc. and Samuel Weinig in the upstream
-source files. `source-sdk-lock.json` pins the original and modified source hashes
+The separate `windows-webkit-build.patch` gives only the Windows WebKit compiler
+and linker explicit `/Brepro` flags and makes four generators write LF gperf
+inputs. The upstream sources retain the Oracle GPLv2 with Classpath exception
+notice in the Gradle script and the Apple Inc. and Samuel Weinig BSD notices in
+the WebKit generators. `source-sdk-lock.json` pins the original and modified source hashes
 for OpenJFX 21.0.13.1+1. The Windows source workflow runs all four generators
 with native Python and the verified Cygwin gperf before compiling WebKit.
 

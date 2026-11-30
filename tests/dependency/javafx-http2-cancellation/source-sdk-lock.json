@@ -26,9 +26,13 @@
       }
     }
   },
-  "windows_webkit_gperf_patch": {
-    "patch_sha256": "14d56c5fbaa4a09470dfc9f493e5e1ad637ea6d768b8823a7930b3f2a866eb0d",
+  "windows_webkit_build_patch": {
+    "patch_sha256": "8a1020e18b57214bc932aac4580d60474fde4b017f785298bdaf3b5e384d42ee",
     "files": {
+      "build.gradle": {
+        "original_sha256": "ae3aabafef0b5bd365880db9cf189ca603e3468e6f1ffb5eb88425d5d00bbdd5",
+        "patched_sha256": "c0b1623b0a1eecdb64663581223b075ac45fbbb89c0ff034e6f01daa5e460531"
+      },
       "modules/javafx.web/src/main/native/Source/WebCore/css/scripts/process-css-properties.py": {
         "original_sha256": "bb2a2a8fbf614b474a5d51d10509360b06e33341279c7e99df2553194dffbce5",
         "patched_sha256": "d9d1639abb3bb728d81369be821afd88293beef325998c75d5c074d91609a4e8"

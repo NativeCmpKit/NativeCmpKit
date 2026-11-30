@@ -250,54 +250,48 @@ jobs:
           & $nativePython -B $env:SOURCE_CHECK check-windows-gperf --source $env:SOURCE_DIR `
             --output $evidence --platform windows --arch x64 --gperf "$cygwin/bin/gperf.exe"
           if ($LASTEXITCODE -ne 0) { throw 'The native Python WebKit generators did not pass the Cygwin gperf check' }
-          # Verify /Brepro yields byte-identical PE outputs for both clang-cl WebKit and MSVC /experimental:deterministic toolchains.
+          # Use the Visual Studio compiler selected by OpenJFX and CMake’s explicit option order.
           $msvcBin = Join-Path $vs "VC/Tools/MSVC/$msvc/bin/Hostx64/x64"
+          $clang = Join-Path $vs 'VC/Tools/Llvm/x64/bin/clang-cl.exe'
+          if (!(Test-Path -LiteralPath $clang -PathType Leaf)) { throw 'The WebKit clang-cl compiler is missing' }
           $reproDir = Join-Path $env:RUNNER_TEMP 'openjfx-windows-brepro'
           New-Item -ItemType Directory -Force -Path $reproDir | Out-Null
           $reproSrc = Join-Path $reproDir 'repro.c'
           '__declspec(dllexport) int nativecmpkit_repro(int x) { return x + 1; }' | Set-Content -LiteralPath $reproSrc -Encoding ascii
-          $prevCl = $env:_CL_
-          $prevLink = $env:_LINK_
-          try {
-            $env:_CL_ = '/Brepro'
-            $env:_LINK_ = '/Brepro'
-            function Build-ClangReproDll {
-              $obj = Join-Path $reproDir 'clang.obj'
-              $dll = Join-Path $reproDir 'clang.dll'
-              $pdb = Join-Path $reproDir 'clang.pdb'
-              Remove-Item -Force -ErrorAction SilentlyContinue $obj, $dll, $pdb
-              & clang-cl.exe /nologo /Zi /GS /c $reproSrc "/Fo$obj" "/Fd$reproDir\clang-c.pdb" | Write-Host
-              if ($LASTEXITCODE -ne 0) { throw 'clang-cl /Brepro preflight failed' }
-              & "$msvcBin/link.exe" /nologo /DLL /NOENTRY /NODEFAULTLIB /DEBUG /OPT:NOICF /OPT:REF /INCREMENTAL:NO "/OUT:$dll" "/PDB:$pdb" $obj | Write-Host
-              if ($LASTEXITCODE -ne 0) { throw 'MSVC link.exe /Brepro preflight failed for clang-cl' }
-              return (Get-FileHash -Algorithm SHA256 -LiteralPath $dll).Hash.ToLowerInvariant()
-            }
-            $clangHash1 = Build-ClangReproDll
-            Start-Sleep -Seconds 2
-            $clangHash2 = Build-ClangReproDll
-            if ($clangHash1 -isnot [string] -or $clangHash1 -notmatch '^[a-f0-9]{64}$' -or
-                $clangHash2 -isnot [string] -or $clangHash1 -cne $clangHash2) {
-              throw "clang-cl /Brepro preflight did not return two identical SHA-256 digests: $clangHash1 vs $clangHash2"
-            }
-            $msvcObj = Join-Path $reproDir 'msvc.obj'
-            $msvcDll = Join-Path $reproDir 'msvc.dll'
-            Remove-Item -Force -ErrorAction SilentlyContinue $msvcObj, $msvcDll
-            & "$msvcBin/cl.exe" /nologo /experimental:deterministic /c $reproSrc "/Fo$msvcObj"
-            if ($LASTEXITCODE -ne 0) { throw 'MSVC cl.exe /experimental:deterministic + /Brepro preflight failed' }
-            & "$msvcBin/link.exe" /nologo /DLL /NOENTRY /NODEFAULTLIB /experimental:deterministic "/OUT:$msvcDll" $msvcObj
-            if ($LASTEXITCODE -ne 0) { throw 'MSVC link.exe /experimental:deterministic + /Brepro preflight failed' }
-            $msvcHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $msvcDll).Hash.ToLowerInvariant()
-            @{
-              clang_cl_dll_sha256 = $clangHash1
-              clang_cl_second_sha256 = $clangHash2
-              clang_cl_identical = ($clangHash1 -eq $clangHash2)
-              msvc_deterministic_compat_sha256 = $msvcHash
-              flags = @{ _CL_ = '/Brepro'; _LINK_ = '/Brepro' }
-            } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "$evidence/windows-brepro-preflight.json" -Encoding utf8
-          } finally {
-            if ($null -eq $prevCl) { Remove-Item Env:_CL_ -ErrorAction SilentlyContinue } else { $env:_CL_ = $prevCl }
-            if ($null -eq $prevLink) { Remove-Item Env:_LINK_ -ErrorAction SilentlyContinue } else { $env:_LINK_ = $prevLink }
+          function Build-ClangReproDll {
+            $obj = Join-Path $reproDir 'clang.obj'
+            $dll = Join-Path $reproDir 'clang.dll'
+            $pdb = Join-Path $reproDir 'clang.pdb'
+            Remove-Item -Force -ErrorAction SilentlyContinue $obj, $dll, $pdb
+            & $clang /nologo /Brepro /Zi /GS /c "/Fo$obj" "/Fd$reproDir\clang-c.pdb" '--' $reproSrc | Write-Host
+            if ($LASTEXITCODE -ne 0) { throw 'clang-cl /Brepro preflight failed' }
+            & "$msvcBin/link.exe" /nologo /DLL /NOENTRY /NODEFAULTLIB /Brepro /DEBUG /OPT:NOICF /OPT:REF /INCREMENTAL:NO "/OUT:$dll" "/PDB:$pdb" $obj | Write-Host
+            if ($LASTEXITCODE -ne 0) { throw 'MSVC link.exe /Brepro preflight failed for clang-cl' }
+            return (Get-FileHash -Algorithm SHA256 -LiteralPath $dll).Hash.ToLowerInvariant()
           }
+          $clangHash1 = Build-ClangReproDll
+          Start-Sleep -Seconds 2
+          $clangHash2 = Build-ClangReproDll
+          if ($clangHash1 -isnot [string] -or $clangHash1 -notmatch '^[a-f0-9]{64}$' -or
+              $clangHash2 -isnot [string] -or $clangHash1 -cne $clangHash2) {
+            throw "clang-cl /Brepro preflight did not return two identical SHA-256 digests: $clangHash1 vs $clangHash2"
+          }
+          $msvcObj = Join-Path $reproDir 'msvc.obj'
+          $msvcDll = Join-Path $reproDir 'msvc.dll'
+          Remove-Item -Force -ErrorAction SilentlyContinue $msvcObj, $msvcDll
+          & "$msvcBin/cl.exe" /nologo /experimental:deterministic /c $reproSrc "/Fo$msvcObj"
+          if ($LASTEXITCODE -ne 0) { throw 'MSVC cl.exe /experimental:deterministic preflight failed' }
+          & "$msvcBin/link.exe" /nologo /DLL /NOENTRY /NODEFAULTLIB /experimental:deterministic "/OUT:$msvcDll" $msvcObj
+          if ($LASTEXITCODE -ne 0) { throw 'MSVC link.exe /experimental:deterministic preflight failed' }
+          $msvcHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $msvcDll).Hash.ToLowerInvariant()
+          @{
+            clang_cl_dll_sha256 = $clangHash1
+            clang_cl_second_sha256 = $clangHash2
+            clang_cl_identical = ($clangHash1 -eq $clangHash2)
+            msvc_deterministic_compat_sha256 = $msvcHash
+            flags = @{ webkit_compiler = '/Brepro'; webkit_linker = '/Brepro' }
+            clang_version = ((& $clang --version) | Select-Object -First 1)
+          } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "$evidence/windows-brepro-preflight.json" -Encoding utf8
           $gem = (& "$cygwin/bin/cygpath.exe" -u "$evidence/sources/getoptlong-0.2.1.gem").Trim()
           & "$cygwin/bin/bash.exe" -lc "gem install --local --ignore-dependencies --no-document '$gem'"
           if ($LASTEXITCODE -ne 0) { throw 'Installing the verified Ruby option parser failed' }
@@ -334,8 +328,6 @@ jobs:
           $env:PATH = $nativeBuildPath
           Set-Location $env:SOURCE_DIR
           $env:SOURCE_DATE_EPOCH = (& git log -1 --format=%ct).Trim()
-          $env:_CL_ = '/Brepro'
-          $env:_LINK_ = '/Brepro'
           $gradleArguments = @('--no-daemon', '--offline', '--max-workers=2', '--console=plain', 'sdk',
             '-PCOMPILE_WEBKIT=true', '-PCOMPILE_MEDIA=true', '-PNUM_COMPILE_THREADS=2',
             '-PCHMOD_ARTIFACTS=false', '-PBUILD_LIBAV_STUBS=false', '-PicuVersion=77.1', "-PJFX_DEPS_URL=$ivy")

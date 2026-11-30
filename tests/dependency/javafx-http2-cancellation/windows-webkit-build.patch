@@ -1,3 +1,13 @@
+diff --git a/build.gradle b/build.gradle
+--- a/build.gradle
++++ b/build.gradle
+@@ -3672,4 +3672,4 @@
+                         // Define the flags for Clang compilation and MSVC linking
+-                        def cFlags = "-shared"
+-                        def lFlags = "-shared"
++                        def cFlags = "-shared /Brepro"
++                        def lFlags = "-shared /Brepro"
+                         if (!IS_64) {
 diff --git a/modules/javafx.web/src/main/native/Source/WebCore/css/scripts/process-css-properties.py b/modules/javafx.web/src/main/native/Source/WebCore/css/scripts/process-css-properties.py
 --- a/modules/javafx.web/src/main/native/Source/WebCore/css/scripts/process-css-properties.py
 +++ b/modules/javafx.web/src/main/native/Source/WebCore/css/scripts/process-css-properties.py

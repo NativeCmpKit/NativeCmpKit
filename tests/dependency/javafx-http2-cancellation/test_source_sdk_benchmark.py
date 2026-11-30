@@ -126,7 +126,13 @@ class SourceBenchmarkTest(unittest.TestCase):
         self.assertNotIn("long resourcesAfter = openResources(windows);", probe)
 
     def test_windows_sdk_workflow_verifies_and_passes_brepro_flags(self):
-        workflow = (Path(__file__).resolve().parents[3] / ".github/workflows/build-native-libs.yml").read_text(encoding="utf-8")
-        self.assertIn("$env:_CL_ = '/Brepro'", workflow)
-        self.assertIn("$env:_LINK_ = '/Brepro'", workflow)
+        file = Path(__file__).resolve()
+        workflow = (file.parents[3] / ".github/workflows/build-native-libs.yml").read_text(encoding="utf-8")
+        patch = (file.parent / "windows-webkit-build.patch").read_text(encoding="utf-8")
+        self.assertIn('def cFlags = "-shared /Brepro"', patch)
+        self.assertIn('def lFlags = "-shared /Brepro"', patch)
+        self.assertIn("VC/Tools/Llvm/x64/bin/clang-cl.exe", workflow)
+        self.assertRegex(workflow, r"& \$clang[^\n]+ /Brepro [^\n]+'--' \$reproSrc \| Write-Host")
+        self.assertNotIn("$env:_CL_ =", workflow)
+        self.assertNotIn("$env:_LINK_ =", workflow)
         self.assertIn("windows-brepro-preflight.json", workflow)
