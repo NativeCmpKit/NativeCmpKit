@@ -21,7 +21,7 @@ files, not by widening the tablet rows.
 
 | Platform | Device | Run | Result |
 | --- | --- | --- | --- |
-| Android | Pixel 6 API 35, 1080×2400 | [46193526066](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46193526066) | **39 passed / 0 failed / 29 captured / 20 n/a** |
+| Android | Pixel 6 API 35, 1080×2400 | [46327496690](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46327496690) (v4.4.0, 33 flows) | flows **29 passed / 0 failed / 2 blocked / 2 n/a**; rows **39 passed / 0 failed / 29 captured / 20 n/a** |
 | Android tablet | 1600×2560 | [46107087160](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46107087160) | tour 38/38 captures; functional **28 passed / 1 failed / 2 blocked / 2 n/a** |
 | iPhone | iPhone 17 Pro, iOS 26.5, 402×874 | [46318229612](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46318229612) (v4.4.0, 33 flows) | flows **24 passed / 4 failed / 2 blocked / 3 n/a**; rows **33 passed / 5 failed / 1 blocked / 34 captured / 15 n/a** |
 | iPad | iPad Pro 13-inch (M4), iOS 26.5 | [46306469084](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46306469084) (v4.4.0) | **25 passed / 3 failed / 2 blocked / 3 n/a** |

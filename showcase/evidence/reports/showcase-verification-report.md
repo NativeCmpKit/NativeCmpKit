@@ -605,7 +605,7 @@ Current flow-level results (33 flows per device, latest coherent runs):
 
 | Device | Passed | Failed | Blocked | n/a | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| Android phone (Pixel 6, API 35) | 29 | 0 | 2 | 2 | 46193526066 |
+| Android phone (Pixel 6, API 35) | 29 | 0 | 2 | 2 | 46327496690 (v4.4.0) |
 | Android tablet (1600×2560) | 28 | 1 | 2 | 2 | 46107087160 |
 | iPhone 17 Pro | 24 | 4 | 2 | 3 | 46318229612 (v4.4.0) |
 | iPad Pro 13" | 25 | 3 | 2 | 3 | 46306469084 |

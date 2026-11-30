@@ -70,3 +70,17 @@ PNGs are under `screenshots/android/functional/<flow>/`.
 2. iOS phone session for the iOS-only `alert-text-field` and `action-sheet`
    flows, plus `date-bounds`, `dropdown` (UIMenu) and `topbar` Add.
 3. Android tablet (1600×2560) and iPad sessions.
+
+
+## v4.4.0 full rerun (30 Nov, run 46327496690)
+
+- Harness v4.4.0, branch build `d1bb0197`, Pixel 6 API 35, 33 flows,
+  `--no-restart`.
+- **29 passed / 0 failed / 2 blocked / 2 not-applicable.**
+- Real system surfaces driven and asserted in this run: DocumentsUI file
+  picker (`kira-fixture.txt`), photo picker, share sheet, camera
+  (Shutter → Done → readout), permission request rows.
+- `clickable` passes on Android (single, long and double tap), which isolates
+  `UI-CLICK-001` to the iOS double-tap primitive.
+- Blocked: `permission-camera` (OS dialog targeting not enabled) and
+  `file-saver` (no save destination in the session).
