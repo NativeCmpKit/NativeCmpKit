@@ -1,12 +1,11 @@
 package io.github.apdelrahman1911.nativecmpkit.consumer
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.ComposeViewport
-import androidx.compose.ui.window.LocalComposeWindow
 import io.github.apdelrahman1911.nativecmpkit.ui.web.BrowserSandboxPolicy
 import io.github.apdelrahman1911.nativecmpkit.ui.web.JavascriptResult
 import io.github.apdelrahman1911.nativecmpkit.ui.web.LoadingState
@@ -40,19 +39,14 @@ class PublishedBrowserWebViewTest {
         val state = WebViewState(WebContent.Data("<html><head><title>$title</title></head><body>Owned fixture</body></html>"))
         assertEquals(BrowserSandboxPolicy.Isolated, state.settings.browserSandboxPolicy)
         state.settings.javaScriptEnabled = true
-        val visible = mutableStateOf(true)
         var created = 0
         var disposed = 0
-        var releaseWindow: (() -> Unit)? = null
+        val content = mutableStateOf<(@Composable () -> Unit)?>({
+            WebView(state, Modifier.fillMaxSize(), onCreated = { created++ }, onDispose = { disposed++ })
+        })
         try {
             assertNotNull(document.body).appendChild(container)
-            ComposeViewport(container) {
-                val ownedWindow = checkNotNull(LocalComposeWindow.current)
-                SideEffect { releaseWindow = { ownedWindow.dispose() } }
-                if (visible.value) {
-                    WebView(state, Modifier.fillMaxSize(), onCreated = { created++ }, onDispose = { disposed++ })
-                }
-            }
+            ComposeViewport(container) { content.value?.invoke() }
             await("isolated iframe ready") { state.iframe?.isConnected == true && state.loadingState == LoadingState.Finished }
             state.evaluateJavascriptResult("document.title") { assertIs<JavascriptResult.Unavailable>(it) }
             state.settings.browserSandboxPolicy = BrowserSandboxPolicy.Trusted
@@ -63,14 +57,11 @@ class PublishedBrowserWebViewTest {
             assertEquals(1, created)
             state.evaluateJavascriptResult("document.title") { assertEquals(JavascriptResult.Value("\"$title\""), it) }
             val frame = assertNotNull(state.iframe)
-            visible.value = false
+            content.value = null
             await("real iframe disposal") { !frame.isConnected && state.iframe == null && disposed == 1 }
         } finally {
-            try {
-                releaseWindow?.invoke()
-            } finally {
-                container.remove()
-            }
+            content.value = null
+            container.remove()
         }
     }
 
