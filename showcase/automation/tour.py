@@ -150,17 +150,37 @@ def click_text(ui, text: str):
 
 
 def _entry_node(ui, title):
-    """Resolve a Home card by its exact title before falling back to substring.
+    """Resolve a Home card by its title segment, not by substring.
 
-    Descriptions also contain component names ("Sliders with Liquid Glass…"), so
-    a substring match can open the wrong screen.
+    Home cards expose one concatenated label ("Adaptive Slider, Navigate, Sliders
+    with Liquid Glass…"), so a substring search for "Liquid Glass" matches the
+    Slider card first and opens the wrong screen. Match only the first
+    comma-separated segment of a card label.
     """
-    for selector in ({"label": title}, {"text": title}, {"text_contains": title}):
-        observation = soft_find(ui, selector, timeout_ms=800)
-        nodes = observation.get("nodes") or []
-        if observation.get("satisfied") and nodes:
-            return nodes[0]
-    return None
+    try:
+        nodes = ui.action("tree.snapshot")["result"].get("nodes", [])
+    except Exception:  # noqa: BLE001 - a snapshot can fail while the list settles
+        return None
+    fallback = None
+    for node in nodes:
+        label = (node.get("label") or "").strip()
+        if not label:
+            continue
+        first = label.split(",")[0].strip()
+        if first != title:
+            continue
+        if node.get("role") == "button":
+            return node
+        fallback = fallback or node
+    return fallback
+
+
+def _click_entry(ui, node):
+    bounds = node.get("bounds") or {}
+    ui.action("pointer.click", {
+        "x": int(bounds.get("x", 0) + bounds.get("width", 0) / 2),
+        "y": int(bounds.get("y", 0) + bounds.get("height", 0) / 2),
+    })
 
 
 def soft_find(ui, selector: dict, timeout_ms: int = 2500):
@@ -328,7 +348,7 @@ def _open_screen_once(ui, title: str, use_search: bool = True):
                     break
             if node is not None:
                 time.sleep(0.4)
-                click_text(ui, title)
+                _click_entry(ui, node)
                 try:
                     find(ui, {"text_contains": "component screens"}, state="absent", timeout_ms=6000)
                     return
@@ -336,7 +356,8 @@ def _open_screen_once(ui, title: str, use_search: bool = True):
                     # One retry: a tap that lands exactly as the scroll settles can
                     # be swallowed without navigating.
                     time.sleep(0.8)
-                    click_text(ui, title)
+                    node = _entry_node(ui, title) or node
+                    _click_entry(ui, node)
                     find(ui, {"text_contains": "component screens"}, state="absent", timeout_ms=8000)
                     return
         scroll_list(ui, step)
