@@ -508,18 +508,19 @@ workflow (`/sdcard/Download`, iOS photo library) but selection is not automated.
 ### NativeCmpKit
 
 1. **Android Cupertino font packaging defect (fixed in the app, library fix
-   pending).** Stock APK had no `.ttf`; icons were tofu. The sample now stages
-   the font/notice itself. The library’s Android resources should ship them so
-   consumers do not need the workaround. Independent verification: APK contains
+   pending).** Stock APK had no `.ttf`; icons were tofu. The sample stages the
+   font/notice itself. The library's Android resources should ship them so
+   consumers do not need the workaround. Verified APK asset:
    `assets/composeResources/io.github.apdelrahman1911.kira.kira_cupertino_icons.generated.resources/font/sf_symbols.ttf`,
    SHA-256 `67c44fe9183b002e79dde7f6977e2988661c9a3e4a3c5fce968787efdbed823c`.
-2. **iOS slider accessibility exposure (unresolved, attribution uncertain).**
+2. **iOS slider accessibility exposure (worked around, attribution uncertain).**
    `setProgress` semantics exist, but the element surfaces as an unnamed
-   `AXGroup`. Could be Compose/UIKit bridging rather than the library; needs a
-   focused UIKit accessibility investigation.
-3. **No library-level accessibility on image-only bar buttons (unresolved).**
-   `UIKitUIBarButtonItem.image` accepts no description; consumers must pass
-   `accessibilityLabel`. Consider defaulting to the SF Symbol name.
+   `AXGroup`. The driver adjusts that group and the slider flow now passes on
+   iPhone and iPad; a library/Compose bridging investigation is still warranted.
+3. **No library-level accessibility on image-only bar buttons (sample workaround,
+   library suggestion open).** `UIKitUIBarButtonItem.image` accepts no
+   description; the sample passes explicit `accessibilityLabel`s. Consider
+   defaulting to the SF Symbol name.
 
 ### Showcase application
 
@@ -527,14 +528,18 @@ workflow (`/sdcard/Download`, iOS photo library) but selection is not automated.
    description; now “Top bar menu”, “Simple drop down menu”, “Sectioned drop
    down menu”.
 2. **Bottom-sheet padding (fixed).** Content was flush-left on Android.
-3. **Date display-mode readout leaves the viewport (unresolved).** Layout places
-   it above a collapsing calendar.
-4. **WebView JS control interaction (unresolved).** Overlay switch did not change
-   its readout when driven on Android.
-5. **WebView toolbar lacks descriptions (partially fixed).** Top-level actions
-   have content descriptions; iOS toolbar image items rely on SF Symbol names.
-6. **iPad ActionSheet expectation (contract, not app).** Expectation contradicts
-   UIKit popover behaviour.
+3. **iOS WebView “Load second HTML page” loaded the first page (fixed).** The
+   UIKit toolbar item called `navigator.loadHtml(DUMMY_HTML)` instead of
+   `SECOND_HTML`; `a738db29` fixes it and the v4.4.0 flows assert the second
+   page title, JS, cookies and the invalid-URL error counter.
+4. **Android date display-mode readout (fixed).** The readout now stays in view
+   and `date-display` passes on Android; it is not applicable on iOS
+   (`displayMode` is Material-only).
+5. **WebView JS control interaction (fixed).** The JavaScript switch changes its
+   readout and the on/off evaluation both pass on Android and iOS.
+6. **iPad ActionSheet expectation (contract, not app).** The expectation now
+   matches UIKit popover behaviour: `alert.dismiss`/outside tap, then
+   `alert.present == false`.
 
 ---
 
