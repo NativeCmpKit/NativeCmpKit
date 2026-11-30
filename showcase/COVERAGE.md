@@ -8,7 +8,7 @@ Regenerate both files with `python3 showcase/generate_coverage.py`.
 Statuses: **passed** = a functional flow asserted observable state; **captured** = a reviewed screenshot only; **failed** = flow ran and the assertion failed; **blocked** = the pinned harness cannot drive the surface; **not-run** = no hosted evidence yet; **not-applicable** = the API or sample section does not exist on that platform.
 
 - android: 29 captured, 20 not-applicable, 39 passed
-- ios: 1 blocked, 34 captured, 5 failed, 15 not-applicable, 33 passed
+- ios: 1 blocked, 34 captured, 15 not-applicable, 38 passed
 
 Functional flow evidence lives under [evidence/](evidence/) and `screenshots/<platform>/functional-<device>.json`.
 
@@ -18,7 +18,7 @@ Functional flow evidence lives under [evidence/](evidence/) and `screenshots/<pl
 | UI-BUTTON-002 | AdaptiveButton | icon and label content | supported | supported | Button | captured (46114711444) | captured (46114716852) |
 | UI-BUTTON-003 | AdaptiveIconButton | three enabled and one disabled | supported | supported | Button | captured (46114711444) | captured (46114716852) |
 | UI-BUTTON-004 | CupertinoButton | filled, bordered, plain, disabled | supported | supported | Button | captured (46114711444) | captured (46114716852) |
-| UI-CLICK-001 | Modifier.adaptiveClickable | single, long, double, disabled | supported | supported | AdaptiveClickable | passed (46327496690) | blocked (46318229612) |
+| UI-CLICK-001 | Modifier.adaptiveClickable | single, long, double, disabled | supported | supported | AdaptiveClickable | passed (46327496690) | blocked (46334540493) |
 | UI-SWITCH-001 | AdaptiveSwitch | on, off and disabled | supported | supported | Switch | passed (46327496690) | passed (46318229612) |
 | UI-SWITCH-002 | CupertinoSwitch | on, off, disabled, thumb content | supported | supported | Switch | captured (46114711444) | captured (46114716852) |
 | UI-SLIDER-001 | AdaptiveSlider | continuous value readout | supported | supported | Slider | passed (46327496690) | passed (46318229612) |
@@ -41,7 +41,7 @@ Functional flow evidence lives under [evidence/](evidence/) and `screenshots/<pl
 | UI-SHEET-001 | AdaptiveBottomSheet | show, content, dismiss | supported | supported | BottomSheet | passed (46327496690) | passed (46318229612) |
 | UI-MENU-001 | AdaptiveDropDown | simple destructive and disabled items | supported | supported | DropDown | passed (46327496690) | passed (46318229612) |
 | UI-MENU-002 | AdaptiveDropDownSection | sections | supported | supported | DropDown | captured (46114711444) | captured (46114716852) |
-| UI-BAR-001 | AdaptiveScaffold | top bar, bottom bar, content padding | supported | supported | ScaffoldDemo | passed (46327496690) | failed (46318229612) |
+| UI-BAR-001 | AdaptiveScaffold | top bar, bottom bar, content padding | supported | supported | ScaffoldDemo | passed (46327496690) | passed (46334540493) |
 | UI-BAR-002 | AdaptiveTopBar | title, leading, trailing, menu | supported | supported | TopBarDemo | passed (46327496690) | passed (46318229612) |
 | UI-BAR-003 | AdaptiveNavigationBar | items and selected index | supported | supported | NavigationBar | passed (46327496690) | passed (46318229612) |
 | UI-BAR-004 | AdaptiveToolbar | collapsed and expanded | supported | supported | Toolbar | passed (46327496690) | passed (46318229612) |
@@ -54,7 +54,7 @@ Functional flow evidence lives under [evidence/](evidence/) and `screenshots/<pl
 | IO-PICK-002 | rememberFilePickerLauncher | multiple with limit | supported | supported | FilePicker | passed (46327496690) | not-applicable (46318229612) |
 | IO-PICK-003 | FilePickerFileType.Folder | folder and cancel | supported | supported | FilePicker | captured (46114711444) | captured (46114716852) |
 | IO-SAVE-001 | rememberFileSaverLauncher | bytes save and reopen | supported | supported | ProfilePicture | captured (46114711444) | captured (46114716852) |
-| IO-COIL-001 | KmpFileFetcher and AsyncImage | preview success | supported | supported | ImagePicker | passed (46327496690) | failed (46318229612) |
+| IO-COIL-001 | KmpFileFetcher and AsyncImage | preview success | supported | supported | ImagePicker | passed (46327496690) | passed (46334540493) |
 | IO-CAMERA-001 | rememberCameraPickerLauncher | capture or fallback | supported | supported | CameraPickerScreen | passed (46327496690) | not-applicable (46318229612) |
 | PERM-SINGLE-001 | rememberPermissionState | camera grant and deny | supported | supported | Permission | captured (46114711444) | captured (46114716852) |
 | PERM-BULK-001 | rememberMultiplePermissionsState | camera and microphone | supported | supported | Permission | passed (46327496690) | passed (46318229612) |
@@ -77,9 +77,9 @@ Functional flow evidence lives under [evidence/](evidence/) and `screenshots/<pl
 | NAV-002 | NavArgument | declared arguments | unsupported | unsupported | Limitations | not-applicable | not-applicable |
 | GEO-001 | LatLng | distance and bearing maths | supported | supported | Geo | passed (46327496690) | passed (46318229612) |
 | GEO-002 | LocationTracker | start, stop, updates | unsupported | unsupported | Limitations | not-applicable | not-applicable |
-| UI-LIQUID-001 | LiquidGlassButton | filled, bordered, plain, disabled | unsupported | supported | LiquidGlass | not-applicable | failed (46318229612) |
-| UI-LIQUID-002 | LiquidGlassSwitch | on, off, disabled | unsupported | supported | LiquidGlass | not-applicable | failed (46318229612) |
-| UI-LIQUID-003 | LiquidGlassSlider | continuous and disabled | unsupported | supported | LiquidGlass | not-applicable | failed (46318229612) |
+| UI-LIQUID-001 | LiquidGlassButton | filled, bordered, plain, disabled | unsupported | supported | LiquidGlass | not-applicable | passed (46334540493) |
+| UI-LIQUID-002 | LiquidGlassSwitch | on, off, disabled | unsupported | supported | LiquidGlass | not-applicable | passed (46334540493) |
+| UI-LIQUID-003 | LiquidGlassSlider | continuous and disabled | unsupported | supported | LiquidGlass | not-applicable | passed (46334540493) |
 | UI-LIQUID-004 | Liquid Glass fallback | non-iOS runtime | supported | unsupported | LiquidGlass | passed (46327496690) | not-applicable |
 | PERM-SMS-001 | ReadSms, ReceiveSms, SendSms | legacy SMS routes | supported | supported | Permission | passed (46327496690) | passed (46318229612) |
 | UI-ICON-004 | CupertinoIcon catalog | category filters | supported | supported | CupertinoIconsCatalog | passed (46327496690) | passed (46318229612) |

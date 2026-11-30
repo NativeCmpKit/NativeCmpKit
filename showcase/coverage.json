@@ -391,9 +391,9 @@
         },
         "ios": {
           "status": "blocked",
-          "run": "46318229612",
+          "run": "46334540493",
           "attempt": "1",
-          "job": "141520031592",
+          "job": "141571743957",
           "reason": "single press and long press pass; double tap is not observed with v4.1 pointer.double_tap on the Compose iOS control",
           "device": "iphone-simulator"
         },
@@ -508,6 +508,18 @@
           "after": "screenshots/android/functional/clickable/api35-phone-after.png",
           "error": null,
           "reason": null
+        },
+        {
+          "flow": "clickable",
+          "platform": "ios",
+          "status": "blocked",
+          "run": "46334540493",
+          "attempt": "1",
+          "job": "141571743957",
+          "before": "screenshots/ios/functional/clickable/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/clickable/iphone-simulator-failed-after.png",
+          "error": "AssertionError(\"missing visible text 'Double: 1'\")",
+          "reason": "iOS pointer.double_tap returns the AXe fallback; the XCTest branch is never used (ui-test-actions#24)"
         }
       ]
     },
@@ -2667,7 +2679,7 @@
       "flowId": "android-phone-adaptivescaffold-top-bar-bottom-bar-content-padding",
       "screenshot": {
         "android": "screenshots/android/functional/scaffold-tab/api35-phone-after.png",
-        "ios": "screenshots/ios/functional/scaffold-tab/iphone-simulator-failed-after.png"
+        "ios": "screenshots/ios/functional/scaffold-tab/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -2678,10 +2690,10 @@
           "device": "api35-phone"
         },
         "ios": {
-          "status": "failed",
-          "run": "46318229612",
+          "status": "passed",
+          "run": "46334540493",
           "attempt": "1",
-          "job": "141520031592",
+          "job": "141571743957",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -2805,6 +2817,18 @@
           "job": "141549561292",
           "before": "screenshots/android/functional/scaffold-tab/api35-phone-before.png",
           "after": "screenshots/android/functional/scaffold-tab/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "scaffold-tab",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46334540493",
+          "attempt": "1",
+          "job": "141571743957",
+          "before": "screenshots/ios/functional/scaffold-tab/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/scaffold-tab/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -3954,7 +3978,7 @@
       "flowId": "android-phone-kmpfilefetcher-and-asyncimage-preview-success",
       "screenshot": {
         "android": "screenshots/android/functional/image-picker/api35-phone-after.png",
-        "ios": "screenshots/ios/functional/image-picker/iphone-simulator-failed-after.png"
+        "ios": "screenshots/ios/functional/image-picker/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -3965,10 +3989,10 @@
           "device": "api35-phone"
         },
         "ios": {
-          "status": "failed",
-          "run": "46318229612",
+          "status": "passed",
+          "run": "46334540493",
           "attempt": "1",
-          "job": "141520031592",
+          "job": "141571743957",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -4056,6 +4080,18 @@
           "job": "141549561292",
           "before": "screenshots/android/functional/image-picker/api35-phone-before.png",
           "after": "screenshots/android/functional/image-picker/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "image-picker",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46334540493",
+          "attempt": "1",
+          "job": "141571743957",
+          "before": "screenshots/ios/functional/image-picker/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/image-picker/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -6082,7 +6118,7 @@
       "flowId": "android-phone-liquidglassbutton-filled-bordered-plain-disabled",
       "screenshot": {
         "android": "screenshots/android/ui-liquid-glass/overview/api35-phone.png",
-        "ios": "screenshots/ios/functional/liquidglass/iphone-simulator-failed-after.png"
+        "ios": "screenshots/ios/functional/liquidglass/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -6092,10 +6128,10 @@
           "job": null
         },
         "ios": {
-          "status": "failed",
-          "run": "46318229612",
+          "status": "passed",
+          "run": "46334540493",
           "attempt": "1",
-          "job": "141520031592",
+          "job": "141571743957",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -6124,6 +6160,18 @@
           "before": "screenshots/ios/functional/liquidglass/iphone-simulator-before.png",
           "after": "screenshots/ios/functional/liquidglass/iphone-simulator-failed-after.png",
           "error": "AssertionError(\"could not scroll to 'Glass click 0'\")",
+          "reason": null
+        },
+        {
+          "flow": "liquidglass",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46334540493",
+          "attempt": "1",
+          "job": "141571743957",
+          "before": "screenshots/ios/functional/liquidglass/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/liquidglass/iphone-simulator-after.png",
+          "error": null,
           "reason": null
         }
       ]
@@ -6153,7 +6201,7 @@
       "flowId": "android-phone-liquidglassswitch-on-off-disabled",
       "screenshot": {
         "android": "screenshots/android/ui-liquid-glass/overview/api35-phone.png",
-        "ios": "screenshots/ios/functional/liquidglass/iphone-simulator-failed-after.png"
+        "ios": "screenshots/ios/functional/liquidglass/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -6163,10 +6211,10 @@
           "job": null
         },
         "ios": {
-          "status": "failed",
-          "run": "46318229612",
+          "status": "passed",
+          "run": "46334540493",
           "attempt": "1",
-          "job": "141520031592",
+          "job": "141571743957",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -6196,6 +6244,18 @@
           "after": "screenshots/ios/functional/liquidglass/iphone-simulator-failed-after.png",
           "error": "AssertionError(\"could not scroll to 'Glass click 0'\")",
           "reason": null
+        },
+        {
+          "flow": "liquidglass",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46334540493",
+          "attempt": "1",
+          "job": "141571743957",
+          "before": "screenshots/ios/functional/liquidglass/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/liquidglass/iphone-simulator-after.png",
+          "error": null,
+          "reason": null
         }
       ]
     },
@@ -6224,7 +6284,7 @@
       "flowId": "android-phone-liquidglassslider-continuous-and-disabled",
       "screenshot": {
         "android": "screenshots/android/ui-liquid-glass/overview/api35-phone.png",
-        "ios": "screenshots/ios/functional/liquidglass/iphone-simulator-failed-after.png"
+        "ios": "screenshots/ios/functional/liquidglass/iphone-simulator-after.png"
       },
       "execution": {
         "android": {
@@ -6234,10 +6294,10 @@
           "job": null
         },
         "ios": {
-          "status": "failed",
-          "run": "46318229612",
+          "status": "passed",
+          "run": "46334540493",
           "attempt": "1",
-          "job": "141520031592",
+          "job": "141571743957",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -6266,6 +6326,18 @@
           "before": "screenshots/ios/functional/liquidglass/iphone-simulator-before.png",
           "after": "screenshots/ios/functional/liquidglass/iphone-simulator-failed-after.png",
           "error": "AssertionError(\"could not scroll to 'Glass click 0'\")",
+          "reason": null
+        },
+        {
+          "flow": "liquidglass",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46334540493",
+          "attempt": "1",
+          "job": "141571743957",
+          "before": "screenshots/ios/functional/liquidglass/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/liquidglass/iphone-simulator-after.png",
+          "error": null,
           "reason": null
         }
       ]
