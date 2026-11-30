@@ -1,7 +1,7 @@
 {
-  "captured_at": "2026-11-29T21:35:13.167667+00:00",
+  "captured_at": "2026-11-30T03:07:14.634993+00:00",
   "target": "ios",
-  "session": "9fad7d0a8c3edf2768893ef6",
+  "session": "ae88daefcbc55191bea221dc",
   "device": "ipad-simulator",
   "flows": [
     {
@@ -14,11 +14,12 @@
     {
       "id": "clickable",
       "screen": "Adaptive Clickable",
-      "status": "failed",
+      "status": "blocked",
       "before": "screenshots/ios/functional/clickable/ipad-simulator-before.png",
       "after": "screenshots/ios/functional/clickable/ipad-simulator-failed-after.png",
       "error": "AssertionError(\"missing visible text 'Double: 1'\")",
-      "error_payload": null
+      "error_payload": null,
+      "reason": "iOS pointer.double_tap returns the AXe fallback; the XCTest branch is never used (ui-test-actions#24)"
     },
     {
       "id": "switch",
@@ -101,11 +102,9 @@
     {
       "id": "share-sheet",
       "screen": "Content Sharing",
-      "status": "failed",
-      "before": null,
-      "after": "screenshots/ios/functional/share-sheet/ipad-simulator-failed-after.png",
-      "error": "RuntimeError(\"Could not find the Home entry for 'Content Sharing': HTTP 408 (condition_timeout)\")",
-      "error_payload": null
+      "status": "passed",
+      "before": "screenshots/ios/functional/share-sheet/ipad-simulator-before.png",
+      "after": "screenshots/ios/functional/share-sheet/ipad-simulator-after.png"
     },
     {
       "id": "file-picker",
@@ -168,11 +167,9 @@
     {
       "id": "topbar",
       "screen": "Adaptive Top Bar",
-      "status": "failed",
-      "before": null,
-      "after": "screenshots/ios/functional/topbar/ipad-simulator-failed-after.png",
-      "error": "RuntimeError(\"Could not find the Home entry for 'Adaptive Top Bar': HTTP 408 (condition_timeout)\")",
-      "error_payload": null
+      "status": "passed",
+      "before": "screenshots/ios/functional/topbar/ipad-simulator-before.png",
+      "after": "screenshots/ios/functional/topbar/ipad-simulator-after.png"
     },
     {
       "id": "toolbar",
@@ -248,8 +245,9 @@
     }
   ],
   "summary": {
-    "passed": 25,
-    "failed": 3,
-    "blocked": 2
-  }
+    "passed": 27,
+    "failed": 0,
+    "blocked": 3
+  },
+  "updated_at": "2026-11-30T03:36:10.608863+00:00"
 }

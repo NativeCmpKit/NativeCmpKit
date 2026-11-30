@@ -17,10 +17,9 @@ Showcase now runs **ui-test-actions v4.4.0**
 
 - Android: **39 passed / 0 failed / 29 captured / 20 not-applicable**.
 - iOS: **38 passed / 0 failed / 1 blocked / 34 captured / 15 not-applicable**.
-- iPad full suite (33 flows, v4.4.0, run `46306469084`): **25 passed /
-  3 failed / 2 blocked / 3 not-applicable**. All four iPad tablet rows pass.
-  Failures: `clickable` (upstream #24), `share-sheet` and `topbar` (driver Home
-  scrolling, fixed after the run).
+- iPad full suite (33 flows, v4.4.0, run `46341137326`): **27 passed /
+  0 failed / 3 blocked / 3 not-applicable**. All four iPad tablet rows pass;
+  `share-sheet` and `topbar` pass after the Home-scrolling fix.
 - Android tablet (33 flows, run `46107087160`): **28 passed / 1 failed /
   2 blocked / 2 not-applicable**; its three Android tablet rows pass.
 
@@ -613,7 +612,7 @@ Current flow-level results (33 flows per device, latest coherent runs):
 | Android phone (Pixel 6, API 35) | 29 | 0 | 2 | 2 | 46327496690 (v4.4.0) |
 | Android tablet (1600×2560) | 28 | 1 | 2 | 2 | 46107087160 |
 | iPhone 17 Pro | 27 | 0 | 3 | 3 | 46318229612 + 46334540493 (v4.4.0) |
-| iPad Pro 13" | 25 | 3 | 2 | 3 | 46306469084 |
+| iPad Pro 13" | 27 | 0 | 3 | 3 | 46341137326 (v4.4.0) |
 
 Row-level contract after recording the tablet runs: Android **39 passed / 0
 failed / 29 captured / 20 n/a**; iOS **26 passed / 0 failed / 1 blocked / 51
