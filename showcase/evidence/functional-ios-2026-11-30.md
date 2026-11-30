@@ -10,7 +10,9 @@
 
 ## Result
 
-**24 passed / 4 failed / 2 blocked / 3 not-applicable.**
+**24 passed / 4 failed / 2 blocked / 3 not-applicable** in the full run; after
+the confirming targeted run `46334540493` the per-flow state is **27 passed /
+0 failed / 3 blocked / 3 not-applicable**.
 
 Passed: `buttons`, `switch`, `slider`, `dropdown`, `alert-cancel`,
 `alert-text-field`, `alert-confirm`, `date-bounds`, `action-sheet`,
@@ -27,7 +29,7 @@ Passed: `buttons`, `switch`, `slider`, `dropdown`, `alert-cancel`,
   `document.title` evaluation, cookie round-trip, clear-cookies and the invalid
   URL error counter all produce the expected readouts.
 
-## Failures (driver artifacts, root cause found after the run)
+## Failures (driver artifacts, closed by 46334540493)
 
 - `scaffold-tab` and `image-picker`: the Home card was found only when it was
   half visible at the bottom edge (`y ≈ 831..874` on an 874-pt screen), so the
@@ -39,13 +41,14 @@ Passed: `buttons`, `switch`, `slider`, `dropdown`, `alert-cancel`,
   opened the Slider screen and then failed to find `Glass click 0`. The driver
   now resolves cards by exact title first (`label`, then `text`, then
   substring).
-- Both fixed in `c08ce0b4`/`d57fd32b`; Home scrolling now uses one viewport drag
-  (`9d443048`) instead of ~45 clamped 30-point scrolls. Live verification on
-  the confirming session: `Liquid Glass` and `Adaptive Scaffold` both opened
-  correctly.
-- A first targeted run (`46326144395`, 30-minute session) still failed because
-  it used the pre-fix driver; the final confirming rerun is queued for the next
-  lane.
+- Final fix (`d9574ae2`): Home cards expose one concatenated label
+  (“Adaptive Slider, Navigate, Sliders with Liquid Glass…”), so even an exact
+  label lookup missed and a substring lookup opened the Slider card. The driver
+  now compares only the first comma-separated segment and taps the card by its
+  own bounds. Home scrolling uses one viewport drag (`9d443048`).
+- Confirmed in `46334540493`: `scaffold-tab`, `image-picker` and `liquidglass`
+  all pass; `Glass click 0` → `Glass click 1` is asserted on the real Liquid
+  Glass screen. A first targeted run (`46326144395`) predated the final fix.
 
 ## Blocked
 

@@ -16,7 +16,7 @@ Showcase now runs **ui-test-actions v4.4.0**
 (`fc67fd7fbd1b89953f3eccd76a2871fe3f50e157`) and the current contract state is:
 
 - Android: **39 passed / 0 failed / 29 captured / 20 not-applicable**.
-- iOS: **26 passed / 0 failed / 1 blocked / 51 captured / 10 not-applicable**.
+- iOS: **38 passed / 0 failed / 1 blocked / 34 captured / 15 not-applicable**.
 - iPad full suite (33 flows, v4.4.0, run `46306469084`): **25 passed /
   3 failed / 2 blocked / 3 not-applicable**. All four iPad tablet rows pass.
   Failures: `clickable` (upstream #24), `share-sheet` and `topbar` (driver Home
@@ -607,7 +607,7 @@ Current flow-level results (33 flows per device, latest coherent runs):
 | --- | --- | --- | --- | --- | --- |
 | Android phone (Pixel 6, API 35) | 29 | 0 | 2 | 2 | 46327496690 (v4.4.0) |
 | Android tablet (1600×2560) | 28 | 1 | 2 | 2 | 46107087160 |
-| iPhone 17 Pro | 24 | 4 | 2 | 3 | 46318229612 (v4.4.0) |
+| iPhone 17 Pro | 27 | 0 | 3 | 3 | 46318229612 + 46334540493 (v4.4.0) |
 | iPad Pro 13" | 25 | 3 | 2 | 3 | 46306469084 |
 
 Row-level contract after recording the tablet runs: Android **39 passed / 0
@@ -624,11 +624,13 @@ green”:
   Files”; the iPhone v4.4.0 suite now **passes `share-sheet`** using an
   outside-bounds tap and a verified `alert.present == false`. The issue stays
   filed because the harness call itself still performs the activity.
-- **iPhone navigation, fixed after the run** — `scaffold-tab` and
-  `image-picker` failed when a tap landed during the launch/settling animation,
-  and the three Liquid Glass rows failed a 24-point scroll search. The driver
-  now waits for the window to settle, retries a swallowed tap and scrolls in
-  30-point steps (`a2beb513`, `2a8e9740`); a confirming run is pending.
+- **iPhone navigation, fixed and verified** — `scaffold-tab`/`image-picker`
+  failed because the Home card was half-visible under the home-indicator
+  gesture area, and the three Liquid Glass rows failed because the substring
+  lookup “Liquid Glass” matched the Slider card's description. The driver now
+  matches the card's first label segment, taps it by its own bounds, scrolls it
+  into a safe area and retries a swallowed tap; `46334540493` confirms all five
+  rows pass.
 - **Driver, fixed after the run** — iPad `share-sheet`/`topbar` HTTP 408 was a
   3-point Home scroll that could not reach the lower sections (`f777d8fb`).
 - **Android tablet `clickable`** — one missed `Clicks: 1` read; `tap_until`

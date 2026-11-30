@@ -23,7 +23,7 @@ files, not by widening the tablet rows.
 | --- | --- | --- | --- |
 | Android | Pixel 6 API 35, 1080×2400 | [46327496690](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46327496690) (v4.4.0, 33 flows) | flows **29 passed / 0 failed / 2 blocked / 2 n/a**; rows **39 passed / 0 failed / 29 captured / 20 n/a** |
 | Android tablet | 1600×2560 | [46107087160](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46107087160) | tour 38/38 captures; functional **28 passed / 1 failed / 2 blocked / 2 n/a** |
-| iPhone | iPhone 17 Pro, iOS 26.5, 402×874 | [46318229612](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46318229612) (v4.4.0, 33 flows) | flows **24 passed / 4 failed / 2 blocked / 3 n/a**; rows **33 passed / 5 failed / 1 blocked / 34 captured / 15 n/a** |
+| iPhone | iPhone 17 Pro, iOS 26.5, 402×874 | [46318229612](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46318229612) + [46334540493](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46334540493) (v4.4.0, 33 flows) | flows **27 passed / 0 failed / 3 blocked / 3 n/a**; rows **38 passed / 0 failed / 1 blocked / 34 captured / 15 n/a** |
 | iPad | iPad Pro 13-inch (M4), iOS 26.5 | [46306469084](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46306469084) (v4.4.0) | **25 passed / 3 failed / 2 blocked / 3 n/a** |
 
 Machine-readable evidence: `screenshots/android/functional-api35-phone.json`,
@@ -99,11 +99,14 @@ Android tablet: run [46107087160](https://github.com/NativeCmpKit/NativeCmpKit/a
   `alert.present == false` (#44 stays filed); the camera flow stays
   Android-only.
 - iPhone v4.4.0 suite: the full 33-flow run passed the share sheet, WebView
-  second page/JS/cookies, top bar, toolbar and nav bar. Five rows are `failed`
-  on navigation/scroll timeouts (`scaffold-tab`, `image-picker`, three Liquid
-  Glass rows); the driver now waits for the relaunched window and retries a
-  swallowed tap (`a2beb513`), with a confirming run pending. `clickable` is
-  `blocked` on iOS (#24), not a product failure.
+  second page/JS/cookies, top bar, toolbar and nav bar. The five rows that first
+  failed on navigation/scroll (`scaffold-tab`, `image-picker`, three Liquid
+  Glass rows) now pass in `46334540493`. Root cause: Home cards expose one
+  concatenated label, so `Liquid Glass` matched the Slider card's description,
+  and a card half-visible at the bottom edge sat under the home-indicator
+  gesture area. The driver matches only the first comma segment, taps the card
+  by its own bounds and scrolls it into a safe area (`d9574ae2`, `c08ce0b4`,
+  `d57fd32b`). `clickable` is `blocked` on iOS (#24), not a product failure.
 
 ## Outstanding verification
 
