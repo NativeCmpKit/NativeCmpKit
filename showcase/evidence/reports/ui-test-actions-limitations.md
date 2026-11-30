@@ -65,11 +65,16 @@ Two findings remain open:
   `{"method": "axe_serve_double_tap", "taps": 2}` and Compose records one
   click. The XCTest branch appears to raise and is silently swallowed by the
   `except (OSError, RuntimeError, ValueError)` fallback in `_double_tap`.
-- **#44 popover dismissal performs an activity — fixed in v4.4.1.** On v4.4.0
-  `alert.dismiss` on a `UIActivityViewController` popover reported
+- **#44 popover dismissal performs an activity — fixed in v4.4.1, with a
+  residual gap on v4.4.2.** On v4.4.0 `alert.dismiss` on a
+  `UIActivityViewController` popover reported
   `{"dismissed": true, "method": "outside_tap", "point": {"x": 201, "y": 249}}`
-  and the Files document picker opened immediately afterwards. The fix makes
-  the popover bounds/outside point safe; v4.4.2 is re-verified in this project.
+  and the Files document picker opened immediately afterwards. On v4.4.2 the
+  destructive tap is gone, but the popover now reports
+  `dismissible_by_outside_tap: false`, no `outside_tap_point`, and
+  `alert.dismiss` returns `404 element_not_found` while the popover stays open.
+  A plain outside `pointer.click` does dismiss it (commented on #44), so the
+  Showcase flow keeps its outside-bounds workaround and passes on v4.4.2.
 - **#50 lost response keeps the session lock.** A lost action response leaves
   the session in `429 session_busy` for the next client until the lease ends.
   Reproduced twice on v4.4.0 (Showcase iPhone sessions); commented upstream.

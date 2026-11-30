@@ -18,7 +18,7 @@ Functional flow evidence lives under [evidence/](evidence/) and `screenshots/<pl
 | UI-BUTTON-002 | AdaptiveButton | icon and label content | supported | supported | Button | captured (46114711444) | captured (46114716852) |
 | UI-BUTTON-003 | AdaptiveIconButton | three enabled and one disabled | supported | supported | Button | captured (46114711444) | captured (46114716852) |
 | UI-BUTTON-004 | CupertinoButton | filled, bordered, plain, disabled | supported | supported | Button | captured (46114711444) | captured (46114716852) |
-| UI-CLICK-001 | Modifier.adaptiveClickable | single, long, double, disabled | supported | supported | AdaptiveClickable | passed (46327496690) | blocked (46334540493) |
+| UI-CLICK-001 | Modifier.adaptiveClickable | single, long, double, disabled | supported | supported | AdaptiveClickable | passed (46327496690) | blocked (46353388720) |
 | UI-SWITCH-001 | AdaptiveSwitch | on, off and disabled | supported | supported | Switch | passed (46327496690) | passed (46318229612) |
 | UI-SWITCH-002 | CupertinoSwitch | on, off, disabled, thumb content | supported | supported | Switch | captured (46114711444) | captured (46114716852) |
 | UI-SLIDER-001 | AdaptiveSlider | continuous value readout | supported | supported | Slider | passed (46327496690) | passed (46318229612) |
@@ -65,9 +65,9 @@ Functional flow evidence lives under [evidence/](evidence/) and `screenshots/<pl
 | PERM-BT-001 | Bluetooth and Wi-Fi leaves | scan/connect and nearby | supported | supported | Permission | captured (46114711444) | captured (46114716852) |
 | PERM-CORE-001 | storage, call and SMS leaves | legacy routes | supported | supported | Permission | captured (46114711444) | captured (46114716852) |
 | PERM-STUB-001 | desktop and web permission stubs | unavailable | unsupported | unsupported | Limitations | not-applicable | not-applicable |
-| SHARE-001 | ShareContent.Text | native share sheet | supported | supported | Share | passed (46327496690) | passed (46318229612) |
-| SHARE-002 | ShareContent.Url | native share sheet | supported | supported | Share | passed (46327496690) | passed (46318229612) |
-| SHARE-003 | ShareContent.File and Files | single and mixed files | supported | supported | Share | passed (46327496690) | passed (46318229612) |
+| SHARE-001 | ShareContent.Text | native share sheet | supported | supported | Share | passed (46327496690) | passed (46353388720) |
+| SHARE-002 | ShareContent.Url | native share sheet | supported | supported | Share | passed (46327496690) | passed (46353388720) |
+| SHARE-003 | ShareContent.File and Files | single and mixed files | supported | supported | Share | passed (46327496690) | passed (46353388720) |
 | WEB-001 | WebViewState | deterministic HTML load | supported | supported | WebView | passed (46327496690) | passed (46318229612) |
 | WEB-002 | WebViewNavigator | URL load, back and forward | supported | supported | WebView | passed (46327496690) | passed (46318229612) |
 | WEB-003 | WebViewState.errorsForCurrentRequest | bad destination | supported | supported | WebView | passed (46327496690) | passed (46318229612) |

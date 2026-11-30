@@ -12,8 +12,10 @@
 ## 0. v4.4.0 update (current state)
 
 This report was first written against ui-test-actions v3 (`0c818c5d…`). The
-Showcase now runs **ui-test-actions v4.4.0**
-(`fc67fd7fbd1b89953f3eccd76a2871fe3f50e157`) and the current contract state is:
+Showcase now runs **ui-test-actions v4.4.2**
+(`8d1fdc28f271bcc12778255d803723ab76a0c033`); the evidence below was collected
+on v4.4.0, and the share-sheet dismissal plus the double-tap block were
+re-probed on v4.4.2 in run `46353388720` with the same results. and the current contract state is:
 
 - Android: **39 passed / 0 failed / 29 captured / 20 not-applicable**.
 - iOS: **38 passed / 0 failed / 1 blocked / 34 captured / 15 not-applicable**.

@@ -14,7 +14,8 @@ files, not by widening the tablet rows.
 | Repository invariants | `verify_migration.py`, `validate_audit.py`, `source_inventory.py --check` on `8b617229` | pass (inventory matches `af388bd3`; 479 source files, 43,708 lines) |
 | iOS app build | runs [46268994724](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46268994724), [46296323819](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46296323819) | `success` (Kotlin/Native framework + simulator app) |
 | Android app build | run [46193526066](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46193526066) | `success` (debug APK) |
-| Harness pin | `ui-test-actions` **v4.4.0** `fc67fd7fbd1b89953f3eccd76a2871fe3f50e157` | `showcase-ui.yml`, `index.py`, runbook |
+| Harness pin | `ui-test-actions` **v4.4.2** `8d1fdc28f271bcc12778255d803723ab76a0c033` | `showcase-ui.yml`, `index.py`, runbook |
+| v4.4.2 regression probe | iPhone session [46353388720](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46353388720) | share-sheet passes; `alert.dismiss` residual documented on #44 |
 | Flow/dispatch validators | `check_flows.py`, `check_dispatch.py` on `8b617229` | pass (31 mapped flows + 2 blocked) |
 
 ## Functional UI (asserted state, not screenshots)
@@ -95,9 +96,9 @@ Android tablet: run [46107087160](https://github.com/NativeCmpKit/NativeCmpKit/a
   asserted, the popover is dismissed, and dismissal is verified.
 - External blockers filed: #24 double tap, #25 remote XPC share/document
   windows, #26 iOS camera wedge, #44 share-popover dismissal activates an
-  activity. #25/#26 are fixed upstream and re-verified on v4.4.0; the share
-  sheet now passes on iPhone with an outside-bounds dismissal that verifies
-  `alert.present == false` (#44 stays filed); the camera flow stays
+  activity. #25/#26 are fixed upstream and re-verified on v4.4.0; on v4.4.2 the
+  share sheet still passes on iPhone with the outside-bounds dismissal, and the
+  residual `alert.dismiss` gap is documented on #44; the camera flow stays
   Android-only.
 - iPhone v4.4.0 suite: the full 33-flow run passed the share sheet, WebView
   second page/JS/cookies, top bar, toolbar and nav bar. The five rows that first

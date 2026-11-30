@@ -391,9 +391,9 @@
         },
         "ios": {
           "status": "blocked",
-          "run": "46334540493",
+          "run": "46353388720",
           "attempt": "1",
-          "job": "141571743957",
+          "job": "141631799186",
           "reason": "single press and long press pass; double tap is not observed with v4.1 pointer.double_tap on the Compose iOS control",
           "device": "iphone-simulator"
         },
@@ -516,6 +516,18 @@
           "run": "46334540493",
           "attempt": "1",
           "job": "141571743957",
+          "before": "screenshots/ios/functional/clickable/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/clickable/iphone-simulator-failed-after.png",
+          "error": "AssertionError(\"missing visible text 'Double: 1'\")",
+          "reason": "iOS pointer.double_tap returns the AXe fallback; the XCTest branch is never used (ui-test-actions#24)"
+        },
+        {
+          "flow": "clickable",
+          "platform": "ios",
+          "status": "blocked",
+          "run": "46353388720",
+          "attempt": "1",
+          "job": "141631799186",
           "before": "screenshots/ios/functional/clickable/iphone-simulator-before.png",
           "after": "screenshots/ios/functional/clickable/iphone-simulator-failed-after.png",
           "error": "AssertionError(\"missing visible text 'Double: 1'\")",
@@ -4861,9 +4873,9 @@
         },
         "ios": {
           "status": "passed",
-          "run": "46318229612",
+          "run": "46353388720",
           "attempt": "1",
-          "job": "141520031592",
+          "job": "141631799186",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -4915,6 +4927,18 @@
           "job": "141549561292",
           "before": "screenshots/android/functional/share-sheet/api35-phone-before.png",
           "after": "screenshots/android/functional/share-sheet/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "share-sheet",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46353388720",
+          "attempt": "1",
+          "job": "141631799186",
+          "before": "screenshots/ios/functional/share-sheet/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/share-sheet/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -4958,9 +4982,9 @@
         },
         "ios": {
           "status": "passed",
-          "run": "46318229612",
+          "run": "46353388720",
           "attempt": "1",
-          "job": "141520031592",
+          "job": "141631799186",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -5012,6 +5036,18 @@
           "job": "141549561292",
           "before": "screenshots/android/functional/share-sheet/api35-phone-before.png",
           "after": "screenshots/android/functional/share-sheet/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "share-sheet",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46353388720",
+          "attempt": "1",
+          "job": "141631799186",
+          "before": "screenshots/ios/functional/share-sheet/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/share-sheet/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
@@ -5056,9 +5092,9 @@
         },
         "ios": {
           "status": "passed",
-          "run": "46318229612",
+          "run": "46353388720",
           "attempt": "1",
-          "job": "141520031592",
+          "job": "141631799186",
           "device": "iphone-simulator"
         },
         "desktop": {
@@ -5110,6 +5146,18 @@
           "job": "141549561292",
           "before": "screenshots/android/functional/share-sheet/api35-phone-before.png",
           "after": "screenshots/android/functional/share-sheet/api35-phone-after.png",
+          "error": null,
+          "reason": null
+        },
+        {
+          "flow": "share-sheet",
+          "platform": "ios",
+          "status": "passed",
+          "run": "46353388720",
+          "attempt": "1",
+          "job": "141631799186",
+          "before": "screenshots/ios/functional/share-sheet/iphone-simulator-before.png",
+          "after": "screenshots/ios/functional/share-sheet/iphone-simulator-after.png",
           "error": null,
           "reason": null
         }
