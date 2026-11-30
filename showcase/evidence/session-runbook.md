@@ -4,7 +4,7 @@ Exact sequence for the remaining verification. Replace `<RUN>` with the
 workflow run id and download the matching session artifact. The token file is
 private and is never printed or committed.
 
-All sessions use the pinned client `fc67fd7fbd1b89953f3eccd76a2871fe3f50e157`
+All sessions use the pinned client `8d1fdc28f271bcc12778255d803723ab76a0c033`
 (`--client-dir /tmp/opencode/ui-test-actions`) and the token at
 `/tmp/opencode/showcase-token`.
 
@@ -93,7 +93,7 @@ overwriting the canonical phone execution slots. For the iPad use
 `record_functional.py --tablet-rows --allow-device`: the tablet rows cover
 `UI-ALERT-006`, `NAV-004`, `UI-BAR-008` and `UI-SHEET-003`.
 
-## 3.1 iOS navigation and modals (v4.4.0)
+## 3.1 iOS navigation and modals (v4.4.2)
 
 - The iOS Home list must be scrolled in 30-point steps (`pointer.scroll` clamps
   `dx`/`dy` to ±30). Three-point steps never reach the Platform APIs or
