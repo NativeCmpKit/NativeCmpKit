@@ -266,16 +266,19 @@ jobs:
               $dll = Join-Path $reproDir 'clang.dll'
               $pdb = Join-Path $reproDir 'clang.pdb'
               Remove-Item -Force -ErrorAction SilentlyContinue $obj, $dll, $pdb
-              & clang-cl.exe /nologo /Zi /GS /c $reproSrc "/Fo$obj" "/Fd$reproDir\clang-c.pdb"
+              & clang-cl.exe /nologo /Zi /GS /c $reproSrc "/Fo$obj" "/Fd$reproDir\clang-c.pdb" | Write-Host
               if ($LASTEXITCODE -ne 0) { throw 'clang-cl /Brepro preflight failed' }
-              & "$msvcBin/link.exe" /nologo /DLL /NOENTRY /NODEFAULTLIB /DEBUG /OPT:NOICF /OPT:REF /INCREMENTAL:NO "/OUT:$dll" "/PDB:$pdb" $obj
+              & "$msvcBin/link.exe" /nologo /DLL /NOENTRY /NODEFAULTLIB /DEBUG /OPT:NOICF /OPT:REF /INCREMENTAL:NO "/OUT:$dll" "/PDB:$pdb" $obj | Write-Host
               if ($LASTEXITCODE -ne 0) { throw 'MSVC link.exe /Brepro preflight failed for clang-cl' }
               return (Get-FileHash -Algorithm SHA256 -LiteralPath $dll).Hash.ToLowerInvariant()
             }
             $clangHash1 = Build-ClangReproDll
             Start-Sleep -Seconds 2
             $clangHash2 = Build-ClangReproDll
-            if ($clangHash1 -ne $clangHash2) { throw "clang-cl /Brepro preflight differed: $clangHash1 vs $clangHash2" }
+            if ($clangHash1 -isnot [string] -or $clangHash1 -notmatch '^[a-f0-9]{64}$' -or
+                $clangHash2 -isnot [string] -or $clangHash1 -cne $clangHash2) {
+              throw "clang-cl /Brepro preflight did not return two identical SHA-256 digests: $clangHash1 vs $clangHash2"
+            }
             $msvcObj = Join-Path $reproDir 'msvc.obj'
             $msvcDll = Join-Path $reproDir 'msvc.dll'
             Remove-Item -Force -ErrorAction SilentlyContinue $msvcObj, $msvcDll
