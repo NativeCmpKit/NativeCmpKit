@@ -577,17 +577,17 @@ Committed verbatim (no tokens or tunnel URLs): `showcase/evidence/logs/`.
 | `ipad8-functional.log` | iPad v4.4.0 full suite, 25 passed / 3 failed / 2 blocked |
 | `i17b.log` | iPhone v4.3.2 job log with the XCTest runner and the double-tap fallback |
 
-### Repository evidence (pinned to `56b42fe4`)
+### Repository evidence (pinned to `f7ceb902`)
 
-- Contract: [`showcase/coverage.json`](https://github.com/NativeCmpKit/NativeCmpKit/blob/56b42fe4/showcase/coverage.json),
-  [`showcase/COVERAGE.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/56b42fe4/showcase/COVERAGE.md)
-- Inventory: [`showcase/INVENTORY.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/56b42fe4/showcase/INVENTORY.md),
-  [`showcase/public-api.json`](https://github.com/NativeCmpKit/NativeCmpKit/blob/56b42fe4/showcase/public-api.json)
-- Status: [`showcase/evidence/verification-status.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/56b42fe4/showcase/evidence/verification-status.md)
-- Matrix: [`showcase/evidence/functional-matrix.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/56b42fe4/showcase/evidence/functional-matrix.md)
-- Tablet evidence: [`showcase/evidence/functional-tablet-2026-11-28.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/56b42fe4/showcase/evidence/functional-tablet-2026-11-28.md)
-- Runbook: [`showcase/evidence/session-runbook.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/56b42fe4/showcase/evidence/session-runbook.md)
-- Screenshots: [`screenshots/INDEX.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/56b42fe4/screenshots/INDEX.md),
+- Contract: [`showcase/coverage.json`](https://github.com/NativeCmpKit/NativeCmpKit/blob/f7ceb902/showcase/coverage.json),
+  [`showcase/COVERAGE.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/f7ceb902/showcase/COVERAGE.md)
+- Inventory: [`showcase/INVENTORY.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/f7ceb902/showcase/INVENTORY.md),
+  [`showcase/public-api.json`](https://github.com/NativeCmpKit/NativeCmpKit/blob/f7ceb902/showcase/public-api.json)
+- Status: [`showcase/evidence/verification-status.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/f7ceb902/showcase/evidence/verification-status.md)
+- Matrix: [`showcase/evidence/functional-matrix.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/f7ceb902/showcase/evidence/functional-matrix.md)
+- Tablet evidence: [`showcase/evidence/functional-tablet-2026-11-28.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/f7ceb902/showcase/evidence/functional-tablet-2026-11-28.md)
+- Runbook: [`showcase/evidence/session-runbook.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/f7ceb902/showcase/evidence/session-runbook.md)
+- Screenshots: [`screenshots/INDEX.md`](https://github.com/NativeCmpKit/NativeCmpKit/blob/f7ceb902/screenshots/INDEX.md),
   `screenshots/compare/` (36 phone sheets), `screenshots/compare-tablet/` (31 tablet sheets)
 - Functional result files: `screenshots/android/functional-api35-phone.json`,
   `screenshots/android/functional-api35-tablet.json`,
@@ -600,9 +600,10 @@ Committed verbatim (no tokens or tunnel URLs): `showcase/evidence/logs/`.
 - Base handoff: `a2c48c0b9ebf3524192e680ecd4becc1f2880bb8`
 - Contract: `eacba3d9`, app expansion: `ae7dc5ef`, `03676e2f`, `e751b57f`
 - Harness/driver: `03676e2f`, `efd99aae`, `4de926fd`, `0237c2fe`
-- Final evidence (v4.4.0): `6e626b60` build, `a738db29` sample fix,
-  `f777d8fb` Home scrolling, `fa53c3d1`/`0e2c1062` popover dismissal,
-  `e8ef84f4` coverage validator, `b4b21c26` screenshot archive.
+- Final evidence (v4.4.0): `6e626b60`/`ba738bc2` builds, `a738db29` sample
+  fix, `d9574ae2` Home card/title match, `9d443048` viewport drag, `fa53c3d1`/
+  `0e2c1062` popover dismissal, `e8ef84f4` coverage validator, `f7ceb902`
+  final archive and records.
 
 ---
 
