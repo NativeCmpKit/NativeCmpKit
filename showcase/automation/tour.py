@@ -218,13 +218,20 @@ def scroll_list(ui, dy: int):
 def scroll_to_top(ui):
     # Anchor on the banner above the first section: `UI Components` can be
     # visible while the banner (and nothing else) is still above the viewport.
-    for attempt in range(45):
-        if attempt % 3 == 0 and soft_find(
+    # A single drag covers most of the viewport, while pointer.scroll is clamped
+    # to 30 points per call and needs ~40 calls to cross the list.
+    width, height = screen_size(ui)
+    for attempt in range(8):
+        if attempt % 2 == 0 and soft_find(
                 ui, {"text_contains": "All adaptive components in a single view"},
                 timeout_ms=500).get("satisfied"):
             return
-        scroll_list(ui, -30)
-        time.sleep(0.2)
+        ui.action("pointer.swipe", {
+            "x": width // 2, "y": int(height * 0.3),
+            "end_x": width // 2, "end_y": int(height * 0.85),
+            "duration_ms": 400,
+        })
+        time.sleep(0.35)
 
 
 def wait_home(ui, attempts: int = 12):
