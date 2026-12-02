@@ -24,8 +24,13 @@ fun Project.configureNativeLibrary() {
         .orElse(if (platform.startsWith("windows-")) "python" else "python3")
     val hostOutput = layout.buildDirectory.dir("native-host")
     val resourceOutput = layout.buildDirectory.dir("native-libs")
-    val sourceInput = if (prebuilt.isPresent) rootProject.file(prebuilt.get()).resolve(moduleName)
-                      else hostOutput.get().asFile
+    val sourceInput = if (prebuilt.isPresent) {
+        val directory = prebuilt.get()
+        require(directory.isNotBlank()) { "nativecmpkitNativePrebuiltDir must be a nonblank path." }
+        rootProject.file(directory).resolve(moduleName)
+    } else {
+        hostOutput.get().asFile
+    }
     val nativeInputs = files(
         fileTree("native") { exclude("target/**", ".git/**", "**/.gitignore") },
         fileTree("src/desktopMain/kotlin"),
@@ -59,14 +64,22 @@ fun Project.configureNativeLibrary() {
         inputs.property("python", python)
         // A poisoned override must execute and fail instead of reusing an old UP-TO-DATE result.
         // Names only are recorded; environment values are never retained in task evidence.
-        inputs.property("customRustOverrideNames", providers.provider {
+        val customRustOverrideNames = providers.provider {
             System.getenv().filter { (key, value) ->
                 value.isNotEmpty() && (key in setOf("RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "RUSTC",
                     "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER", "CARGO_BUILD_TARGET", "CARGO_TARGET_DIR",
+                    "CARGO_BUILD_RUSTFLAGS", "CARGO_BUILD_RUSTC", "CARGO_BUILD_RUSTC_WRAPPER",
+                    "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER",
                     "RUSTC_BOOTSTRAP", "CFLAGS", "CXXFLAGS", "LDFLAGS") || key.startsWith("CARGO_PROFILE_") ||
                     (key.startsWith("CARGO_TARGET_") && (key.endsWith("_RUSTFLAGS") || key.endsWith("_LINKER"))))
             }.keys.sorted().joinToString("\n")
-        })
+        }
+        inputs.property("customRustOverrideNames", customRustOverrideNames)
+        doFirst {
+            check(customRustOverrideNames.get().isEmpty()) {
+                "Custom Rust compiler/flags/profile/target overrides are unsupported by the native manifest contract."
+            }
+        }
         outputs.dir(hostOutput).withPropertyName("hostNativeResources")
         // Host linker/SDK inputs are not fully hermetic. Incremental execution is supported;
         // remote Gradle caching of compiled native binaries is deliberately not claimed.
@@ -90,6 +103,8 @@ fun Project.configureNativeLibrary() {
         inputs.property("sourceTreeDirty", sourceDirty)
         inputs.property("libraryVersion", project.version.toString())
         outputs.dir(resourceOutput).withPropertyName("verifiedNativeResources")
+        outputs.upToDateWhen { false }
+        outputs.doNotCacheIf("Native validation must run before every desktop resource assembly") { true }
         doFirst {
             check(legacyNative.isEmpty) {
                 "Legacy src/desktopMain/resources/native payloads are forbidden. Use explicit manifest-verified prebuilt inputs."
@@ -99,6 +114,12 @@ fun Project.configureNativeLibrary() {
                               else listOf("--platform", platform)
         commandLine(listOf(python.get()) + commonArguments + listOf("assemble", "--input", sourceInput.absolutePath,
             "--output", resourceOutput.get().asFile.absolutePath, "--version", project.version.toString()) + matrixArguments)
+    }
+
+    tasks.register("copyNativeLib") {
+        group = "native"
+        description = "Compatibility alias for strict prepareNativeResources."
+        dependsOn(prepare)
     }
 
     tasks.register<Exec>("verifyNativeResources") {
@@ -156,15 +177,19 @@ fun Project.configureNativeLibrary() {
 
 private fun nativeHostPlatform(): String {
     val os = System.getProperty("os.name").lowercase()
-    val arch = when (System.getProperty("os.arch").lowercase()) {
+    val hostArch = System.getProperty("os.arch").lowercase()
+    val arch = when (hostArch) {
         "amd64", "x86_64" -> "x64"
         "aarch64", "arm64" -> "arm64"
-        else -> error("Unsupported native host architecture")
+        else -> error("Unsupported native host architecture: $hostArch")
     }
     return when {
         os.contains("linux") -> "linux-$arch"
-        os.contains("mac") -> "macos-$arch"
-        os.contains("windows") && arch == "x64" -> "windows-x64"
-        else -> error("Unsupported native host. Windows arm64 has no verified packaged runtime; no fallback is provided.")
+        os.contains("mac") || os.contains("darwin") -> "macos-$arch"
+        os.contains("windows") -> {
+            check(arch == "x64") { "Windows arm64 has no packaged native runtime; Windows x64 is the only supported Windows host." }
+            "windows-x64"
+        }
+        else -> error("Unsupported native host: $os/$hostArch")
     }
 }

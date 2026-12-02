@@ -88,6 +88,17 @@ jobs:
             with self.subTest(reference=reference):
                 self.assertFalse(module.pinned_action_reference(reference))
 
+    def test_workflow_scanner_checks_quoted_keys_and_values(self):
+        pin = "actions/checkout@" + "a" * 40
+        source = f'      - "uses": "{pin}" # checked\n        \'uses\' : actions/cache@main\n# uses: ignored\n'
+        self.assertEqual([pin, "actions/cache@main"], module.workflow_action_references(source))
+
+    def test_workflow_scanner_refuses_unsupported_uses_syntax(self):
+        for source in ("      - {uses: actions/cache@main}", "      - uses:\n          actions/cache@main",
+                       "      - uses: actions/cache@main unexpected", '      - uses: "actions/cache@main'):
+            with self.subTest(source=source), self.assertRaisesRegex(ValueError, "Unsupported workflow uses syntax"):
+                module.workflow_action_references(source)
+
     def test_read_only_tag_based_workflow_is_allowed(self):
         self.assertTrue(module.read_only_verification_workflow(self.workflow))
 

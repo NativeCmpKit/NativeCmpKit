@@ -51,6 +51,25 @@ class TagPreflightTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "missing from Gradle settings: :nativecmpkit-geo"):
                 publication_roots(root)
 
+    def test_joint_inventory_omission_fails_the_fixed_root_count(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            name = "nativecmpkit-core"
+            (root / "settings.gradle.kts").write_text(f'include(\n    ":{name}",\n)\n')
+            manifest = root / "docs/migration/current-identity.json"
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text(json.dumps({
+                "github_repository": "NativeCmpKit/NativeCmpKit",
+                "maven_group": MAVEN_GROUP,
+                "modules": [{"new_artifact": name, "source_directory": name,
+                             "new_group": MAVEN_GROUP, "gradle_project": f":{name}"}],
+            }))
+            project = root / name
+            project.mkdir()
+            (project / "build.gradle.kts").write_text('plugins { id("module.publication") }')
+            with self.assertRaisesRegex(ValueError, "Expected 23 NativeCmpKit publication roots, found 1"):
+                publication_roots(root)
+
     def test_only_non_snapshot_release_tag_refs_are_admitted(self):
         self.assertEqual("0.1.0-preview.2", tag_version("refs/tags/v0.1.0-preview.2"))
         for ref in ("refs/heads/main", "v0.1.0", "refs/tags/v0.1.0-SNAPSHOT", "refs/tags/v0.1.0^{commit}"):

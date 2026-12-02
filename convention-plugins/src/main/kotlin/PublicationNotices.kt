@@ -54,7 +54,10 @@ fun Project.configurePublicationNotices() {
 
     // KGP source archives use the current JVM Jar base. The deprecated
     // org.gradle.api.tasks.bundling.Jar is only a subclass of this type.
-    tasks.withType<Jar>().configureEach { from(prepareEmbedded) }
+    tasks.withType<Jar>().configureEach {
+        from(prepareEmbedded)
+        if (name.endsWith("JavadocJar", ignoreCase = true)) from(root.file("README.md"))
+    }
     // AGP 9.4's public BundleAar task extends Zip. Keep the match narrow so
     // independent resource/source archives are not silently rewritten.
     tasks.withType<Zip>().matching { it.name.endsWith("Aar") }.configureEach { from(prepareEmbedded) }

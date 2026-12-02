@@ -32,6 +32,11 @@ VERIFICATION_WORKFLOWS = DEPENDENCY_WORKFLOWS | {
     ".github/workflows/gradle.yml", ".github/workflows/build-native-libs.yml", ".github/workflows/release.yml",
 }
 REMOTE_ACTION = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*@[0-9a-f]{40}")
+WORKFLOW_USES_KEY = re.compile(r"""(?<![\w-])(?:uses|'uses'|"uses")[ \t]*:""")
+WORKFLOW_USES_LINE = re.compile(
+    r"""[ \t]*(?:-[ \t]+)?(?:uses|'uses'|"uses")[ \t]*:[ \t]+"""
+    r"""(?:"([^"\s]+)"|'([^'\s]+)'|([^"'\s#]+))(?:[ \t]+#.*)?[ \t]*"""
+)
 PUBLISHED_KIRA_PREVIEW = {"id": 449677531, "tag_name": "v0.1.0-preview.1", "draft": False,
                           "prerelease": True, "published_at": "2026-11-18T08:02:22Z"}
 KIRA_PREVIEW_DEPLOYMENT = {"id": 7877162495, "ref": PUBLISHED_KIRA_PREVIEW["tag_name"],
@@ -160,16 +165,36 @@ def command(*args: str) -> str:
     return result.stdout
 
 
+def workflow_action_references(source: str) -> list[str]:
+    """Require single-line literal action references in the repository's workflow style."""
+    references = []
+    for line_number, line in enumerate(source.splitlines(), 1):
+        if line.lstrip().startswith("#") or not WORKFLOW_USES_KEY.search(line):
+            continue
+        match = WORKFLOW_USES_LINE.fullmatch(line)
+        if match is None:
+            raise ValueError(f"Unsupported workflow uses syntax at line {line_number}")
+        references.append(next(value for value in match.groups() if value is not None))
+    return references
+
+
 def verify_checkout_workflows(check) -> set[str]:
     required = set()
-    for workflow in sorted((ROOT / ".github/workflows").iterdir()):
-        if workflow.suffix not in {".yml", ".yaml"}:
-            continue
+    workflows = sorted(path for path in (ROOT / ".github/workflows").iterdir()
+                       if path.suffix in {".yml", ".yaml"})
+    actual = {path.relative_to(ROOT).as_posix() for path in workflows}
+    check("registered_workflow_sources", actual == VERIFICATION_WORKFLOWS,
+          {"missing": sorted(VERIFICATION_WORKFLOWS - actual), "unexpected": sorted(actual - VERIFICATION_WORKFLOWS)})
+    for workflow in workflows:
+        check("regular_workflow_source_" + workflow.name, not workflow.is_symlink() and workflow.is_file(), workflow.name)
         source = workflow.read_text()
         check("read_only_workflow_" + workflow.name, read_only_verification_workflow(source),
               "Lexical read-only/publication guard; executed source and actions still require review")
-        for action in re.findall(r"(?m)^\s*(?:-\s*)?uses:\s*[\"']?([^\s\"']+)", source):
-            check("pinned_action_reference_" + action, pinned_action_reference(action), {"workflow": workflow.name})
+        references = workflow_action_references(source)
+        check("workflow_action_references_" + workflow.name, bool(references), {"count": len(references)})
+        for action in references:
+            check("pinned_action_reference_" + action, pinned_action_reference(action) and not action.startswith("./"),
+                  {"workflow": workflow.name})
             if REMOTE_ACTION.fullmatch(action):
                 required.add(action)
     return required
@@ -249,6 +274,7 @@ def main() -> int:
     scope = parser.add_mutually_exclusive_group()
     scope.add_argument("--remote", action="store_true", help="Also read destination refs/settings using git and gh; no writes")
     scope.add_argument("--actions-policy", action="store_true", help="Check workflow pins and the live repository Actions policy only")
+    scope.add_argument("--workflow-source-only", action="store_true", help="Check registered workflow sources and action pins offline")
     parser.add_argument("--remote-ref", default="refs/heads/main", help="Explicit destination head to compare with this checkout (default: refs/heads/main)")
     parser.add_argument("--output", type=Path, help="Write the same receipt to this explicit output path")
     args = parser.parse_args()
@@ -266,11 +292,14 @@ def main() -> int:
     try:
         identity = json.loads((ROOT / "docs/migration/current-identity.json").read_text())
         report["observed_checkout_sha"] = command("git", "rev-parse", "HEAD").strip()
-        if args.actions_policy:
+        if args.actions_policy or args.workflow_source_only:
             if identity["github_repository"] != DESTINATION:
                 raise ValueError("Unexpected destination repository")
-            report["receipt_scope"] = "Checks workflow source in this checkout and the destination's live Actions settings."
-            verify_actions_policy(check, DESTINATION, verify_checkout_workflows(check))
+            report["receipt_scope"] = "Checks registered workflow source and direct action references in this checkout."
+            report["required_action_pins"] = sorted(verify_checkout_workflows(check))
+            if args.actions_policy:
+                report["receipt_scope"] += " Also checks the destination's live Actions settings."
+                verify_actions_policy(check, DESTINATION, set(report["required_action_pins"]))
             report["passed"] = True
             return write_report(report, args.output)
         report["worktree_porcelain"] = command("git", "status", "--porcelain", "--", ".",
