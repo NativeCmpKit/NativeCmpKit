@@ -1,4 +1,4 @@
-// Modified for NativeCmpKit migration (2026-10-24): keep generated Android namespaces stable.
+// Modified for nativeCmpkit migration (2026-10-24): keep generated Android namespaces stable.
 import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import org.gradle.accessors.dm.LibrariesForLibs
 import org.gradle.api.Project
@@ -24,7 +24,7 @@ private const val ANDROID_LIBRARY_EXTENSION_NAME = "android"
 fun Project.androidLibrarySetup() {
     val libs = the<LibrariesForLibs>()
     // Public Android resource namespaces must not silently follow a Maven group rename.
-    val androidNamespace = "io.github.apdelrahman1911.kira" + path.replace("-", "").split(":").joinToString(".")
+    val androidNamespace = "io.github.apdelrahman1911.nativecmpkit" + path.replace("-", "").split(":").joinToString(".")
     val jvmTarget = JvmTarget.fromTarget(libs.versions.java.get())
 
     extensions.configure<KotlinMultiplatformExtension> {
@@ -35,8 +35,26 @@ fun Project.androidLibrarySetup() {
             compileSdk = libs.versions.android.compileSdk.get().toInt()
             minSdk = libs.versions.android.minSdk.get().toInt()
             compilerOptions.jvmTarget.set(jvmTarget)
+            // Production Compose fonts/files and Android XML resources must be
+            // packaged even when a library has no instrumentation test host.
+            androidResources.enable = file("src/commonMain/composeResources").isDirectory ||
+                file("src/androidMain/res").isDirectory || file("src/androidDeviceTest").isDirectory
             // Runs commonTest on the Android JVM, like the old androidUnitTest source set did.
-            withHostTest {}
+            withHostTest {
+                // PR551's real Robolectric tests need the merged manifest/resources. Pure
+                // common tests do not pay for Android resource processing.
+                isIncludeAndroidResources = file("src/androidHostTest").exists()
+            }
+            if (file("src/androidDeviceTest").exists()) {
+                // Device FileProvider fixtures also need manifest/XML packaging;
+                // production resource ownership is configured independently above.
+                withDeviceTestBuilder {
+                    sourceSetTreeName = "test"
+                }.configure {
+                    instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+                    animationsDisabled = true
+                }
+            }
         }
     }
 }

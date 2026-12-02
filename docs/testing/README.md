@@ -1,5 +1,140 @@
 # Verification and testing knowledge base
 
+Current NativeCmpKit verification covers the namespace, hosted Android and
+iPhone alert journeys, and physical-device release checks.
+[Namespace migration](../development/nativecmpkit-identity-migration.md) ·
+[Hosted alert journey](native-mobile-alert-journey.md) ·
+[Physical-device procedure](nativecmpkit-physical-device-verification.md)
+
+## Current offline-tooling integration — 2026-11-04
+
+Use the [activation guide](offline-tooling-activation.md) for the explicit
+same-frozen-commit producer/reuse procedure and its independent platform gates.
+The preserved preparation documents and dated checkpoints below are historical
+evidence, not current CI successes or permission restrictions.
+
+## Direct saver closure and focused cancellation — 2026-10-28, 22:24 UTC
+
+[IO-006/#43](../development/evidence/save-write-important-20261028/README.md) is readback-closed/completed after all six original
+criteria/source/results review: eight Android writer + six public Android-host
+terminal + one real Foundation false-write method, **15 accepted executions**.
+Native40771429014/a0ce9389 **1/1**, fresh XML/0fail-error-skip,0/1674.62s/812 own-Git
+inputs/JDK17/iOS26.5/Xcode26.6 held, workflowSUCCESS; all34Android/38iOS current
+owning production hashes match. Prior failures/remaining entries and wider
+provider/UIKit/process/minimum/ABI/security/consumer gates retained; controlled
+provider errors are not OS grant/full-volume proof. **56 closed /115 open;
+49 implemented /54 partial /54 verified /seven unresolved.**
+
+[UI-031/#36](../development/evidence/switch-cancellation-important-20261028/README.md) adds only two new genuine UIKit switch handoff/disposal
+methods, reusing eight accepted controls. KLIB0/38.01s/814 held dirty inputs is
+**zero native tests**; positive tooling host-calibration and exact filters/Worker/
+cleanup guards repaired.104 Python methods pass in an overall loader-name failed
+command, then42 corrected-module/matrix methods pass; no104-method replay.
+Immutable95a8406f/native40779367369 is dispatched once; toolingSUCCESS/nativeQUEUED,
+not a runtime pass or closure. Single-agent; important tests→review→close directly→
+document. No packages/releases/deployment; all release/security gates remain.
+
+## Native cache direct closures — 2026-10-28
+
+[IO-022/#149 and NATIVE-031/#86](../development/evidence/native-cache-process-20261028/README.md) close immediately after all six/three
+original criteria pass and source/results review: actual Linux process6/6,
+loader4/4, nonbypassing read-only1/1, plus nine real picker child JVMs/seven scenarios
+(zero JUnit methods). Reviewed unchanged Windows picker57 and same-SHA share42
+results reused; whole Windows runs remain failed99/100,42/43,42/43. Exact attributed
+directory creation was permitted despite plain-file denial: owning fixture fixed,
+not a production failure claim.37 closures confirmed; ledger57implemented/66partial/
+33verified/8unresolved. Next five-method Windows/Linux boundary verification only;
+normal full native policies unchanged. No subagents, unrelated replay or publishing/
+native/legal/dependency/ABI/consumer/release waiver. Preserve original failure XML.
+
+## Important UI direct closures — 2026-10-28
+
+[UI-043/#163 and UI-044/#164](../development/evidence/ui-important-20261028/README.md) close directly after both original criteria
+each pass: immutablefe75ac86 **7/7**, then ca349b19 **3/3** focused actual Linux
+Compose/Skia methods,0fail-error-skip. Seven authored names/ten executions, not
+ten unique tests;744 unchanged inputs justify not replaying accepted indicator4.
+Exact20/40ms/current-press pixels/same-node pending-release detach/reattach, full
+spinner cycle/opacity/RGBA/progress semantics accepted.35 closures confirmed;
+ledger57implemented/68partial/31verified/8unresolved. Initial zero-test offline/
+fixture failures retained. Tests only, no production/API rewrite, subagents,
+unrelated replay or native/legal/dependency/ABI/consumer/release waiver.
+
+
+Current [important-test direct closures](../development/checkpoint-direct-closures-20261027.md):
+**22 closed issues**,five new (#9,#24,#67,#117,#148); all original criteria reviewed
+before closure/readback, then documentation. Fresh desktop WebView37/37/seven XML
+at4fb7d886/734 exact Git inputs; existing unchanged Windows MIME9/9 and Android-host
+geo88/88 outcomes reused explicitly, not new executions. Ledger65implemented/
+73partial/18verified/8unresolved. Android WebView40598826221 is queued/running for
+actual new URL/history integration, not a passing gate. No broad preflight/replayed
+successful suites, native/device/consumer/ABI/security/release waiver or publication.
+
+Earlier [accepted native IO/Coil coverage](../development/native-io-verification.md):
+immutablefc73dd47/run40587910531 passes47/47 actual iPhone simulator methods
+(IO40/Coil7), eight fresh XML and all22 mandatory cases. Exact733 Git inputs,
+SDK/runtime, commands/task execution and reports independently reviewed; all six
+original IO-001 criteria accepted and#4 closed directly. Real Darwin guard pages,
+owned descriptors and actual Coil error/cancellation integration are not ASan,
+physical/external-provider/minimum-device, consumer/ABI/legal/dependency/release
+certification. Prior local KLIB-only/compiler/fixture observations remain intact.
+
+Latest [NAV-006 immutable runtime evidence](../development/checkpoint-navhost-verified-20261027.md):
+55/55 actual desktop methods/seven fresh XML at6ada26d3,727 own-Git inputs,
+host12/12/all54 prior identities; all three original host criteria accepted.
+Official setup/test SDK and global fingerprints match except observation time.
+Cache miss/save, not a hit or other-suite/host-UI/device/consumer/release proof.
+Original copied-old-effect failure, historical SDK omission and reviewer errors remain.
+
+Earlier [Windows/consumer/navigation evidence](../development/checkpoint-windows-consumer-nav-20261027.md):
+immutablec9ffacde full authored Windows437/437 actual methods/79 fresh XML and
+independent Core/IO packaged consumer7/7/two XML pass; one exact Windows N/A is not
+a pass.376 static checks include64 new source-bound notice content checks, not
+raw lead reinspection/native-module/legal/full21-root clearance. NAV-006's new real
+same-controller empty/nonempty regression fails its copied-old-effect control then
+complete host12/12 passes; dirty-source diagnostics still need immutable CI.
+New SDK capture repair passes3 focused/403 full overlapping synthetic methods;
+historical Windows setup/test capture scopes remain unequal. No fresh hosted
+verification of that edit or broad release-gate pass is implied.
+
+Earlier [completed navigation/geo original acceptance](../development/checkpoint-navigation-geo-acceptance-20261027.md):
+immutable40528445496 at769bf7de passes321 target executions/32 fresh XML on
+JVM, actual JS/Wasm Chrome156 and iPhone26.5 simulator Native. All724 selected
+Git/before/after inputs, original named criteria, plans, runtime identities and
+four ZIP digests were independently reviewed. All11 declared navigation types
+and11 math-contract methods run on each platform; common methods overlap totals.
+Cache-step keys missed then saved, not cache-hit/test-result reuse. Other modules,
+physical/minimum-platform behavior, consumer/API-ABI/legal/security/release gates
+remain separate. New725-input native UI repairs need their own immutable run.
+
+Current [actual UIKit completion and callback follow-up](../development/checkpoint-native-ui-runtime-20261027.md):
+immutable40522929974 attempt2 passes121/121 in24 fresh XML, all13 genuine host
+cases/owned cleanup, including20 original GC calls/final image bytes. This is
+iPhone26.5 simulator, not sanitizer/leak/device clearance; prior interruption
+cause remains unknown. New native membership/remember tests compile at725 held
+inputs, one real desktop helper method passes,64 Python checks are synthetic.
+All16 required native cases await new immutable execution; navigation/geo is
+not complete at this observation. Prior failures and every release gate remain.
+
+Latest [cache-selection/setup-failure evidence](../development/checkpoint-ci-cache-selection-20261027.md):
+navigation40522532291 fails all four cache steps before library/Gradle execution;
+UIKit40522929974 attempt1 times out Git status after simulator migration output.
+Zero library methods/XML in either attempt, not native-GC results. Safe canonical
+module-set cache selection has15 focused/39 existing Python guards; retain both
+red fixture runs and strict validators. New immutable four-runtime navigation/geo
+and unchanged UIKit failed-job-only retry need independent runtime review.
+
+Latest [contained consumer/GC/navigation checkpoint](../development/checkpoint-gc-diagnostics-navgeo-20261027.md):
+independent Core/IO Linux consumer7/7 in two fresh XML passes; full21-root/native/
+minimum-platform/ABI/legal/dependency consumers do not. UIKit40507789380 fails
+120pass/1Unknown interrupted GC case of121, all12 application methods present and
+passing but incomplete protocol/runner. New diagnostics count finished frames only,
+retain real console exit separately from cleanup and export no raw private .ips.
+The failed lifetime source/method is mandatory (13 native cases now). Python37/102
+and723-input test KLIB/model0/37.01s are tooling/compile-only, zero Apple verification.
+New `navigation-geo-matrix` selects JVM/JS/Wasm/Native for exactly those modules;
+one additive table method covers11 declared types including ReferenceType. Its
+held desktop1/1 pass and Native KLIB compile are not immutable four-runtime acceptance.
+
 ## Read this before interpreting results
 
 Baseline: `af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6` (upstream main at migration).
@@ -19,6 +154,13 @@ Never add their counts together as a single number of passing library tests.
 
 The build investigation is in [build-security.md](../audit/build-security.md).
 Each finding's `required_tests` field is the regression-test specification.
+
+Current development evidence is additive: see the
+[2026-10-26 immutable hosted run ledger](../development/evidence/github-actions/README.md)
+and [contained follow-up](../development/checkpoint-ci-20261026.md). Core and macOS
+passes do not erase the failed iPhone/Windows jobs, missing WebView execution,
+Android-device gaps, or unexecuted artifact consumers. The original baseline
+inventory/ledger below deliberately retains its historical scope.
 
 ## 1. Existing baseline test inventory
 
@@ -142,13 +284,12 @@ not required to maintain the repository.
    and [identifier probe](evidence/github-actions/sdk-identifier-probe-40110188721.json).
    Set SDK discovery through documented SDK environment/local.properties; never
    commit `local.properties` or licenses/credentials from the machine.
-3. Install Rust and ensure `cargo`/`rustc` are on PATH. `rust-toolchain.toml` pins
-   Rust1.98.0. Release workflows must use the pinned toolchain and committed locks;
-   the baseline lockfiles are not yet committed.
+3. Install Rust and ensure `cargo`/`rustc` are on PATH. Future release workflows must
+   use a pinned toolchain and committed locks; the baseline manifests are not locked.
 4. Linux browser/desktop tests need Chrome and may need Xvfb/system UI libraries.
    Picker compilation requires `wayland-client.pc` (provided by `libwayland-dev`);
    the CI `libgtk-3-dev` installation brings it transitively on the reviewed Ubuntu
-   runner. A working rustup (with its Cargo) PATH is also required by Gradle's native resource tasks.
+   runner. A working Cargo PATH is also required by Gradle's native resource tasks.
    rfd's default Linux backend is XDG portal; actual dialog tests require an
    appropriate desktop/session bus, not merely a successful compiler invocation.
 5. Apple work needs a supported macOS/Xcode/SDK/simulator combination. Windows JNI
@@ -167,7 +308,7 @@ python3 scripts/audit/run_bounded_build.py \
   ./gradlew --no-daemon --max-workers=2 \
   '-Dorg.gradle.jvmargs=-Xmx1536m -Dfile.encoding=UTF-8' \
   -Pkotlin.compiler.execution.strategy=in-process \
-  :calf-io:desktopTest
+  :nativecmpkit-io:desktopTest
 ```
 
 The runner is a resource guard, not a security sandbox. Never put secrets in its
@@ -190,8 +331,8 @@ intentionally absent. Current exact task names were verified from Gradle's model
 ./gradlew testAndroidHostTest --no-configuration-cache
 
 # Focused existing test-bearing modules.
-./gradlew :calf-io:desktopTest :calf-file-picker:desktopTest \
-  :calf-ui:desktopTest :calf-navigation:desktopTest
+./gradlew :nativecmpkit-io:desktopTest :nativecmpkit-file-picker:desktopTest \
+  :nativecmpkit-ui:desktopTest :nativecmpkit-navigation:desktopTest
 
 # Android library compilation and sample application packaging.
 ./gradlew compileAndroidMain :sample:android:assembleDebug
@@ -207,7 +348,7 @@ consumer fixtures, especially for navigation and transitively raised API floors.
 
 ```sh
 ./gradlew compileKotlinJs compileKotlinWasmJs
-./gradlew :calf-ui:jsBrowserTest :calf-ui:wasmJsBrowserTest
+./gradlew :nativecmpkit-ui:jsBrowserTest :nativecmpkit-ui:wasmJsBrowserTest
 ./gradlew :sample:web-js:jsBrowserDistribution \
   :sample:web-wasm:wasmJsBrowserDistribution
 ```
@@ -235,7 +376,7 @@ claiming an optimized runtime or changing library dependencies.
 
 ```sh
 # Run on a compatible macOS host, not Linux.
-./gradlew :calf-ui:iosSimulatorArm64Test
+./gradlew :nativecmpkit-ui:iosSimulatorArm64Test
 ./gradlew :sample:common:linkDebugFrameworkIosSimulatorArm64
 ./gradlew allTests --no-configuration-cache
 ```
@@ -250,64 +391,23 @@ prove the library's older API paths are safe. Intel simulator support is not dec
 ### Rust / JNI
 
 ```sh
-(cd calf-file-picker/native && cargo test)
-(cd calf-share/native && cargo test)
+(cd nativecmpkit-file-picker/native && cargo test)
+(cd nativecmpkit-share/native && cargo test)
 ```
 
-Run on Linux, macOS and Windows. Gradle `buildNativeLib` builds only the actual
-host using rustup, the pinned `rust-toolchain.toml` and `cargo build --locked`.
-`prepareNativeResources` depends on that build in host mode and validates/stages a per-module,
-per-platform manifest (container/CPU header, checksum, source inventory, exact
-revision, version, ABI and toolchain) before the desktop resource/JAR assembly.
-`prepareNativeResources` deliberately revalidates on every run instead of trusting
-a stale Gradle UP-TO-DATE receipt.
-
-`Cargo.lock` is not committed at this baseline. A host build generates it with the
-pinned toolchain and records the source tree as dirty. Release assembly
-(`-PnativecmpkitNativeMode=release -PnativecmpkitNativePrebuiltDir=...`) requires a
-clean native input scope with every inventoried source (including Cargo.lock) tracked,
-and all five verified module/platform manifests.
-`src/desktopMain/resources/native` is rejected; pass an explicit manifest-verified
-prebuilt bundle instead. Validator dirty-state checks are scoped to the finite
-declared native inputs, not the whole checkout. The legacy
-`calf-file-picker/native/build-all-targets.sh` helper refuses execution and points
-to the manifest-producing host task. The manual
-`build-native-libs.yml` workflow remains Rust compile/test-only and does not
-produce or upload verified native manifests.
-
-Python 3.11 or later is required by the manifest tooling (`tomllib`). Container
-screening checks ELF ET_DYN, Mach-O MH_DYLIB and the PE DLL characteristic, plus
-CPU and checksum. ELF ET_DYN also includes PIE executables; screening does not
-replace the required intended-host JNI load/symbol checks.
-
-Host builds trust the builder's global Cargo configuration. `rustFlags: []` records
-that the command supplies no extra flags and the checked environment has no flag
-overrides; it does not attest to an empty global Cargo config or a hermetic build.
-Release review must separately establish trusted builder configuration. Validation
-rejects observed symlinks and opens regular leaves without following symlinks where
-supported; input parent directories must remain owner-controlled and stable. This
-is not a sandbox against concurrent directory replacement.
-
-Run the synthetic validator oracle with the resource-aware runner used by CI:
-
-```sh
-python3 scripts/audit/run_bounded_build.py \
-  --cwd . --log build/native-tooling-tests.log --timeout 120 --reserve-mib 1024 -- \
-  python3 -m unittest discover -s scripts/native -p 'test_artifacts.py'
-```
-
-`cargo check`/`cargo test` on Linux does not compile macOS-only `cfg` blocks.
-Create separate JNI load, filter/selection, owner-window, concurrent request,
-cancellation, malformed-string and repeated load/unload smoke tests. Preserve
-ABI/symbol/resource manifests for all supported OS/architecture combinations,
-including any intended Linux/Windows ARM support.
+Run on Linux, macOS and Windows. Add `--locked` only after reviewed lockfiles are
+committed; otherwise failure is expected. `cargo check`/`cargo test` on Linux does
+not compile macOS-only `cfg` blocks. Create separate JNI load, filter/selection,
+owner-window, concurrent request, cancellation, malformed-string and repeated
+load/unload smoke tests. Preserve ABI/symbol/resource manifests for all supported
+OS/architecture combinations, including any intended Linux/Windows ARM support.
 
 ### Metadata and distribution checks without publication
 
 ```sh
 ./gradlew generatePomFileForKotlinMultiplatformPublication \
   generatePomFileForDesktopPublication \
-  :calf-cupertino-icons:generateComposeResClass
+  :nativecmpkit-cupertino-icons:generateComposeResClass
 python3 scripts/migration/verify_migration.py
 python3 scripts/audit/validate_audit.py
 ```
@@ -342,7 +442,12 @@ source inventory or test counts.
 
 The lead may run the **reviewed, read-only** GitHub workflows on the independent
 public repository to overcome local platform/storage limitations. This is not
-permission to run archived upstream publication/deployment workflows. Record:
+permission to run archived upstream publication/deployment workflows. The
+2026-10-26 [owner policy](../development/containment.md) permits Actions enabled
+with all actions/reusable workflows allowed and no mandatory SHA pinning. No
+routine verification approval or subagents; minimum permissions and all release
+gates remain. Historical disabled-Action observations below remain dated facts.
+Record:
 
 | Required field | Reason |
 |---|---|
@@ -477,3 +582,145 @@ Raw XML/uploaded summaries are under
 [`gradle-40114966617/`](evidence/github-actions/gradle-40114966617/).
 No finding is automatically resolved merely because existing tests pass; its
 specified regression/device/consumer checks still govern release readiness.
+
+## Current genuine UIKit application verification
+
+Latest [metadata/cache/alert evidence](../development/checkpoint-consumer-metadata-alert-20261027.md):
+completed40480810709 executes82/81pass/1fail/0skip in15 XML and confirms the
+plist fix, then crashes at production Alert delegate ownership. The supported
+popover-only repair compiles real production/test KLIBs, not native methods;
+all12 named application methods require new immutable execution. Preserve the
+first actual Alert failure, missing methods and separately passing owned cleanup.
+
+Latest [actual UIKit/consumer checkpoint](../development/checkpoint-consumer-uikit-20261027.md):
+immutable40468870504 atb5a4508a executes82 (81pass/1fail),15 XML, zero skips,
+and genuinely activates main Worker1/owned Worker2. First mandatory alert method
+fails asynchronously at Compose's strict plist check; ten of11 application
+methods are absent. App link/sign/install/owned cleanup pass, not native suite
+acceptance. Manifest Boolean correction passes32 Python guards, **zero Apple
+executions yet**. New immutable `ios-ui` verification is required. Earlier
+zero-test/startup observations below describe their historical revisions.
+
+The current [Android URL-history result](../development/checkpoint-android-runtime-20261027.md#actual-immutable-real-url-history-pass)
+passes25/25 fresh emulator executions atbe32a7d6: one native history-specific
+method and24 inherited common methods, no skips and clean owned teardown. Its
+real URL/served-once/gesture/DOM/history/navigator identity assertions execute;
+all prior failed runs remain. This is not a complete native state/callback/
+JavaScript/disposal/minimum-provider suite. `android-webview` selects this
+one-module diagnostic; `android-device` still requires all three device-bearing
+library modules, including the unresolved picker hard-link setup.
+
+[Exact lock/witness evidence](../development/dependency-lock-witness-20261027.md)
+now includes actual007's six fresh plugin-free invocations and12 externally
+observed client/daemon diagnostics with6 exact bindings. It is not library/
+consumer testing, ordinary dependency enforcement, independent trust, wrapper/
+compiler/native-cache use or forced-daemon-cleanup proof. Read its frozen scope.
+
+For NativeCmpKit UI iOS presenter acceptance, run
+`:nativecmpkit-ui:iosSimulatorArm64ApplicationTest` in the owned UIKit host.
+The source-aware `scripts/ci/library_tests.py` iOS plan selects it
+automatically, threads a fresh owned receipt root into the child, and requires
+complete actual KGP XML/application protocol/runtime/cleanup agreement. Existing
+`ios-ui` CI is an explicit single-module diagnostic, not the full iOS matrix.
+
+See [the actual delegate-init failure and owning repair](../development/native-ui-application-host.md#actual-delegate-initialization-failure-and-owning-repair)
+and [ADR 0006](../decisions/0006-owned-uikit-test-application.md). Actual root KLIB/
+model compilation and Python ownership/transport adversarial passes execute
+**zero device/library tests**. The first genuine Apple attempt links/signs/installs
+and cleans the owned app but crashes in Objective-C `init`, before any test.
+The explicit `@OverrideInit` constructor passes full-test KLIB compilation;
+fresh application execution is still required. Generated Worker
+execution, seven presenter/three host methods and real cleanup must still pass
+at an immutable source SHA. No sample, fabricated XML, missing-suite/skipped-case
+success, credential/publishing permission expansion or binary upload is accepted.
+
+At the [contained continuation](../development/checkpoint-verification-20261027-continuation.md),
+UIKit40453956549's first attempt fails at hosted-runner Rust DNS before any
+application/test execution. Only its failed job is rerun at the samebe32a7d6
+revision. [Attempt2 review](../development/evidence/github-actions/40453956549/attempt-2/lead-independent-review.json)
+confirms link/sign/install/owned cleanup and an eager activation-attachment crash
+before any testcase/XML. Successful tooling is reused, not counted as another
+fresh execution. [Bounded main-loop readiness repair](../development/evidence/uikit-startup-readiness-20261027/lead-review.json)
+retains native identity/assertions and passes five Python source guards plus
+fresh full-test KLIB/model compile0/46.53s with711 held inputs, **zero Apple/native
+methods**. It still requires new immutable `ios-ui` execution. Neither the Android
+subset nor dependency witness clears any publication/native/legal/ABI/consumer gate.
+
+### Exact native ownership and controlled Gradle cleanup follow-up
+
+[UIKit40460102044](../development/native-ui-application-host.md#exact-native-object-identity-after-the-persistent-startup-timeout)
+fails before tests on both attempts: simulator migration first, persistent
+startup-ownership timeout second. The new test-host contract compares nonnull
+retained NSObject pointers through configured public `objcPtr`, never wrapper
+or native value equality. Seven presenter/four host methods and three host/helper
+files are mandatory, including equal-content/distinct-object/null-owner coverage.
+Fresh full-test KLIB/model compile0/37.01s and226 Python CI methods pass at712
+held inputs after a preserved import failure, **zero Apple/native executions**.
+Run only the affected immutable `ios-ui` profile; do not recount reused tooling or
+repeat unchanged Android/Windows/macOS results as validation of changed source.
+
+[Real controlled Gradle cleanup](../development/checkpoint-resource-native-20261027.md#real-detached-daemon-leak-and-owning-controlled-fixture-repair)
+passes five normal/timeout/SIGINT/SIGTERM/TERM-resistant shutdown invocations with
+exact client/daemon leases, no external cleanup.380 dependency Python methods
+(171core/148observer/61owner) pass. New explicit009 binds ten inputs and preserves
+008. Do not silently edit a frozen core input/digest. This scope does **not**
+certify ordinary wrappers/composites/other hosts/descendants, dependency trust,
+library/native/device consumers, ABI or release readiness.
+
+For the final local commit/CI preflight, stage intended changes **before** the
+freeze and run both `git diff --cached --check` and `git diff --check` with
+fail-fast handling. Worktree-only checking omits untracked new files. Preserve
+[the observed staged-check red](../development/evidence/staged-preflight-new-file-red-20261027/receipt.json)
+and local commit; do not amend/rewrite them or silently edit the old009 manifest.
+The explicit ten-input010 EOF/documentation follow-up retains the entire shared-
+parser AST and owner implementation, not fresh actual009-run counts. Current
+manifest/tooling receipts must bind010; no release/native gate is waived.
+
+[Corrective staged-source preflight015](../development/evidence/ci-preflight-20261027-015/lead-review.json)
+passes23 commands/1014 Python methods, both whitespace checks and strict local
+MkDocs/actionlint, with15,420 captured inputs held and six actual HTML anchors
+reviewed. Its010 manifest/009 predecessor and unchanged parser/owner implementation
+are checked. These methods overlap earlier tooling runs; there are zero fresh
+Gradle cleanup, Apple/native or strict packaged-consumer executions in015.
+
+## Explicitly partial packaged Core/IO verification
+
+Later [D2 staging/DSL and metadata-cache repair](../development/checkpoint-consumer-metadata-alert-20261027.md#actual-coreio-staging-and-consumer-dsl-failure)
+actually executes all four producer tasks and308 partial static checks, then
+fails the independent child before any methods/XML. Source-held standalone
+`help` configures the corrected DSL only. Metadata `files.name` may retain a Calf
+display label; require its actual canonical URL, exact staged/loaded hash and
+metadata binding, not an arbitrary alias. Schema2 still requires all four
+classpaths/seven methods. Consumers now have fresh uncached Gradle/HOME/tmp
+trees; known own candidate groups must never enter the cached producer home.
+v2 declaration/runtime keys do not reuse build/test results or certify trust.
+
+[Actual first partial attempt](../development/checkpoint-consumer-uikit-20261027.md#actual-partial-staging-failure-and-exact-root-build-repair)
+at immutablec5e14c95 passes tooling but fails actual producer Gradle1/41.02s:
+the init script is inherited by included builds and looks up `calf-core` in
+`convention-plugins`. All737 source inputs match Git/before/after and all six
+independent copy hashes match; **zero Kotlin consumer methods/XML**. Exact
+canonical producer-root marker and early nonmatching-build return are repaired;
+48 overlapping Python guards pass after three red failures, not repaired
+staging/consumer execution. Require a new immutable consumer profile; no repeated
+unrelated platform suites, broader fallback, security bypass or issue closure.
+
+Finite **`consumer-core-io`** dispatch stages exactly four real Core/IO
+metadata+desktop publications into the existing isolated file repository and
+copies [the standalone JVM fixture](../../tests/consumer/io-desktop/README.md)
+independently. The full release gate still covers all 23 publication roots.
+All four classpaths must resolve exact staged desktop JARs; actual loaded class
+origins/names/hashes and **seven named methods/two fresh XML/zero skips** are
+required. Six IO methods reuse the full consumer byte-identically, plus one new
+runtime-origin method. No sample/project/composite/source/old-artifact/candidate
+remote fallback is accepted. JSON/XML artifacts contain no packages.
+
+Its final held tooling sweep passes35 controller/23 workflow/143 full consumer
+Python methods and actionlint (201 methods across40 selected inputs, overlapping
+earlier runs). Corrected Gradle owning-component metadata inspection passes308
+static checks on older unchanged partial staging. **Actual Kotlin DSL/staging/
+packaged consumer has not executed.** The controller bounds its process group,
+not detached-daemon ownership or ordinary dependency trust. Use new immutable
+hosted execution; root capacity is below the8GiB heavy-build reserve. Lightweight
+Python/docs/actionlint checks may use owned tmpfs, without changing heavy-build
+guards. Full native/platform/ABI/legal/dependency/release requirements remain.

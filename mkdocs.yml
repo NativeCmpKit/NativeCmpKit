@@ -1,9 +1,10 @@
-# Modified for NativeCmpKit migration (2026-10-24). This config has not been deployed.
+# Modified for nativeCmpkit migration (2026-10-24). This config has not been deployed.
 # An unintended legacy Pages event is documented in docs/migration/pages-incident.md.
 # Project information
 site_name: 'NativeCmpKit'
 site_description: 'A library that allows you to easily create adaptive UIs and access platform specific APIs from your Compose Multiplatform apps.'
-site_author: 'Abdelrahman Fahmy and NativeCmpKit contributors'
+site_author: 'NativeCmpKit contributors; original Calf authors credited in NOTICE'
+site_url: 'https://nativecmpkit.github.io/NativeCmpKit/'
 # Reserved for a future owner-authorized deployment; preserved upstream gh-pages is immutable.
 remote_branch: nativecmpkit-pages
 edit_uri: ""
@@ -18,13 +19,14 @@ exclude_docs: |
   migration/legacy/**
   testing/evidence/**
   testing/*-probes/**
+  development/evidence/**
   audit/source-inventory.json
   audit/findings/**
   audit/issue-drafts/**
 
 # Repository
-repo_name: 'Apdelrahman1911/NativeCmpKit'
-repo_url: 'https://github.com/Apdelrahman1911/NativeCmpKit'
+repo_name: 'NativeCmpKit/NativeCmpKit'
+repo_url: 'https://github.com/NativeCmpKit/NativeCmpKit'
 
 # Configuration
 theme:
@@ -51,10 +53,10 @@ theme:
 
 # Social
 extra:
-  nativecmpkit_version: '0.1.0-preview.1'
+  nativecmpkit_version: '0.1.0-SNAPSHOT'
   social:
     - icon: fontawesome/brands/github-alt
-      link: https://github.com/Apdelrahman1911/NativeCmpKit
+      link: https://github.com/NativeCmpKit/NativeCmpKit
 
 # Navigation
 nav:
@@ -90,6 +92,9 @@ nav:
     - 'Audit': audit/README.md
     - 'Final Report': audit/final-report.md
     - 'Testing': testing/README.md
+    - 'Contained Development': development/README.md
+    - 'Development Status': development/status.md
+    - 'Preview Gates': development/release-readiness.md
     - 'Decisions': decisions/README.md
     - 'Roadmap': roadmap/README.md
     - 'Migration': migration/README.md
@@ -131,5 +136,5 @@ plugins:
 
 # Copyright
 copyright: |
-  <a href="https://github.com/Apdelrahman1911">Abdelrahman Fahmy</a> and NativeCmpKit contributors. Original copyright and attribution are in NOTICE.
-  <br>Migration additions &copy; 2026 NativeCmpKit contributors. Independently maintained; no endorsement implied.
+  &copy; 2025 <a href="https://github.com/MohamedRejeb"  target="_blank" rel="noopener">Mohamed Rejeb</a>
+  <br>Migration additions &copy; 2026 nativeCmpkit contributors. Independently maintained; no endorsement implied.

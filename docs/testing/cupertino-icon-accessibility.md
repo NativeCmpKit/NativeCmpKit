@@ -1,28 +1,31 @@
-# Cupertino icon accessibility (NAV-010 / #97)
+# Cupertino icon accessibility verification
 
-The font-backed glyph is visual content. `CupertinoIcon` clears semantics only on its inner `Text`, preserving the caller’s outer modifier. With `contentDescription = null`, the icon is decorative; with a description, its outer node exposes that description and `Role.Image`. An enclosing button keeps its click action and button role. Use a null icon description when adjacent text already labels the button.
+`CupertinoIcon` clears the semantics of the inner font-backed glyph and retains
+the caller's outer modifier. The icon is decorative when `contentDescription`
+is null. A labeled icon exposes its description and image role. An enclosing
+button keeps its click action and button role. Pass a null icon description when
+adjacent text already labels the button.
 
-## Prepared desktop checks
+The hosted Desktop suite can run `:nativecmpkit-cupertino-icons:desktopTest`.
+`CupertinoIconSemanticsTest` covers standalone decorative and labeled icons, an
+explicitly labeled button with a decorative icon, and a labeled icon-only button.
+The icon-only case inspects merged and unmerged Compose semantics at font scales
+0.85, 1.0 and 2.0 and activates the button once at each scale. These assertions
+exercise Compose semantics. Layout at enlarged glyph sizes and platform screen
+reader announcements require separate checks.
 
-`CupertinoIconSemanticsTest` has four Compose UI tests at font scales 0.85, 1.0 and 2.0. They query merged and unmerged trees for private-use glyph text; check decorative and labeled icons; verify exactly one icon description; and click text-plus-icon and icon-only buttons while checking their actions and roles. The icon’s caller-supplied test tag must remain available in the unmerged tree.
+Use default and enlarged system font scales. Inspect the Android TalkBack, iOS
+VoiceOver, desktop screen-reader and browser accessibility output for each
+scenario.
 
-The scale loop repeats semantics assertions; the icon converts its fixed dp size to sp, so this does not establish enlarged-glyph layout or clipping. There are four JUnit methods, each with three internal scale passes. The glyph-text matcher covers both the private-use range and this catalogue’s additional U+F900–U+F921 glyphs.
+| Control | Required observation |
+| --- | --- |
+| Standalone decorative icon | The accessibility tree exposes no private-use glyph text or fallback announcement. |
+| Standalone labeled icon | The image label occurs once without an extra glyph announcement. |
+| Text button with a decorative icon | The text label is announced and activating the button works. |
+| Icon-only labeled button | One meaningful label and the button action remain, and activating the button works. |
 
-Intended resource-admitted task (8 GiB available disk and 6 GiB MemAvailable, serial compiler execution). On a headless Linux host, prefix the Gradle command with `xvfb-run -a` when required:
-
-```sh
-./gradlew :calf-cupertino-icons:desktopTest --tests '*CupertinoIconSemanticsTest'
-```
-
-No test, compiler or platform accessibility execution has been performed for this patch. Desktop Compose trees do not establish TalkBack, VoiceOver or browser accessibility output.
-
-## Native/manual acceptance still required
-
-For Android TalkBack, iOS VoiceOver, desktop screen readers and browser accessibility inspection, exercise the same four controls at default and enlarged system font scales:
-
-1. A standalone decorative icon: no private-use character or fallback glyph announcement.
-2. A standalone labeled icon: one image label and no extra glyph text.
-3. A text button containing a decorative icon: the text label and working button action remain.
-4. An icon-only labeled button: one useful label, button action and button role remain.
-
-Record the target/OS/browser, font scale, focus order, actual announcement, and activation result. Inspect both merged and unmerged Compose trees where tooling supports them, and inspect the browser accessibility tree separately. Existing icon catalog screens supply the font-backed icons; real screen-reader results have not been collected here. Issue #97 remains open until its original platform criteria are proven.
+Record the target, OS or browser, font scale, focus order, exact announcement
+and activation result. Compare the merged and unmerged Compose trees where
+available, and retain the browser accessibility tree separately.
+[Issue #97](https://github.com/NativeCmpKit/NativeCmpKit/issues/97)

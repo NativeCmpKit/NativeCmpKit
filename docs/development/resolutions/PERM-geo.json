@@ -1,0 +1,1484 @@
+[
+  {
+    "id": "PERM-018",
+    "status": "verified",
+    "changes": [
+      "Replace unconsumed channels with one observable LocationTrackingSnapshot and derived legacy/fix views.",
+      "Publish actual per-generation Android LocationResult fixes only after successful registration; represent initial absence explicitly."
+    ],
+    "affected_paths": [
+      "calf-geo/src/commonMain/kotlin/com.mohamedrejeb.calf/geo/LocationTracker.kt",
+      "calf-geo/src/commonMain/kotlin/com.mohamedrejeb.calf/geo/LocationTracking.kt",
+      "calf-geo/src/commonMain/kotlin/com.mohamedrejeb.calf/geo/LocationTrackingController.kt",
+      "calf-geo/src/androidMain/kotlin/com/mohamedrejeb/calf/geo/LocationTracker.kt",
+      "calf-geo/src/androidMain/kotlin/com/mohamedrejeb/calf/geo/AndroidLocationTrackingBackend.kt"
+    ],
+    "tests": [
+      {
+        "command": "./gradlew :calf-geo:desktopTest :calf-geo:testAndroidHostTest --max-workers=2 --no-configuration-cache",
+        "result": "This combined desktop+Android example command was not itself run. Separately recorded lead commands executed geo86 Android-host cases and geo38 desktop cases successfully. These are124 target/host executions, not distinct tests or physical-device checks; the combined multi-module commands each exited1 due to other modules.",
+        "evidence": [
+          "calf-geo/src/commonTest/kotlin/com/mohamedrejeb/calf/geo/LocationTrackingControllerTest.kt",
+          "calf-geo/src/androidHostTest/kotlin/com/mohamedrejeb/calf/geo/AndroidLocationTrackerTest.kt"
+        ]
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-io:desktopTest --rerun :calf-ui:desktopTest --rerun :calf-navigation:desktopTest --rerun :calf-geo:desktopTest --rerun :calf-cupertino-icons:desktopTest --rerun :calf-permissions:calf-permissions-core:desktopTest --rerun :calf-permissions:calf-permissions-background-location:desktopTest --rerun :calf-permissions:calf-permissions-bluetooth:desktopTest --rerun :calf-permissions:calf-permissions-calendar:desktopTest --rerun :calf-permissions:calf-permissions-camera:desktopTest --rerun :calf-permissions:calf-permissions-contacts:desktopTest --rerun :calf-permissions:calf-permissions-gallery:desktopTest --rerun :calf-permissions:calf-permissions-location:desktopTest --rerun :calf-permissions:calf-permissions-microphone:desktopTest --rerun :calf-permissions:calf-permissions-notifications:desktopTest --rerun :calf-permissions:calf-permissions-wifi:desktopTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Inspected lead diagnostic: combined exit1; geo desktop production compilation succeeded, geo test compilation failed on three expected-list type-inference errors, zero geo tests executed. Those assertions were corrected; the later third desktop rerun is separately recorded. This zero-test failure remains historical evidence.",
+        "evidence": [
+          "docs/development/evidence/gradle/second-library-desktop.log.result.json",
+          "docs/development/evidence/gradle/second-library-desktop.log",
+          "docs/development/evidence/gradle/second-library-desktop.summary.json"
+        ],
+        "input_state": "Uncommitted held inputs; captured input hashes unchanged during run; not immutable release evidence."
+      },
+      {
+        "command": "./gradlew :calf-io:testAndroidHostTest --rerun :calf-file-picker:testAndroidHostTest --rerun :calf-permissions:calf-permissions-core:testAndroidHostTest --rerun :calf-geo:testAndroidHostTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Scoped PASS: geo production/host compilation and 86 actual test-case executions across5 XML reports, zero failure/error/skipped nodes. Combined command exit1 because other modules failed; not a whole-command pass. All5 geo XML hashes were independently verified against the summary.",
+        "evidence": [
+          "docs/development/evidence/gradle/first-android-host.log.result.json",
+          "docs/development/evidence/gradle/first-android-host.log",
+          "docs/development/evidence/gradle/first-android-host.summary.json",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationFixTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationSubscriptionTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationTrackerTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml"
+        ],
+        "input_state": "Uncommitted source held for run; all173 selected input hashes unchanged; not immutable release evidence.",
+        "scope": "Real current-source controller/Compose snapshots plus Robolectric Android Location/Lifecycle/Looper and real GMS Tasks with injected provider transport; no physical device/live GMS location or nonAndroid runtime claim."
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-ui:desktopTest --rerun :calf-navigation:desktopTest --rerun :calf-geo:desktopTest --rerun :calf-cupertino-icons:desktopTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Scoped PASS: 38 actual geo test-case executions in 3 XML reports (controller25, math11, unsupported desktop actual2), zero failures/errors/skips. Geo compileTestKotlinDesktop and desktopTest executed; production compilation was UP-TO-DATE from the earlier successful compile. Combined command exit1 due to UI, not geo; not a whole-command PASS. All 3 geo report SHA256 values and testcase nodes independently inspected.",
+        "evidence": [
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.log.result.json",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.log",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.inputs.json",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.summary.json",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons/reports/calf-geo/build/test-results/desktopTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons/reports/calf-geo/build/test-results/desktopTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons/reports/calf-geo/build/test-results/desktopTest/TEST-com.mohamedrejeb.calf.geo.UnsupportedLocationTrackerTest.xml"
+        ],
+        "input_state": "Base 94d2492e99d5cbc060409d94d9f88febd06222d5 plus uncommitted held diagnostic changes; all183 selected inputs unchanged during command. Not immutable release evidence.",
+        "scope": "Actual desktop JVM common controller/Compose snapshots, coordinate math and explicit unsupported/no-fix desktop actual. No Android device/live GMS, Apple/browser runtime, or native desktop geolocation claim."
+      },
+      {
+        "command": "./gradlew :calf-geo:testAndroidHostTest --rerun --max-workers=2 --no-configuration-cache",
+        "result": "At handoff these assertions were unexecuted. The later recorded88-case host run passes consecutive native-result assertions; its real Compose-runtime case fails the initial harness count before native delivery. See that failed-run record and test-only bootstrap correction; rerun still required.",
+        "evidence": [
+          "calf-geo/src/androidHostTest/kotlin/com/mohamedrejeb/calf/geo/AndroidLocationTrackerTest.kt",
+          "docs/development/GEO.md"
+        ],
+        "scope": "Real Compose-runtime side-effect-only composition and native LocationResult/Tasks with injected transport; deterministic frame clock, no Android rendered UI or physical provider/device proof."
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-webview:desktopTest --rerun :calf-share:desktopTest --rerun :calf-camera-picker:desktopTest --rerun :calf-webview:testAndroidHostTest --rerun :calf-share:testAndroidHostTest --rerun :calf-camera-picker:testAndroidHostTest --rerun :calf-file-picker:testAndroidHostTest --rerun :calf-geo:testAndroidHostTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Executed geo88 cases in5 XML reports:87 passed,1 failed,0 errors/skips. Combined command exit1. Extended consecutive native LocationResult/batch test and new destroy/rebind lifecycle test passed. Compose-runtime test failed initial expected1 versus2 at test line152, before start/native delivery; dependency bytecode confirms runner startup invalidateAll on pre-existing content. Test-only setup now starts/settles runner before setContent; exact no-duplicate assertions unchanged, rerun pending.",
+        "evidence": [
+          "docs/development/evidence/gradle/first-native-and-third-android-host.log.result.json",
+          "docs/development/evidence/gradle/first-native-and-third-android-host.log",
+          "docs/development/evidence/gradle/first-native-and-third-android-host.inputs.json",
+          "docs/development/evidence/gradle/first-native-and-third-android-host.summary.json",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationFixTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationSubscriptionTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationTrackerTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml"
+        ],
+        "input_state": "Base94d2492e99d5cbc060409d94d9f88febd06222d5 plus held uncommitted diagnostic changes; all207 selected input hashes unchanged; all5 geo XML hashes independently verified. Not immutable release evidence.",
+        "scope": "Robolectric actual Android Location/Task/Lifecycle wrapper with injected provider transport and common controller/math. One actual Compose-runtime scenario failed its bootstrap count; no device/native UI/live GMS proof."
+      },
+      {
+        "command": "./gradlew :calf-io:compileTestKotlinIosSimulatorArm64 :calf-file-picker:compileTestKotlinIosSimulatorArm64 :calf-file-picker-coil:compileKotlinIosSimulatorArm64 :calf-geo:compileTestKotlinIosSimulatorArm64 :calf-navigation:compileTestKotlinIosSimulatorArm64 :calf-cupertino-icons:compileKotlinIosSimulatorArm64 :calf-camera-picker:compileTestKotlinIosSimulatorArm64 :calf-share:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-core:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-background-location:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-bluetooth:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-calendar:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-camera:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-contacts:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-gallery:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-location:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-microphone:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-notifications:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-wifi:compileTestKotlinIosSimulatorArm64 --continue --max-workers=1 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m",
+        "result": "Geo production and test iOSSimulatorArm64 KLIB tasks executed successfully; combined exit1 due other modules, all222 selected inputs unchanged. Zero native test executions: no simulator link/run, location backend, or Apple runtime PASS claimed.",
+        "evidence": [
+          "docs/development/evidence/gradle/first-ios-klib.log.result.json",
+          "docs/development/evidence/gradle/first-ios-klib.log",
+          "docs/development/evidence/gradle/first-ios-klib.verification.json"
+        ],
+        "input_state": "Held uncommitted diagnostic source, not immutable release evidence."
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-ui:compileTestKotlinIosSimulatorArm64 :calf-file-picker:testAndroidHostTest --rerun :calf-geo:testAndroidHostTest --rerun :calf-navigation:desktopTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m",
+        "result": "Scoped PASS:88 actual geo test-case executions in5 fresh XML reports, zero failures/errors/skips. compileAndroidMain, compileAndroidHostTest and testAndroidHostTest executed. Corrected Compose-runtime observation-count test passed with all exact assertions unchanged; consecutive/batched LocationResult and destroy/rebind tests passed again. Combined command exited1 because a picker host identity-fixture case failed; this is not a whole-command pass.",
+        "evidence": [
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.log.result.json",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.log",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.inputs.json",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.summary.json",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationFixTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationSubscriptionTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationTrackerTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml"
+        ],
+        "input_state": "Base94d2492e99d5cbc060409d94d9f88febd06222d5 plus uncommitted held diagnostic changes; lead receipt records all366 selected hashes unchanged. Reviewer independently matched20 captured geo inputs to current bytes and verified the log plus all5 XML hashes/counts. Not immutable release evidence.",
+        "scope": "Robolectric Android Location/Lifecycle/Looper and real GMS Tasks with injected provider transport; actual Compose Composition/Recomposer/SideEffect with controlled frame clock and no visual nodes. No physical device, live location provider/GMS, rendered UI, process restart, native/browser runtime or ABI/consumer claim.",
+        "test_count": 88,
+        "report_count": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "tracker_test_sha256": "e47c9d2784ed6c7e9e381d90d92b0ffe1d18c09db7c410dbe09de4797371e8ba",
+        "key_passed_cases": [
+          "AndroidLocationTrackerTest.nativeFixesRecomposeBothPublicViewsWithoutDuplicateOrDisposedDelivery",
+          "AndroidLocationTrackerTest.realLocationResultFlowsThroughNativeAdapterIntoBothPublicStates",
+          "AndroidLocationTrackerTest.destroyedOwnerCanBeReplacedAndExplicitlyRestartedWithANewNativeSubscription"
+        ],
+        "prior_failure_retained": "docs/development/evidence/gradle/first-native-and-third-android-host.summary.json"
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts :calf-camera-picker:jsBrowserTest :calf-file-picker:jsBrowserTest :calf-geo:jsBrowserTest :calf-io:jsBrowserTest :calf-navigation:jsBrowserTest :calf-permissions:calf-permissions-background-location:jsBrowserTest :calf-permissions:calf-permissions-bluetooth:jsBrowserTest :calf-permissions:calf-permissions-calendar:jsBrowserTest :calf-permissions:calf-permissions-camera:jsBrowserTest :calf-permissions:calf-permissions-contacts:jsBrowserTest :calf-permissions:calf-permissions-core:jsBrowserTest :calf-permissions:calf-permissions-gallery:jsBrowserTest :calf-permissions:calf-permissions-location:jsBrowserTest :calf-permissions:calf-permissions-microphone:jsBrowserTest :calf-permissions:calf-permissions-notifications:jsBrowserTest :calf-permissions:calf-permissions-wifi:jsBrowserTest :calf-share:jsBrowserTest :calf-ui:jsBrowserTest :calf-webview:jsBrowserTest",
+        "result": "Scoped geo JS PASS38/38 in3 fresh XML reports, zero failures/errors/skips. Relevant suite: LocationTrackingControllerTest (25 cases; common snapshot behavior only). Whole command exited1 with267 cases/265 passes/2 failures in NAV/WebView, and share test compilation failed before execution. This repeats existing methods on JS; do not sum shared counts across finding records.",
+        "evidence": [
+          "docs/development/evidence/js-full-001/archive.json",
+          "docs/development/evidence/js-full-001/receipt.json",
+          "docs/development/evidence/js-full-001/runtime.json",
+          "docs/development/evidence/PERM-GEO-js-first.json"
+        ],
+        "input_state": "Held dirty source at94d2492e base; helper691 snapshots equal, broader703 freeze separately recorded; reviewer matched all24 geo source/build inputs and each XML/case.",
+        "target": "jsBrowserTest on Google Chrome153.0.8010.36 Linux x64",
+        "test_count": 38,
+        "report_count": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "scope": "LocationTrackingControllerTest (25 cases; common snapshot behavior only). Actual Chrome153 JS common policy/state-machine and unsupported/helper execution, not native permission/provider adapters, OS privacy prompts, real hardware, DOM/UI rendering, Wasm/Apple execution or full ABI/consumer/release verification."
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts -Pkotlin.user.home=/root/projects/nativeCmpKit/build/wasm-tooling-runtime-001/kotlin-user-home :calf-camera-picker:wasmJsBrowserTest :calf-file-picker:wasmJsBrowserTest :calf-geo:wasmJsBrowserTest :calf-io:wasmJsBrowserTest :calf-navigation:wasmJsBrowserTest :calf-permissions:calf-permissions-background-location:wasmJsBrowserTest :calf-permissions:calf-permissions-bluetooth:wasmJsBrowserTest :calf-permissions:calf-permissions-calendar:wasmJsBrowserTest :calf-permissions:calf-permissions-camera:wasmJsBrowserTest :calf-permissions:calf-permissions-contacts:wasmJsBrowserTest :calf-permissions:calf-permissions-core:wasmJsBrowserTest :calf-permissions:calf-permissions-gallery:wasmJsBrowserTest :calf-permissions:calf-permissions-location:wasmJsBrowserTest :calf-permissions:calf-permissions-microphone:wasmJsBrowserTest :calf-permissions:calf-permissions-notifications:wasmJsBrowserTest :calf-permissions:calf-permissions-wifi:wasmJsBrowserTest :calf-share:wasmJsBrowserTest :calf-ui:wasmJsBrowserTest :calf-webview:wasmJsBrowserTest",
+        "result": "Scoped geo WASM PASS38/38 in3 fresh XML reports with zero failures/errors/skips. Relevant suite LocationTrackingControllerTest passed25/25. FullWASM004 command also passed290/290 in48 reports across19 requested modules, exit0. Existing source methods repeated on another target; do not sum overlapping finding counts.",
+        "evidence": [
+          "docs/development/evidence/wasm-full-004/archive.json",
+          "docs/development/evidence/wasm-full-004/receipt.json",
+          "docs/development/evidence/wasm-full-004/runtime.json",
+          "docs/development/evidence/wasm-full-004-context/context-review.json",
+          "docs/development/evidence/PERM-GEO-browser-004.json"
+        ],
+        "input_state": "2026-10-25 held dirty-worktree diagnostic at94d2492e99d5cbc060409d94d9f88febd06222d5; same693 selected inputs before/after both004 runs and at independent readback. All24 geo source/build inputs including both EarthRadius repair files match. Not immutable release evidence.",
+        "target": "wasmJsBrowserTest on Google Chrome153.0.8010.36 Linux x64",
+        "started_utc": "2026-10-25T01:25:19.534602+00:00",
+        "finished_utc": "2026-10-25T01:27:22.558641+00:00",
+        "test_count": 38,
+        "report_count": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "covered_suites": {
+          "LocationTrackingControllerTest": 25
+        },
+        "scope": "Common snapshot behavior only; no rendered UI or live native location. Actual Chrome153 browser execution of production common policies/state machines and explicit unsupported/helper contracts. Not Android OS/ActivityResult or Apple framework/provider execution, privacy UI, hardware, rendered DOM/Compose UI, complete API/ABI, Maven consumers, immutable candidate or release certification."
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts :calf-camera-picker:jsBrowserTest :calf-file-picker:jsBrowserTest :calf-geo:jsBrowserTest :calf-io:jsBrowserTest :calf-navigation:jsBrowserTest :calf-permissions:calf-permissions-background-location:jsBrowserTest :calf-permissions:calf-permissions-bluetooth:jsBrowserTest :calf-permissions:calf-permissions-calendar:jsBrowserTest :calf-permissions:calf-permissions-camera:jsBrowserTest :calf-permissions:calf-permissions-contacts:jsBrowserTest :calf-permissions:calf-permissions-core:jsBrowserTest :calf-permissions:calf-permissions-gallery:jsBrowserTest :calf-permissions:calf-permissions-location:jsBrowserTest :calf-permissions:calf-permissions-microphone:jsBrowserTest :calf-permissions:calf-permissions-notifications:jsBrowserTest :calf-permissions:calf-permissions-wifi:jsBrowserTest :calf-share:jsBrowserTest :calf-ui:jsBrowserTest :calf-webview:jsBrowserTest",
+        "result": "Scoped geo JS PASS38/38 in3 fresh XML reports with zero failures/errors/skips. Relevant suite LocationTrackingControllerTest passed25/25. FullJS004 command also passed290/290 in48 reports across19 requested modules, exit0. Existing source methods repeated on another target; do not sum overlapping finding counts.",
+        "evidence": [
+          "docs/development/evidence/js-full-004/archive.json",
+          "docs/development/evidence/js-full-004/receipt.json",
+          "docs/development/evidence/js-full-004/runtime.json",
+          "docs/development/evidence/js-full-004-context/context-review.json",
+          "docs/development/evidence/PERM-GEO-browser-004.json"
+        ],
+        "input_state": "2026-10-25 held dirty-worktree diagnostic at94d2492e99d5cbc060409d94d9f88febd06222d5; same693 selected inputs before/after both004 runs and at independent readback. All24 geo source/build inputs including both EarthRadius repair files match. Not immutable release evidence.",
+        "target": "jsBrowserTest on Google Chrome153.0.8010.36 Linux x64",
+        "started_utc": "2026-10-25T01:28:05.748543+00:00",
+        "finished_utc": "2026-10-25T01:30:15.776420+00:00",
+        "test_count": 38,
+        "report_count": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "covered_suites": {
+          "LocationTrackingControllerTest": 25
+        },
+        "scope": "Common snapshot behavior only; no rendered UI or live native location. Actual Chrome153 browser execution of production common policies/state machines and explicit unsupported/helper contracts. Not Android OS/ActivityResult or Apple framework/provider execution, privacy UI, hardware, rendered DOM/Compose UI, complete API/ABI, Maven consumers, immutable candidate or release certification."
+      },
+      {
+        "checkpoint": "direct-required-test-acceptance-20261027",
+        "command": "Reviewed original immutable GitHub Actions run 40414284598; no repeat of unchanged suites.",
+        "result": "All 2 original criteria accepted; issue#24 closed directly after source/result review and exact readback.",
+        "evidence": [
+          "docs/development/evidence/geo-state-acceptance-closure-20261027/acceptance.json",
+          "docs/development/evidence/geo-state-acceptance-closure-20261027/closure.json",
+          "docs/development/checkpoint-direct-closures-20261027.md"
+        ],
+        "scope": "Original finding only. Reused results are not fresh executions. Prior complete owner ledger preserved separately; native/device/consumer/ABI/legal/dependency/security and release-readiness obligations remain independent.",
+        "prior_owner_ledger": "docs/development/evidence/geo-state-acceptance-closure-20261027/prior-ledger.json"
+      }
+    ],
+    "remaining": [],
+    "compatibility": [
+      "Original public constructors/package and legacy tracker state/start/stop/bind signatures retained; additions are explicit contracts, not an ABI certification.",
+      "Legacy unknown zero values become documented NaN/null/zero-time sentinels; caller code should migrate to nullable LocationFix. Android lifecycle/main-thread and undefined-bearing behavior corrections are documented in docs/development/GEO.md."
+    ],
+    "verification_scope": "Accepted original required-test scope at immutable run40414284598 after exact source/result review; see acceptance.json for named cases, input equivalence and limitations. Issue#24 is readback-closed, not a module/native-device/API-ABI/security/release certification. Historical records and independent release gates remain.",
+    "required_tests_review": "docs/development/GEO.md#original-required-test-disposition"
+  },
+  {
+    "id": "PERM-019",
+    "status": "verified",
+    "changes": [
+      "Add common createLocationTracker factory, capability/snapshot/start-result/close contracts.",
+      "All four nonAndroid actuals return Unsupported and nullable no-fix, without console logging or fabricated zero coordinates.",
+      "Actual standalone Android common-consumer compiler exposed hidden public API dependencies. Export existing AndroidX Navigation controller and geo Google LocationCallback/Lifecycle/FragmentManager dependencies using api; no dependency version or public identity/signature changes."
+    ],
+    "affected_paths": [
+      "calf-geo/src/commonMain/kotlin/com.mohamedrejeb.calf/geo/LocationTracker.kt",
+      "calf-geo/src/commonMain/kotlin/com.mohamedrejeb.calf/geo/LocationTracking.kt",
+      "calf-geo/src/desktopMain/kotlin/com/mohamedrejeb/calf/geo/LocationTracker.kt",
+      "calf-geo/src/iosMain/kotlin/com.mohamedrejeb.calf/geo/LocationTracker.kt",
+      "calf-geo/src/jsMain/kotlin/com.mohamedrejeb.calf/geo/LocationTracker.js.kt",
+      "calf-geo/src/wasmJsMain/kotlin/com.mohamedrejeb.calf/geo/LocationTracker.wasmJs.kt",
+      "calf-geo/build.gradle.kts",
+      "tests/consumer/navigation-geo-source",
+      "docs/development/navigation-geo-public-contracts.md"
+    ],
+    "tests": [
+      {
+        "command": "./gradlew :calf-geo:desktopTest :calf-geo:testAndroidHostTest --max-workers=2 --no-configuration-cache",
+        "result": "This combined desktop+Android example command was not itself run. Separately recorded lead commands executed geo86 Android-host cases and geo38 desktop cases successfully. These are124 target/host executions, not distinct tests or physical-device checks; the combined multi-module commands each exited1 due to other modules.",
+        "evidence": [
+          "calf-geo/src/nonAndroidTest/kotlin/com/mohamedrejeb/calf/geo/UnsupportedLocationTrackerTest.kt",
+          "calf-geo/src/androidHostTest/kotlin/com/mohamedrejeb/calf/geo/AndroidLocationTrackerTest.kt"
+        ]
+      },
+      {
+        "command": "./gradlew :calf-geo:jsBrowserTest :calf-geo:wasmJsBrowserTest --max-workers=2 --no-configuration-cache",
+        "result": "Not run by this reviewer; awaiting lead-coordinated Gradle slot. No pass claimed.",
+        "evidence": [
+          "calf-geo/src/nonAndroidTest/kotlin/com/mohamedrejeb/calf/geo/UnsupportedLocationTrackerTest.kt",
+          "calf-geo/src/androidHostTest/kotlin/com/mohamedrejeb/calf/geo/AndroidLocationTrackerTest.kt"
+        ]
+      },
+      {
+        "command": "./gradlew :calf-geo:iosSimulatorArm64Test --max-workers=2 --no-configuration-cache # macOS/Xcode host",
+        "result": "Not run by this reviewer; awaiting lead-coordinated Gradle slot. No pass claimed.",
+        "evidence": [
+          "calf-geo/src/nonAndroidTest/kotlin/com/mohamedrejeb/calf/geo/UnsupportedLocationTrackerTest.kt",
+          "calf-geo/src/androidHostTest/kotlin/com/mohamedrejeb/calf/geo/AndroidLocationTrackerTest.kt"
+        ]
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-io:desktopTest --rerun :calf-ui:desktopTest --rerun :calf-navigation:desktopTest --rerun :calf-geo:desktopTest --rerun :calf-cupertino-icons:desktopTest --rerun :calf-permissions:calf-permissions-core:desktopTest --rerun :calf-permissions:calf-permissions-background-location:desktopTest --rerun :calf-permissions:calf-permissions-bluetooth:desktopTest --rerun :calf-permissions:calf-permissions-calendar:desktopTest --rerun :calf-permissions:calf-permissions-camera:desktopTest --rerun :calf-permissions:calf-permissions-contacts:desktopTest --rerun :calf-permissions:calf-permissions-gallery:desktopTest --rerun :calf-permissions:calf-permissions-location:desktopTest --rerun :calf-permissions:calf-permissions-microphone:desktopTest --rerun :calf-permissions:calf-permissions-notifications:desktopTest --rerun :calf-permissions:calf-permissions-wifi:desktopTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Inspected lead diagnostic: combined exit1; geo desktop production compilation succeeded, geo test compilation failed on three expected-list type-inference errors, zero geo tests executed. Those assertions were corrected; the later third desktop rerun is separately recorded. This zero-test failure remains historical evidence.",
+        "evidence": [
+          "docs/development/evidence/gradle/second-library-desktop.log.result.json",
+          "docs/development/evidence/gradle/second-library-desktop.log",
+          "docs/development/evidence/gradle/second-library-desktop.summary.json"
+        ],
+        "input_state": "Uncommitted held inputs; captured input hashes unchanged during run; not immutable release evidence."
+      },
+      {
+        "command": "./gradlew :calf-io:testAndroidHostTest --rerun :calf-file-picker:testAndroidHostTest --rerun :calf-permissions:calf-permissions-core:testAndroidHostTest --rerun :calf-geo:testAndroidHostTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Scoped PASS: geo production/host compilation and 86 actual test-case executions across5 XML reports, zero failure/error/skipped nodes. Combined command exit1 because other modules failed; not a whole-command pass. All5 geo XML hashes were independently verified against the summary.",
+        "evidence": [
+          "docs/development/evidence/gradle/first-android-host.log.result.json",
+          "docs/development/evidence/gradle/first-android-host.log",
+          "docs/development/evidence/gradle/first-android-host.summary.json",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationFixTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationSubscriptionTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationTrackerTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml"
+        ],
+        "input_state": "Uncommitted source held for run; all173 selected input hashes unchanged; not immutable release evidence.",
+        "scope": "Real current-source controller/Compose snapshots plus Robolectric Android Location/Lifecycle/Looper and real GMS Tasks with injected provider transport; no physical device/live GMS location or nonAndroid runtime claim."
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-ui:desktopTest --rerun :calf-navigation:desktopTest --rerun :calf-geo:desktopTest --rerun :calf-cupertino-icons:desktopTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Scoped PASS: 38 actual geo test-case executions in 3 XML reports (controller25, math11, unsupported desktop actual2), zero failures/errors/skips. Geo compileTestKotlinDesktop and desktopTest executed; production compilation was UP-TO-DATE from the earlier successful compile. Combined command exit1 due to UI, not geo; not a whole-command PASS. All 3 geo report SHA256 values and testcase nodes independently inspected.",
+        "evidence": [
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.log.result.json",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.log",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.inputs.json",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.summary.json",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons/reports/calf-geo/build/test-results/desktopTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons/reports/calf-geo/build/test-results/desktopTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons/reports/calf-geo/build/test-results/desktopTest/TEST-com.mohamedrejeb.calf.geo.UnsupportedLocationTrackerTest.xml"
+        ],
+        "input_state": "Base 94d2492e99d5cbc060409d94d9f88febd06222d5 plus uncommitted held diagnostic changes; all183 selected inputs unchanged during command. Not immutable release evidence.",
+        "scope": "Actual desktop JVM common controller/Compose snapshots, coordinate math and explicit unsupported/no-fix desktop actual. No Android device/live GMS, Apple/browser runtime, or native desktop geolocation claim."
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-webview:desktopTest --rerun :calf-share:desktopTest --rerun :calf-camera-picker:desktopTest --rerun :calf-webview:testAndroidHostTest --rerun :calf-share:testAndroidHostTest --rerun :calf-camera-picker:testAndroidHostTest --rerun :calf-file-picker:testAndroidHostTest --rerun :calf-geo:testAndroidHostTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Executed geo88 cases in5 XML reports:87 passed,1 failed,0 errors/skips. Combined command exit1. Extended consecutive native LocationResult/batch test and new destroy/rebind lifecycle test passed. Compose-runtime test failed initial expected1 versus2 at test line152, before start/native delivery; dependency bytecode confirms runner startup invalidateAll on pre-existing content. Test-only setup now starts/settles runner before setContent; exact no-duplicate assertions unchanged, rerun pending.",
+        "evidence": [
+          "docs/development/evidence/gradle/first-native-and-third-android-host.log.result.json",
+          "docs/development/evidence/gradle/first-native-and-third-android-host.log",
+          "docs/development/evidence/gradle/first-native-and-third-android-host.inputs.json",
+          "docs/development/evidence/gradle/first-native-and-third-android-host.summary.json",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationFixTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationSubscriptionTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationTrackerTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml"
+        ],
+        "input_state": "Base94d2492e99d5cbc060409d94d9f88febd06222d5 plus held uncommitted diagnostic changes; all207 selected input hashes unchanged; all5 geo XML hashes independently verified. Not immutable release evidence.",
+        "scope": "Robolectric actual Android Location/Task/Lifecycle wrapper with injected provider transport and common controller/math. One actual Compose-runtime scenario failed its bootstrap count; no device/native UI/live GMS proof."
+      },
+      {
+        "command": "./gradlew :calf-io:compileTestKotlinIosSimulatorArm64 :calf-file-picker:compileTestKotlinIosSimulatorArm64 :calf-file-picker-coil:compileKotlinIosSimulatorArm64 :calf-geo:compileTestKotlinIosSimulatorArm64 :calf-navigation:compileTestKotlinIosSimulatorArm64 :calf-cupertino-icons:compileKotlinIosSimulatorArm64 :calf-camera-picker:compileTestKotlinIosSimulatorArm64 :calf-share:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-core:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-background-location:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-bluetooth:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-calendar:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-camera:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-contacts:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-gallery:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-location:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-microphone:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-notifications:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-wifi:compileTestKotlinIosSimulatorArm64 --continue --max-workers=1 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m",
+        "result": "Geo production and test iOSSimulatorArm64 KLIB tasks executed successfully; combined exit1 due other modules, all222 selected inputs unchanged. Zero native test executions: no simulator link/run, location backend, or Apple runtime PASS claimed.",
+        "evidence": [
+          "docs/development/evidence/gradle/first-ios-klib.log.result.json",
+          "docs/development/evidence/gradle/first-ios-klib.log",
+          "docs/development/evidence/gradle/first-ios-klib.verification.json"
+        ],
+        "input_state": "Held uncommitted diagnostic source, not immutable release evidence."
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-ui:compileTestKotlinIosSimulatorArm64 :calf-file-picker:testAndroidHostTest --rerun :calf-geo:testAndroidHostTest --rerun :calf-navigation:desktopTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m",
+        "result": "Scoped PASS:88 actual geo test-case executions in5 fresh XML reports, zero failures/errors/skips. compileAndroidMain, compileAndroidHostTest and testAndroidHostTest executed. Corrected Compose-runtime observation-count test passed with all exact assertions unchanged; consecutive/batched LocationResult and destroy/rebind tests passed again. Combined command exited1 because a picker host identity-fixture case failed; this is not a whole-command pass.",
+        "evidence": [
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.log.result.json",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.log",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.inputs.json",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.summary.json",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationFixTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationSubscriptionTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationTrackerTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml"
+        ],
+        "input_state": "Base94d2492e99d5cbc060409d94d9f88febd06222d5 plus uncommitted held diagnostic changes; lead receipt records all366 selected hashes unchanged. Reviewer independently matched20 captured geo inputs to current bytes and verified the log plus all5 XML hashes/counts. Not immutable release evidence.",
+        "scope": "Robolectric Android Location/Lifecycle/Looper and real GMS Tasks with injected provider transport; actual Compose Composition/Recomposer/SideEffect with controlled frame clock and no visual nodes. No physical device, live location provider/GMS, rendered UI, process restart, native/browser runtime or ABI/consumer claim.",
+        "test_count": 88,
+        "report_count": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "tracker_test_sha256": "e47c9d2784ed6c7e9e381d90d92b0ffe1d18c09db7c410dbe09de4797371e8ba",
+        "key_passed_cases": [
+          "AndroidLocationTrackerTest.nativeFixesRecomposeBothPublicViewsWithoutDuplicateOrDisposedDelivery",
+          "AndroidLocationTrackerTest.realLocationResultFlowsThroughNativeAdapterIntoBothPublicStates",
+          "AndroidLocationTrackerTest.destroyedOwnerCanBeReplacedAndExplicitlyRestartedWithANewNativeSubscription"
+        ],
+        "prior_failure_retained": "docs/development/evidence/gradle/first-native-and-third-android-host.summary.json"
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts :calf-camera-picker:jsBrowserTest :calf-file-picker:jsBrowserTest :calf-geo:jsBrowserTest :calf-io:jsBrowserTest :calf-navigation:jsBrowserTest :calf-permissions:calf-permissions-background-location:jsBrowserTest :calf-permissions:calf-permissions-bluetooth:jsBrowserTest :calf-permissions:calf-permissions-calendar:jsBrowserTest :calf-permissions:calf-permissions-camera:jsBrowserTest :calf-permissions:calf-permissions-contacts:jsBrowserTest :calf-permissions:calf-permissions-core:jsBrowserTest :calf-permissions:calf-permissions-gallery:jsBrowserTest :calf-permissions:calf-permissions-location:jsBrowserTest :calf-permissions:calf-permissions-microphone:jsBrowserTest :calf-permissions:calf-permissions-notifications:jsBrowserTest :calf-permissions:calf-permissions-wifi:jsBrowserTest :calf-share:jsBrowserTest :calf-ui:jsBrowserTest :calf-webview:jsBrowserTest",
+        "result": "Scoped geo JS PASS38/38 in3 fresh XML reports, zero failures/errors/skips. Relevant suite: UnsupportedLocationTrackerTest (2 cases through actual JS/common factory). Whole command exited1 with267 cases/265 passes/2 failures in NAV/WebView, and share test compilation failed before execution. This repeats existing methods on JS; do not sum shared counts across finding records.",
+        "evidence": [
+          "docs/development/evidence/js-full-001/archive.json",
+          "docs/development/evidence/js-full-001/receipt.json",
+          "docs/development/evidence/js-full-001/runtime.json",
+          "docs/development/evidence/PERM-GEO-js-first.json"
+        ],
+        "input_state": "Held dirty source at94d2492e base; helper691 snapshots equal, broader703 freeze separately recorded; reviewer matched all24 geo source/build inputs and each XML/case.",
+        "target": "jsBrowserTest on Google Chrome153.0.8010.36 Linux x64",
+        "test_count": 38,
+        "report_count": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "scope": "UnsupportedLocationTrackerTest (2 cases through actual JS/common factory). Actual Chrome153 JS common policy/state-machine and unsupported/helper execution, not native permission/provider adapters, OS privacy prompts, real hardware, DOM/UI rendering, Wasm/Apple execution or full ABI/consumer/release verification."
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts -Pkotlin.user.home=/root/projects/nativeCmpKit/build/wasm-tooling-runtime-001/kotlin-user-home :calf-camera-picker:wasmJsBrowserTest :calf-file-picker:wasmJsBrowserTest :calf-geo:wasmJsBrowserTest :calf-io:wasmJsBrowserTest :calf-navigation:wasmJsBrowserTest :calf-permissions:calf-permissions-background-location:wasmJsBrowserTest :calf-permissions:calf-permissions-bluetooth:wasmJsBrowserTest :calf-permissions:calf-permissions-calendar:wasmJsBrowserTest :calf-permissions:calf-permissions-camera:wasmJsBrowserTest :calf-permissions:calf-permissions-contacts:wasmJsBrowserTest :calf-permissions:calf-permissions-core:wasmJsBrowserTest :calf-permissions:calf-permissions-gallery:wasmJsBrowserTest :calf-permissions:calf-permissions-location:wasmJsBrowserTest :calf-permissions:calf-permissions-microphone:wasmJsBrowserTest :calf-permissions:calf-permissions-notifications:wasmJsBrowserTest :calf-permissions:calf-permissions-wifi:wasmJsBrowserTest :calf-share:wasmJsBrowserTest :calf-ui:wasmJsBrowserTest :calf-webview:wasmJsBrowserTest",
+        "result": "Scoped geo WASM PASS38/38 in3 fresh XML reports with zero failures/errors/skips. Relevant suite UnsupportedLocationTrackerTest passed2/2. FullWASM004 command also passed290/290 in48 reports across19 requested modules, exit0. Existing source methods repeated on another target; do not sum overlapping finding counts.",
+        "evidence": [
+          "docs/development/evidence/wasm-full-004/archive.json",
+          "docs/development/evidence/wasm-full-004/receipt.json",
+          "docs/development/evidence/wasm-full-004/runtime.json",
+          "docs/development/evidence/wasm-full-004-context/context-review.json",
+          "docs/development/evidence/PERM-GEO-browser-004.json"
+        ],
+        "input_state": "2026-10-25 held dirty-worktree diagnostic at94d2492e99d5cbc060409d94d9f88febd06222d5; same693 selected inputs before/after both004 runs and at independent readback. All24 geo source/build inputs including both EarthRadius repair files match. Not immutable release evidence.",
+        "target": "wasmJsBrowserTest on Google Chrome153.0.8010.36 Linux x64",
+        "started_utc": "2026-10-25T01:25:19.534602+00:00",
+        "finished_utc": "2026-10-25T01:27:22.558641+00:00",
+        "test_count": 38,
+        "report_count": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "covered_suites": {
+          "UnsupportedLocationTrackerTest": 2
+        },
+        "scope": "Public createLocationTracker() and each real target actual; actual acquisition is Unsupported, not a working browser geolocation backend. Actual Chrome153 browser execution of production common policies/state machines and explicit unsupported/helper contracts. Not Android OS/ActivityResult or Apple framework/provider execution, privacy UI, hardware, rendered DOM/Compose UI, complete API/ABI, Maven consumers, immutable candidate or release certification."
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts :calf-camera-picker:jsBrowserTest :calf-file-picker:jsBrowserTest :calf-geo:jsBrowserTest :calf-io:jsBrowserTest :calf-navigation:jsBrowserTest :calf-permissions:calf-permissions-background-location:jsBrowserTest :calf-permissions:calf-permissions-bluetooth:jsBrowserTest :calf-permissions:calf-permissions-calendar:jsBrowserTest :calf-permissions:calf-permissions-camera:jsBrowserTest :calf-permissions:calf-permissions-contacts:jsBrowserTest :calf-permissions:calf-permissions-core:jsBrowserTest :calf-permissions:calf-permissions-gallery:jsBrowserTest :calf-permissions:calf-permissions-location:jsBrowserTest :calf-permissions:calf-permissions-microphone:jsBrowserTest :calf-permissions:calf-permissions-notifications:jsBrowserTest :calf-permissions:calf-permissions-wifi:jsBrowserTest :calf-share:jsBrowserTest :calf-ui:jsBrowserTest :calf-webview:jsBrowserTest",
+        "result": "Scoped geo JS PASS38/38 in3 fresh XML reports with zero failures/errors/skips. Relevant suite UnsupportedLocationTrackerTest passed2/2. FullJS004 command also passed290/290 in48 reports across19 requested modules, exit0. Existing source methods repeated on another target; do not sum overlapping finding counts.",
+        "evidence": [
+          "docs/development/evidence/js-full-004/archive.json",
+          "docs/development/evidence/js-full-004/receipt.json",
+          "docs/development/evidence/js-full-004/runtime.json",
+          "docs/development/evidence/js-full-004-context/context-review.json",
+          "docs/development/evidence/PERM-GEO-browser-004.json"
+        ],
+        "input_state": "2026-10-25 held dirty-worktree diagnostic at94d2492e99d5cbc060409d94d9f88febd06222d5; same693 selected inputs before/after both004 runs and at independent readback. All24 geo source/build inputs including both EarthRadius repair files match. Not immutable release evidence.",
+        "target": "jsBrowserTest on Google Chrome153.0.8010.36 Linux x64",
+        "started_utc": "2026-10-25T01:28:05.748543+00:00",
+        "finished_utc": "2026-10-25T01:30:15.776420+00:00",
+        "test_count": 38,
+        "report_count": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "covered_suites": {
+          "UnsupportedLocationTrackerTest": 2
+        },
+        "scope": "Public createLocationTracker() and each real target actual; actual acquisition is Unsupported, not a working browser geolocation backend. Actual Chrome153 browser execution of production common policies/state machines and explicit unsupported/helper contracts. Not Android OS/ActivityResult or Apple framework/provider execution, privacy UI, hardware, rendered DOM/Compose UI, complete API/ABI, Maven consumers, immutable candidate or release certification."
+      },
+      {
+        "command": "Focused public source consumer Android001/002/003 and important tooling events in docs/development/evidence/navigation-geo-public-contracts-20261030/implementation001/README.md",
+        "result": "Actual Android003 compiler FAILED1/125.03s with1004 inputs held at public AndroidX NavHostController and GMS LocationCallback; earlier caller init-path/offline acquisition failures preserved. Owning API-dependency patch prepared.101 distinct synthetic methods accepted after failed owning guards only; actionlint1.7.12 and finite native1-case CLI preflight pass. ZERO new consumer success or native/runtime execution.",
+        "evidence": [
+          "docs/development/evidence/navigation-geo-public-contracts-20261030/implementation001/README.md",
+          "docs/development/evidence/navigation-geo-public-contracts-20261030/implementation001/consumer-android003.json",
+          "docs/development/evidence/navigation-geo-public-contracts-20261030/implementation001/important-tools.json"
+        ],
+        "scope": "Source integration for intentionally unpublished experiments, not packages/ABI or a sample. Exactly one new native Android BACK method requested; accepted unchanged nav/geo runtime tests must be reused only after exact applicability review."
+      },
+      {
+        "command": "Immutable six-target standalone source consumer; see actual command/result",
+        "result": "PASS six fresh compiler tasks at6fd89634, exit0/169.04s;1007 held before/after inputs, six exact begin/end markers. Zero runtime tests, Apple KLIB only; existing Android public dependencies exported without version/signature change.",
+        "evidence": [
+          "docs/development/evidence/navigation-geo-public-contracts-20261030/consumer-matrix001/build.log.result.json",
+          "docs/development/evidence/navigation-geo-public-contracts-20261030/consumer-matrix001/marker-review.json"
+        ],
+        "scope": "Source consumer, not packaged Maven/ABI/Apple linking."
+      },
+      {
+        "command": "Read-only original-criteria and exact23-source/runtime applicability review of40528445496/40414284598; no accepted runtime rerun",
+        "result": "Both original requirements reviewed; ten actual accepted unsupported/no-fix/close and Android foreground/common-factory/registered-fix executions reused. All23 geo sources/relevant dependency versions unchanged. Explicit unavailable backends satisfy chosen original recommendation; acquisition-specific tests are not applicable, not claimed passed. #115 independently CLOSED/completed preserving body/title/labels.",
+        "evidence": [
+          "docs/development/evidence/navigation-geo-public-contracts-20261030/geo-closure001/geo-runtime-reuse-review.json",
+          "docs/development/evidence/navigation-geo-public-contracts-20261030/geo-closure001/PERM-019-original-criteria-acceptance.json",
+          "docs/development/evidence/navigation-geo-public-contracts-20261030/geo-closure001/PERM-019-closure-readback.json"
+        ],
+        "scope": "Actual unsupported target contracts and Android host production/GMS models with injected transport, not GPS/devices/privacy certification."
+      }
+    ],
+    "remaining": [],
+    "compatibility": [
+      "Original public constructors/package and legacy tracker state/start/stop/bind signatures retained; additions are explicit contracts, not an ABI certification.",
+      "Legacy unknown zero values become documented NaN/null/zero-time sentinels; caller code should migrate to nullable LocationFix. Android lifecycle/main-thread and undefined-bearing behavior corrections are documented in docs/development/GEO.md."
+    ],
+    "verification_scope": "Verified original experimental/unavailable/common factory contract: fresh six-target source consumer and ten exact unchanged accepted runtime outcomes. Non-Android acquisition explicitly unsupported. Android host uses injected GMS transport, not physical GPS. Original requirements reviewed and #115 CLOSED/completed; independent PERM021/device/minimum/packaged/ABI/dependency/legal/security/release gates remain.",
+    "required_tests_review": "docs/development/evidence/navigation-geo-public-contracts-20261030/geo-closure001/PERM-019-original-criteria-acceptance.json"
+  },
+  {
+    "id": "PERM-020",
+    "status": "verified",
+    "changes": [
+      "Use per-session callback identities, one current bound owner/observer, explicit unbind and terminal close.",
+      "Invalidate before removal, gate starts and rebinds on lifecycle>=STARTED, stop on ON_STOP, unbind on destruction, and suppress obsolete callbacks.",
+      "Cancel registration ownership without leaking an unowned coroutine scope; observe/remedy pending-registration removal races."
+    ],
+    "affected_paths": [
+      "calf-geo/src/commonMain/kotlin/com.mohamedrejeb.calf/geo/LocationTrackingController.kt",
+      "calf-geo/src/androidMain/kotlin/com/mohamedrejeb/calf/geo/LocationTracker.kt",
+      "calf-geo/src/androidMain/kotlin/com/mohamedrejeb/calf/geo/AndroidLocationTrackingBackend.kt",
+      "calf-geo/src/androidDeviceTest/kotlin/com/mohamedrejeb/calf/geo/AndroidLocationOwnershipTest.kt"
+    ],
+    "tests": [
+      {
+        "command": "./gradlew :calf-geo:desktopTest :calf-geo:testAndroidHostTest --max-workers=2 --no-configuration-cache",
+        "result": "This combined desktop+Android example command was not itself run. Separately recorded lead commands executed geo86 Android-host cases and geo38 desktop cases successfully. These are124 target/host executions, not distinct tests or physical-device checks; the combined multi-module commands each exited1 due to other modules.",
+        "evidence": [
+          "calf-geo/src/commonTest/kotlin/com/mohamedrejeb/calf/geo/LocationTrackingControllerTest.kt",
+          "calf-geo/src/androidHostTest/kotlin/com/mohamedrejeb/calf/geo/AndroidLocationTrackerTest.kt",
+          "calf-geo/src/androidHostTest/kotlin/com/mohamedrejeb/calf/geo/AndroidLocationSubscriptionTest.kt"
+        ]
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-io:desktopTest --rerun :calf-ui:desktopTest --rerun :calf-navigation:desktopTest --rerun :calf-geo:desktopTest --rerun :calf-cupertino-icons:desktopTest --rerun :calf-permissions:calf-permissions-core:desktopTest --rerun :calf-permissions:calf-permissions-background-location:desktopTest --rerun :calf-permissions:calf-permissions-bluetooth:desktopTest --rerun :calf-permissions:calf-permissions-calendar:desktopTest --rerun :calf-permissions:calf-permissions-camera:desktopTest --rerun :calf-permissions:calf-permissions-contacts:desktopTest --rerun :calf-permissions:calf-permissions-gallery:desktopTest --rerun :calf-permissions:calf-permissions-location:desktopTest --rerun :calf-permissions:calf-permissions-microphone:desktopTest --rerun :calf-permissions:calf-permissions-notifications:desktopTest --rerun :calf-permissions:calf-permissions-wifi:desktopTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Inspected lead diagnostic: combined exit1; geo desktop production compilation succeeded, geo test compilation failed on three expected-list type-inference errors, zero geo tests executed. Those assertions were corrected; the later third desktop rerun is separately recorded. This zero-test failure remains historical evidence.",
+        "evidence": [
+          "docs/development/evidence/gradle/second-library-desktop.log.result.json",
+          "docs/development/evidence/gradle/second-library-desktop.log",
+          "docs/development/evidence/gradle/second-library-desktop.summary.json"
+        ],
+        "input_state": "Uncommitted held inputs; captured input hashes unchanged during run; not immutable release evidence."
+      },
+      {
+        "command": "./gradlew :calf-io:testAndroidHostTest --rerun :calf-file-picker:testAndroidHostTest --rerun :calf-permissions:calf-permissions-core:testAndroidHostTest --rerun :calf-geo:testAndroidHostTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Scoped PASS: geo production/host compilation and 86 actual test-case executions across5 XML reports, zero failure/error/skipped nodes. Combined command exit1 because other modules failed; not a whole-command pass. All5 geo XML hashes were independently verified against the summary.",
+        "evidence": [
+          "docs/development/evidence/gradle/first-android-host.log.result.json",
+          "docs/development/evidence/gradle/first-android-host.log",
+          "docs/development/evidence/gradle/first-android-host.summary.json",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationFixTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationSubscriptionTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationTrackerTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml"
+        ],
+        "input_state": "Uncommitted source held for run; all173 selected input hashes unchanged; not immutable release evidence.",
+        "scope": "Real current-source controller/Compose snapshots plus Robolectric Android Location/Lifecycle/Looper and real GMS Tasks with injected provider transport; no physical device/live GMS location or nonAndroid runtime claim."
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-ui:desktopTest --rerun :calf-navigation:desktopTest --rerun :calf-geo:desktopTest --rerun :calf-cupertino-icons:desktopTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Scoped PASS: 38 actual geo test-case executions in 3 XML reports (controller25, math11, unsupported desktop actual2), zero failures/errors/skips. Geo compileTestKotlinDesktop and desktopTest executed; production compilation was UP-TO-DATE from the earlier successful compile. Combined command exit1 due to UI, not geo; not a whole-command PASS. All 3 geo report SHA256 values and testcase nodes independently inspected.",
+        "evidence": [
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.log.result.json",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.log",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.inputs.json",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.summary.json",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons/reports/calf-geo/build/test-results/desktopTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons/reports/calf-geo/build/test-results/desktopTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons/reports/calf-geo/build/test-results/desktopTest/TEST-com.mohamedrejeb.calf.geo.UnsupportedLocationTrackerTest.xml"
+        ],
+        "input_state": "Base 94d2492e99d5cbc060409d94d9f88febd06222d5 plus uncommitted held diagnostic changes; all183 selected inputs unchanged during command. Not immutable release evidence.",
+        "scope": "Actual desktop JVM common controller/Compose snapshots, coordinate math and explicit unsupported/no-fix desktop actual. No Android device/live GMS, Apple/browser runtime, or native desktop geolocation claim."
+      },
+      {
+        "command": "./gradlew :calf-geo:testAndroidHostTest --rerun --max-workers=2 --no-configuration-cache",
+        "result": "At handoff this method was unexecuted. The later recorded88-case host run passes actual-wrapper/native-adapter destroy→new-owner bind/explicit restart and late old-provider cleanup/callback suppression. That host suite still has a separate Compose-test failure; no full-suite or device PASS claimed.",
+        "evidence": [
+          "calf-geo/src/androidHostTest/kotlin/com/mohamedrejeb/calf/geo/AndroidLocationTrackerTest.kt",
+          "docs/development/GEO.md"
+        ],
+        "scope": "Robolectric actual wrapper/adapter/LifecycleRegistry with injected provider transport; not Android process restoration or physical leak/GC proof."
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-webview:desktopTest --rerun :calf-share:desktopTest --rerun :calf-camera-picker:desktopTest --rerun :calf-webview:testAndroidHostTest --rerun :calf-share:testAndroidHostTest --rerun :calf-camera-picker:testAndroidHostTest --rerun :calf-file-picker:testAndroidHostTest --rerun :calf-geo:testAndroidHostTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Executed geo88 cases in5 XML reports:87 passed,1 failed,0 errors/skips. Combined command exit1. Extended consecutive native LocationResult/batch test and new destroy/rebind lifecycle test passed. Compose-runtime test failed initial expected1 versus2 at test line152, before start/native delivery; dependency bytecode confirms runner startup invalidateAll on pre-existing content. Test-only setup now starts/settles runner before setContent; exact no-duplicate assertions unchanged, rerun pending.",
+        "evidence": [
+          "docs/development/evidence/gradle/first-native-and-third-android-host.log.result.json",
+          "docs/development/evidence/gradle/first-native-and-third-android-host.log",
+          "docs/development/evidence/gradle/first-native-and-third-android-host.inputs.json",
+          "docs/development/evidence/gradle/first-native-and-third-android-host.summary.json",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationFixTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationSubscriptionTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationTrackerTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml"
+        ],
+        "input_state": "Base94d2492e99d5cbc060409d94d9f88febd06222d5 plus held uncommitted diagnostic changes; all207 selected input hashes unchanged; all5 geo XML hashes independently verified. Not immutable release evidence.",
+        "scope": "Robolectric actual Android Location/Task/Lifecycle wrapper with injected provider transport and common controller/math. One actual Compose-runtime scenario failed its bootstrap count; no device/native UI/live GMS proof."
+      },
+      {
+        "command": "./gradlew :calf-io:compileTestKotlinIosSimulatorArm64 :calf-file-picker:compileTestKotlinIosSimulatorArm64 :calf-file-picker-coil:compileKotlinIosSimulatorArm64 :calf-geo:compileTestKotlinIosSimulatorArm64 :calf-navigation:compileTestKotlinIosSimulatorArm64 :calf-cupertino-icons:compileKotlinIosSimulatorArm64 :calf-camera-picker:compileTestKotlinIosSimulatorArm64 :calf-share:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-core:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-background-location:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-bluetooth:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-calendar:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-camera:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-contacts:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-gallery:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-location:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-microphone:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-notifications:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-wifi:compileTestKotlinIosSimulatorArm64 --continue --max-workers=1 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m",
+        "result": "Geo production and test iOSSimulatorArm64 KLIB tasks executed successfully; combined exit1 due other modules, all222 selected inputs unchanged. Zero native test executions: no simulator link/run, location backend, or Apple runtime PASS claimed.",
+        "evidence": [
+          "docs/development/evidence/gradle/first-ios-klib.log.result.json",
+          "docs/development/evidence/gradle/first-ios-klib.log",
+          "docs/development/evidence/gradle/first-ios-klib.verification.json"
+        ],
+        "input_state": "Held uncommitted diagnostic source, not immutable release evidence."
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-ui:compileTestKotlinIosSimulatorArm64 :calf-file-picker:testAndroidHostTest --rerun :calf-geo:testAndroidHostTest --rerun :calf-navigation:desktopTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m",
+        "result": "Scoped PASS:88 actual geo test-case executions in5 fresh XML reports, zero failures/errors/skips. compileAndroidMain, compileAndroidHostTest and testAndroidHostTest executed. Corrected Compose-runtime observation-count test passed with all exact assertions unchanged; consecutive/batched LocationResult and destroy/rebind tests passed again. Combined command exited1 because a picker host identity-fixture case failed; this is not a whole-command pass.",
+        "evidence": [
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.log.result.json",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.log",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.inputs.json",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.summary.json",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationFixTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationSubscriptionTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationTrackerTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml"
+        ],
+        "input_state": "Base94d2492e99d5cbc060409d94d9f88febd06222d5 plus uncommitted held diagnostic changes; lead receipt records all366 selected hashes unchanged. Reviewer independently matched20 captured geo inputs to current bytes and verified the log plus all5 XML hashes/counts. Not immutable release evidence.",
+        "scope": "Robolectric Android Location/Lifecycle/Looper and real GMS Tasks with injected provider transport; actual Compose Composition/Recomposer/SideEffect with controlled frame clock and no visual nodes. No physical device, live location provider/GMS, rendered UI, process restart, native/browser runtime or ABI/consumer claim.",
+        "test_count": 88,
+        "report_count": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "tracker_test_sha256": "e47c9d2784ed6c7e9e381d90d92b0ffe1d18c09db7c410dbe09de4797371e8ba",
+        "key_passed_cases": [
+          "AndroidLocationTrackerTest.nativeFixesRecomposeBothPublicViewsWithoutDuplicateOrDisposedDelivery",
+          "AndroidLocationTrackerTest.realLocationResultFlowsThroughNativeAdapterIntoBothPublicStates",
+          "AndroidLocationTrackerTest.destroyedOwnerCanBeReplacedAndExplicitlyRestartedWithANewNativeSubscription"
+        ],
+        "prior_failure_retained": "docs/development/evidence/gradle/first-native-and-third-android-host.summary.json"
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts :calf-camera-picker:jsBrowserTest :calf-file-picker:jsBrowserTest :calf-geo:jsBrowserTest :calf-io:jsBrowserTest :calf-navigation:jsBrowserTest :calf-permissions:calf-permissions-background-location:jsBrowserTest :calf-permissions:calf-permissions-bluetooth:jsBrowserTest :calf-permissions:calf-permissions-calendar:jsBrowserTest :calf-permissions:calf-permissions-camera:jsBrowserTest :calf-permissions:calf-permissions-contacts:jsBrowserTest :calf-permissions:calf-permissions-core:jsBrowserTest :calf-permissions:calf-permissions-gallery:jsBrowserTest :calf-permissions:calf-permissions-location:jsBrowserTest :calf-permissions:calf-permissions-microphone:jsBrowserTest :calf-permissions:calf-permissions-notifications:jsBrowserTest :calf-permissions:calf-permissions-wifi:jsBrowserTest :calf-share:jsBrowserTest :calf-ui:jsBrowserTest :calf-webview:jsBrowserTest",
+        "result": "Scoped geo JS PASS38/38 in3 fresh XML reports, zero failures/errors/skips. Relevant suite: LocationTrackingControllerTest (25 cases; injected ownership/cleanup events). Whole command exited1 with267 cases/265 passes/2 failures in NAV/WebView, and share test compilation failed before execution. This repeats existing methods on JS; do not sum shared counts across finding records.",
+        "evidence": [
+          "docs/development/evidence/js-full-001/archive.json",
+          "docs/development/evidence/js-full-001/receipt.json",
+          "docs/development/evidence/js-full-001/runtime.json",
+          "docs/development/evidence/PERM-GEO-js-first.json"
+        ],
+        "input_state": "Held dirty source at94d2492e base; helper691 snapshots equal, broader703 freeze separately recorded; reviewer matched all24 geo source/build inputs and each XML/case.",
+        "target": "jsBrowserTest on Google Chrome153.0.8010.36 Linux x64",
+        "test_count": 38,
+        "report_count": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "scope": "LocationTrackingControllerTest (25 cases; injected ownership/cleanup events). Actual Chrome153 JS common policy/state-machine and unsupported/helper execution, not native permission/provider adapters, OS privacy prompts, real hardware, DOM/UI rendering, Wasm/Apple execution or full ABI/consumer/release verification."
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts -Pkotlin.user.home=/root/projects/nativeCmpKit/build/wasm-tooling-runtime-001/kotlin-user-home :calf-camera-picker:wasmJsBrowserTest :calf-file-picker:wasmJsBrowserTest :calf-geo:wasmJsBrowserTest :calf-io:wasmJsBrowserTest :calf-navigation:wasmJsBrowserTest :calf-permissions:calf-permissions-background-location:wasmJsBrowserTest :calf-permissions:calf-permissions-bluetooth:wasmJsBrowserTest :calf-permissions:calf-permissions-calendar:wasmJsBrowserTest :calf-permissions:calf-permissions-camera:wasmJsBrowserTest :calf-permissions:calf-permissions-contacts:wasmJsBrowserTest :calf-permissions:calf-permissions-core:wasmJsBrowserTest :calf-permissions:calf-permissions-gallery:wasmJsBrowserTest :calf-permissions:calf-permissions-location:wasmJsBrowserTest :calf-permissions:calf-permissions-microphone:wasmJsBrowserTest :calf-permissions:calf-permissions-notifications:wasmJsBrowserTest :calf-permissions:calf-permissions-wifi:wasmJsBrowserTest :calf-share:wasmJsBrowserTest :calf-ui:wasmJsBrowserTest :calf-webview:wasmJsBrowserTest",
+        "result": "Scoped geo WASM PASS38/38 in3 fresh XML reports with zero failures/errors/skips. Relevant suite LocationTrackingControllerTest passed25/25. FullWASM004 command also passed290/290 in48 reports across19 requested modules, exit0. Existing source methods repeated on another target; do not sum overlapping finding counts.",
+        "evidence": [
+          "docs/development/evidence/wasm-full-004/archive.json",
+          "docs/development/evidence/wasm-full-004/receipt.json",
+          "docs/development/evidence/wasm-full-004/runtime.json",
+          "docs/development/evidence/wasm-full-004-context/context-review.json",
+          "docs/development/evidence/PERM-GEO-browser-004.json"
+        ],
+        "input_state": "2026-10-25 held dirty-worktree diagnostic at94d2492e99d5cbc060409d94d9f88febd06222d5; same693 selected inputs before/after both004 runs and at independent readback. All24 geo source/build inputs including both EarthRadius repair files match. Not immutable release evidence.",
+        "target": "wasmJsBrowserTest on Google Chrome153.0.8010.36 Linux x64",
+        "started_utc": "2026-10-25T01:25:19.534602+00:00",
+        "finished_utc": "2026-10-25T01:27:22.558641+00:00",
+        "test_count": 38,
+        "report_count": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "covered_suites": {
+          "LocationTrackingControllerTest": 25
+        },
+        "scope": "Injected common ownership/cleanup events; no device GC, resource/power profiling or process recreation. Actual Chrome153 browser execution of production common policies/state machines and explicit unsupported/helper contracts. Not Android OS/ActivityResult or Apple framework/provider execution, privacy UI, hardware, rendered DOM/Compose UI, complete API/ABI, Maven consumers, immutable candidate or release certification."
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts :calf-camera-picker:jsBrowserTest :calf-file-picker:jsBrowserTest :calf-geo:jsBrowserTest :calf-io:jsBrowserTest :calf-navigation:jsBrowserTest :calf-permissions:calf-permissions-background-location:jsBrowserTest :calf-permissions:calf-permissions-bluetooth:jsBrowserTest :calf-permissions:calf-permissions-calendar:jsBrowserTest :calf-permissions:calf-permissions-camera:jsBrowserTest :calf-permissions:calf-permissions-contacts:jsBrowserTest :calf-permissions:calf-permissions-core:jsBrowserTest :calf-permissions:calf-permissions-gallery:jsBrowserTest :calf-permissions:calf-permissions-location:jsBrowserTest :calf-permissions:calf-permissions-microphone:jsBrowserTest :calf-permissions:calf-permissions-notifications:jsBrowserTest :calf-permissions:calf-permissions-wifi:jsBrowserTest :calf-share:jsBrowserTest :calf-ui:jsBrowserTest :calf-webview:jsBrowserTest",
+        "result": "Scoped geo JS PASS38/38 in3 fresh XML reports with zero failures/errors/skips. Relevant suite LocationTrackingControllerTest passed25/25. FullJS004 command also passed290/290 in48 reports across19 requested modules, exit0. Existing source methods repeated on another target; do not sum overlapping finding counts.",
+        "evidence": [
+          "docs/development/evidence/js-full-004/archive.json",
+          "docs/development/evidence/js-full-004/receipt.json",
+          "docs/development/evidence/js-full-004/runtime.json",
+          "docs/development/evidence/js-full-004-context/context-review.json",
+          "docs/development/evidence/PERM-GEO-browser-004.json"
+        ],
+        "input_state": "2026-10-25 held dirty-worktree diagnostic at94d2492e99d5cbc060409d94d9f88febd06222d5; same693 selected inputs before/after both004 runs and at independent readback. All24 geo source/build inputs including both EarthRadius repair files match. Not immutable release evidence.",
+        "target": "jsBrowserTest on Google Chrome153.0.8010.36 Linux x64",
+        "started_utc": "2026-10-25T01:28:05.748543+00:00",
+        "finished_utc": "2026-10-25T01:30:15.776420+00:00",
+        "test_count": 38,
+        "report_count": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "covered_suites": {
+          "LocationTrackingControllerTest": 25
+        },
+        "scope": "Injected common ownership/cleanup events; no device GC, resource/power profiling or process recreation. Actual Chrome153 browser execution of production common policies/state machines and explicit unsupported/helper contracts. Not Android OS/ActivityResult or Apple framework/provider execution, privacy UI, hardware, rendered DOM/Compose UI, complete API/ABI, Maven consumers, immutable candidate or release certification."
+      },
+      {
+        "command": "android-geo-ownership workflow41037981340 at03dbfd852e6f660098c2b264759cf51a87d6f338; exact device command in native-ci002/review.json",
+        "result": "PASS1/1 actual native method/one fresh XML, Gradle0/50.02s.32 rounds,160 weak tracker/caller-context/lifecycle-owner references collected under ART with192 obsolete callbacks retained and a live retention control; exactly192 callback removals. All927 source/1004 combined immutable inputs/filter/task marker/Enforcing API35 runtime and owned graceful emulator shutdown independently verified. Initial41036938063 remains tooling-failed/zero native.",
+        "test_count": 1,
+        "report_count": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "evidence": [
+          "docs/development/evidence/geo-owner-lifetime-20261030/native-ci002/review.json",
+          "docs/development/evidence/geo-owner-lifetime-20261030/native-ci002/archive.json"
+        ],
+        "scope": "Actual Android Main Looper/LifecycleRegistry/GMS Tasks/ART, injected transport and permission reader. Not live GMS/GPS/grants/Activity restoration/physical/minimum/power or universal heap certification."
+      },
+      {
+        "command": "Independent16-selected-host-runtime exact source/dependency/artifact/XML applicability and both original criteria; no accepted method replay",
+        "result": "Six tracker/five native Task transport/five controller methods reused from40414284598 at6eb7c66e,16 distinct selected executions (not all88). Existing23 geo source files/production/host bodies and runtime dependency versions byte-identical; new device-only dependencies/resources and Android API exposure do not change the original host runtime graph. Older schema1 fresh-task init and each XML time verified; no invented task markers. #116 CLOSED/completed after comment/readback preserving title/body/labels and prior history.",
+        "evidence": [
+          "docs/development/evidence/geo-owner-lifetime-20261030/closure001/owner-runtime-reuse-review.json",
+          "docs/development/evidence/geo-owner-lifetime-20261030/closure001/receipt-hash-field-correction.json",
+          "docs/development/evidence/geo-owner-lifetime-20261030/closure001/PERM-020-original-criteria-acceptance.json",
+          "docs/development/evidence/geo-owner-lifetime-20261030/closure001/PERM-020-closure-readback.json"
+        ],
+        "scope": "Scoped ownership/late-event/queued GMS Task cleanup contracts; transport injected and Robolectric Looper, not fresh native provider/settings/OS permission evidence."
+      }
+    ],
+    "remaining": [],
+    "compatibility": [
+      "Original public constructors/package and legacy tracker state/start/stop/bind signatures retained; additions are explicit contracts, not an ABI certification.",
+      "Legacy unknown zero values become documented NaN/null/zero-time sentinels; caller code should migrate to nullable LocationFix. Android lifecycle/main-thread and undefined-bearing behavior corrections are documented in docs/development/GEO.md."
+    ],
+    "verification_scope": "Both original ownership/restart/weak-reference criteria reviewed before #116 closure. Fresh actual API35 AndroidJUnit4/ART native1/1/one XML/Gradle0/50.02s at03dbfd85 in41037981340;32 lifecycle rounds,160 tracker/context/A/B/C weak references collected while192 obsolete callbacks deliberately strongly retained; positive retention control; exact six callback removals once each per round; repeated stop/rebind/destroy/restart/close and late-callback rejection. Real native Main Looper/LifecycleRegistry/GMS Tasks, injected provider transport and permission accuracy. Sixteen unchanged applicable host methods from40414284598 reused with exact23 production/test source and runtime-dependency bindings, artifact/report hashes, native host queue/removal and generation tests; no replay. Direct retained location callback injections are not live GMS queue delivery. Initial41036938063 remains tooling-failed/zero native tests. Real permission/settings/GMS absence, Activity/process recreation, physical/minimum/power and whole heap/ABI/Maven/security/release requirements remain separately gated under #25 and release readiness, not claimed as passed.",
+    "required_tests_review": "docs/development/evidence/geo-owner-lifetime-20261030/closure001/PERM-020-original-criteria-acceptance.json"
+  },
+  {
+    "id": "PERM-021",
+    "status": "verified",
+    "changes": [
+      "Check coarse-or-fine foreground permission before registration and at the native boundary, on registration completion, on fixes and on resume.",
+      "Dispatch suspending start to Main.immediate, supply explicit main Looper, and observe real Google Task success/failure/cancellation.",
+      "Return typed unbound/inactive/permission/provider outcomes, roll back failed start, observe removal failures and support explicit cleanup retry.",
+      "Default provider checks actual GMS availability and system location-enabled state on every start before native allocation/registration; typed pre-registration failure prevents phantom cleanup even after older client initialization."
+    ],
+    "affected_paths": [
+      "calf-geo/src/commonMain/kotlin/com.mohamedrejeb.calf/geo/LocationTracking.kt",
+      "calf-geo/src/commonMain/kotlin/com.mohamedrejeb.calf/geo/LocationTrackingController.kt",
+      "calf-geo/src/androidMain/kotlin/com/mohamedrejeb/calf/geo/LocationTracker.kt",
+      "calf-geo/src/androidMain/kotlin/com/mohamedrejeb/calf/geo/AndroidLocationTrackingBackend.kt",
+      "calf-geo/src/androidDeviceTest/kotlin/com/mohamedrejeb/calf/geo/AndroidLocationProviderTest.kt",
+      "calf-geo/src/androidDeviceTest/kotlin/com/mohamedrejeb/calf/geo/OwnedGeoProbe.kt",
+      "calf-geo/src/androidHostTest/kotlin/com/mohamedrejeb/calf/geo/AndroidLocationPrerequisitesTest.kt",
+      "tests/consumer/android-geo-probe"
+    ],
+    "tests": [
+      {
+        "command": "./gradlew :calf-geo:desktopTest :calf-geo:testAndroidHostTest --max-workers=2 --no-configuration-cache",
+        "result": "This combined desktop+Android example command was not itself run. Separately recorded lead commands executed geo86 Android-host cases and geo38 desktop cases successfully. These are124 target/host executions, not distinct tests or physical-device checks; the combined multi-module commands each exited1 due to other modules.",
+        "evidence": [
+          "calf-geo/src/commonTest/kotlin/com/mohamedrejeb/calf/geo/LocationTrackingControllerTest.kt",
+          "calf-geo/src/androidHostTest/kotlin/com/mohamedrejeb/calf/geo/AndroidLocationTrackerTest.kt",
+          "calf-geo/src/androidHostTest/kotlin/com/mohamedrejeb/calf/geo/AndroidLocationSubscriptionTest.kt"
+        ]
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-io:desktopTest --rerun :calf-ui:desktopTest --rerun :calf-navigation:desktopTest --rerun :calf-geo:desktopTest --rerun :calf-cupertino-icons:desktopTest --rerun :calf-permissions:calf-permissions-core:desktopTest --rerun :calf-permissions:calf-permissions-background-location:desktopTest --rerun :calf-permissions:calf-permissions-bluetooth:desktopTest --rerun :calf-permissions:calf-permissions-calendar:desktopTest --rerun :calf-permissions:calf-permissions-camera:desktopTest --rerun :calf-permissions:calf-permissions-contacts:desktopTest --rerun :calf-permissions:calf-permissions-gallery:desktopTest --rerun :calf-permissions:calf-permissions-location:desktopTest --rerun :calf-permissions:calf-permissions-microphone:desktopTest --rerun :calf-permissions:calf-permissions-notifications:desktopTest --rerun :calf-permissions:calf-permissions-wifi:desktopTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Inspected lead diagnostic: combined exit1; geo desktop production compilation succeeded, geo test compilation failed on three expected-list type-inference errors, zero geo tests executed. Those assertions were corrected; the later third desktop rerun is separately recorded. This zero-test failure remains historical evidence.",
+        "evidence": [
+          "docs/development/evidence/gradle/second-library-desktop.log.result.json",
+          "docs/development/evidence/gradle/second-library-desktop.log",
+          "docs/development/evidence/gradle/second-library-desktop.summary.json"
+        ],
+        "input_state": "Uncommitted held inputs; captured input hashes unchanged during run; not immutable release evidence."
+      },
+      {
+        "command": "./gradlew :calf-io:testAndroidHostTest --rerun :calf-file-picker:testAndroidHostTest --rerun :calf-permissions:calf-permissions-core:testAndroidHostTest --rerun :calf-geo:testAndroidHostTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Scoped PASS: geo production/host compilation and 86 actual test-case executions across5 XML reports, zero failure/error/skipped nodes. Combined command exit1 because other modules failed; not a whole-command pass. All5 geo XML hashes were independently verified against the summary.",
+        "evidence": [
+          "docs/development/evidence/gradle/first-android-host.log.result.json",
+          "docs/development/evidence/gradle/first-android-host.log",
+          "docs/development/evidence/gradle/first-android-host.summary.json",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationFixTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationSubscriptionTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationTrackerTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml"
+        ],
+        "input_state": "Uncommitted source held for run; all173 selected input hashes unchanged; not immutable release evidence.",
+        "scope": "Real current-source controller/Compose snapshots plus Robolectric Android Location/Lifecycle/Looper and real GMS Tasks with injected provider transport; no physical device/live GMS location or nonAndroid runtime claim."
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-ui:desktopTest --rerun :calf-navigation:desktopTest --rerun :calf-geo:desktopTest --rerun :calf-cupertino-icons:desktopTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Scoped PASS: 38 actual geo test-case executions in 3 XML reports (controller25, math11, unsupported desktop actual2), zero failures/errors/skips. Geo compileTestKotlinDesktop and desktopTest executed; production compilation was UP-TO-DATE from the earlier successful compile. Combined command exit1 due to UI, not geo; not a whole-command PASS. All 3 geo report SHA256 values and testcase nodes independently inspected.",
+        "evidence": [
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.log.result.json",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.log",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.inputs.json",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.summary.json",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons/reports/calf-geo/build/test-results/desktopTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons/reports/calf-geo/build/test-results/desktopTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons/reports/calf-geo/build/test-results/desktopTest/TEST-com.mohamedrejeb.calf.geo.UnsupportedLocationTrackerTest.xml"
+        ],
+        "input_state": "Base 94d2492e99d5cbc060409d94d9f88febd06222d5 plus uncommitted held diagnostic changes; all183 selected inputs unchanged during command. Not immutable release evidence.",
+        "scope": "Actual desktop JVM common controller/Compose snapshots, coordinate math and explicit unsupported/no-fix desktop actual. No Android device/live GMS, Apple/browser runtime, or native desktop geolocation claim."
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-webview:desktopTest --rerun :calf-share:desktopTest --rerun :calf-camera-picker:desktopTest --rerun :calf-webview:testAndroidHostTest --rerun :calf-share:testAndroidHostTest --rerun :calf-camera-picker:testAndroidHostTest --rerun :calf-file-picker:testAndroidHostTest --rerun :calf-geo:testAndroidHostTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Executed geo88 cases in5 XML reports:87 passed,1 failed,0 errors/skips. Combined command exit1. Extended consecutive native LocationResult/batch test and new destroy/rebind lifecycle test passed. Compose-runtime test failed initial expected1 versus2 at test line152, before start/native delivery; dependency bytecode confirms runner startup invalidateAll on pre-existing content. Test-only setup now starts/settles runner before setContent; exact no-duplicate assertions unchanged, rerun pending.",
+        "evidence": [
+          "docs/development/evidence/gradle/first-native-and-third-android-host.log.result.json",
+          "docs/development/evidence/gradle/first-native-and-third-android-host.log",
+          "docs/development/evidence/gradle/first-native-and-third-android-host.inputs.json",
+          "docs/development/evidence/gradle/first-native-and-third-android-host.summary.json",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationFixTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationSubscriptionTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationTrackerTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml"
+        ],
+        "input_state": "Base94d2492e99d5cbc060409d94d9f88febd06222d5 plus held uncommitted diagnostic changes; all207 selected input hashes unchanged; all5 geo XML hashes independently verified. Not immutable release evidence.",
+        "scope": "Robolectric actual Android Location/Task/Lifecycle wrapper with injected provider transport and common controller/math. One actual Compose-runtime scenario failed its bootstrap count; no device/native UI/live GMS proof."
+      },
+      {
+        "command": "./gradlew :calf-io:compileTestKotlinIosSimulatorArm64 :calf-file-picker:compileTestKotlinIosSimulatorArm64 :calf-file-picker-coil:compileKotlinIosSimulatorArm64 :calf-geo:compileTestKotlinIosSimulatorArm64 :calf-navigation:compileTestKotlinIosSimulatorArm64 :calf-cupertino-icons:compileKotlinIosSimulatorArm64 :calf-camera-picker:compileTestKotlinIosSimulatorArm64 :calf-share:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-core:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-background-location:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-bluetooth:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-calendar:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-camera:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-contacts:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-gallery:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-location:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-microphone:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-notifications:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-wifi:compileTestKotlinIosSimulatorArm64 --continue --max-workers=1 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m",
+        "result": "Geo production and test iOSSimulatorArm64 KLIB tasks executed successfully; combined exit1 due other modules, all222 selected inputs unchanged. Zero native test executions: no simulator link/run, location backend, or Apple runtime PASS claimed.",
+        "evidence": [
+          "docs/development/evidence/gradle/first-ios-klib.log.result.json",
+          "docs/development/evidence/gradle/first-ios-klib.log",
+          "docs/development/evidence/gradle/first-ios-klib.verification.json"
+        ],
+        "input_state": "Held uncommitted diagnostic source, not immutable release evidence."
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-ui:compileTestKotlinIosSimulatorArm64 :calf-file-picker:testAndroidHostTest --rerun :calf-geo:testAndroidHostTest --rerun :calf-navigation:desktopTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m",
+        "result": "Scoped PASS:88 actual geo test-case executions in5 fresh XML reports, zero failures/errors/skips. compileAndroidMain, compileAndroidHostTest and testAndroidHostTest executed. Corrected Compose-runtime observation-count test passed with all exact assertions unchanged; consecutive/batched LocationResult and destroy/rebind tests passed again. Combined command exited1 because a picker host identity-fixture case failed; this is not a whole-command pass.",
+        "evidence": [
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.log.result.json",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.log",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.inputs.json",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.summary.json",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationFixTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationSubscriptionTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationTrackerTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml"
+        ],
+        "input_state": "Base94d2492e99d5cbc060409d94d9f88febd06222d5 plus uncommitted held diagnostic changes; lead receipt records all366 selected hashes unchanged. Reviewer independently matched20 captured geo inputs to current bytes and verified the log plus all5 XML hashes/counts. Not immutable release evidence.",
+        "scope": "Robolectric Android Location/Lifecycle/Looper and real GMS Tasks with injected provider transport; actual Compose Composition/Recomposer/SideEffect with controlled frame clock and no visual nodes. No physical device, live location provider/GMS, rendered UI, process restart, native/browser runtime or ABI/consumer claim.",
+        "test_count": 88,
+        "report_count": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "tracker_test_sha256": "e47c9d2784ed6c7e9e381d90d92b0ffe1d18c09db7c410dbe09de4797371e8ba",
+        "key_passed_cases": [
+          "AndroidLocationTrackerTest.nativeFixesRecomposeBothPublicViewsWithoutDuplicateOrDisposedDelivery",
+          "AndroidLocationTrackerTest.realLocationResultFlowsThroughNativeAdapterIntoBothPublicStates",
+          "AndroidLocationTrackerTest.destroyedOwnerCanBeReplacedAndExplicitlyRestartedWithANewNativeSubscription"
+        ],
+        "prior_failure_retained": "docs/development/evidence/gradle/first-native-and-third-android-host.summary.json"
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts :calf-camera-picker:jsBrowserTest :calf-file-picker:jsBrowserTest :calf-geo:jsBrowserTest :calf-io:jsBrowserTest :calf-navigation:jsBrowserTest :calf-permissions:calf-permissions-background-location:jsBrowserTest :calf-permissions:calf-permissions-bluetooth:jsBrowserTest :calf-permissions:calf-permissions-calendar:jsBrowserTest :calf-permissions:calf-permissions-camera:jsBrowserTest :calf-permissions:calf-permissions-contacts:jsBrowserTest :calf-permissions:calf-permissions-core:jsBrowserTest :calf-permissions:calf-permissions-gallery:jsBrowserTest :calf-permissions:calf-permissions-location:jsBrowserTest :calf-permissions:calf-permissions-microphone:jsBrowserTest :calf-permissions:calf-permissions-notifications:jsBrowserTest :calf-permissions:calf-permissions-wifi:jsBrowserTest :calf-share:jsBrowserTest :calf-ui:jsBrowserTest :calf-webview:jsBrowserTest",
+        "result": "Scoped geo JS PASS38/38 in3 fresh XML reports, zero failures/errors/skips. Relevant suite: LocationTrackingControllerTest (25 cases; common registration/error/permission observations, not Android OS/GMS). Whole command exited1 with267 cases/265 passes/2 failures in NAV/WebView, and share test compilation failed before execution. This repeats existing methods on JS; do not sum shared counts across finding records.",
+        "evidence": [
+          "docs/development/evidence/js-full-001/archive.json",
+          "docs/development/evidence/js-full-001/receipt.json",
+          "docs/development/evidence/js-full-001/runtime.json",
+          "docs/development/evidence/PERM-GEO-js-first.json"
+        ],
+        "input_state": "Held dirty source at94d2492e base; helper691 snapshots equal, broader703 freeze separately recorded; reviewer matched all24 geo source/build inputs and each XML/case.",
+        "target": "jsBrowserTest on Google Chrome153.0.8010.36 Linux x64",
+        "test_count": 38,
+        "report_count": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "scope": "LocationTrackingControllerTest (25 cases; common registration/error/permission observations, not Android OS/GMS). Actual Chrome153 JS common policy/state-machine and unsupported/helper execution, not native permission/provider adapters, OS privacy prompts, real hardware, DOM/UI rendering, Wasm/Apple execution or full ABI/consumer/release verification."
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts -Pkotlin.user.home=/root/projects/nativeCmpKit/build/wasm-tooling-runtime-001/kotlin-user-home :calf-camera-picker:wasmJsBrowserTest :calf-file-picker:wasmJsBrowserTest :calf-geo:wasmJsBrowserTest :calf-io:wasmJsBrowserTest :calf-navigation:wasmJsBrowserTest :calf-permissions:calf-permissions-background-location:wasmJsBrowserTest :calf-permissions:calf-permissions-bluetooth:wasmJsBrowserTest :calf-permissions:calf-permissions-calendar:wasmJsBrowserTest :calf-permissions:calf-permissions-camera:wasmJsBrowserTest :calf-permissions:calf-permissions-contacts:wasmJsBrowserTest :calf-permissions:calf-permissions-core:wasmJsBrowserTest :calf-permissions:calf-permissions-gallery:wasmJsBrowserTest :calf-permissions:calf-permissions-location:wasmJsBrowserTest :calf-permissions:calf-permissions-microphone:wasmJsBrowserTest :calf-permissions:calf-permissions-notifications:wasmJsBrowserTest :calf-permissions:calf-permissions-wifi:wasmJsBrowserTest :calf-share:wasmJsBrowserTest :calf-ui:wasmJsBrowserTest :calf-webview:wasmJsBrowserTest",
+        "result": "Scoped geo WASM PASS38/38 in3 fresh XML reports with zero failures/errors/skips. Relevant suite LocationTrackingControllerTest passed25/25. FullWASM004 command also passed290/290 in48 reports across19 requested modules, exit0. Existing source methods repeated on another target; do not sum overlapping finding counts.",
+        "evidence": [
+          "docs/development/evidence/wasm-full-004/archive.json",
+          "docs/development/evidence/wasm-full-004/receipt.json",
+          "docs/development/evidence/wasm-full-004/runtime.json",
+          "docs/development/evidence/wasm-full-004-context/context-review.json",
+          "docs/development/evidence/PERM-GEO-browser-004.json"
+        ],
+        "input_state": "2026-10-25 held dirty-worktree diagnostic at94d2492e99d5cbc060409d94d9f88febd06222d5; same693 selected inputs before/after both004 runs and at independent readback. All24 geo source/build inputs including both EarthRadius repair files match. Not immutable release evidence.",
+        "target": "wasmJsBrowserTest on Google Chrome153.0.8010.36 Linux x64",
+        "started_utc": "2026-10-25T01:25:19.534602+00:00",
+        "finished_utc": "2026-10-25T01:27:22.558641+00:00",
+        "test_count": 38,
+        "report_count": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "covered_suites": {
+          "LocationTrackingControllerTest": 25
+        },
+        "scope": "Common registration/error/permission observations; no real Android settings/GMS/background policy. Actual Chrome153 browser execution of production common policies/state machines and explicit unsupported/helper contracts. Not Android OS/ActivityResult or Apple framework/provider execution, privacy UI, hardware, rendered DOM/Compose UI, complete API/ABI, Maven consumers, immutable candidate or release certification."
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts :calf-camera-picker:jsBrowserTest :calf-file-picker:jsBrowserTest :calf-geo:jsBrowserTest :calf-io:jsBrowserTest :calf-navigation:jsBrowserTest :calf-permissions:calf-permissions-background-location:jsBrowserTest :calf-permissions:calf-permissions-bluetooth:jsBrowserTest :calf-permissions:calf-permissions-calendar:jsBrowserTest :calf-permissions:calf-permissions-camera:jsBrowserTest :calf-permissions:calf-permissions-contacts:jsBrowserTest :calf-permissions:calf-permissions-core:jsBrowserTest :calf-permissions:calf-permissions-gallery:jsBrowserTest :calf-permissions:calf-permissions-location:jsBrowserTest :calf-permissions:calf-permissions-microphone:jsBrowserTest :calf-permissions:calf-permissions-notifications:jsBrowserTest :calf-permissions:calf-permissions-wifi:jsBrowserTest :calf-share:jsBrowserTest :calf-ui:jsBrowserTest :calf-webview:jsBrowserTest",
+        "result": "Scoped geo JS PASS38/38 in3 fresh XML reports with zero failures/errors/skips. Relevant suite LocationTrackingControllerTest passed25/25. FullJS004 command also passed290/290 in48 reports across19 requested modules, exit0. Existing source methods repeated on another target; do not sum overlapping finding counts.",
+        "evidence": [
+          "docs/development/evidence/js-full-004/archive.json",
+          "docs/development/evidence/js-full-004/receipt.json",
+          "docs/development/evidence/js-full-004/runtime.json",
+          "docs/development/evidence/js-full-004-context/context-review.json",
+          "docs/development/evidence/PERM-GEO-browser-004.json"
+        ],
+        "input_state": "2026-10-25 held dirty-worktree diagnostic at94d2492e99d5cbc060409d94d9f88febd06222d5; same693 selected inputs before/after both004 runs and at independent readback. All24 geo source/build inputs including both EarthRadius repair files match. Not immutable release evidence.",
+        "target": "jsBrowserTest on Google Chrome153.0.8010.36 Linux x64",
+        "started_utc": "2026-10-25T01:28:05.748543+00:00",
+        "finished_utc": "2026-10-25T01:30:15.776420+00:00",
+        "test_count": 38,
+        "report_count": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "covered_suites": {
+          "LocationTrackingControllerTest": 25
+        },
+        "scope": "Common registration/error/permission observations; no real Android settings/GMS/background policy. Actual Chrome153 browser execution of production common policies/state machines and explicit unsupported/helper contracts. Not Android OS/ActivityResult or Apple framework/provider execution, privacy UI, hardware, rendered DOM/Compose UI, complete API/ABI, Maven consumers, immutable candidate or release certification."
+      },
+      {
+        "command": "./gradlew :calf-geo:assembleAndroidDeviceTest --no-daemon --console=plain --max-workers=2 --no-configuration-cache -Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8 -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Local JDK17 APK assembly PASS0/40.01s with1007 combined source/build/tooling inputs held. Fresh compileAndroidDeviceTest; unchanged compileAndroidMain UP-TO-DATE. ZERO device methods executed. Three new genuine Android tests and finite profile prepared for actual grant/default-GMS registration, controlled error/retry and real Handler-queued cancellation/replacement.14 distinct relevant synthetic checks pass, not native tests; preimplementation/guard/inspection failures retained.",
+        "evidence": [
+          "docs/development/evidence/geo-provider-contracts-20261030/compile001/review.json",
+          "docs/development/evidence/geo-provider-contracts-20261030/implementation001/important002.json",
+          "docs/development/evidence/geo-provider-contracts-20261030/implementation001/APK-manifest-review.json"
+        ],
+        "scope": "Native execution pending. Only one method will use actual grants/default provider; other failure/registration transport deliberately injected. No actual revocation/GPS/settings-off/no-GMS/physical/minimum or release certification."
+      },
+      {
+        "command": "./gradlew --no-daemon --continue --no-configuration-cache --max-workers=2 --no-parallel --console=plain '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process --init-script scripts/ci/fresh-tests.init.gradle.kts --init-script scripts/ci/daemon-jvm.init.gradle.kts :calf-geo:testAndroidHostTest --tests com.mohamedrejeb.calf.geo.AndroidLocationPrerequisitesTest :calf-geo:assembleAndroidDeviceTest",
+        "result": "PASS0/46.01s: five new actual Robolectric prerequisite/allocation/recovery/original-task/phantom-removal methods in one fresh XML, plus current device APK compilation/assembly. All944 library/1021 combined held dirty inputs; production compilation reused. Initial host compiler failure executed zero tests. Accepted native Task/Looper methods from41042004511 are not replayed.",
+        "evidence": [
+          "docs/development/evidence/geo-prerequisites-20261030/implementation001/host-five-and-device-apk-review.json",
+          "docs/development/evidence/geo-prerequisites-20261030/implementation001/host-XML-archive.json",
+          "docs/development/evidence/geo-prerequisites-20261030/implementation001/current-important-inputs.json"
+        ],
+        "scope": "Injected prerequisite boundary and real host GMS Task implementations, not new Android OS/GMS/settings/device runtime verification."
+      },
+      {
+        "command": "./gradlew --no-daemon --continue --no-configuration-cache --max-workers=2 --no-parallel --console=plain '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -p tests/consumer/android-geo-probe assembleDebug",
+        "result": "Standalone Java public-source consumer APK assembly PASS0/91.02s after one owning catalog accessor fix. Both actual APKs verify with the same private debug certificate, min23/target37 and exact signature protection. Zero native tests; no accepted host/APK replay.28 distinct important synthetic methods accepted cumulatively with original failures preserved.",
+        "evidence": [
+          "docs/development/evidence/geo-prerequisites-20261030/implementation001/consumer009.json",
+          "docs/development/evidence/geo-prerequisites-20261030/implementation001/apk-review012.json",
+          "docs/development/evidence/geo-prerequisites-20261030/implementation001/synthetic-accepted-inventory.json"
+        ],
+        "scope": "Standalone Java composite-source compiler/assembly and APK inspection only, not published Maven consumer, installed native test, minimum-device, ABI or release certification."
+      },
+      {
+        "command": "Immutable Android provider41042004511 atc446bad36492aec4308c63e0d6c5513b5c18af39; exact command in review.json",
+        "result": "Workflow FAILED/Gradle1/46.02s: three fresh native methods, two accepted injected Task/error/retry and background-cancellation/real Handler queue passes; one real initial-permission-fixture failure before provider work. The official test engine grants reporter permissions at installation. Accepted method bodies remain byte-identical and are reused, not replayed.",
+        "evidence": [
+          "docs/development/evidence/geo-provider-contracts-20261030/native-ci001/review.json",
+          "docs/development/evidence/geo-prerequisites-20261030/implementation001/official-installer-source-observation.json"
+        ],
+        "scope": "Actual native GMS Task/Looper scheduling with injected transport. No actual default provider/grant/no-GMS/settings/revocation success from this failed method."
+      },
+      {
+        "command": "Read-only review Android41051631302 at17b299fd3019193c2302503c31d32ab2bdb442b5",
+        "result": "FAILED before native invocation: reporter APK0/297.08s, source consumer APK0/175.06s; actual install/byte readback/owned uninstall and enforcingAPI35 graceful shutdown verified. Initial permission map not recorded; exact human dump failure unavailable. ZERO library/native tests orXML; no accepted result replay.",
+        "evidence": [
+          "docs/development/evidence/geo-prerequisites-20261030/native-ci001/pretest-failure-review.json",
+          "docs/development/evidence/geo-prerequisites-20261030/native-ci001/archive.json"
+        ],
+        "scope": "Compilation and owning cleanup only. Failed pre-test permission observation cannot close either original criterion."
+      },
+      {
+        "command": "python3 -B -m unittest test_android_permission_service test_android_geo_probe test_android_geo_prerequisites -v; actionlint gradle.yml",
+        "result": "17 important synthetic methods PASS; five new service/unknown/granted/identity/cleanup contracts replace the human-format gate. Official taggedAPI35 source reviewed; exact owning scalar permission query and standalone receipt upload repaired. All945/1022 inputs held. Prior red:5methods/2pass/3errors, preserved. ZERO new native methods.",
+        "evidence": [
+          "docs/development/evidence/geo-prerequisites-20261030/permission-service001/synthetic-red.json",
+          "docs/development/evidence/geo-prerequisites-20261030/permission-service001/synthetic-recovery.json",
+          "docs/development/evidence/geo-prerequisites-20261030/permission-service001/official-permission-service-source.json",
+          "docs/development/evidence/geo-prerequisites-20261030/permission-service001/unchanged-production-applicability.json"
+        ],
+        "scope": "No source/compiler/API/dependency changes or accepted native/host replay; one new immutable actual three-case recovery required."
+      },
+      {
+        "command": "Immutable native Android41054442019 at a6c16e097c59f6c33500814c08780c4bcb2a3f0e; exact Gradle command in native-ci002/review.json",
+        "result": "PASS: three fresh native methods/one XML, Gradle0/54.02s, all945 library/1022 combined immutable Git inputs. Actual denied/coarse/fine/default-provider starts, separate-UID revocation/process death, actual user0 GMS absence/disabled state and settings-off/recovery; native UID/signature/permission checks and installed APK-byte identity/owned graceful cleanup inspected. Two prior injected native Task/error/cancellation/Looper cases and five byte-identical prior host prerequisite cases reused, not replayed. Both original criteria reviewed; #25 closed/completed and body/title/labels read back before documentation. Earlier runs remain failed.",
+        "evidence": [
+          "docs/development/evidence/geo-prerequisites-20261030/native-ci002/review.json",
+          "docs/development/evidence/geo-prerequisites-20261030/closure001/PERM-021-original-criteria-acceptance.json",
+          "docs/development/evidence/geo-prerequisites-20261030/closure001/PERM-021-closure-readback.json"
+        ],
+        "scope": "API35 emulator actual native default-provider/grant/revocation/GMS/settings execution. Failed-task transport and cancellation timing in reused cases deliberately injected, with actual native Task/threads/Handler/Looper. Not GPS accuracy, physical/minimum-platform, battery/whole-heap, packaged consumer/ABI/security or release certification."
+      }
+    ],
+    "remaining": [],
+    "compatibility": [
+      "Original public constructors/package and legacy tracker state/start/stop/bind signatures retained; additions are explicit contracts, not an ABI certification.",
+      "Legacy unknown zero values become documented NaN/null/zero-time sentinels; caller code should migrate to nullable LocationFix. Android lifecycle/main-thread and undefined-bearing behavior corrections are documented in docs/development/GEO.md."
+    ],
+    "verification_scope": "Both original provider/permission/error/thread/cancellation/duplicate/recovery criteria reviewed before #25 closure. Three fresh API35 native methods pass in41054442019 at a6c16e09, Gradle0/54.02s/one fresh XML with exact immutable input/runtime/filter/task-marker/installed-APK/owned-cleanup checks. Two byte-identical accepted native Task/error/retry and queued-cancellation methods from still-failed41042004511 reused on unchanged injected transport semantics; five accepted host prerequisite/allocation/original-task/phantom-removal methods reused on exact current production/test bytes. Source checks Main.immediate/explicit main Looper, permission and typed Task outcomes, rollback, observable removal failure and retry. Real default provider registration, denied/coarse/fine grants, revocation with separate source process death, disabled and actually user-uninstalled GMS, settings-off and successful restoration execute. No permission prompt, foreground/background service or automatic restart. Injected Task failures/timing are not observed real-world external-provider failures. Earlier41042004511/41051631302 stay failed. Physical/minimum-platform, GPS delivery/accuracy/power/whole heap, packaged consumer/ABI/legal/dependency/security/release gates remain separate.",
+    "required_tests_review": "docs/development/evidence/geo-prerequisites-20261030/closure001/PERM-021-original-criteria-acceptance.json"
+  },
+  {
+    "id": "PERM-022",
+    "status": "verified",
+    "changes": [
+      "Introduce independently nullable measurement/accuracy/time fields in LocationFix without changing old model constructors.",
+      "Read all native has* flags with API26/API31 guards, retain true zeros, negative altitude, units, clocks and mock metadata.",
+      "Bridge missing legacy numeric values to documented NaN sentinels instead of fabricated measurements."
+    ],
+    "affected_paths": [
+      "calf-geo/src/commonMain/kotlin/com.mohamedrejeb.calf/geo/LocationTracking.kt",
+      "calf-geo/src/commonMain/kotlin/com.mohamedrejeb.calf/geo/LocationTrackingController.kt",
+      "calf-geo/src/androidMain/kotlin/com/mohamedrejeb/calf/geo/AndroidLocationFix.kt",
+      "calf-geo/src/commonMain/kotlin/com.mohamedrejeb.calf/geo/Location.kt",
+      "calf-geo/src/commonMain/kotlin/com.mohamedrejeb.calf/geo/ExtendedLocation.kt",
+      "calf-geo/src/commonMain/kotlin/com.mohamedrejeb.calf/geo/Altitude.kt",
+      "calf-geo/src/commonMain/kotlin/com.mohamedrejeb.calf/geo/Azimuth.kt",
+      "calf-geo/src/commonMain/kotlin/com.mohamedrejeb.calf/geo/Speed.kt"
+    ],
+    "tests": [
+      {
+        "command": "./gradlew :calf-geo:desktopTest :calf-geo:testAndroidHostTest --max-workers=2 --no-configuration-cache",
+        "result": "This combined desktop+Android example command was not itself run. Separately recorded lead commands executed geo86 Android-host cases and geo38 desktop cases successfully. These are124 target/host executions, not distinct tests or physical-device checks; the combined multi-module commands each exited1 due to other modules.",
+        "evidence": [
+          "calf-geo/src/androidHostTest/kotlin/com/mohamedrejeb/calf/geo/AndroidLocationFixTest.kt",
+          "calf-geo/src/androidHostTest/kotlin/com/mohamedrejeb/calf/geo/AndroidLocationTrackerTest.kt",
+          "calf-geo/src/commonTest/kotlin/com/mohamedrejeb/calf/geo/LocationTrackingControllerTest.kt"
+        ]
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-io:desktopTest --rerun :calf-ui:desktopTest --rerun :calf-navigation:desktopTest --rerun :calf-geo:desktopTest --rerun :calf-cupertino-icons:desktopTest --rerun :calf-permissions:calf-permissions-core:desktopTest --rerun :calf-permissions:calf-permissions-background-location:desktopTest --rerun :calf-permissions:calf-permissions-bluetooth:desktopTest --rerun :calf-permissions:calf-permissions-calendar:desktopTest --rerun :calf-permissions:calf-permissions-camera:desktopTest --rerun :calf-permissions:calf-permissions-contacts:desktopTest --rerun :calf-permissions:calf-permissions-gallery:desktopTest --rerun :calf-permissions:calf-permissions-location:desktopTest --rerun :calf-permissions:calf-permissions-microphone:desktopTest --rerun :calf-permissions:calf-permissions-notifications:desktopTest --rerun :calf-permissions:calf-permissions-wifi:desktopTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Inspected lead diagnostic: combined exit1; geo desktop production compilation succeeded, geo test compilation failed on three expected-list type-inference errors, zero geo tests executed. Those assertions were corrected; the later third desktop rerun is separately recorded. This zero-test failure remains historical evidence.",
+        "evidence": [
+          "docs/development/evidence/gradle/second-library-desktop.log.result.json",
+          "docs/development/evidence/gradle/second-library-desktop.log",
+          "docs/development/evidence/gradle/second-library-desktop.summary.json"
+        ],
+        "input_state": "Uncommitted held inputs; captured input hashes unchanged during run; not immutable release evidence."
+      },
+      {
+        "command": "./gradlew :calf-io:testAndroidHostTest --rerun :calf-file-picker:testAndroidHostTest --rerun :calf-permissions:calf-permissions-core:testAndroidHostTest --rerun :calf-geo:testAndroidHostTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Scoped PASS: geo production/host compilation and 86 actual test-case executions across5 XML reports, zero failure/error/skipped nodes. Combined command exit1 because other modules failed; not a whole-command pass. All5 geo XML hashes were independently verified against the summary.",
+        "evidence": [
+          "docs/development/evidence/gradle/first-android-host.log.result.json",
+          "docs/development/evidence/gradle/first-android-host.log",
+          "docs/development/evidence/gradle/first-android-host.summary.json",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationFixTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationSubscriptionTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationTrackerTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml"
+        ],
+        "input_state": "Uncommitted source held for run; all173 selected input hashes unchanged; not immutable release evidence.",
+        "scope": "Real current-source controller/Compose snapshots plus Robolectric Android Location/Lifecycle/Looper and real GMS Tasks with injected provider transport; no physical device/live GMS location or nonAndroid runtime claim."
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-ui:desktopTest --rerun :calf-navigation:desktopTest --rerun :calf-geo:desktopTest --rerun :calf-cupertino-icons:desktopTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Scoped PASS: 38 actual geo test-case executions in 3 XML reports (controller25, math11, unsupported desktop actual2), zero failures/errors/skips. Geo compileTestKotlinDesktop and desktopTest executed; production compilation was UP-TO-DATE from the earlier successful compile. Combined command exit1 due to UI, not geo; not a whole-command PASS. All 3 geo report SHA256 values and testcase nodes independently inspected.",
+        "evidence": [
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.log.result.json",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.log",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.inputs.json",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.summary.json",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons/reports/calf-geo/build/test-results/desktopTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons/reports/calf-geo/build/test-results/desktopTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons/reports/calf-geo/build/test-results/desktopTest/TEST-com.mohamedrejeb.calf.geo.UnsupportedLocationTrackerTest.xml"
+        ],
+        "input_state": "Base 94d2492e99d5cbc060409d94d9f88febd06222d5 plus uncommitted held diagnostic changes; all183 selected inputs unchanged during command. Not immutable release evidence.",
+        "scope": "Actual desktop JVM common controller/Compose snapshots, coordinate math and explicit unsupported/no-fix desktop actual. No Android device/live GMS, Apple/browser runtime, or native desktop geolocation claim."
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-webview:desktopTest --rerun :calf-share:desktopTest --rerun :calf-camera-picker:desktopTest --rerun :calf-webview:testAndroidHostTest --rerun :calf-share:testAndroidHostTest --rerun :calf-camera-picker:testAndroidHostTest --rerun :calf-file-picker:testAndroidHostTest --rerun :calf-geo:testAndroidHostTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Executed geo88 cases in5 XML reports:87 passed,1 failed,0 errors/skips. Combined command exit1. Extended consecutive native LocationResult/batch test and new destroy/rebind lifecycle test passed. Compose-runtime test failed initial expected1 versus2 at test line152, before start/native delivery; dependency bytecode confirms runner startup invalidateAll on pre-existing content. Test-only setup now starts/settles runner before setContent; exact no-duplicate assertions unchanged, rerun pending.",
+        "evidence": [
+          "docs/development/evidence/gradle/first-native-and-third-android-host.log.result.json",
+          "docs/development/evidence/gradle/first-native-and-third-android-host.log",
+          "docs/development/evidence/gradle/first-native-and-third-android-host.inputs.json",
+          "docs/development/evidence/gradle/first-native-and-third-android-host.summary.json",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationFixTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationSubscriptionTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationTrackerTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml"
+        ],
+        "input_state": "Base94d2492e99d5cbc060409d94d9f88febd06222d5 plus held uncommitted diagnostic changes; all207 selected input hashes unchanged; all5 geo XML hashes independently verified. Not immutable release evidence.",
+        "scope": "Robolectric actual Android Location/Task/Lifecycle wrapper with injected provider transport and common controller/math. One actual Compose-runtime scenario failed its bootstrap count; no device/native UI/live GMS proof."
+      },
+      {
+        "command": "./gradlew :calf-io:compileTestKotlinIosSimulatorArm64 :calf-file-picker:compileTestKotlinIosSimulatorArm64 :calf-file-picker-coil:compileKotlinIosSimulatorArm64 :calf-geo:compileTestKotlinIosSimulatorArm64 :calf-navigation:compileTestKotlinIosSimulatorArm64 :calf-cupertino-icons:compileKotlinIosSimulatorArm64 :calf-camera-picker:compileTestKotlinIosSimulatorArm64 :calf-share:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-core:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-background-location:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-bluetooth:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-calendar:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-camera:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-contacts:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-gallery:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-location:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-microphone:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-notifications:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-wifi:compileTestKotlinIosSimulatorArm64 --continue --max-workers=1 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m",
+        "result": "Geo production and test iOSSimulatorArm64 KLIB tasks executed successfully; combined exit1 due other modules, all222 selected inputs unchanged. Zero native test executions: no simulator link/run, location backend, or Apple runtime PASS claimed.",
+        "evidence": [
+          "docs/development/evidence/gradle/first-ios-klib.log.result.json",
+          "docs/development/evidence/gradle/first-ios-klib.log",
+          "docs/development/evidence/gradle/first-ios-klib.verification.json"
+        ],
+        "input_state": "Held uncommitted diagnostic source, not immutable release evidence."
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-ui:compileTestKotlinIosSimulatorArm64 :calf-file-picker:testAndroidHostTest --rerun :calf-geo:testAndroidHostTest --rerun :calf-navigation:desktopTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m",
+        "result": "Scoped PASS:88 actual geo test-case executions in5 fresh XML reports, zero failures/errors/skips. compileAndroidMain, compileAndroidHostTest and testAndroidHostTest executed. Corrected Compose-runtime observation-count test passed with all exact assertions unchanged; consecutive/batched LocationResult and destroy/rebind tests passed again. Combined command exited1 because a picker host identity-fixture case failed; this is not a whole-command pass.",
+        "evidence": [
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.log.result.json",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.log",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.inputs.json",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.summary.json",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationFixTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationSubscriptionTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationTrackerTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml"
+        ],
+        "input_state": "Base94d2492e99d5cbc060409d94d9f88febd06222d5 plus uncommitted held diagnostic changes; lead receipt records all366 selected hashes unchanged. Reviewer independently matched20 captured geo inputs to current bytes and verified the log plus all5 XML hashes/counts. Not immutable release evidence.",
+        "scope": "Robolectric Android Location/Lifecycle/Looper and real GMS Tasks with injected provider transport; actual Compose Composition/Recomposer/SideEffect with controlled frame clock and no visual nodes. No physical device, live location provider/GMS, rendered UI, process restart, native/browser runtime or ABI/consumer claim.",
+        "test_count": 88,
+        "report_count": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "tracker_test_sha256": "e47c9d2784ed6c7e9e381d90d92b0ffe1d18c09db7c410dbe09de4797371e8ba",
+        "key_passed_cases": [
+          "AndroidLocationTrackerTest.nativeFixesRecomposeBothPublicViewsWithoutDuplicateOrDisposedDelivery",
+          "AndroidLocationTrackerTest.realLocationResultFlowsThroughNativeAdapterIntoBothPublicStates",
+          "AndroidLocationTrackerTest.destroyedOwnerCanBeReplacedAndExplicitlyRestartedWithANewNativeSubscription"
+        ],
+        "prior_failure_retained": "docs/development/evidence/gradle/first-native-and-third-android-host.summary.json"
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts :calf-camera-picker:jsBrowserTest :calf-file-picker:jsBrowserTest :calf-geo:jsBrowserTest :calf-io:jsBrowserTest :calf-navigation:jsBrowserTest :calf-permissions:calf-permissions-background-location:jsBrowserTest :calf-permissions:calf-permissions-bluetooth:jsBrowserTest :calf-permissions:calf-permissions-calendar:jsBrowserTest :calf-permissions:calf-permissions-camera:jsBrowserTest :calf-permissions:calf-permissions-contacts:jsBrowserTest :calf-permissions:calf-permissions-core:jsBrowserTest :calf-permissions:calf-permissions-gallery:jsBrowserTest :calf-permissions:calf-permissions-location:jsBrowserTest :calf-permissions:calf-permissions-microphone:jsBrowserTest :calf-permissions:calf-permissions-notifications:jsBrowserTest :calf-permissions:calf-permissions-wifi:jsBrowserTest :calf-share:jsBrowserTest :calf-ui:jsBrowserTest :calf-webview:jsBrowserTest",
+        "result": "Scoped geo JS PASS38/38 in3 fresh XML reports, zero failures/errors/skips. Relevant suite: LocationTrackingControllerTest (25 cases; common nullable/true-zero/stale-fix state, not Android has* mapping). Whole command exited1 with267 cases/265 passes/2 failures in NAV/WebView, and share test compilation failed before execution. This repeats existing methods on JS; do not sum shared counts across finding records.",
+        "evidence": [
+          "docs/development/evidence/js-full-001/archive.json",
+          "docs/development/evidence/js-full-001/receipt.json",
+          "docs/development/evidence/js-full-001/runtime.json",
+          "docs/development/evidence/PERM-GEO-js-first.json"
+        ],
+        "input_state": "Held dirty source at94d2492e base; helper691 snapshots equal, broader703 freeze separately recorded; reviewer matched all24 geo source/build inputs and each XML/case.",
+        "target": "jsBrowserTest on Google Chrome153.0.8010.36 Linux x64",
+        "test_count": 38,
+        "report_count": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "scope": "LocationTrackingControllerTest (25 cases; common nullable/true-zero/stale-fix state, not Android has* mapping). Actual Chrome153 JS common policy/state-machine and unsupported/helper execution, not native permission/provider adapters, OS privacy prompts, real hardware, DOM/UI rendering, Wasm/Apple execution or full ABI/consumer/release verification."
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts -Pkotlin.user.home=/root/projects/nativeCmpKit/build/wasm-tooling-runtime-001/kotlin-user-home :calf-camera-picker:wasmJsBrowserTest :calf-file-picker:wasmJsBrowserTest :calf-geo:wasmJsBrowserTest :calf-io:wasmJsBrowserTest :calf-navigation:wasmJsBrowserTest :calf-permissions:calf-permissions-background-location:wasmJsBrowserTest :calf-permissions:calf-permissions-bluetooth:wasmJsBrowserTest :calf-permissions:calf-permissions-calendar:wasmJsBrowserTest :calf-permissions:calf-permissions-camera:wasmJsBrowserTest :calf-permissions:calf-permissions-contacts:wasmJsBrowserTest :calf-permissions:calf-permissions-core:wasmJsBrowserTest :calf-permissions:calf-permissions-gallery:wasmJsBrowserTest :calf-permissions:calf-permissions-location:wasmJsBrowserTest :calf-permissions:calf-permissions-microphone:wasmJsBrowserTest :calf-permissions:calf-permissions-notifications:wasmJsBrowserTest :calf-permissions:calf-permissions-wifi:wasmJsBrowserTest :calf-share:wasmJsBrowserTest :calf-ui:wasmJsBrowserTest :calf-webview:wasmJsBrowserTest",
+        "result": "Scoped geo WASM PASS38/38 in3 fresh XML reports with zero failures/errors/skips. Relevant suite LocationTrackingControllerTest passed25/25. FullWASM004 command also passed290/290 in48 reports across19 requested modules, exit0. Existing source methods repeated on another target; do not sum overlapping finding counts.",
+        "evidence": [
+          "docs/development/evidence/wasm-full-004/archive.json",
+          "docs/development/evidence/wasm-full-004/receipt.json",
+          "docs/development/evidence/wasm-full-004/runtime.json",
+          "docs/development/evidence/wasm-full-004-context/context-review.json",
+          "docs/development/evidence/PERM-GEO-browser-004.json"
+        ],
+        "input_state": "2026-10-25 held dirty-worktree diagnostic at94d2492e99d5cbc060409d94d9f88febd06222d5; same693 selected inputs before/after both004 runs and at independent readback. All24 geo source/build inputs including both EarthRadius repair files match. Not immutable release evidence.",
+        "target": "wasmJsBrowserTest on Google Chrome153.0.8010.36 Linux x64",
+        "started_utc": "2026-10-25T01:25:19.534602+00:00",
+        "finished_utc": "2026-10-25T01:27:22.558641+00:00",
+        "test_count": 38,
+        "report_count": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "covered_suites": {
+          "LocationTrackingControllerTest": 25
+        },
+        "scope": "Common nullable/true-zero/stale-fix states; not Android has* mapping or hardware accuracy/freshness certification. Actual Chrome153 browser execution of production common policies/state machines and explicit unsupported/helper contracts. Not Android OS/ActivityResult or Apple framework/provider execution, privacy UI, hardware, rendered DOM/Compose UI, complete API/ABI, Maven consumers, immutable candidate or release certification."
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts :calf-camera-picker:jsBrowserTest :calf-file-picker:jsBrowserTest :calf-geo:jsBrowserTest :calf-io:jsBrowserTest :calf-navigation:jsBrowserTest :calf-permissions:calf-permissions-background-location:jsBrowserTest :calf-permissions:calf-permissions-bluetooth:jsBrowserTest :calf-permissions:calf-permissions-calendar:jsBrowserTest :calf-permissions:calf-permissions-camera:jsBrowserTest :calf-permissions:calf-permissions-contacts:jsBrowserTest :calf-permissions:calf-permissions-core:jsBrowserTest :calf-permissions:calf-permissions-gallery:jsBrowserTest :calf-permissions:calf-permissions-location:jsBrowserTest :calf-permissions:calf-permissions-microphone:jsBrowserTest :calf-permissions:calf-permissions-notifications:jsBrowserTest :calf-permissions:calf-permissions-wifi:jsBrowserTest :calf-share:jsBrowserTest :calf-ui:jsBrowserTest :calf-webview:jsBrowserTest",
+        "result": "Scoped geo JS PASS38/38 in3 fresh XML reports with zero failures/errors/skips. Relevant suite LocationTrackingControllerTest passed25/25. FullJS004 command also passed290/290 in48 reports across19 requested modules, exit0. Existing source methods repeated on another target; do not sum overlapping finding counts.",
+        "evidence": [
+          "docs/development/evidence/js-full-004/archive.json",
+          "docs/development/evidence/js-full-004/receipt.json",
+          "docs/development/evidence/js-full-004/runtime.json",
+          "docs/development/evidence/js-full-004-context/context-review.json",
+          "docs/development/evidence/PERM-GEO-browser-004.json"
+        ],
+        "input_state": "2026-10-25 held dirty-worktree diagnostic at94d2492e99d5cbc060409d94d9f88febd06222d5; same693 selected inputs before/after both004 runs and at independent readback. All24 geo source/build inputs including both EarthRadius repair files match. Not immutable release evidence.",
+        "target": "jsBrowserTest on Google Chrome153.0.8010.36 Linux x64",
+        "started_utc": "2026-10-25T01:28:05.748543+00:00",
+        "finished_utc": "2026-10-25T01:30:15.776420+00:00",
+        "test_count": 38,
+        "report_count": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "covered_suites": {
+          "LocationTrackingControllerTest": 25
+        },
+        "scope": "Common nullable/true-zero/stale-fix states; not Android has* mapping or hardware accuracy/freshness certification. Actual Chrome153 browser execution of production common policies/state machines and explicit unsupported/helper contracts. Not Android OS/ActivityResult or Apple framework/provider execution, privacy UI, hardware, rendered DOM/Compose UI, complete API/ABI, Maven consumers, immutable candidate or release certification."
+      },
+      {
+        "checkpoint": "direct-required-test-acceptance-20261027",
+        "command": "Reviewed original immutable GitHub Actions run 40414284598; no repeat of unchanged suites.",
+        "result": "All 2 original criteria accepted; issue#117 closed directly after source/result review and exact readback.",
+        "evidence": [
+          "docs/development/evidence/direct-contract-closures-20261027/PERM-022/acceptance.json",
+          "docs/development/evidence/direct-contract-closures-20261027/PERM-022/closure.json",
+          "docs/development/checkpoint-direct-closures-20261027.md"
+        ],
+        "scope": "Original finding only. Reused results are not fresh executions. Prior complete owner ledger preserved separately; native/device/consumer/ABI/legal/dependency/security and release-readiness obligations remain independent.",
+        "prior_owner_ledger": "docs/development/evidence/direct-contract-closures-20261027/PERM-022/prior-ledger.json"
+      }
+    ],
+    "remaining": [],
+    "compatibility": [
+      "Original public constructors/package and legacy tracker state/start/stop/bind signatures retained; additions are explicit contracts, not an ABI certification.",
+      "Legacy unknown zero values become documented NaN/null/zero-time sentinels; caller code should migrate to nullable LocationFix. Android lifecycle/main-thread and undefined-bearing behavior corrections are documented in docs/development/GEO.md."
+    ],
+    "verification_scope": "Accepted original required-test scope at immutable run40414284598 after exact source/result review; see acceptance.json for named cases, input equivalence and limitations. Issue#117 is readback-closed, not a module/native-device/API-ABI/security/release certification. Historical records and independent release gates remain.",
+    "required_tests_review": "docs/development/GEO.md#original-required-test-disposition"
+  },
+  {
+    "id": "PERM-023",
+    "status": "verified",
+    "changes": [
+      "Add isValid, validated/longitude-normalized factories, nullable distance and initial-bearing methods while retaining unchecked data-class construction/equality.",
+      "Clamp haversine domain; define invalid inputs, coincident/antipodal/polar bearings, spherical-kilometer units and rounding range.",
+      "Preserve tiny longitude deltas during normalization and cover seeded symmetry/bounds cases.",
+      "After actual candidate JVM characterization found lost Java/reflection access, restore the historical public const LatLng.EarthRadius=6371.00 with visible WARNING deprecation; source-only repair at2026-10-24T22:37:41Z, not a verified ABI pass."
+    ],
+    "affected_paths": [
+      "calf-geo/src/commonMain/kotlin/com.mohamedrejeb.calf/geo/LatLng.kt",
+      "calf-geo/src/desktopTest/kotlin/com/mohamedrejeb/calf/geo/LatLngJvmCompatibilityTest.kt"
+    ],
+    "tests": [
+      {
+        "command": "./gradlew :calf-geo:desktopTest :calf-geo:testAndroidHostTest --max-workers=2 --no-configuration-cache",
+        "result": "This combined desktop+Android example command was not itself run. Separately recorded lead commands executed geo86 Android-host cases and geo38 desktop cases successfully. These are124 target/host executions, not distinct tests or physical-device checks; the combined multi-module commands each exited1 due to other modules.",
+        "evidence": [
+          "calf-geo/src/commonTest/kotlin/com/mohamedrejeb/calf/geo/LatLngTest.kt"
+        ]
+      },
+      {
+        "command": "./gradlew :calf-geo:jsBrowserTest :calf-geo:wasmJsBrowserTest --max-workers=2 --no-configuration-cache",
+        "result": "Not run by this reviewer; awaiting lead-coordinated Gradle slot. No pass claimed.",
+        "evidence": [
+          "calf-geo/src/commonTest/kotlin/com/mohamedrejeb/calf/geo/LatLngTest.kt"
+        ]
+      },
+      {
+        "command": "./gradlew :calf-geo:iosSimulatorArm64Test --max-workers=2 --no-configuration-cache # macOS/Xcode host",
+        "result": "Not run by this reviewer; awaiting lead-coordinated Gradle slot. No pass claimed.",
+        "evidence": [
+          "calf-geo/src/commonTest/kotlin/com/mohamedrejeb/calf/geo/LatLngTest.kt"
+        ]
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-io:desktopTest --rerun :calf-ui:desktopTest --rerun :calf-navigation:desktopTest --rerun :calf-geo:desktopTest --rerun :calf-cupertino-icons:desktopTest --rerun :calf-permissions:calf-permissions-core:desktopTest --rerun :calf-permissions:calf-permissions-background-location:desktopTest --rerun :calf-permissions:calf-permissions-bluetooth:desktopTest --rerun :calf-permissions:calf-permissions-calendar:desktopTest --rerun :calf-permissions:calf-permissions-camera:desktopTest --rerun :calf-permissions:calf-permissions-contacts:desktopTest --rerun :calf-permissions:calf-permissions-gallery:desktopTest --rerun :calf-permissions:calf-permissions-location:desktopTest --rerun :calf-permissions:calf-permissions-microphone:desktopTest --rerun :calf-permissions:calf-permissions-notifications:desktopTest --rerun :calf-permissions:calf-permissions-wifi:desktopTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Inspected lead diagnostic: combined exit1; geo desktop production compilation succeeded, geo test compilation failed on three expected-list type-inference errors, zero geo tests executed. Those assertions were corrected; the later third desktop rerun is separately recorded. This zero-test failure remains historical evidence.",
+        "evidence": [
+          "docs/development/evidence/gradle/second-library-desktop.log.result.json",
+          "docs/development/evidence/gradle/second-library-desktop.log",
+          "docs/development/evidence/gradle/second-library-desktop.summary.json"
+        ],
+        "input_state": "Uncommitted held inputs; captured input hashes unchanged during run; not immutable release evidence."
+      },
+      {
+        "command": "./gradlew :calf-io:testAndroidHostTest --rerun :calf-file-picker:testAndroidHostTest --rerun :calf-permissions:calf-permissions-core:testAndroidHostTest --rerun :calf-geo:testAndroidHostTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Scoped PASS: geo production/host compilation and 86 actual test-case executions across5 XML reports, zero failure/error/skipped nodes. Combined command exit1 because other modules failed; not a whole-command pass. All5 geo XML hashes were independently verified against the summary.",
+        "evidence": [
+          "docs/development/evidence/gradle/first-android-host.log.result.json",
+          "docs/development/evidence/gradle/first-android-host.log",
+          "docs/development/evidence/gradle/first-android-host.summary.json",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationFixTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationSubscriptionTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationTrackerTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/first-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml"
+        ],
+        "input_state": "Uncommitted source held for run; all173 selected input hashes unchanged; not immutable release evidence.",
+        "scope": "Real current-source controller/Compose snapshots plus Robolectric Android Location/Lifecycle/Looper and real GMS Tasks with injected provider transport; no physical device/live GMS location or nonAndroid runtime claim."
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-ui:desktopTest --rerun :calf-navigation:desktopTest --rerun :calf-geo:desktopTest --rerun :calf-cupertino-icons:desktopTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Scoped PASS: 38 actual geo test-case executions in 3 XML reports (controller25, math11, unsupported desktop actual2), zero failures/errors/skips. Geo compileTestKotlinDesktop and desktopTest executed; production compilation was UP-TO-DATE from the earlier successful compile. Combined command exit1 due to UI, not geo; not a whole-command PASS. All 3 geo report SHA256 values and testcase nodes independently inspected.",
+        "evidence": [
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.log.result.json",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.log",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.inputs.json",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons.summary.json",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons/reports/calf-geo/build/test-results/desktopTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons/reports/calf-geo/build/test-results/desktopTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml",
+          "docs/development/evidence/gradle/third-desktop-ui-nav-geo-icons/reports/calf-geo/build/test-results/desktopTest/TEST-com.mohamedrejeb.calf.geo.UnsupportedLocationTrackerTest.xml"
+        ],
+        "input_state": "Base 94d2492e99d5cbc060409d94d9f88febd06222d5 plus uncommitted held diagnostic changes; all183 selected inputs unchanged during command. Not immutable release evidence.",
+        "scope": "Actual desktop JVM common controller/Compose snapshots, coordinate math and explicit unsupported/no-fix desktop actual. No Android device/live GMS, Apple/browser runtime, or native desktop geolocation claim."
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-webview:desktopTest --rerun :calf-share:desktopTest --rerun :calf-camera-picker:desktopTest --rerun :calf-webview:testAndroidHostTest --rerun :calf-share:testAndroidHostTest --rerun :calf-camera-picker:testAndroidHostTest --rerun :calf-file-picker:testAndroidHostTest --rerun :calf-geo:testAndroidHostTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Executed geo88 cases in5 XML reports:87 passed,1 failed,0 errors/skips. Combined command exit1. Extended consecutive native LocationResult/batch test and new destroy/rebind lifecycle test passed. Compose-runtime test failed initial expected1 versus2 at test line152, before start/native delivery; dependency bytecode confirms runner startup invalidateAll on pre-existing content. Test-only setup now starts/settles runner before setContent; exact no-duplicate assertions unchanged, rerun pending.",
+        "evidence": [
+          "docs/development/evidence/gradle/first-native-and-third-android-host.log.result.json",
+          "docs/development/evidence/gradle/first-native-and-third-android-host.log",
+          "docs/development/evidence/gradle/first-native-and-third-android-host.inputs.json",
+          "docs/development/evidence/gradle/first-native-and-third-android-host.summary.json",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationFixTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationSubscriptionTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationTrackerTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/first-native-and-third-android-host/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml"
+        ],
+        "input_state": "Base94d2492e99d5cbc060409d94d9f88febd06222d5 plus held uncommitted diagnostic changes; all207 selected input hashes unchanged; all5 geo XML hashes independently verified. Not immutable release evidence.",
+        "scope": "Robolectric actual Android Location/Task/Lifecycle wrapper with injected provider transport and common controller/math. One actual Compose-runtime scenario failed its bootstrap count; no device/native UI/live GMS proof."
+      },
+      {
+        "command": "./gradlew :calf-io:compileTestKotlinIosSimulatorArm64 :calf-file-picker:compileTestKotlinIosSimulatorArm64 :calf-file-picker-coil:compileKotlinIosSimulatorArm64 :calf-geo:compileTestKotlinIosSimulatorArm64 :calf-navigation:compileTestKotlinIosSimulatorArm64 :calf-cupertino-icons:compileKotlinIosSimulatorArm64 :calf-camera-picker:compileTestKotlinIosSimulatorArm64 :calf-share:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-core:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-background-location:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-bluetooth:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-calendar:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-camera:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-contacts:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-gallery:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-location:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-microphone:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-notifications:compileTestKotlinIosSimulatorArm64 :calf-permissions:calf-permissions-wifi:compileTestKotlinIosSimulatorArm64 --continue --max-workers=1 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m",
+        "result": "Geo production and test iOSSimulatorArm64 KLIB tasks executed successfully; combined exit1 due other modules, all222 selected inputs unchanged. Zero native test executions: no simulator link/run, location backend, or Apple runtime PASS claimed.",
+        "evidence": [
+          "docs/development/evidence/gradle/first-ios-klib.log.result.json",
+          "docs/development/evidence/gradle/first-ios-klib.log",
+          "docs/development/evidence/gradle/first-ios-klib.verification.json"
+        ],
+        "input_state": "Held uncommitted diagnostic source, not immutable release evidence."
+      },
+      {
+        "command": "xvfb-run -a ./gradlew :calf-ui:compileTestKotlinIosSimulatorArm64 :calf-file-picker:testAndroidHostTest --rerun :calf-geo:testAndroidHostTest --rerun :calf-navigation:desktopTest --rerun --continue --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m",
+        "result": "Scoped PASS:88 actual geo test-case executions in5 fresh XML reports, zero failures/errors/skips. compileAndroidMain, compileAndroidHostTest and testAndroidHostTest executed. Corrected Compose-runtime observation-count test passed with all exact assertions unchanged; consecutive/batched LocationResult and destroy/rebind tests passed again. Combined command exited1 because a picker host identity-fixture case failed; this is not a whole-command pass.",
+        "evidence": [
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.log.result.json",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.log",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.inputs.json",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav.summary.json",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationFixTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationSubscriptionTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.AndroidLocationTrackerTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/fourth-ui-ios-and-android-nav/reports/calf-geo/build/test-results/testAndroidHostTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml"
+        ],
+        "input_state": "Base94d2492e99d5cbc060409d94d9f88febd06222d5 plus uncommitted held diagnostic changes; lead receipt records all366 selected hashes unchanged. Reviewer independently matched20 captured geo inputs to current bytes and verified the log plus all5 XML hashes/counts. Not immutable release evidence.",
+        "scope": "Robolectric Android Location/Lifecycle/Looper and real GMS Tasks with injected provider transport; actual Compose Composition/Recomposer/SideEffect with controlled frame clock and no visual nodes. No physical device, live location provider/GMS, rendered UI, process restart, native/browser runtime or ABI/consumer claim.",
+        "test_count": 88,
+        "report_count": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "tracker_test_sha256": "e47c9d2784ed6c7e9e381d90d92b0ffe1d18c09db7c410dbe09de4797371e8ba",
+        "key_passed_cases": [
+          "AndroidLocationTrackerTest.nativeFixesRecomposeBothPublicViewsWithoutDuplicateOrDisposedDelivery",
+          "AndroidLocationTrackerTest.realLocationResultFlowsThroughNativeAdapterIntoBothPublicStates",
+          "AndroidLocationTrackerTest.destroyedOwnerCanBeReplacedAndExplicitlyRestartedWithANewNativeSubscription"
+        ],
+        "prior_failure_retained": "docs/development/evidence/gradle/first-native-and-third-android-host.summary.json"
+      },
+      {
+        "command": "/usr/lib/jvm/java-17-openjdk-amd64/bin/javac --release 17 -encoding UTF-8 -proc:none -classpath /tmp/nativecmpkit-release-baseline-94d2492e/calf-geo/build/libs/calf-geo-desktop-0.1.0-SNAPSHOT.jar:/root/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.20/94c1451890d164aed65d43b3db0b7ecef7c183e7/kotlin-stdlib-2.4.20.jar -d /root/projects/nativeCmpKit/docs/development/evidence/jvm-diagnostic-20261024T223018Z/earth-radius-characterization/baseline-classes /root/projects/nativeCmpKit/docs/development/evidence/jvm-diagnostic-20261024T223018Z/earth-radius-characterization/LegacyEarthRadiusConsumer.java\n/usr/lib/jvm/java-17-openjdk-amd64/bin/java -Xverify:all -ea -classpath /root/projects/nativeCmpKit/docs/development/evidence/jvm-diagnostic-20261024T223018Z/earth-radius-characterization/baseline-classes:/tmp/nativecmpkit-release-baseline-94d2492e/calf-geo/build/libs/calf-geo-desktop-0.1.0-SNAPSHOT.jar:/root/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.20/94c1451890d164aed65d43b3db0b7ecef7c183e7/kotlin-stdlib-2.4.20.jar LegacyEarthRadiusConsumer\n/usr/lib/jvm/java-17-openjdk-amd64/bin/java -Xverify:all -ea -classpath /root/projects/nativeCmpKit/docs/development/evidence/jvm-diagnostic-20261024T223018Z/earth-radius-characterization/baseline-classes:/root/projects/nativeCmpKit/calf-geo/build/libs/calf-geo-desktop-0.1.0-SNAPSHOT.jar:/root/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.20/94c1451890d164aed65d43b3db0b7ecef7c183e7/kotlin-stdlib-2.4.20.jar LegacyEarthRadiusConsumer\n/usr/lib/jvm/java-17-openjdk-amd64/bin/javac --release 17 -encoding UTF-8 -proc:none -classpath /root/projects/nativeCmpKit/calf-geo/build/libs/calf-geo-desktop-0.1.0-SNAPSHOT.jar:/root/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.20/94c1451890d164aed65d43b3db0b7ecef7c183e7/kotlin-stdlib-2.4.20.jar -d /root/projects/nativeCmpKit/docs/development/evidence/jvm-diagnostic-20261024T223018Z/earth-radius-characterization/candidate-source-classes /root/projects/nativeCmpKit/docs/development/evidence/jvm-diagnostic-20261024T223018Z/earth-radius-characterization/LegacyEarthRadiusConsumer.java",
+        "result": "Inspected existing four-command EarthRadius characterization: baseline Java source compilation/run exit0; unchanged baseline bytecode on first candidate exit1 at public reflection NoSuchFieldException; candidate source compilation exit1 on private field access. Inlined6371 survives. This reviewer launched none of these commands; first actual failed compatibility evidence is preserved.",
+        "evidence": [
+          "docs/development/evidence/jvm-diagnostic-20261024T223018Z/jvm-delta.json",
+          "docs/development/evidence/jvm-diagnostic-20261024T223018Z/earth-radius-characterization/result.json",
+          "docs/development/evidence/jvm-diagnostic-20261024T223018Z/earth-radius-characterization/LegacyEarthRadiusConsumer.java",
+          "docs/development/evidence/GEO-EarthRadius-jvm-compatibility-repair.json"
+        ],
+        "input_state": "First real candidate dirty-source diagnostic, with source700/JAR23 hold released only after consumer postcheck at2026-10-24T22:34:30Z; not immutable/Maven/native ABI certification.",
+        "scope": "One historical JVM constant in unpublished calf-geo; Java source and public-reflection behavior only."
+      },
+      {
+        "command": "./gradlew :calf-geo:desktopTest --rerun :calf-geo:desktopJar --rerun --max-workers=2 --no-configuration-cache",
+        "result": "Planned reproduction, not executed by this reviewer. At22:37:41Z the added Desktop public-field/flags/type/value regression was source-only. A rebuilt JAR must also pass the original separate Java source compile and unchanged baseline-bytecode probe; previous38 Desktop cases cannot verify the new case.",
+        "evidence": [
+          "calf-geo/src/desktopTest/kotlin/com/mohamedrejeb/calf/geo/LatLngJvmCompatibilityTest.kt",
+          "docs/development/evidence/GEO-EarthRadius-jvm-compatibility-repair.json"
+        ],
+        "scope": "Prepared39 Desktop declarations, not39 passes; no all-platform/whole-ABI/release claim."
+      },
+      {
+        "command": "./gradlew :calf-camera-picker:desktopJar --rerun :calf-core:desktopJar --rerun :calf-cupertino-icons:desktopJar --rerun :calf-file-picker:desktopJar --rerun :calf-file-picker-coil:desktopJar --rerun :calf-io:desktopJar --rerun :calf-permissions:calf-permissions-background-location:desktopJar --rerun :calf-permissions:calf-permissions-bluetooth:desktopJar --rerun :calf-permissions:desktopJar --rerun :calf-permissions:calf-permissions-calendar:desktopJar --rerun :calf-permissions:calf-permissions-camera:desktopJar --rerun :calf-permissions:calf-permissions-contacts:desktopJar --rerun :calf-permissions:calf-permissions-core:desktopJar --rerun :calf-permissions:calf-permissions-gallery:desktopJar --rerun :calf-permissions:calf-permissions-location:desktopJar --rerun :calf-permissions:calf-permissions-microphone:desktopJar --rerun :calf-permissions:calf-permissions-notifications:desktopJar --rerun :calf-permissions:calf-permissions-wifi:desktopJar --rerun :calf-share:desktopJar --rerun :calf-ui:desktopJar --rerun :calf-webview:desktopJar --rerun :calf-navigation:desktopJar --rerun :calf-geo:desktopJar --rerun :calf-geo:desktopTest --rerun --continue --no-parallel --max-workers=2 --no-configuration-cache --no-build-cache --console=plain '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Lead-executed second candidate JAR/geo regression: exit0 in11.0s;39 actual GEO desktop tests in4 fresh XML reports passed, including the new public reflection field/owner/type/flags/value regression.23 local desktop JAR tasks also freshly executed.701 captured inputs unchanged; only the2 authorized geo source paths differ from the first candidate.",
+        "evidence": [
+          "docs/development/evidence/gradle/second-candidate-jars-geo-regression.summary.json",
+          "docs/development/evidence/gradle/second-candidate-jars-geo-regression.log.result.json",
+          "docs/development/evidence/gradle/second-candidate-jars-geo-regression/calf-geo/desktopTest/TEST-com.mohamedrejeb.calf.geo.LatLngJvmCompatibilityTest.xml",
+          "docs/development/evidence/gradle/second-candidate-jars-geo-regression/calf-geo/desktopTest/TEST-com.mohamedrejeb.calf.geo.LatLngTest.xml",
+          "docs/development/evidence/gradle/second-candidate-jars-geo-regression/calf-geo/desktopTest/TEST-com.mohamedrejeb.calf.geo.LocationTrackingControllerTest.xml",
+          "docs/development/evidence/gradle/second-candidate-jars-geo-regression/calf-geo/desktopTest/TEST-com.mohamedrejeb.calf.geo.UnsupportedLocationTrackerTest.xml"
+        ],
+        "scope": "Uncommitted desktop diagnostic; repeated38 existing geo cases plus1 new reflection method, not Android/Apple/native provider/Maven distribution or whole-ABI certification."
+      },
+      {
+        "command": "Original failed baseline-compiled LegacyEarthRadiusConsumer.class replay and separate unchanged Java-source compile/runtime; exact argv in cited result.json.",
+        "result": "Four commands exit0 on baseline/repaired candidate; original class bytes unchanged SHA25632435e06a00a329efd3c533fcd19ba87297dc6d578902330c0c407ddf52cee82. Public reflection lookup and separately recompiled source now work. Only geo JAR changed versus first set. Raw whole-JVM surface comparator still exits1 with18 classified removals; no full ABI pass.",
+        "evidence": [
+          "docs/development/evidence/jvm-diagnostic-20261024T224234Z-geo-repair/result.json",
+          "docs/development/evidence/jvm-diagnostic-20261024T224234Z-geo-repair/earth-radius-replay/result.json",
+          "docs/development/evidence/jvm-diagnostic-20261024T224234Z-geo-repair/postcheck.json"
+        ],
+        "scope": "Actual narrow unchanged-binary/Java-source regression verified; not a Maven consumer, publication or complete KMP/JNI/Swift compatibility result."
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts :calf-camera-picker:jsBrowserTest :calf-file-picker:jsBrowserTest :calf-geo:jsBrowserTest :calf-io:jsBrowserTest :calf-navigation:jsBrowserTest :calf-permissions:calf-permissions-background-location:jsBrowserTest :calf-permissions:calf-permissions-bluetooth:jsBrowserTest :calf-permissions:calf-permissions-calendar:jsBrowserTest :calf-permissions:calf-permissions-camera:jsBrowserTest :calf-permissions:calf-permissions-contacts:jsBrowserTest :calf-permissions:calf-permissions-core:jsBrowserTest :calf-permissions:calf-permissions-gallery:jsBrowserTest :calf-permissions:calf-permissions-location:jsBrowserTest :calf-permissions:calf-permissions-microphone:jsBrowserTest :calf-permissions:calf-permissions-notifications:jsBrowserTest :calf-permissions:calf-permissions-wifi:jsBrowserTest :calf-share:jsBrowserTest :calf-ui:jsBrowserTest :calf-webview:jsBrowserTest",
+        "result": "Scoped geo JS PASS38/38 in3 fresh XML reports, zero failures/errors/skips. Relevant suite: LatLngTest (11 math/validation methods; seeded500 pairs remain one method). Whole command exited1 with267 cases/265 passes/2 failures in NAV/WebView, and share test compilation failed before execution. This repeats existing methods on JS; do not sum shared counts across finding records.",
+        "evidence": [
+          "docs/development/evidence/js-full-001/archive.json",
+          "docs/development/evidence/js-full-001/receipt.json",
+          "docs/development/evidence/js-full-001/runtime.json",
+          "docs/development/evidence/PERM-GEO-js-first.json"
+        ],
+        "input_state": "Held dirty source at94d2492e base; helper691 snapshots equal, broader703 freeze separately recorded; reviewer matched all24 geo source/build inputs and each XML/case.",
+        "target": "jsBrowserTest on Google Chrome153.0.8010.36 Linux x64",
+        "test_count": 38,
+        "report_count": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "scope": "LatLngTest (11 math/validation methods; seeded500 pairs remain one method). Actual Chrome153 JS common policy/state-machine and unsupported/helper execution, not native permission/provider adapters, OS privacy prompts, real hardware, DOM/UI rendering, Wasm/Apple execution or full ABI/consumer/release verification."
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts -Pkotlin.user.home=/root/projects/nativeCmpKit/build/wasm-tooling-runtime-001/kotlin-user-home :calf-camera-picker:wasmJsBrowserTest :calf-file-picker:wasmJsBrowserTest :calf-geo:wasmJsBrowserTest :calf-io:wasmJsBrowserTest :calf-navigation:wasmJsBrowserTest :calf-permissions:calf-permissions-background-location:wasmJsBrowserTest :calf-permissions:calf-permissions-bluetooth:wasmJsBrowserTest :calf-permissions:calf-permissions-calendar:wasmJsBrowserTest :calf-permissions:calf-permissions-camera:wasmJsBrowserTest :calf-permissions:calf-permissions-contacts:wasmJsBrowserTest :calf-permissions:calf-permissions-core:wasmJsBrowserTest :calf-permissions:calf-permissions-gallery:wasmJsBrowserTest :calf-permissions:calf-permissions-location:wasmJsBrowserTest :calf-permissions:calf-permissions-microphone:wasmJsBrowserTest :calf-permissions:calf-permissions-notifications:wasmJsBrowserTest :calf-permissions:calf-permissions-wifi:wasmJsBrowserTest :calf-share:wasmJsBrowserTest :calf-ui:wasmJsBrowserTest :calf-webview:wasmJsBrowserTest",
+        "result": "Scoped geo WASM PASS38/38 in3 fresh XML reports with zero failures/errors/skips. Relevant suite LatLngTest passed11/11. FullWASM004 command also passed290/290 in48 reports across19 requested modules, exit0. Existing source methods repeated on another target; do not sum overlapping finding counts.",
+        "evidence": [
+          "docs/development/evidence/wasm-full-004/archive.json",
+          "docs/development/evidence/wasm-full-004/receipt.json",
+          "docs/development/evidence/wasm-full-004/runtime.json",
+          "docs/development/evidence/wasm-full-004-context/context-review.json",
+          "docs/development/evidence/PERM-GEO-browser-004.json"
+        ],
+        "input_state": "2026-10-25 held dirty-worktree diagnostic at94d2492e99d5cbc060409d94d9f88febd06222d5; same693 selected inputs before/after both004 runs and at independent readback. All24 geo source/build inputs including both EarthRadius repair files match. Not immutable release evidence.",
+        "target": "wasmJsBrowserTest on Google Chrome153.0.8010.36 Linux x64",
+        "started_utc": "2026-10-25T01:25:19.534602+00:00",
+        "finished_utc": "2026-10-25T01:27:22.558641+00:00",
+        "test_count": 38,
+        "report_count": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "covered_suites": {
+          "LatLngTest": 11
+        },
+        "scope": "Math/validation only; seeded500 pairs remain one method. The separate JVM EarthRadius reflection regression is not inherited by either browser suite and adds zero browser cases. Actual Chrome153 browser execution of production common policies/state machines and explicit unsupported/helper contracts. Not Android OS/ActivityResult or Apple framework/provider execution, privacy UI, hardware, rendered DOM/Compose UI, complete API/ABI, Maven consumers, immutable candidate or release certification."
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts :calf-camera-picker:jsBrowserTest :calf-file-picker:jsBrowserTest :calf-geo:jsBrowserTest :calf-io:jsBrowserTest :calf-navigation:jsBrowserTest :calf-permissions:calf-permissions-background-location:jsBrowserTest :calf-permissions:calf-permissions-bluetooth:jsBrowserTest :calf-permissions:calf-permissions-calendar:jsBrowserTest :calf-permissions:calf-permissions-camera:jsBrowserTest :calf-permissions:calf-permissions-contacts:jsBrowserTest :calf-permissions:calf-permissions-core:jsBrowserTest :calf-permissions:calf-permissions-gallery:jsBrowserTest :calf-permissions:calf-permissions-location:jsBrowserTest :calf-permissions:calf-permissions-microphone:jsBrowserTest :calf-permissions:calf-permissions-notifications:jsBrowserTest :calf-permissions:calf-permissions-wifi:jsBrowserTest :calf-share:jsBrowserTest :calf-ui:jsBrowserTest :calf-webview:jsBrowserTest",
+        "result": "Scoped geo JS PASS38/38 in3 fresh XML reports with zero failures/errors/skips. Relevant suite LatLngTest passed11/11. FullJS004 command also passed290/290 in48 reports across19 requested modules, exit0. Existing source methods repeated on another target; do not sum overlapping finding counts.",
+        "evidence": [
+          "docs/development/evidence/js-full-004/archive.json",
+          "docs/development/evidence/js-full-004/receipt.json",
+          "docs/development/evidence/js-full-004/runtime.json",
+          "docs/development/evidence/js-full-004-context/context-review.json",
+          "docs/development/evidence/PERM-GEO-browser-004.json"
+        ],
+        "input_state": "2026-10-25 held dirty-worktree diagnostic at94d2492e99d5cbc060409d94d9f88febd06222d5; same693 selected inputs before/after both004 runs and at independent readback. All24 geo source/build inputs including both EarthRadius repair files match. Not immutable release evidence.",
+        "target": "jsBrowserTest on Google Chrome153.0.8010.36 Linux x64",
+        "started_utc": "2026-10-25T01:28:05.748543+00:00",
+        "finished_utc": "2026-10-25T01:30:15.776420+00:00",
+        "test_count": 38,
+        "report_count": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "covered_suites": {
+          "LatLngTest": 11
+        },
+        "scope": "Math/validation only; seeded500 pairs remain one method. The separate JVM EarthRadius reflection regression is not inherited by either browser suite and adds zero browser cases. Actual Chrome153 browser execution of production common policies/state machines and explicit unsupported/helper contracts. Not Android OS/ActivityResult or Apple framework/provider execution, privacy UI, hardware, rendered DOM/Compose UI, complete API/ABI, Maven consumers, immutable candidate or release certification."
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 -Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8 -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts :calf-geo:desktopTest :calf-navigation:desktopTest",
+        "result": "Immutable769bf7dea1ca69ac23ef74d7f7140303b130657a run40528445496 desktop-linux-x64: command exit0/227.08s; calf-geo 39/39 actual fresh cases. Owning LatLng11/11 numerical-contract methods passed. Cases overlap the321-run total/32 XML, zero failures/errors/skips. Actual iOS26.5 simulator is not physical/minimum-iOS testing; full consumer/ABI/legal/dependency/native-feature release gates remain separate.",
+        "evidence": [
+          "docs/development/evidence/github-actions/40528445496/lead-independent-review.json",
+          "docs/development/evidence/github-actions/40528445496/raw/12744504874.zip",
+          "docs/development/evidence/navgeo-original-acceptance-20261027/lead-original-acceptance-review.json"
+        ],
+        "test_count": 39,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "input_state": "Reviewed immutable source revision; all724 selected Git/before/after input hashes match. Current owning NAV/geo source remains identical."
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 -Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8 -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts :calf-geo:jsBrowserTest :calf-navigation:jsBrowserTest",
+        "result": "Immutable769bf7dea1ca69ac23ef74d7f7140303b130657a run40528445496 browser-js: command exit0/312.09s; calf-geo 38/38 actual fresh cases. Owning LatLng11/11 numerical-contract methods passed. Cases overlap the321-run total/32 XML, zero failures/errors/skips. Actual iOS26.5 simulator is not physical/minimum-iOS testing; full consumer/ABI/legal/dependency/native-feature release gates remain separate.",
+        "evidence": [
+          "docs/development/evidence/github-actions/40528445496/lead-independent-review.json",
+          "docs/development/evidence/github-actions/40528445496/raw/12745517807.zip",
+          "docs/development/evidence/navgeo-original-acceptance-20261027/lead-original-acceptance-review.json"
+        ],
+        "test_count": 38,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "input_state": "Reviewed immutable source revision; all724 selected Git/before/after input hashes match. Current owning NAV/geo source remains identical."
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 -Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8 -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts :calf-geo:wasmJsBrowserTest :calf-navigation:wasmJsBrowserTest",
+        "result": "Immutable769bf7dea1ca69ac23ef74d7f7140303b130657a run40528445496 browser-wasm: command exit0/323.09s; calf-geo 38/38 actual fresh cases. Owning LatLng11/11 numerical-contract methods passed. Cases overlap the321-run total/32 XML, zero failures/errors/skips. Actual iOS26.5 simulator is not physical/minimum-iOS testing; full consumer/ABI/legal/dependency/native-feature release gates remain separate.",
+        "evidence": [
+          "docs/development/evidence/github-actions/40528445496/lead-independent-review.json",
+          "docs/development/evidence/github-actions/40528445496/raw/12747096405.zip",
+          "docs/development/evidence/navgeo-original-acceptance-20261027/lead-original-acceptance-review.json"
+        ],
+        "test_count": 38,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "input_state": "Reviewed immutable source revision; all724 selected Git/before/after input hashes match. Current owning NAV/geo source remains identical."
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=1 -Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8 -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts -PnativecmpkitSimulatorDevice=726D52AF-426A-408A-974D-CA8B9BE8A479 :calf-geo:iosSimulatorArm64Test :calf-navigation:iosSimulatorArm64Test",
+        "result": "Immutable769bf7dea1ca69ac23ef74d7f7140303b130657a run40528445496 ios-iphone: command exit0/1282.39s; calf-geo 38/38 actual fresh cases. Owning LatLng11/11 numerical-contract methods passed. Cases overlap the321-run total/32 XML, zero failures/errors/skips. Actual iOS26.5 simulator is not physical/minimum-iOS testing; full consumer/ABI/legal/dependency/native-feature release gates remain separate.",
+        "evidence": [
+          "docs/development/evidence/github-actions/40528445496/lead-independent-review.json",
+          "docs/development/evidence/github-actions/40528445496/raw/12747972641.zip",
+          "docs/development/evidence/navgeo-original-acceptance-20261027/lead-original-acceptance-review.json"
+        ],
+        "test_count": 38,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "input_state": "Reviewed immutable source revision; all724 selected Git/before/after input hashes match. Current owning NAV/geo source remains identical."
+      }
+    ],
+    "remaining": [],
+    "compatibility": [
+      "Original public constructors/package and legacy tracker state/start/stop/bind signatures retained; additions are explicit contracts, not an ABI certification.",
+      "Legacy unknown zero values become documented NaN/null/zero-time sentinels; caller code should migrate to nullable LocationFix. Android lifecycle/main-thread and undefined-bearing behavior corrections are documented in docs/development/GEO.md.",
+      "Confirmed pre-repair candidate regression: the baseline private Kotlin companion emitted public static final double LatLng.EarthRadius (descriptor D). Moving private to the constant removed Java source/public-reflection access; the old inlined6371 value still survives. This is not a demonstrated non-inlined NoSuchFieldError or whole-ABI verdict.",
+      "Keep the restored constant visible/deprecated at WARNING, never HIDDEN/synthetic; exact name/type/value/flags require compiled artifact checks. Geo remains unpublished; the public companion now also exposes the deprecated Kotlin property. Source/checkpoint details: docs/development/evidence/GEO-EarthRadius-jvm-compatibility-repair.json."
+    ],
+    "verification_scope": "Original PERM-023 requirements only, reviewed against actual immutable JVM/JS/Wasm/iOS-simulator execution. No whole-module/device/minimum-platform/packaged-consumer/ABI/legal/dependency/security/release certification.",
+    "required_tests_review": "Every original acceptance requirement maps to named passing actual methods on all four requested runtimes in docs/development/evidence/navgeo-original-acceptance-20261027/lead-original-acceptance-review.json. Prior statuses/remaining observations retained verbatim there and historical tests unchanged. GitHub closure follows pushed evidence/current source preflight/readback."
+  }
+]

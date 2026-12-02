@@ -6,14 +6,14 @@ document is not a certification of every transitive dependency's licensing.
 
 ## Embedded Jodd utilities and MIME database
 
-The `jodd` sources/resources in `kira-file-picker` retain their complete
+The `jodd` sources/resources in `nativecmpkit-file-picker` retain their complete
 upstream two-clause BSD license headers:
 
-- `src/desktopMain/kotlin/jodd/io/IOUtil.kt`
-- `src/desktopMain/kotlin/jodd/net/MimeTypes.kt`
-- `src/desktopMain/kotlin/jodd/util/Wildcard.kt`
-- `src/desktopMain/resources/jodd/net/MimeTypes.properties`
-- `src/desktopTest/kotlin/jodd/net/MimeTypesTest.kt`
+- `src/desktopMain/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/internal/jodd/io/IOUtil.kt`
+- `src/desktopMain/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/internal/jodd/net/MimeTypes.kt`
+- `src/desktopMain/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/internal/jodd/util/Wildcard.kt`
+- `src/desktopMain/resources/io/github/apdelrahman1911/nativecmpkit/picker/internal/jodd/net/MimeTypes.properties`
+- `src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/internal/jodd/net/MimeTypesTest.kt`
 
 Copyright (c) 2003-present, Jodd Team (http://jodd.org).
 The five existing headers were compared and have identical license text
@@ -24,9 +24,18 @@ Binary redistribution requires reproduction of the copyright, conditions,
 and disclaimer in the accompanying documentation/materials. Verify that
 artifact notice packaging includes them before future publication.
 
+## CESU-8 Rust dependency
+
+The File Picker and Share Rust libraries lock `cesu8` 1.1.0. The verified crate
+contains the Rust copyright notice and its README. The complete Apache 2.0 and
+MIT texts preserved from the earlier publication are included with that README
+under [`licenses/native-cargo/cesu8`](licenses/native-cargo/cesu8). The README
+matches both the published crate and upstream source. The two license texts
+match the Rust 1.0.0 source bytes. [CESU-8 source](https://github.com/emk/cesu8-rs/tree/f18962a9de5189f21600b7ff2898845157df4447) · [Rust source](https://github.com/rust-lang/rust/tree/a59de37e99060162a2674e3ff45409ac73595c0e)
+
 ## Cupertino Icons font
 
-`kira-cupertino-icons/src/commonMain/composeResources/font/sf_symbols.ttf` is
+`nativecmpkit-cupertino-icons/src/commonMain/composeResources/font/sf_symbols.ttf` is
 the **CupertinoIcons Version 1.08** font, not Apple's proprietary SF Symbols
 font. On 2026-10-24 its 257,628 bytes were verified byte-for-byte against
 Flutter's `cupertino_icons` package at commit
@@ -48,7 +57,7 @@ notice addition.
 
 ## Apple SF Symbol name constants
 
-`kira-ui/src/commonMain/kotlin/io/github/apdelrahman1911/kira/sf/symbols/SFSymbol.kt`
+`nativecmpkit-ui/src/commonMain/kotlin/io/github/apdelrahman1911/nativecmpkit/sf/symbols/SFSymbol.kt`
 contains string identifiers passed to Apple's system image APIs; it does
 not contain the Apple SF Symbols font or image outlines. The identifier
 catalogue and Cupertino Icons font are different components. System symbol
@@ -59,15 +68,15 @@ independently reconstructed; see `docs/audit/navigation-core-icons-sample.md`.
 
 ## Compose Cupertino slider adaptation
 
-`kira-ui/src/iosMain/kotlin/io/github/apdelrahman1911/kira/ui/slider/CupertinoSlider.kt`
-explicitly credits the Compose Cupertino implementation at baseline lines76-80.
+The historical iOS `CupertinoSlider.kt` explicitly credits the Compose Cupertino
+implementation at baseline lines 76–80.
 The reference source at observation commit
 `f66875aa6f3848b30c38e42a89fc99c9ac24a585` carries:
 
 > Copyright (c) 2023-2024. Compose Cupertino project and open source contributors.
 
 It is licensed under Apache License2.0. Preserve this source attribution along
-with Calf/NativeCmpKit's adaptation history. The upstream license is retained
+with the Calf and NativeCmpKit adaptation history. The upstream license is retained
 verbatim in
 [licenses/compose-cupertino-Apache-2.0.txt](licenses/compose-cupertino-Apache-2.0.txt),
 including its separate JetBrains2020-2021/respective-authors attribution.
@@ -76,11 +85,18 @@ including its separate JetBrains2020-2021/respective-authors attribution.
 - [Pinned license](https://github.com/alexzhirkevich/compose-cupertino/blob/f66875aa6f3848b30c38e42a89fc99c9ac24a585/LICENSE.txt)
 
 This reference identifies observed attribution, **not** the exact version
-originally copied into Calf; that import revision remains to be reconstructed.
+originally copied into Calf. Retained Calf history establishes the slider
+introduction. NativeCmpKit commit `6eb7c66eb01b390353100c63882cd102846c7b8d`
+then adds the common path and deletes the historical iOS path. Git reports
+separate A/D events, not a detected rename or byte-identical move. Neither
+observation establishes the original third-party copy revision;
+see [introduction trace](licenses/derived-apache-introduction-history.json).
+The current adaptation is in `nativecmpkit-ui/src/commonMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/slider/CupertinoSlider.kt`
+and retains the known source copyright/license header and Calf change notice.
 
 ## Kyant AndroidLiquidGlass sample adaptations
 
-The following `kira-ui/src/iosMain/kotlin/io/github/apdelrahman1911/kira/ui/` files are
+The following `nativecmpkit-ui/src/iosMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/` files are
 adapted from the AndroidLiquidGlass reference implementation:
 
 - `button/LiquidGlassButton.kt`
@@ -126,12 +142,20 @@ AOSP frameworks-base reference commit `1cdfff555f4a21f71ccc978290e2e212e2f8b168`
 
 These are comparison snapshots observed2026-10-24, not verified original-copy
 revisions. The adaptation's removed Android parcel/reflection features and Calf's
-own changes remain attributable through preserved Git history. Reconstruct
-precise imports and restore appropriate source headers in a coordinated change;
-do not label all Calf code as authored by AOSP.
+own changes remain attributable through preserved Git history. The four current
+NAV adaptations retain the established original Apache headers and separate Calf
+change notices; do not label all Calf code as authored by AOSP.
+The [retained-Git introduction trace](licenses/derived-apache-introduction-history.json)
+records exact introduced paths, rename events, commit authors/timestamps and source
+blob hashes. Unknown third-party copy revisions are explicit nulls, not guessed
+from comparison pins or Calf authorship.
 
-**Distribution gate:** the migration preserves these established attributions
-and local license texts in the source tree. Exact copied-version reconstruction,
-any additional upstream notice obligations and inclusion in future binary/web
-distributions remain verification work (`NAV-018`). No release or package
-publication was authorized by adding these notices.
+**Distribution gate:** the source tree preserves these established attributions
+and full license texts. The relocated Cupertino slider and three Kyant utilities
+retain explicit source headers, while original Calf modification notices remain.
+[NAV/UI notice verification](docs/development/derived-apache-notices.md) checks
+source archives and JAR/AAR embedded notices; compiler KLIBs remain unmodified and
+require exact same-coordinate companion notice ZIPs. Actual artifact-family
+acceptance and any additional upstream obligations remain verification work
+(`NAV-018`); source/fixture checks are not legal or release certification.
+No release or package publication is authorized by adding these notices.

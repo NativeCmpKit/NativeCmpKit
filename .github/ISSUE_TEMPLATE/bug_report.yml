@@ -1,4 +1,4 @@
-# Modified for NativeCmpKit migration (2026-10-24); source module paths retained.
+# Modified for the NativeCmpKit migration (2026-10-24).
 name: Bug Report
 description: Report a bug in NativeCmpKit
 title: "[Bug]: "
@@ -33,18 +33,18 @@ body:
     id: module
     attributes:
       label: Module
-      description: Which Kira module is affected?
+      description: Which NativeCmpKit module is affected?
       options:
-        - kira-ui
-        - kira-file-picker
-        - kira-file-picker-coil
-        - kira-io
-        - kira-camera-picker
-        - kira-share
-        - kira-webview
-        - kira-permissions
-        - kira-cupertino-icons
-        - kira-core
+        - nativecmpkit-ui
+        - nativecmpkit-file-picker
+        - nativecmpkit-file-picker-coil
+        - nativecmpkit-io
+        - nativecmpkit-camera-picker
+        - nativecmpkit-share
+        - nativecmpkit-webview
+        - nativecmpkit-permissions
+        - nativecmpkit-cupertino-icons
+        - nativecmpkit-core
         - other
     validations:
       required: true
@@ -54,7 +54,7 @@ body:
     attributes:
       label: Specify Other Module (if you selected "other" above)
       description: Only fill this if you chose "other" in the Module dropdown.
-      placeholder: e.g., kira-geo, kira-navigation
+      placeholder: e.g., nativecmpkit-geo, nativecmpkit-navigation
 
   - type: dropdown
     id: platform
@@ -72,7 +72,7 @@ body:
     id: version
     attributes:
       label: Commit or Library Version
-      description: Provide the NativeCmpKit release version or checkout SHA.
-      placeholder: NativeCmpKit main at <commit SHA>
+      description: Provide the checkout SHA or release version.
+      placeholder: <commit SHA or release version>
     validations:
       required: true

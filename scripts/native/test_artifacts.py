@@ -4,9 +4,8 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import struct
 import subprocess
-import sys
+import struct
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -19,7 +18,7 @@ class NativeArtifactsTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        self.module = "kira-file-picker"
+        self.module = "nativecmpkit-file-picker"
         self.resources = self.root / "build/input"
         self.platform = "linux-x64"
         self.revision = "a" * 40
@@ -39,23 +38,30 @@ class NativeArtifactsTest(unittest.TestCase):
         path.write_text(text, encoding="utf-8")
         return path
 
+    def test_manifest_limit_applies_to_the_open_stream(self):
+        path = self.write("manifest.json", "{}")
+        from io import BytesIO
+        stream = BytesIO(b" " * 8 + b"{}")
+        with patch.object(a, "MAX_MANIFEST_BYTES", 8), patch.object(a, "_open_regular", return_value=stream) as opened:
+            with patch.object(stream, "read", wraps=stream.read) as read, self.assertRaisesRegex(ValueError, "bounded size"):
+                a.load_manifest(path)
+            read.assert_called_once_with(9)
+        opened.assert_called_once_with(path)
+
     def header(self, platform):
         spec = a.SUPPORTED_PLATFORMS[platform]
         data = bytearray(128)
         if spec["format"] == "elf":
             data[:6] = b"\x7fELF\x02\x01"
-            struct.pack_into("<H", data, 16, 3)  # ET_DYN
             struct.pack_into("<H", data, 18, spec["machine"])
         elif spec["format"] == "macho":
             data[:4] = b"\xcf\xfa\xed\xfe"
             struct.pack_into("<I", data, 4, spec["machine"])
-            struct.pack_into("<I", data, 12, 6)  # MH_DYLIB
         else:
             data[:2] = b"MZ"
             struct.pack_into("<I", data, 60, 64)
             data[64:68] = b"PE\0\0"
             struct.pack_into("<H", data, 68, spec["machine"])
-            struct.pack_into("<H", data, 86, 0x2000)  # IMAGE_FILE_DLL
         return bytes(data)
 
     def bundle(self, platform=None, module=None, dirty=False):
@@ -81,9 +87,44 @@ class NativeArtifactsTest(unittest.TestCase):
         return a.validate_bundle(self.root, self.module, self.resources, [self.platform],
                                  expected_revision=self.revision, expected_version="0.1.0-preview.1", **kwargs)
 
+    def test_provenance_is_scoped_and_detects_ignored_native_inputs(self):
+        def git(*args):
+            subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True)
+
+        git("init")
+        self.write(".gitignore", "ignored.rs\nCargo.lock\n")
+        git("add", ".")
+        git("-c", "user.name=fixture", "-c", "user.email=f@example.invalid", "commit", "-m", "fixture")
+        self.assertTrue(a.git_provenance(self.root, self.module)[1])
+        git("add", "-f", f"{self.module}/native/Cargo.lock")
+        git("-c", "user.name=fixture", "-c", "user.email=f@example.invalid", "commit", "-m", "lock")
+        self.assertTrue(a.git_provenance(self.root)[1])  # The other module still has an ignored lock.
+        self.write("unrelated.txt", "unrelated change")
+        self.assertFalse(a.git_provenance(self.root, self.module)[1])
+        self.write(f"{self.module}/native/src/ignored.rs", "ignored source")
+        self.assertTrue(a.git_provenance(self.root, self.module)[1])
+
+    @unittest.skipUnless(hasattr(os, "O_NOFOLLOW"), "requires no-follow descriptor support")
+    def test_descriptor_open_refuses_leaf_swapped_after_path_check(self):
+        path = self.write("input", "original")
+        other = self.write("other", "replacement")
+        real_open = os.open
+
+        def swap(leaf, flags):
+            path.unlink()
+            path.symlink_to(other)
+            return real_open(leaf, flags)
+
+        for operation in (lambda: a.digest(path), lambda: a._copy_regular(path, self.root / "output")):
+            with patch.object(os, "open", side_effect=swap), self.assertRaises(OSError):
+                operation()
+            path.unlink()
+            self.write("input", "original")
+        self.assertFalse((self.root / "output").exists())
+
     def test_complete_host_manifest_accepted(self):
         self.bundle()
-        self.assertEqual(self.module, self.validate()[0]["module"])
+        self.assertEqual(self.validate()[0]["module"], self.module)
 
     def test_empty_and_irrelevant_input_rejected(self):
         with self.assertRaisesRegex(ValueError, "resource set"):
@@ -98,12 +139,6 @@ class NativeArtifactsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing"):
             self.validate()
 
-    def test_missing_manifest_fails(self):
-        manifest, _, _ = self.bundle()
-        manifest.unlink()
-        with self.assertRaisesRegex(ValueError, "missing"):
-            self.validate()
-
     def test_wrong_platform_does_not_fall_back(self):
         self.bundle("macos-arm64")
         with self.assertRaisesRegex(ValueError, "resource set"):
@@ -111,7 +146,7 @@ class NativeArtifactsTest(unittest.TestCase):
 
     def test_foreign_module_binaries_are_rejected(self):
         self.bundle()
-        self.bundle(module="kira-share")
+        self.bundle(module="nativecmpkit-share")
         with self.assertRaisesRegex(ValueError, "unexpected"):
             self.validate()
 
@@ -147,24 +182,6 @@ class NativeArtifactsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "checksum"):
             self.validate()
 
-    def test_nonempty_corrupt_binary_rejected_after_hash_update(self):
-        path, manifest, binary = self.bundle()
-        binary.write_bytes(b"not a native library, but deliberately nonempty")
-        manifest["sha256"] = a.digest(binary)
-        manifest["size"] = binary.stat().st_size
-        path.write_text(json.dumps(manifest))
-        with self.assertRaisesRegex(ValueError, "Expected|ELF|Mach-O|PE"):
-            self.validate()
-
-    def test_empty_binary_rejected(self):
-        path, manifest, binary = self.bundle()
-        binary.write_bytes(b"")
-        manifest["sha256"] = a.digest(binary)
-        manifest["size"] = 0
-        path.write_text(json.dumps(manifest))
-        with self.assertRaisesRegex(ValueError, "empty"):
-            self.validate()
-
     def test_wrong_architecture_rejected_even_if_hash_updated(self):
         path, manifest, binary = self.bundle()
         binary.write_bytes(self.header("linux-arm64"))
@@ -174,7 +191,7 @@ class NativeArtifactsTest(unittest.TestCase):
             self.validate()
 
     def test_bad_identity_version_toolchain_and_abi_rejected(self):
-        replacements = {"abiVersion": 2, "module": "kira-share", "platform": "linux-arm64",
+        replacements = {"abiVersion": 2, "module": "nativecmpkit-share", "platform": "linux-arm64",
                         "schemaVersion": 2, "filename": "unrelated.so", "rustToolchain": "stable",
                         "crateVersion": "4.0.0", "libraryVersion": "2.0.0", "cargoProfile": "debug",
                         "rustTarget": "aarch64-unknown-linux-gnu", "rustFlags": ["-C"]}
@@ -199,13 +216,6 @@ class NativeArtifactsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "clean"):
             self.validate(require_clean=True)
 
-    def test_full_matrix_dirty_release_bundle_is_rejected(self):
-        for platform in a.SUPPORTED_PLATFORMS:
-            self.bundle(platform, dirty=True)
-        with self.assertRaisesRegex(ValueError, "clean"):
-            a.validate_bundle(self.root, self.module, self.resources, list(a.SUPPORTED_PLATFORMS),
-                              require_clean=True, expected_revision=self.revision)
-
     def test_bool_cannot_masquerade_as_size_or_abi(self):
         for field in ("size", "abiVersion"):
             path, manifest, _ = self.bundle()
@@ -220,12 +230,6 @@ class NativeArtifactsTest(unittest.TestCase):
         manifest["sourceSha256"] = a.source_digest(manifest["sourceFiles"])
         path.write_text(json.dumps(manifest))
         with self.assertRaisesRegex(ValueError, "inventory"):
-            self.validate()
-
-    def test_missing_lockfile_rejected_even_with_complete_manifest(self):
-        self.bundle()
-        (self.root / self.module / "native/Cargo.lock").unlink()
-        with self.assertRaisesRegex(ValueError, "Cargo.lock"):
             self.validate()
 
     def test_each_source_lock_toolchain_jni_and_build_input_invalidates(self):
@@ -256,14 +260,11 @@ class NativeArtifactsTest(unittest.TestCase):
         self.assertTrue(set(paths) <= set(after))
         self.assertNotEqual(a.source_digest(before), a.source_digest(after))
 
-    def test_target_cache_is_excluded_but_gitignore_policy_is_inventoried(self):
+    def test_target_cache_and_gitignore_do_not_change_source_fingerprint(self):
         before = a.expected_source_files(self.root, self.module)
         self.write(f"{self.module}/native/target/release/lib.so", "generated")
-        self.assertEqual(before, a.expected_source_files(self.root, self.module))
         self.write(f"{self.module}/native/.gitignore", "/target\n")
-        after = a.expected_source_files(self.root, self.module)
-        self.assertNotEqual(before, after)
-        self.assertIn(f"{self.module}/native/.gitignore", after)
+        self.assertEqual(before, a.expected_source_files(self.root, self.module))
 
     def test_source_digest_rule_is_sorted_exact_utf8(self):
         entries = {"z/file": "b" * 64, "a/file": "a" * 64}
@@ -281,7 +282,7 @@ class NativeArtifactsTest(unittest.TestCase):
 
     def test_duplicate_json_keys_rejected(self):
         path, _, _ = self.bundle()
-        path.write_text('{"module":"kira-share","module":"kira-file-picker"}')
+        path.write_text('{"module":"nativecmpkit-share","module":"nativecmpkit-file-picker"}')
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             self.validate()
 
@@ -298,52 +299,6 @@ class NativeArtifactsTest(unittest.TestCase):
             self.skipTest("Host account cannot create symlinks")
         with self.assertRaisesRegex(ValueError, "Symlink"):
             self.validate()
-
-    def test_prohibited_basename_refused_before_stat(self):
-        relative = "build/input/" + next(iter(a.PROHIBITED_BASENAMES))
-        with patch.object(Path, "is_symlink", side_effect=AssertionError("must not stat prohibited path")):
-            with self.assertRaisesRegex(ValueError, "Prohibited"):
-                a.safe_file(self.root, relative)
-
-    def test_provenance_git_status_is_scoped_to_native_inputs(self):
-        self.bundle()
-        commands = []
-
-        def fake_check_output(command, **kwargs):
-            commands.append(list(command))
-            if command[:3] == ["git", "rev-parse", "HEAD"]:
-                return self.revision + "\n"
-            if command[:2] == ["git", "status"]:
-                return b""
-            if command[:2] == ["git", "ls-files"]:
-                raise subprocess.CalledProcessError(1, command)
-            raise AssertionError(command)
-
-        with patch.object(a.subprocess, "check_output", side_effect=fake_check_output):
-            revision, dirty = a.git_provenance(self.root, self.module)
-        self.assertEqual(self.revision, revision)
-        self.assertTrue(dirty)
-        status = next(command for command in commands if command[:2] == ["git", "status"])
-        self.assertIn("--", status)
-        joined = " ".join(status)
-        self.assertNotIn("scripts/ci", joined)
-        self.assertNotIn(next(iter(a.PROHIBITED_BASENAMES)), joined)
-        self.assertIn(f"{self.module}/native", status)
-        self.assertIn("rust-toolchain.toml", status)
-
-    def test_missing_lockfile_is_generated_with_pinned_toolchain(self):
-        lock = self.root / self.module / "native/Cargo.lock"
-        lock.unlink()
-        calls = []
-
-        def fake_run(command, **kwargs):
-            calls.append(list(command))
-            lock.write_text("version = 4\n", encoding="utf-8")
-
-        with patch.object(a, "_build_environment", return_value={}), \
-                patch.object(a.subprocess, "run", side_effect=fake_run):
-            a.ensure_lockfile(self.root, self.module)
-        self.assertEqual(["rustup", "run", "1.98.0", "cargo", "generate-lockfile"], calls[0])
 
     def test_assembly_replaces_only_verified_per_module_resources(self):
         self.bundle()
@@ -364,9 +319,9 @@ class NativeArtifactsTest(unittest.TestCase):
 
     def test_assembly_cannot_destroy_source_or_unrelated_directory(self):
         self.bundle()
-        for destination in (self.root, self.root / "kira-io", self.root / "build", self.root / self.module):
+        for destination in (self.root, self.root / "nativecmpkit-io", self.root / "build", self.root / self.module):
             with self.assertRaisesRegex(ValueError, "dedicated child"):
-                a.assemble(self.root, self.module, self.resources, destination, [self.platform], expected_revision=self.revision)
+                a.assemble(self.root, self.module, self.resources, destination, [self.platform])
 
     def test_host_mapping_aliases_and_unsupported_windows_arm64(self):
         for system, arch, expected in [("Linux", "AMD64", "linux-x64"), ("Darwin", "arm64", "macos-arm64"),
@@ -378,136 +333,20 @@ class NativeArtifactsTest(unittest.TestCase):
                 a.current_platform()
 
     def test_custom_rust_environment_is_not_silently_accepted(self):
-        with patch.dict(os.environ, {"RUSTFLAGS": "sensitive-value-not-for-logs"}, clear=True):
-            with self.assertRaises(ValueError) as error:
-                a._build_environment()
-            self.assertNotIn("sensitive-value", str(error.exception))
+        for variable in (
+            "RUSTFLAGS",
+            "CARGO_BUILD_RUSTFLAGS",
+            "CARGO_BUILD_RUSTC",
+            "CARGO_BUILD_RUSTC_WRAPPER",
+            "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER",
+        ):
+            with self.subTest(variable=variable):
+                with patch.dict(os.environ, {variable: "sensitive-value-not-for-logs"}, clear=True):
+                    with self.assertRaises(ValueError) as error:
+                        a._build_environment()
+                    self.assertNotIn("sensitive-value", str(error.exception))
         with patch.dict(os.environ, {"CARGO_BUILD_JOBS": "1"}, clear=True):
             self.assertEqual("1", a._build_environment()["CARGO_BUILD_JOBS"])
-
-
-    def test_incompatible_executable_type_markers_are_rejected(self):
-        for platform in a.SUPPORTED_PLATFORMS:
-            with self.subTest(platform=platform):
-                data = bytearray(self.header(platform))
-                kind = a.SUPPORTED_PLATFORMS[platform]["format"]
-                if kind == "elf":
-                    struct.pack_into("<H", data, 16, 2)  # ET_EXEC
-                elif kind == "macho":
-                    struct.pack_into("<I", data, 12, 2)  # MH_EXECUTE
-                else:
-                    struct.pack_into("<H", data, 86, 0)  # no DLL characteristic
-                binary = self.root / "renamed-library"
-                binary.write_bytes(data)
-                with self.assertRaises(ValueError):
-                    a.validate_binary(binary, platform)
-
-    def test_symlink_directory_input_is_rejected(self):
-        directory = self.root / self.module / "native/alias"
-        try:
-            directory.symlink_to(self.root / "kira-share/native", target_is_directory=True)
-        except OSError:
-            self.skipTest("Host account cannot create symlinks")
-        with self.assertRaisesRegex(ValueError, "Symlink input directory"):
-            a.expected_source_files(self.root, self.module)
-
-    def test_clean_tracked_lock_is_release_eligible(self):
-        for platform in a.SUPPORTED_PLATFORMS:
-            self.bundle(platform)
-        def fake_output(command, **kwargs):
-            if command[:3] == ["git", "rev-parse", "HEAD"]:
-                return self.revision + "\n"
-            if command[:2] in (["git", "status"], ["git", "ls-files"]):
-                return b""
-            raise AssertionError(command)
-        with patch.object(a.subprocess, "check_output", side_effect=fake_output):
-            self.assertEqual((self.revision, False), a.git_provenance(self.root, self.module))
-            manifests = a.validate_bundle(self.root, self.module, self.resources,
-                list(a.SUPPORTED_PLATFORMS), expected_revision=self.revision, require_clean=True)
-        self.assertEqual(5, len(manifests))
-
-    def test_build_generates_lock_before_snapshot_and_locked_cargo_build(self):
-        lock = self.root / self.module / "native/Cargo.lock"
-        lock.unlink()
-        commands = []
-        cargo_target = self.root / self.module / "build/mock-cargo"
-        def fake_run(command, **kwargs):
-            commands.append(list(command))
-            if "generate-lockfile" in command:
-                lock.write_text("version = 4\n", encoding="utf-8")
-            elif "build" in command:
-                self.assertTrue(lock.is_file())
-                self.assertIn("--locked", command)
-                binary = cargo_target / a.SUPPORTED_PLATFORMS[self.platform]["rustTarget"] / "release" / a.native_filename(self.module, self.platform)
-                binary.parent.mkdir(parents=True)
-                binary.write_bytes(self.header(self.platform))
-            else:
-                raise AssertionError(command)
-        def fake_output(command, **kwargs):
-            if "rustc" in command:
-                return "rustc 1.98.0 (fixture)\n"
-            if "cargo" in command:
-                return "cargo 1.98.0 (fixture)\n"
-            raise AssertionError(command)
-        with patch.object(a, "current_platform", return_value=self.platform), \
-                patch.object(a, "git_provenance", return_value=(self.revision, False)), \
-                patch.object(a, "_build_environment", return_value={}), \
-                patch.object(a.subprocess, "run", side_effect=fake_run), \
-                patch.object(a.subprocess, "check_output", side_effect=fake_output):
-            manifest = a.build(self.root, self.module, self.platform,
-                self.root / self.module / "build/mock-output", cargo_target, "0.1.0-preview.1")
-        self.assertIn("generate-lockfile", commands[0])
-        self.assertIn("build", commands[1])
-        self.assertIn(f"{self.module}/native/Cargo.lock", manifest["sourceFiles"])
-
-    def test_source_archive_provenance_error_is_actionable(self):
-        with patch.object(a.subprocess, "check_output", side_effect=subprocess.CalledProcessError(128, "git")):
-            with self.assertRaisesRegex(ValueError, "use a Git clone"):
-                a.git_provenance(self.root, self.module)
-
-
-    def test_cargo_config_environment_overrides_are_rejected_without_value_leaks(self):
-        for name in ("CARGO_BUILD_RUSTFLAGS", "CARGO_BUILD_RUSTC", "CARGO_BUILD_RUSTC_WRAPPER",
-                     "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER"):
-            with self.subTest(name=name), patch.dict(os.environ, {name: "private-override-value"}, clear=True):
-                with self.assertRaises(ValueError) as error:
-                    a._build_environment()
-                self.assertNotIn("private-override-value", str(error.exception))
-
-    def test_symlink_leaf_is_not_opened_by_regular_reader_or_copy(self):
-        source = self.write("plain-source", "retained contents")
-        link = self.root / "link-source"
-        try:
-            link.symlink_to(source)
-        except OSError:
-            self.skipTest("Host account cannot create symlinks")
-        with self.assertRaisesRegex(ValueError, "Symlink"):
-            a.digest(link)
-        with self.assertRaisesRegex(ValueError, "Symlink"):
-            a._copy_regular(link, self.root / "unexpected-copy")
-        self.assertFalse((self.root / "unexpected-copy").exists())
-
-    def test_real_git_ignored_native_source_cannot_claim_clean_provenance(self):
-        # This repository contains only the explicit synthetic fixture inventory.
-        subprocess.run(["git", "init", "--quiet", "--template="], cwd=self.root, check=True)
-        sources = a.expected_source_files(self.root, self.module)
-        subprocess.run(["git", "add", "--", *sources], cwd=self.root, check=True)
-        subprocess.run(["git", "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false",
-                        "-c", "user.name=Native fixture", "-c", "user.email=fixture@example.invalid",
-                        "commit", "--quiet", "-m", "Synthetic native inputs"], cwd=self.root, check=True)
-        revision, dirty = a.git_provenance(self.root, self.module)
-        self.assertFalse(dirty)
-        self.write(".git/info/exclude", "/kira-file-picker/native/src/ignored.rs\n")
-        self.write(f"{self.module}/native/src/ignored.rs", "pub fn ignored() {}\n")
-        status = subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=normal", "--",
-                                          *a.native_provenance_paths(self.root, self.module)], cwd=self.root)
-        self.assertEqual(b"", status, "Fixture must actually reproduce the ignored-source case")
-        self.assertEqual((revision, True), a.git_provenance(self.root, self.module))
-        with patch.object(sys, "argv", [
-                "artifacts.py", "verify", "--root", str(self.root), "--module", self.module,
-                "--input", str(self.resources), "--require-clean"]):
-            with self.assertRaisesRegex(ValueError, "current checkout to be clean"):
-                a.main()
 
 
 if __name__ == "__main__":

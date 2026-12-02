@@ -1,74 +1,60 @@
-# Installation and development
+<!-- Modified for NativeCmpKit migration (2026-10-24). -->
+# Installation and source development
 
-The first Maven Central release uses version `0.1.0-preview.1` under
-`io.github.apdelrahman1911.nativecmpkit`. See the [GitHub releases](https://github.com/Apdelrahman1911/NativeCmpKit/releases)
-for changes and release verification.
+## Publication status
 
-## Components
+For the published preview, use the [installation instructions for v0.1.0-preview.1](https://github.com/NativeCmpKit/NativeCmpKit/blob/v0.1.0-preview.1/docs/installation.md).
 
-Use the root multiplatform coordinate in `commonMain`. Gradle selects the Android,
-desktop JVM, iOS device, iOS simulator, JS or Wasm artifact. See the [platform
-guides](platforms/README.md) for runtime availability by feature.
-
-| Artifact ID | Direct Kira dependencies |
-| --- | --- |
-| `kira-camera-picker` | `kira-io` |
-| `kira-core` | None |
-| `kira-cupertino-icons` | None |
-| `kira-file-picker` | `kira-io` |
-| `kira-file-picker-coil` | `kira-core`, `kira-io` |
-| `kira-geo` | None |
-| `kira-io` | `kira-core` |
-| `kira-navigation` | None |
-| `kira-permissions` | `kira-permissions-core`, `kira-permissions-background-location`, `kira-permissions-bluetooth`, `kira-permissions-calendar`, `kira-permissions-camera`, `kira-permissions-contacts`, `kira-permissions-gallery`, `kira-permissions-location`, `kira-permissions-microphone`, `kira-permissions-notifications`, `kira-permissions-wifi` |
-| `kira-permissions-background-location` | `kira-permissions-core` |
-| `kira-permissions-bluetooth` | `kira-permissions-core` |
-| `kira-permissions-calendar` | `kira-permissions-core` |
-| `kira-permissions-camera` | `kira-permissions-core` |
-| `kira-permissions-contacts` | `kira-permissions-core` |
-| `kira-permissions-core` | None |
-| `kira-permissions-gallery` | `kira-permissions-core` |
-| `kira-permissions-location` | `kira-permissions-core` |
-| `kira-permissions-microphone` | `kira-permissions-core` |
-| `kira-permissions-notifications` | `kira-permissions-core` |
-| `kira-permissions-wifi` | `kira-permissions-core` |
-| `kira-share` | `kira-io` |
-| `kira-ui` | `kira-core` |
-| `kira-webview` | None |
-
-`kira-permissions` is an optional bundle of permission components. For a single
-permission, choose its leaf artifact. No toolkit-wide bundle is required.
-
-For example, add `mavenCentral()` and declare:
+NativeCmpKit `0.1.0-SNAPSHOT` on `development/preview-hardening` is unpublished.
+The following coordinates describe that development version.
 
 ```kotlin
-implementation("io.github.apdelrahman1911.nativecmpkit:kira-ui:0.1.0-preview.1")
-implementation("io.github.apdelrahman1911.nativecmpkit:kira-permissions-camera:0.1.0-preview.1")
+// Future coordinates only — do not expect these to resolve from Maven Central yet.
+implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-ui:0.1.0-SNAPSHOT")
+implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-file-picker:0.1.0-SNAPSHOT")
+implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-camera:0.1.0-SNAPSHOT")
+implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-navigation:0.1.0-SNAPSHOT")
+implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-geo:0.1.0-SNAPSHOT")
 ```
 
-Desktop WebView applications supply the JavaFX runtime for the destination OS
-and architecture. See the [desktop setup](platforms/desktop.md#javafx-specific-prerequisites).
-Navigation and Geo keep their existing experimental APIs and platform limitations.
-Maps, media and notification scheduling are prototypes without a published component.
+A future publication requires owner authorization, namespace verification,
+license packaging, signing, native artifact completeness and release-gate tests.
+See [the roadmap](roadmap/README.md). Historical Calf Maven coordinates and tags
+do **not** designate NativeCmpKit builds; their history is [archived](migration/legacy/installation.upstream.md).
 
-## Migrate existing source integrations
+## Work with the checked-in source
 
-Replace the old module coordinates with `kira-*` and update imports to
-`io.github.apdelrahman1911.kira.*`. Opt-in names use `Kira`, such as
-`ExperimentalKiraUiApi`. Regenerate any Compose resource imports and rebuild
-applications and iOS frameworks that used the old package. Old binary clients
-require their original artifacts or source pins until rebuilt. Existing Git
-commits and tags retain their original identities.
-
-## Build from source
+Clone this independent repository and use its sample projects / Gradle project
+dependencies (`projects.nativecmpkitUi`, `projects.nativecmpkitFilePicker`, etc.). This avoids any
+runtime or source-fetch dependency on the original repository.
 
 ```sh
-git clone https://github.com/Apdelrahman1911/NativeCmpKit.git
+git clone https://github.com/NativeCmpKit/NativeCmpKit.git
 cd NativeCmpKit
-./gradlew :kira-io:desktopTest :kira-file-picker:desktopTest
+./gradlew :nativecmpkit-io:desktopTest :nativecmpkit-file-picker:desktopTest
+# These require an appropriate local graphical / Android / browser environment:
+./gradlew :sample:desktop:run
+./gradlew :sample:android:assembleDebug
+./gradlew :sample:web-wasm:wasmJsBrowserDevelopmentRun
 ```
 
-Use JDK 17, Android SDK package `platforms;android-37.0` and the checked-in
-Gradle wrapper. Desktop native builds require Rust from `rust-toolchain.toml`.
-On Linux the picker requires `pkg-config` and Wayland development metadata.
-Apple WebView compilation requires macOS and Xcode.
+Required baseline: JDK 17; Kotlin 2.4.20; Compose 1.12.0; Gradle 9.7.1; Android
+SDK 37 and AGP 9.4.0; library minSdk 23, sample minSdk 24. Desktop picker/share
+builds need Rust on PATH and native host packages. A Debian/Ubuntu development
+host needs `pkg-config`, `libgtk-3-dev` and `libwayland-dev`; headless desktop tests
+also need Xvfb. The official SDK package is `platforms;android-37.0`, while the
+source remains `compileSdk = 37`. Apple builds require macOS/Xcode and the iOS SDK. Do not assume a
+sample compile or an isolated JVM probe verifies a native device flow. Exact
+attempts, overrides, results and blocked checks are in [testing](testing/README.md).
+
+## Project names and imports
+
+Use `io.github.apdelrahman1911.nativecmpkit.*` imports and `:nativecmpkit-*`
+Gradle paths. The [identity manifest](migration/current-identity.json) lists the
+projects with Maven publication configuration.
+
+iOS consumers of native UI must export `projects.nativecmpkitUi` from their
+shared framework, as the sample does. The sample generates and imports the
+`NativeCmpKit` framework.
+
+The historical Calf API remains documented in the migration archive.

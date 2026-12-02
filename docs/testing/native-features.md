@@ -1,5 +1,33 @@
 # Testing camera, sharing and WebView
 
+## Missing-only terminal/desktop batch — 2026-11-02
+
+[240–243 evidence](../development/evidence/current-platform-recovery-20261101/terminal-awt240-242/README.md)
+preserves Windows NEW8/later NEW9 controlled scheduler/thread tests,26 distinct
+source controls across24+2 selections and final Share KLIB compilation. These
+are not Windows/JavaFX/UIKit acceptance. Four new controlled Request scenarios
+are embedded in the single failed Share public method, not additional JUnit
+methods. Next finite profiles select only `webview-desktop-stop-windows-recovery`
+and `ios-share-remembered-failure-observation`; genuine native barriers, exact
+fresh XML, original assertions and owned cleanup remain required. Reuse accepted
+methods only on applicable unchanged paths; do not replay them indiscriminately.
+Continue solo; max2 combined hosted reservations includes queued work.
+
+## 2026-10-29: scoped WebView lifetime regression results
+
+The [current development evidence](../development/evidence/webview-lifetime-important-20261029/README.md)
+closes NATIVE-002/#10 after reviewing its three original criteria. Actual current
+Android3/3 in40808466133/b3831693 (exit0/70.03s,831 held own-Git inputs/JDK17,
+owned Enforcing API35 emulator) plus20 reused desktop executions and3 fresh host
+ownership methods are accepted. Native collection while Activity remains RESUMED,
+real decoded media/network/timer shutdown, retained-state repeated collection,
+public Saver/Parcel restoration, throwing disposal/replacement and delayed FX
+creation/multiwindow are exercised. Eight authored native methods yield23 target
+executions, not23 distinct methods. Previous failed runs remain failed; no local
+Android device run, Apple/physical/minimum/OS-process-death/native-allocation/
+API-ABI/full-consumer/security/release certification follows. Baseline probes
+below deliberately remain historical defect reproductions, not current tests.
+
 ## What was actually run
 
 Reviewed source: `af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6` (2026-10-24 audit). There are **no baseline Kotlin test sources or Rust test functions in these six modules**. A Kotlin-test dependency or empty Gradle test task is not behavioral coverage. Repository-wide build attempts and limitations are recorded by the build reviewer in [testing overview](README.md) and `docs/testing/evidence/`; this reviewer did not run a competing Gradle or Cargo build.
@@ -109,12 +137,12 @@ Proposed commands, **not recorded here as successful**:
 
 ```sh
 # Discover exact task names for the installed Gradle/Kotlin/AGP combination first.
-./gradlew :calf-webview:tasks --all :calf-share:tasks --all
+./gradlew :nativecmpkit-webview:tasks --all :nativecmpkit-share:tasks --all
 # Standard desktop compile tasks, subject to the build review's dependency/disk blockers:
-./gradlew :calf-webview:compileKotlinDesktop :calf-camera-picker:compileKotlinDesktop :calf-share:compileKotlinDesktop
+./gradlew :nativecmpkit-webview:compileKotlinDesktop :nativecmpkit-camera-picker:compileKotlinDesktop :nativecmpkit-share:compileKotlinDesktop
 # Native build/check with an approved pinned toolchain and a committed lockfile once adopted:
-cargo check --manifest-path calf-share/native/Cargo.toml --locked
-cargo test --manifest-path calf-share/native/Cargo.toml --locked
+cargo check --manifest-path nativecmpkit-share/native/Cargo.toml --locked
+cargo test --manifest-path nativecmpkit-share/native/Cargo.toml --locked
 ```
 
 The baseline ignores Cargo.lock and has no Rust tests; `--locked` may deliberately fail on a fresh checkout until reproducibility work is done. Do not claim cargo test exercises AppKit simply because the crate compiled. The build reviewer manages actual expensive build runs; avoid duplicate downloads or deleting unrelated caches on this host.

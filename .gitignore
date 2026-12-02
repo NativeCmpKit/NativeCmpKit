@@ -60,7 +60,8 @@ site
 ### Python ###
 venv/
 
-.kira
+.nativecmpkit
+.nativecmpkit/*
 .junie
 .claude
 
@@ -69,14 +70,15 @@ tasks
 
 CLAUDE.md
 
-kotlin-js-store
-!tests/publishing/webview-browser/kotlin-js-store/
+# Kotlin JS/Wasm Yarn lock stores are tracked for dependency reproducibility.
 
-kira-file-picker/src/desktopMain/resources/native
-# NativeCmpKit migration tooling (2026-10-24): keep generated Python caches private to the checkout.
+nativecmpkit-file-picker/src/desktopMain/resources/native
+# nativeCmpkit migration tooling (2026-10-24): keep generated Python caches private to the checkout.
 __pycache__/
 *.py[cod]
 
 # Deliberately archived verification reports; normal project build output stays ignored.
 !docs/testing/evidence/**/build/
 !docs/testing/evidence/**/build/**
+!docs/development/evidence/**/build/
+!docs/development/evidence/**/build/**

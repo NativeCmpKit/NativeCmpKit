@@ -3,7 +3,7 @@
 
 > **NativeCmpKit migration:** this inherited API guide is being maintained in the independent repository. New coordinates are **unpublished**; see [installation](../installation.md) and the source audit. Platform behavior and historical version claims are not all verified.
 
-Kira provides two different alert dialog composables that adapt to the platform they're running on:
+NativeCmpKit provides two different alert dialog composables that adapt to the platform they're running on:
 
 1. **AdaptiveAlertDialog**: A simpler API with predefined confirm and dismiss buttons
 2. **AdaptiveBasicAlertDialog**: A more flexible API that allows fully custom content on Material platforms and advanced configuration on iOS
@@ -43,7 +43,7 @@ if (showDialog) {
         confirmText = "OK",
         dismissText = "Cancel",
         title = "Alert Dialog",
-        text = "This is a native alert dialog from Kira",
+        text = "This is a native alert dialog from NativeCmpKit",
         // Optional: Customize iOS dialog style
         iosDialogStyle = AlertDialogIosStyle.Alert, // or ActionSheet
         iosConfirmButtonStyle = AlertDialogIosActionStyle.Default,
@@ -72,7 +72,7 @@ if (showInfoDialog) {
 
 ## AdaptiveBasicAlertDialog
 
-The `AdaptiveBasicAlertDialog` composable provides a more flexible API that allows fully custom content on Material platforms and advanced configuration on iOS through the `iosProperties` parameter. It's marked with `@ExperimentalKiraUiApi` annotation.
+The `AdaptiveBasicAlertDialog` composable provides a more flexible API that allows fully custom content on Material platforms and advanced configuration on iOS through the `iosProperties` parameter. It's marked with `@ExperimentalNativeCmpKitUiApi` annotation.
 
 ```kotlin
 // State to control dialog visibility
@@ -140,7 +140,11 @@ if (showComplexDialog) {
 
 ## iOS Action Sheet Style
 
-On iOS, you can display the dialog as an action sheet that slides up from the bottom of the screen:
+Set `AlertDialogIosStyle.ActionSheet` to let UIKit present the choices as an action sheet.
+On iPhone, omitting the anchor keeps the system presentation with its visible Cancel action.
+On iPad, the default anchor is the center of the presenting view. Provide a view rectangle or
+bar button through `LocalAlertDialogIosPopoverAnchor` to position the popover near the control
+that opened it. UIKit can replace the visible Cancel button with an outside tap in this presentation.
 
 ```kotlin
 // State to control dialog visibility

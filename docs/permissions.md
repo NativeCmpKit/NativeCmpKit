@@ -4,13 +4,13 @@ render_macros: true
 <!-- Modified for NativeCmpKit migration (2026-10-24): independent coordinates / project references; inherited APIs retained. -->
 # Permissions
 
-> **NativeCmpKit migration:** new coordinates are **unpublished**. See [installation](installation.md) and the [source audit](audit/README.md). Historical Kira version claims are preserved, not certified as NativeCmpKit releases.
+> **NativeCmpKit migration:** new coordinates are **unpublished**. See [installation](installation.md) and the [source audit](audit/README.md). Historical NativeCmpKit version claims are preserved, not certified as NativeCmpKit releases.
 
-Kira Permissions provides a Compose Multiplatform API for requesting and observing runtime permissions on Android and iOS.
+NativeCmpKit Permissions provides a Compose Multiplatform API for requesting and observing runtime permissions on Android and iOS.
 
 ## Why Modular Permissions?
 
-Kira Permissions is split into **individual modules per permission type** instead of shipping as a single monolithic library. This architecture offers several important benefits:
+NativeCmpKit Permissions is split into **individual modules per permission type** instead of shipping as a single monolithic library. This architecture offers several important benefits:
 
 ### iOS App Store Compliance
 
@@ -32,27 +32,27 @@ Add only the permission modules your app actually needs to your module `build.gr
 
 ```kotlin
 // Core (required — provides the base API)
-implementation("io.github.apdelrahman1911.nativecmpkit:kira-permissions-core:{{ nativecmpkit_version }}")
+implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-core:{{ nativecmpkit_version }}")
 
 // Add only the permissions you need:
-implementation("io.github.apdelrahman1911.nativecmpkit:kira-permissions-camera:{{ nativecmpkit_version }}")
-implementation("io.github.apdelrahman1911.nativecmpkit:kira-permissions-microphone:{{ nativecmpkit_version }}")
-implementation("io.github.apdelrahman1911.nativecmpkit:kira-permissions-gallery:{{ nativecmpkit_version }}")
-implementation("io.github.apdelrahman1911.nativecmpkit:kira-permissions-location:{{ nativecmpkit_version }}")
-implementation("io.github.apdelrahman1911.nativecmpkit:kira-permissions-background-location:{{ nativecmpkit_version }}")
-implementation("io.github.apdelrahman1911.nativecmpkit:kira-permissions-bluetooth:{{ nativecmpkit_version }}")
-implementation("io.github.apdelrahman1911.nativecmpkit:kira-permissions-contacts:{{ nativecmpkit_version }}")
-implementation("io.github.apdelrahman1911.nativecmpkit:kira-permissions-calendar:{{ nativecmpkit_version }}")
-implementation("io.github.apdelrahman1911.nativecmpkit:kira-permissions-notifications:{{ nativecmpkit_version }}")
-implementation("io.github.apdelrahman1911.nativecmpkit:kira-permissions-wifi:{{ nativecmpkit_version }}")
+implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-camera:{{ nativecmpkit_version }}")
+implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-microphone:{{ nativecmpkit_version }}")
+implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-gallery:{{ nativecmpkit_version }}")
+implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-location:{{ nativecmpkit_version }}")
+implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-background-location:{{ nativecmpkit_version }}")
+implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-bluetooth:{{ nativecmpkit_version }}")
+implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-contacts:{{ nativecmpkit_version }}")
+implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-calendar:{{ nativecmpkit_version }}")
+implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-notifications:{{ nativecmpkit_version }}")
+implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-wifi:{{ nativecmpkit_version }}")
 ```
 
 For example, if your app only needs camera and location permissions:
 
 ```kotlin
-implementation("io.github.apdelrahman1911.nativecmpkit:kira-permissions-core:{{ nativecmpkit_version }}")
-implementation("io.github.apdelrahman1911.nativecmpkit:kira-permissions-camera:{{ nativecmpkit_version }}")
-implementation("io.github.apdelrahman1911.nativecmpkit:kira-permissions-location:{{ nativecmpkit_version }}")
+implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-core:{{ nativecmpkit_version }}")
+implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-camera:{{ nativecmpkit_version }}")
+implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-location:{{ nativecmpkit_version }}")
 ```
 
 ### Option 2: Umbrella Module
@@ -60,7 +60,7 @@ implementation("io.github.apdelrahman1911.nativecmpkit:kira-permissions-location
 If you want all permissions at once (not recommended for iOS App Store submissions):
 
 ```kotlin
-implementation("io.github.apdelrahman1911.nativecmpkit:kira-permissions:{{ nativecmpkit_version }}")
+implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions:{{ nativecmpkit_version }}")
 ```
 
 !!! warning
@@ -71,22 +71,22 @@ implementation("io.github.apdelrahman1911.nativecmpkit:kira-permissions:{{ nativ
 The permissions library is organized as follows:
 
 ```
-kira-permissions/
+nativecmpkit-permissions/
 ├── build.gradle.kts          ← umbrella module (includes all)
-├── core/                     ← kira-permissions-core (base API + permissions that don't require adding keys to `Info.plist`)
-├── camera/                   ← kira-permissions-camera
-├── microphone/               ← kira-permissions-microphone
-├── gallery/                  ← kira-permissions-gallery
-├── location/                 ← kira-permissions-location
-├── background-location/      ← kira-permissions-background-location
-├── bluetooth/                ← kira-permissions-bluetooth
-├── contacts/                 ← kira-permissions-contacts
-├── calendar/                 ← kira-permissions-calendar
-├── notifications/            ← kira-permissions-notifications
-└── wifi/                     ← kira-permissions-wifi
+├── core/                     ← nativecmpkit-permissions-core (base API + permissions that don't require adding keys to `Info.plist`)
+├── camera/                   ← nativecmpkit-permissions-camera
+├── microphone/               ← nativecmpkit-permissions-microphone
+├── gallery/                  ← nativecmpkit-permissions-gallery
+├── location/                 ← nativecmpkit-permissions-location
+├── background-location/      ← nativecmpkit-permissions-background-location
+├── bluetooth/                ← nativecmpkit-permissions-bluetooth
+├── contacts/                 ← nativecmpkit-permissions-contacts
+├── calendar/                 ← nativecmpkit-permissions-calendar
+├── notifications/            ← nativecmpkit-permissions-notifications
+└── wifi/                     ← nativecmpkit-permissions-wifi
 ```
 
-Each module depends on `kira-permissions-core`, which provides the shared API (`Permission`, `PermissionState`, `rememberPermissionState`, etc.). The platform-specific permission handling is implemented in each individual module.
+Each module depends on `nativecmpkit-permissions-core`, which provides the shared API (`Permission`, `PermissionState`, `rememberPermissionState`, etc.). The platform-specific permission handling is implemented in each individual module.
 
 Permissions that don't require adding a reason in the iOS `Info.plist` (because they are always granted on iOS) are included directly in the **core** module. This includes storage permissions (`ReadStorage`, `WriteStorage`), `ReadAudio`, and `Call`.
 
@@ -115,7 +115,7 @@ if (cameraPermissionState.status.isGranted) {
 
 ### Multiple Permissions
 
-Use `rememberMultiplePermissionsState(permissions: List<Permission>)` to request multiple permissions at the same time:
+Use `rememberMultiplePermissionsState(permissions: List<Permission>)` to request a group of permissions. iOS prompts are serialized, not presented concurrently:
 
 ```kotlin
 val multiplePermissionsState = rememberMultiplePermissionsState(
@@ -140,11 +140,60 @@ if (multiplePermissionsState.allPermissionsGranted) {
 |--------------------------------------------------------------|------------------------------------------------------|
 | ![Permission Dialog Android](images/Permissions-android.png) | ![Permission Dialog iOS](images/Permissions-ios.png) |
 
+## Request results, scope and unsupported targets
+
+`PermissionStatus` intentionally still has only `Granted` and `Denied`, preserving
+existing exhaustive `when` expressions. Import `io.github.apdelrahman1911.nativecmpkit.permissions.details`
+and inspect `state.details` when you need `availability`, `access`, `requestability`,
+`lastRequest`, or the narrower native `capability`.
+
+- `NotRequired` means this library has no applicable runtime permission for that
+  OS version; it **does not** authorize every operation. Unregistered Android or
+  iOS custom permissions are `Unsupported`/false, never implicitly granted. Register
+  custom mappings before constructing state; an intentionally empty Android
+  mapping must explicitly specify `alwaysGranted = true`.
+  A registered iOS helper factory that throws remains `Failed`, not `Unsupported`;
+  the public `PermissionDelegateRegistry.getDelegate` lookup retains its explicit
+  missing-registration error. Missing optional integration and native/helper
+  failure are different outcomes.
+- Desktop JVM, JS and Wasm backends are explicitly `Unsupported`. Requests finish
+  with false (including a complete map for a batch), rather than silently doing
+  nothing. Completion is synchronous, with one result per explicit launch; a
+  child request reports only that child, and an empty batch reports an empty map.
+  `details.lastRequest` is `Unsupported` before the callback. These backends do
+  not query/prompt browser camera/microphone/location/notification services or
+  infer grants from a desktop/macOS sandbox, TCC, API presence, insecure context,
+  or the legacy mutable `status` flag. `openAppSettings()` has no portable route
+  and performs no navigation. Use the actual platform/service API separately;
+  this is not native/browser feature parity. Inspection-mode previews are visual
+  demonstrations, not usable permission-request backends.
+- A batch reports one map containing each distinct requested logical permission,
+  including aliases and permissions not applicable on that OS. An empty batch
+  reports an empty map. A request made through an individual member reports that
+  member's result, not a partial batch result masquerading as a complete batch.
+- Overlapping launches on the same state/batch share its native request and each
+  launch receives a completion. Native callbacks are ignored after composition
+  disposal. iOS state/details are updated on Main **before** user callbacks.
+- `Denied(false)` is not proof of requestability: Android cannot distinguish
+  first-use from permanent denial using rationale alone. User denial, restricted
+  access, timeout, configuration failure and unsupported APIs are different.
+- Resume refresh includes previously granted states, so revocations can be
+  observed. Native permission status is a cache, not an OS enforcement boundary;
+  handle errors from the actual protected operation as well.
+
+Callbacks use the latest recomposed function. Keep permission lists immutable;
+logical duplicates (same case-sensitive name) are normalized to one member.
+Do not launch unrelated states' native requests simultaneously; group related
+permissions with `rememberMultiplePermissionsState`.
+
+See [current implementation and verification](development/PERM.md) for platform
+test limitations. New tests do not imply physical-device permission flows passed.
+
 ## Permissions Reference
 
 ### Core Permissions
 
-The following permissions are included in the **core** module (`kira-permissions-core`) because they are always granted on iOS and don't require an `Info.plist` entry.
+The following permissions are included in the **core** module (`nativecmpkit-permissions-core`) because they are always granted on iOS and don't require an `Info.plist` entry.
 
 #### Storage Permissions
 
@@ -157,12 +206,12 @@ To request the read storage permission, use `Permission.ReadStorage`.
 Add the following permission to your `AndroidManifest.xml` file:
 
 ```xml
-<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 ```
 
 ###### iOS
 
-This permission is always granted on iOS.
+There is no corresponding runtime gate in this helper (`NotRequired`). iOS sandbox, user-selected URL/security-scope, API and entitlement requirements still apply.
 
 ##### Write Storage Permission
 
@@ -173,14 +222,24 @@ To request the write storage permission, use `Permission.WriteStorage`.
 Add the following permission to your `AndroidManifest.xml` file:
 
 ```xml
-<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
-<uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
-    tools:ignore="ScopedStorage" />
+<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 ```
+
+This helper requests the legacy write permission only through Android 9/API 28.
+On newer versions it reports `Granted` with `details.availability = NotRequired`,
+**not all-files access**. Use app-scoped storage, the Storage Access Framework
+(document picker), MediaStore, or the system photo picker as appropriate. Android
+10 legacy/scoped behavior also depends on target SDK and the application's storage
+mode; the helper does not opt your app into a legacy mode. Android 13 media reads
+use the separate `ReadImage`/`ReadVideo`/`ReadAudio` permissions where necessary.
+
+Do not add `MANAGE_EXTERNAL_STORAGE` to ordinary storage examples. This library
+neither requests nor checks that special, policy-restricted all-files setting.
+The manifest declaration alone never establishes that access.
 
 ###### iOS
 
-This permission is always granted on iOS.
+There is no corresponding runtime gate in this helper (`NotRequired`). iOS sandbox, user-selected URL/security-scope, API and entitlement requirements still apply.
 
 #### Read Audio Permission
 
@@ -196,7 +255,7 @@ Add the following permission to your `AndroidManifest.xml` file (Android 13+):
 
 ##### iOS
 
-This permission is always granted on iOS.
+There is no corresponding runtime gate in this helper (`NotRequired`). iOS sandbox, user-selected URL/security-scope, API and entitlement requirements still apply.
 
 #### Call Permission
 
@@ -212,11 +271,11 @@ Add the following permission to your `AndroidManifest.xml` file:
 
 ##### iOS
 
-This permission is always granted on iOS.
+There is no corresponding runtime gate in this helper (`NotRequired`). iOS sandbox, user-selected URL/security-scope, API and entitlement requirements still apply.
 
 ### Gallery Permissions
 
-**Module:** `kira-permissions-gallery`
+**Module:** `nativecmpkit-permissions-gallery`
 
 To request gallery permissions, use `Permission.Gallery`, `Permission.ReadImage`, or `Permission.ReadVideo`.
 
@@ -229,7 +288,7 @@ To request the gallery permission, use `Permission.Gallery`.
 Add the following permission to your `AndroidManifest.xml` file:
 
 ```xml
-<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 ```
 
 ##### iOS
@@ -291,7 +350,7 @@ The string value is the message that will be displayed to the user when the perm
 
 ### Location Permissions
 
-**Module:** `kira-permissions-location`
+**Module:** `nativecmpkit-permissions-location`
 
 To request the location permission, use `Permission.FineLocation` or `Permission.CoarseLocation`.
 
@@ -306,6 +365,10 @@ Add the following permissions to your `AndroidManifest.xml` file:
 <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 ```
 
+On Android 12/API 31 and later a FineLocation request includes both coarse and fine
+native permissions, as required by Android. An approximate-only grant does not
+satisfy FineLocation; it is visible as `details.access = Approximate`.
+
 #### iOS
 
 Add the following key to your `Info.plist` file:
@@ -315,16 +378,22 @@ Add the following key to your `Info.plist` file:
 <string>Location permission is required to get your location</string>
 ```
 
+On iOS 14+, FineLocation requires full accuracy; reduced accuracy is exposed as
+`Approximate` and does not claim a precise grant. CoarseLocation accepts approximate
+access. This API does not request temporary full accuracy with a purpose key; the
+app may explain the limitation and offer Settings. Authorization alone does not
+mean location services are enabled or that a fix is available.
+
 The string value is the message that will be displayed to the user when the permission is requested.
 
 ### Background Location Permission
 
-**Module:** `kira-permissions-background-location`
+**Module:** `nativecmpkit-permissions-background-location`
 
 To request the background location permission, use `Permission.BackgroundLocation`.
 
 !!! note
-    This is a separate module from `kira-permissions-location` to avoid requiring `NSLocationAlwaysAndWhenInUseUsageDescription` in your iOS `Info.plist` when you only need foreground location.
+    This is a separate module from `nativecmpkit-permissions-location` to avoid requiring `NSLocationAlwaysAndWhenInUseUsageDescription` in your iOS `Info.plist` when you only need foreground location.
 
 #### Android
 
@@ -333,6 +402,16 @@ Add the following permission to your `AndroidManifest.xml` file:
 ```xml
 <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
 ```
+
+Request and explain foreground access first. A background-only request never
+silently adds foreground privileges: it completes false with
+`details.requestability = PrerequisiteRequired` until foreground is authorized.
+On API 29, a group containing foreground/background permissions requests background
+in a separate second stage, only after foreground succeeds. On API 30+, a denied
+background permission is `SettingsOnly`; present your educational UI and offer an
+explicit `state.openAppSettings()` action. The library does not navigate to
+settings or escalate privileges automatically. Return/resume refresh checks the
+actual grant.
 
 #### iOS
 
@@ -345,6 +424,12 @@ Add the following keys to your `Info.plist` file:
 <string>Background location permission is required to track your location in the background</string>
 ```
 
+A WhenInUse authorization remains explicitly requestable for an Always upgrade.
+Apple controls when an upgrade prompt is shown and may defer it; lack of an
+immediate authorization change is not proof of permanent denial. Requests are
+bounded to 60 seconds and expose `TimedOut` separately, with no late callback after
+disposal. Recheck on resume; verify the full Always flow on a physical device.
+
 You also need to enable the **Location updates** background mode in your Xcode project under **Signing & Capabilities → Background Modes**, or add the following to your `Info.plist`:
 
 ```xml
@@ -356,7 +441,7 @@ You also need to enable the **Location updates** background mode in your Xcode p
 
 ### Notification Permissions
 
-**Module:** `kira-permissions-notifications`
+**Module:** `nativecmpkit-permissions-notifications`
 
 #### Post Notifications Permission
 
@@ -364,9 +449,9 @@ To request the post notifications permission, use `Permission.Notification`.
 
 ##### Android
 
-The `android.permission.POST_NOTIFICATIONS` permission is automatically included via manifest merger when you add the `kira-permissions-notifications` dependency. No manual manifest entry is needed.
+The `android.permission.POST_NOTIFICATIONS` permission is automatically included via manifest merger when you add the `nativecmpkit-permissions-notifications` dependency. No manual manifest entry is needed.
 
-This permission applies to Android API 33 and up. On older versions, notifications are allowed by default.
+This runtime permission applies to Android API 33 and up. On older versions the helper is `NotRequired`; app/channel settings can still disable notifications.
 
 ##### iOS
 
@@ -376,7 +461,7 @@ No `Info.plist` entry is required. iOS notifications are requested at runtime vi
 
 To request the remote notification permission, use `Permission.RemoteNotification`.
 
-This permission is **iOS-only**. It requests authorization for remote (push) notifications via `UNUserNotificationCenter`. On Android, remote notifications (e.g. via FCM) do not require a separate permission — the `POST_NOTIFICATIONS` permission covers both local and remote notifications. Using `Permission.RemoteNotification` on Android will always return `PermissionStatus.Granted`.
+This permission is **iOS-only**. It requests authorization for remote (push) notifications via `UNUserNotificationCenter`. On Android, remote notifications (e.g. via FCM) do not require a separate permission — the `POST_NOTIFICATIONS` permission covers both local and remote notifications. Using `Permission.RemoteNotification` on Android returns `Granted`/`NotRequired`; this is not a substitute for requesting `Permission.Notification` on API 33+.
 
 ##### iOS
 
@@ -384,7 +469,7 @@ No `Info.plist` entry is required.
 
 ### Camera Permission
 
-**Module:** `kira-permissions-camera`
+**Module:** `nativecmpkit-permissions-camera`
 
 To request the camera permission, use `Permission.Camera`.
 
@@ -409,7 +494,7 @@ The string value is the message that will be displayed to the user when the perm
 
 ### Record Audio Permission
 
-**Module:** `kira-permissions-microphone`
+**Module:** `nativecmpkit-permissions-microphone`
 
 To request the record audio permission, use `Permission.RecordAudio`.
 
@@ -434,7 +519,7 @@ The string value is the message that will be displayed to the user when the perm
 
 ### Bluetooth Permissions
 
-**Module:** `kira-permissions-bluetooth`
+**Module:** `nativecmpkit-permissions-bluetooth`
 
 To request bluetooth permissions, use `Permission.BluetoothLe`, `Permission.BluetoothScan`, `Permission.BluetoothConnect`, or `Permission.BluetoothAdvertise`.
 
@@ -466,7 +551,7 @@ The string value is the message that will be displayed to the user when the perm
 
 ### Contacts Permissions
 
-**Module:** `kira-permissions-contacts`
+**Module:** `nativecmpkit-permissions-contacts`
 
 To request contacts permissions, use `Permission.ReadContacts` or `Permission.WriteContacts`.
 
@@ -494,7 +579,7 @@ The string value is the message that will be displayed to the user when the perm
 
 ### Calendar Permissions
 
-**Module:** `kira-permissions-calendar`
+**Module:** `nativecmpkit-permissions-calendar`
 
 To request calendar permissions, use `Permission.ReadCalendar` or `Permission.WriteCalendar`.
 
@@ -511,18 +596,41 @@ Add the following permissions to your `AndroidManifest.xml` file:
 
 #### iOS
 
-Add the following key to your `Info.plist` file:
+For iOS 17 and later, declare only the access modes your app actually requests:
 
 ```xml
+<!-- ReadCalendar requests full event access. -->
+<key>NSCalendarsFullAccessUsageDescription</key>
+<string>Read your calendar events for the selected feature</string>
+<!-- WriteCalendar requests write-only event access, not read access. -->
+<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+<string>Add the events you choose to your calendar</string>
+<!-- Include this only if supporting iOS 16 or earlier (legacy shared access). -->
 <key>NSCalendarsUsageDescription</key>
-<string>Calendar permission is required to access your calendar</string>
+<string>Access calendar events for the selected feature</string>
 ```
 
+The helper guards the iOS 17 APIs and uses the legacy request on older systems.
+`WriteCalendar` accepts write-only or full access; `ReadCalendar` requires full
+access and can explicitly request an upgrade from write-only. On older systems,
+EventKit cannot grant only writes, so the legacy request obtains shared access.
+
+Each selected access mode requires its own **nonblank string**. The helper reads
+the host's localized `InfoPlist.strings` through `NSBundle.objectForInfoDictionaryKey`;
+a modern purpose key does not substitute for the legacy key or the other modern
+mode. If a native request would be needed but its selected key is missing, blank
+or not a string, the callback returns `false` with
+`details.lastRequest == PermissionRequestOutcome.ConfigurationError` and
+`details.requestability == PermissionRequestability.PrerequisiteRequired`, without
+invoking EventKit or changing OS authorization. This is an app configuration
+error, not a permanent user denial. Requests and status observations are Main-confined.
+
 The string value is the message that will be displayed to the user when the permission is requested.
+See [library-level EventKit verification and remaining native coverage](testing/ios-calendar-permissions.md).
 
 ### Wi-Fi Permissions
 
-**Module:** `kira-permissions-wifi`
+**Module:** `nativecmpkit-permissions-wifi`
 
 To request Wi-Fi permissions, use `Permission.WifiAccessState`, `Permission.WifiChangeState`, or `Permission.WifiNearbyDevices`.
 
@@ -541,11 +649,56 @@ Add the following permissions to your `AndroidManifest.xml` file:
 
 #### iOS
 
-Add the following key to your `Info.plist` file:
+These historical names probe local-network access on iOS, **not Wi-Fi
+configuration, SSID access or network scanning**. An explicit probe requires both
+of the following entries, and does not run while merely reading state:
 
 ```xml
 <key>NSLocalNetworkUsageDescription</key>
-<string>Wi-Fi permission is required to access network information</string>
+<string>Discover nearby devices for the feature you selected</string>
+<key>NSBonjourServices</key>
+<array><string>_lnp._tcp.</string></array>
 ```
 
-The string value is the message that will be displayed to the user when the permission is requested.
+See the limitations and error/timeout distinctions below before using this probe.
+
+## Partial access and local-network caveats
+
+- iOS Photos uses access-level-aware APIs on iOS 14+. Limited photo-library and
+  iOS 18+ limited contacts access remain usable `Granted` results with
+  `details.access = Limited`; they are **not** full-library/full-address-book
+  access. Do not assume every item is readable. Picker-only workflows often avoid
+  broad library authorization entirely.
+- Notification `Provisional` and `Ephemeral` scope is retained in details.
+  RemoteNotification attempts APNs registration on Main for both freshly granted
+  and already authorized/provisional/ephemeral requests. Success means an
+  authorization/registration attempt, **not** a device token, entitlement check,
+  delivery guarantee, or a promise that sound/alerts are enabled. Integrate the
+  application delegate's APNs success/failure callbacks separately.
+- iOS Bluetooth status reads are passive. A live request retains its manager and
+  delegate until completion/disposal; unresolved authorization times out at 60
+  seconds without pretending the user denied it. The passive class authorization
+  API requires iOS 13.1+. Powered-off hardware is distinct from permission denial.
+- The historical iOS `WifiAccessState`, `WifiChangeState`, and `WifiNearbyDevices`
+  names are compatibility aliases for a **local-network Bonjour probe**, not
+  permission to configure Wi-Fi, read the SSID, or scan Wi-Fi networks. See
+  `details.capability = "local-network-probe"`. This is a bounded heuristic, not a
+  documented passive authorization-query API. A successful publication only
+  observes that probe; physical-device verification is still required.
+
+For that explicit iOS local-network probe, declare **both**:
+
+```xml
+<key>NSLocalNetworkUsageDescription</key>
+<string>Discover nearby devices for the feature you selected</string>
+<key>NSBonjourServices</key>
+<array><string>_lnp._tcp.</string></array>
+```
+
+Reading state or resuming the app never publishes a service or opens a permission
+prompt. Passive local-network status starts Unknown and is invalidated on resume
+because iOS offers no definitive passive query. Only an explicit request while the
+app is active starts the probe. Missing configuration, inactivity, publication
+failure and a 60-second timeout are separate `lastRequest` outcomes, not permanent
+user denial; native service/timer ownership is cleaned before callbacks and on
+composition disposal. Privacy usage text must explain the app's actual purpose.

@@ -1,3 +1,4 @@
+// NativeCmpKit module and sample projects.
 rootProject.name = "NativeCmpKit"
 
 pluginManagement {
@@ -21,36 +22,35 @@ dependencyResolutionManagement {
     }
 }
 
-plugins {
-    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
-}
+// Verification requires an explicitly installed JDK17, not a remote JVM resolver.
+// See docs/testing/installed-jdk17-prerequisite.md.
 
 include(
     // Artifact modules
-    ":kira-core",
-    ":kira-ui",
-    ":kira-webview",
-    ":kira-cupertino-icons",
-    ":kira-navigation",
-    ":kira-io",
-    ":kira-file-picker",
-    ":kira-file-picker-coil",
-    ":kira-permissions",
-    ":kira-permissions:core",
-    ":kira-permissions:camera",
-    ":kira-permissions:gallery",
-    ":kira-permissions:location",
-    ":kira-permissions:background-location",
-    ":kira-permissions:bluetooth",
-    ":kira-permissions:contacts",
-    ":kira-permissions:calendar",
-    ":kira-permissions:notifications",
-    ":kira-permissions:wifi",
-    ":kira-permissions:microphone",
-    ":kira-geo",
-    ":kira-maps",
-    ":kira-camera-picker",
-    ":kira-share",
+    ":nativecmpkit-core",
+    ":nativecmpkit-ui",
+    ":nativecmpkit-webview",
+    ":nativecmpkit-cupertino-icons",
+    ":nativecmpkit-navigation",
+    ":nativecmpkit-io",
+    ":nativecmpkit-file-picker",
+    ":nativecmpkit-file-picker-coil",
+    ":nativecmpkit-permissions",
+    ":nativecmpkit-permissions:core",
+    ":nativecmpkit-permissions:camera",
+    ":nativecmpkit-permissions:gallery",
+    ":nativecmpkit-permissions:location",
+    ":nativecmpkit-permissions:background-location",
+    ":nativecmpkit-permissions:bluetooth",
+    ":nativecmpkit-permissions:contacts",
+    ":nativecmpkit-permissions:calendar",
+    ":nativecmpkit-permissions:notifications",
+    ":nativecmpkit-permissions:wifi",
+    ":nativecmpkit-permissions:microphone",
+    ":nativecmpkit-geo",
+    ":nativecmpkit-maps",
+    ":nativecmpkit-camera-picker",
+    ":nativecmpkit-share",
     // Sample modules
     ":sample:android",
     ":sample:desktop",
@@ -59,18 +59,18 @@ include(
     ":sample:common",
 )
 
-// Give each permission leaf a unique Maven artifact ID.
-project(":kira-permissions:core").name = "kira-permissions-core"
-project(":kira-permissions:camera").name = "kira-permissions-camera"
-project(":kira-permissions:gallery").name = "kira-permissions-gallery"
-project(":kira-permissions:location").name = "kira-permissions-location"
-project(":kira-permissions:background-location").name = "kira-permissions-background-location"
-project(":kira-permissions:bluetooth").name = "kira-permissions-bluetooth"
-project(":kira-permissions:contacts").name = "kira-permissions-contacts"
-project(":kira-permissions:calendar").name = "kira-permissions-calendar"
-project(":kira-permissions:notifications").name = "kira-permissions-notifications"
-project(":kira-permissions:wifi").name = "kira-permissions-wifi"
-project(":kira-permissions:microphone").name = "kira-permissions-microphone"
+// Rename projects to keep published artifact names unchanged
+project(":nativecmpkit-permissions:core").name = "nativecmpkit-permissions-core"
+project(":nativecmpkit-permissions:camera").name = "nativecmpkit-permissions-camera"
+project(":nativecmpkit-permissions:gallery").name = "nativecmpkit-permissions-gallery"
+project(":nativecmpkit-permissions:location").name = "nativecmpkit-permissions-location"
+project(":nativecmpkit-permissions:background-location").name = "nativecmpkit-permissions-background-location"
+project(":nativecmpkit-permissions:bluetooth").name = "nativecmpkit-permissions-bluetooth"
+project(":nativecmpkit-permissions:contacts").name = "nativecmpkit-permissions-contacts"
+project(":nativecmpkit-permissions:calendar").name = "nativecmpkit-permissions-calendar"
+project(":nativecmpkit-permissions:notifications").name = "nativecmpkit-permissions-notifications"
+project(":nativecmpkit-permissions:wifi").name = "nativecmpkit-permissions-wifi"
+project(":nativecmpkit-permissions:microphone").name = "nativecmpkit-permissions-microphone"
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 enableFeaturePreview("STABLE_CONFIGURATION_CACHE")

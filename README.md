@@ -1,131 +1,115 @@
 # NativeCmpKit
 
-[![Verification](https://github.com/Apdelrahman1911/NativeCmpKit/actions/workflows/gradle.yml/badge.svg?branch=main)](https://github.com/Apdelrahman1911/NativeCmpKit/actions/workflows/gradle.yml)
-[![Maven Central](https://img.shields.io/maven-central/v/io.github.apdelrahman1911.nativecmpkit/kira-core)](https://central.sonatype.com/artifact/io.github.apdelrahman1911.nativecmpkit/kira-core)
-[![Apache-2.0](https://img.shields.io/github/license/Apdelrahman1911/NativeCmpKit)](LICENSE)
+An independent **Kotlin Multiplatform native component toolkit**, derived from
+[Calf](https://github.com/MohamedRejeb/Calf). Imported Git history, authorship,
+branches, tags and an extensive public GitHub metadata snapshot are preserved
+here; [unavailable records and archive boundaries](docs/migration/metadata-coverage.md)
+are documented explicitly.
 
-NativeCmpKit provides optional building blocks for Kotlin and Compose Multiplatform
-apps. Use its Kira modules to add adaptive controls, pick and share files, request
-mobile permissions, or embed web content. Each of the 23 components has its own
-Maven coordinate. A file-picker dependency brings in the shared file APIs it needs.
+**Status: audited migration with platform verification in progress.** The existing
+[0.1.0-preview.1 release](https://github.com/NativeCmpKit/NativeCmpKit/releases/tag/v0.1.0-preview.1)
+belongs to the earlier Kira publication identity. This branch stages all 23
+NativeCmpKit candidates under `io.github.apdelrahman1911.nativecmpkit`. Known defects
+and device-verification gaps are tracked in the [technical audit](docs/audit/README.md)
+and [roadmap](docs/roadmap/README.md). Imported Calf tags retain their original history.
+GitHub Actions uses a selected action allowlist, mandatory commit SHA pinning and
+read-only default workflow permissions. Publication and deployment remain gated.
 
-## Supported targets
+Current contained work: [verified iOS memory-safety and Coil lifecycle fix](docs/development/native-io-verification.md).
+**17 issues closed** as observed on2026-10-27, including [#4](https://github.com/NativeCmpKit/NativeCmpKit/issues/4)
+after reviewed47/47 native simulator tests and [#5's Android saver fix](docs/development/android-saver-verification.md).
+This is a current development count;
+the migration counts below are historical snapshots.
+Specific verified fixes are not whole-library, native/device or release certification.
 
-| Target | Integration requirements | Feature boundaries |
-| --- | --- | --- |
-| Android | API 23 or later. Android hosts supply a valid context and declare the permissions their features need. | The preview WebView is exercised on API 23 and 35 emulators. Camera and permission flows can depend on device hardware and OS version. |
-| iOS | Arm64 devices and Apple Silicon simulators. Build with macOS and Xcode. | UIKit and WKWebView run in the native host. Check availability for system features such as newer privacy permissions. |
-| Desktop JVM | Java 17 for the Kotlin desktop artifacts. Native picker/share payloads cover Linux x64 and ARM64, macOS Intel and Apple Silicon, and Windows x64. | WebView also requires JavaFX 21 for the target OS and architecture. Share uses desktop fallback behavior on Windows and Linux. |
-| Browser | Compose Multiplatform browser targets for Kotlin/JS and Kotlin/Wasm. | WebView uses an iframe and follows browser origin and framing rules. Folder selection, camera capture and mobile permission requests are unavailable. |
+The audit records **164 findings (37 High)**. The [170 verified audit/history issues](docs/migration/issues-verification.json)
+include six actionable historical topics; 167 are open and three migration fixes
+are closed. A separate [Pages cleanup issue #171](https://github.com/NativeCmpKit/NativeCmpKit/issues/171)
+brings the delivery snapshot to **171 issues (168 open, three closed)**; it is not
+an additional baseline library finding. Counts are observations, not future issue state.
 
-The first preview uses desktop, browser, emulator and simulator verification.
-Device-only behavior awaits physical-device checks. Consult the
-[feature-by-platform matrix](docs/platforms/README.md) and
-[verification guide](docs/testing/README.md) before choosing a component.
+[Verified CI](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/40114966617)
+passed **300 target/host test executions (86 distinct original functions)** across
+desktop, Android-host, JS, Wasm and iOS simulator. Android/browser sample builds and
+simulator framework linking also succeeded. These are not physical-device,
+native-UI or ABI certifications; see the [execution ledger](docs/testing/README.md).
 
-## Install
+## Library identity
 
-Add `google()` and `mavenCentral()` to the repositories used for dependency
-resolution. The first preview, `0.1.0-preview.1`, is on
-[Maven Central](https://central.sonatype.com/artifact/io.github.apdelrahman1911.nativecmpkit/kira-core/0.1.0-preview.1).
-Use compatible Compose Multiplatform and Kotlin versions. The preview is built
-with Compose Multiplatform 1.12.0 and Kotlin 2.4.20.
+- Project and publication display name **NativeCmpKit**
+- Kotlin namespace `io.github.apdelrahman1911.nativecmpkit.*`
+- Gradle project paths `:nativecmpkit-*`
+- Maven group `io.github.apdelrahman1911.nativecmpkit` with artifact IDs such as
+  `nativecmpkit-ui` and `nativecmpkit-file-picker`
+- Development version `0.1.0-SNAPSHOT` on this branch
 
-In an existing Kotlin Multiplatform build:
+See [installation](docs/installation.md) and the
+[current artifact map](docs/migration/current-identity.json).
 
-```kotlin
-kotlin {
-    sourceSets.commonMain.dependencies {
-        implementation("io.github.apdelrahman1911.nativecmpkit:kira-ui:0.1.0-preview.1")
-        implementation("io.github.apdelrahman1911.nativecmpkit:kira-file-picker:0.1.0-preview.1")
-        implementation("org.jetbrains.compose.material3:material3:1.12.0-alpha03")
-    }
-}
-```
+## Components
 
-Add only the modules you use. The [installation guide](docs/installation.md)
-lists all 23 root artifacts, their direct dependencies and the Kira import
-migration. Gradle selects each matching platform artifact automatically.
-
-## Pick a file
-
-This composable launches a document picker from a user action. The result
-contains platform-backed `KmpFile` handles. An empty result leaves the selection
-unchanged.
-
-```kotlin
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import io.github.apdelrahman1911.kira.io.KmpFile
-import io.github.apdelrahman1911.kira.picker.FilePickerFileType
-import io.github.apdelrahman1911.kira.picker.rememberFilePickerLauncher
-import io.github.apdelrahman1911.kira.ui.button.AdaptiveButton
-
-@Composable
-fun OpenDocument(onFile: (KmpFile) -> Unit) {
-    val picker = rememberFilePickerLauncher(type = FilePickerFileType.Document) { files ->
-        files.firstOrNull()?.let(onFile)
-    }
-    AdaptiveButton(onClick = { picker.launch() }) {
-        Text("Open document")
-    }
-}
-```
-
-Use the Kira I/O helpers to read the handle. Close any raw source you open,
-handle access or read errors, and import a file into app-owned storage if you
-need access after the picker grant expires. See [file and picker integration](docs/modules/io-and-file-picker.md).
-
-## Choose modules
-
-| What you need | Maven artifact ID |
+| Source module(s) | Implementation / qualification |
 | --- | --- |
-| Adaptive controls, platform context, or Cupertino icons | `kira-ui`, `kira-core`, `kira-cupertino-icons` |
-| File reads, document picking/export, or Coil file integration | `kira-io`, `kira-file-picker`, `kira-file-picker-coil` |
-| Mobile camera capture or system sharing | `kira-camera-picker`, `kira-share` |
-| One permission such as camera or microphone | `kira-permissions-camera`, `kira-permissions-microphone`, or another permission leaf |
-| Several permissions through the optional permission bundle | `kira-permissions` |
-| Experimental adaptive navigation or location | `kira-navigation`, `kira-geo` |
-| Embedded web content and navigation | `kira-webview` |
+| `nativecmpkit-core`, `nativecmpkit-io` | Platform context, files and streaming; target-specific URI / URL / browser Blob semantics |
+| `nativecmpkit-ui` | Adaptive Compose / UIKit widgets, dates, dialogs, sheets, gestures, liquid glass |
+| `nativecmpkit-file-picker`, `nativecmpkit-file-picker-coil` | Native pick/save dialogs, Rust/JNI desktop bridge, Coil integration |
+| `nativecmpkit-camera-picker`, `nativecmpkit-share` | Mobile capture, platform-dependent sharing and desktop fallbacks |
+| `nativecmpkit-webview` | Android WebView, iOS WKWebView, desktop JavaFX, browser iframe; not equivalent APIs |
+| `nativecmpkit-permissions` and 11 subprojects | Per-feature Android/iOS permissions; desktop/web stubs are not permission checks |
+| `nativecmpkit-cupertino-icons` | Bundled MIT-licensed Cupertino icon font; distinct from Apple's SF Symbols |
+| `nativecmpkit-navigation`, `nativecmpkit-geo` | Adaptive navigation and location APIs with platform-specific support. Both are included in Maven staging |
+| `nativecmpkit-maps`, `nativecmpkit-media`, `nativecmpkit-notifications` | Empty / excluded prototypes, **not working features** |
 
-### Embed web content
+Android, iOS, desktop JVM, JavaScript and Wasm targets are not promises of full
+feature parity. Read the [source-evidenced platform matrix](docs/platforms/README.md).
 
-Add `kira-webview` and use the remembered state as part of your Compose
-screen. Keep a separate state for each view and observe loading or page errors
-from that state. Web session and cookie semantics depend on the host. Desktop
-consumers need the [JavaFX runtime configuration](docs/platforms/desktop.md#javafx-specific-prerequisites).
-
-```kotlin
-import androidx.compose.runtime.Composable
-import io.github.apdelrahman1911.kira.ui.web.WebView
-import io.github.apdelrahman1911.kira.ui.web.rememberWebViewState
-
-@Composable
-fun HelpPage(url: String) {
-    WebView(state = rememberWebViewState(url))
-}
-```
-
-## Development and project links
-
-Use the checked-in Gradle wrapper and JDK 17. Android source builds also require
-`platforms;android-37.0`. Desktop picker/share source builds use the pinned Rust
-toolchain and host libraries. See [development setup](docs/installation.md#build-from-source).
+## Build from source
 
 ```sh
-./gradlew :kira-io:desktopTest :kira-file-picker:desktopTest
+git clone https://github.com/NativeCmpKit/NativeCmpKit.git
+cd NativeCmpKit
+# JDK 17, SDK package platforms;android-37.0, Rust and host dependencies.
+# Linux picker: cargo on PATH, pkg-config and libwayland-dev.
+./gradlew :nativecmpkit-io:desktopTest :nativecmpkit-file-picker:desktopTest
 ```
 
-- [Releases and release notes](https://github.com/Apdelrahman1911/NativeCmpKit/releases)
-- [Maven Central namespace](https://central.sonatype.com/namespace/io.github.apdelrahman1911.nativecmpkit)
-- [CI runs](https://github.com/Apdelrahman1911/NativeCmpKit/actions)
-- [Repository guidelines](AGENTS.md) and [issue tracker](https://github.com/Apdelrahman1911/NativeCmpKit/issues). Include the module version, OS/architecture and a minimal reproduction with reports.
+The imported toolchain uses Kotlin **2.4.20**, Compose **1.12.0**, AGP **9.4.0**
+and Gradle **9.7.1**; library Android minSdk is 23 (sample 24). These are configured
+versions, not a claim every target passes. See [verified commands and limitations](docs/testing/README.md)
+before building. No build requires the Calf repository to remain online, but
+standard public dependency registries are still required for an uncached build.
+Do **not** run publication / release / deployment tasks without explicit owner
+authorization. Neither publishing credentials nor a Maven namespace claim are
+created by this migration.
 
-## License and credits
+## Maintainer knowledge base
 
-**Maintainer:** Abdelrahman Fahmy. NativeCmpKit is licensed under
-[Apache-2.0](LICENSE). See [NOTICE](NOTICE) and [third-party notices](THIRD_PARTY_NOTICES.md).
-Thanks to Mohamed Rejeb and the [original Calf contributors](https://github.com/MohamedRejeb/Calf)
-for their foundational code and iOS sample. The project also incorporates
-contributions from compose-cupertino, AndroidLiquidGlass, Jodd and the Cupertino
-icon font authors. Original copyright notices and Git attribution are preserved.
+- [Architecture and execution flows](docs/architecture/README.md)
+- [Detailed module reviews](docs/modules/README.md) and [platforms](docs/platforms/README.md)
+- [Findings, evidence and review coverage](docs/audit/README.md)
+- [Tests and reproduction procedures](docs/testing/README.md)
+- [Design decisions](docs/decisions/README.md) and [prioritized roadmap](docs/roadmap/README.md)
+- [Migration, Git archive and original GitHub metadata](docs/migration/README.md)
+- [Instructions for future agents](AGENTS.md)
+- [Final migration / audit report](docs/audit/final-report.md)
+
+Feature usage guides are preserved under `docs/`; their historical examples do
+not establish correctness. The source audit takes precedence where they disagree.
+Use this repository's [issues](https://github.com/NativeCmpKit/NativeCmpKit/issues)
+for development. No NativeCmpKit demo/documentation site was intentionally
+deployed. An [unintended legacy Pages deployment](docs/migration/pages-incident.md)
+from the imported historical branch was discovered. The owner completed Unpublish;
+the [verified closure of #171](docs/development/evidence/pages-unpublishing-closure.json)
+preserves that history. Pages redeployment remains prohibited.
+
+## License and attribution
+
+**Copyright 2023 Mohamed Rejeb.** Original copyrights and contributor history
+are retained. Migration additions: copyright 2026 nativeCmpkit contributors.
+Licensed under [Apache-2.0](LICENSE), with [NOTICE](NOTICE) and
+[third-party notices](THIRD_PARTY_NOTICES.md). Thanks to the original Calf authors,
+[compose-cupertino](https://github.com/alexzhirkevich/compose-cupertino),
+[AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass), Jodd and the
+Cupertino icon font authors. This project is independently maintained and does
+not imply their endorsement. The [unmodified original README](docs/migration/legacy/README.upstream.md)
+and all historical documentation remain archived.

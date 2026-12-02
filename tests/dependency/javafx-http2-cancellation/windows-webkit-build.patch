@@ -1,0 +1,38 @@
+diff --git a/build.gradle b/build.gradle
+--- a/build.gradle
++++ b/build.gradle
+@@ -3672,4 +3672,4 @@
+                         // Define the flags for Clang compilation and MSVC linking
+-                        def cFlags = "-shared"
+-                        def lFlags = "-shared"
++                        def cFlags = "-shared /Brepro"
++                        def lFlags = "-shared /Brepro"
+                         if (!IS_64) {
+diff --git a/modules/javafx.web/src/main/native/Source/WebCore/css/scripts/process-css-properties.py b/modules/javafx.web/src/main/native/Source/WebCore/css/scripts/process-css-properties.py
+--- a/modules/javafx.web/src/main/native/Source/WebCore/css/scripts/process-css-properties.py
++++ b/modules/javafx.web/src/main/native/Source/WebCore/css/scripts/process-css-properties.py
+@@ -4034,2 +4034,2 @@
+-        with open('CSSPropertyNames.gperf', 'w') as output_file:
++        with open('CSSPropertyNames.gperf', 'w', newline='\n') as output_file:
+             writer = Writer(output_file)
+diff --git a/modules/javafx.web/src/main/native/Source/WebCore/css/scripts/process-css-pseudo-selectors.py b/modules/javafx.web/src/main/native/Source/WebCore/css/scripts/process-css-pseudo-selectors.py
+--- a/modules/javafx.web/src/main/native/Source/WebCore/css/scripts/process-css-pseudo-selectors.py
++++ b/modules/javafx.web/src/main/native/Source/WebCore/css/scripts/process-css-pseudo-selectors.py
+@@ -349,2 +349,2 @@
+-        with open(output_file_name, 'w') as output_file:
++        with open(output_file_name, 'w', newline='\n') as output_file:
+             writer = Writer(output_file)
+diff --git a/modules/javafx.web/src/main/native/Source/WebCore/css/scripts/process-css-values.py b/modules/javafx.web/src/main/native/Source/WebCore/css/scripts/process-css-values.py
+--- a/modules/javafx.web/src/main/native/Source/WebCore/css/scripts/process-css-values.py
++++ b/modules/javafx.web/src/main/native/Source/WebCore/css/scripts/process-css-values.py
+@@ -282,2 +282,2 @@
+-        with open('CSSValueKeywords.gperf', 'w') as output_file:
++        with open('CSSValueKeywords.gperf', 'w', newline='\n') as output_file:
+             self._generate_css_value_keywords_gperf_heading(
+diff --git a/modules/javafx.web/src/main/native/Source/WebCore/platform/network/create-http-header-name-table b/modules/javafx.web/src/main/native/Source/WebCore/platform/network/create-http-header-name-table
+--- a/modules/javafx.web/src/main/native/Source/WebCore/platform/network/create-http-header-name-table
++++ b/modules/javafx.web/src/main/native/Source/WebCore/platform/network/create-http-header-name-table
+@@ -58,2 +58,2 @@
+-gperf_file = open('HTTPHeaderNames.gperf', 'w')
++gperf_file = open('HTTPHeaderNames.gperf', 'w', newline='\n')
+ gperf_file.write('''

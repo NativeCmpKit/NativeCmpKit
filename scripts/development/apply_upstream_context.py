@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/migration"))
 from github_json import json_pages
 
-REPO = "Apdelrahman1911/NativeCmpKit"
+REPO = "NativeCmpKit/NativeCmpKit"
 SOURCE = "MohamedRejeb/Calf"
 
 
@@ -50,8 +50,12 @@ def api(endpoint: str, method: str = "GET", data=None, paginate=False):
     return json.loads(result.stdout)
 
 
+def same_repository(value) -> bool:
+    return isinstance(value, str) and value.isascii() and value.lower() == REPO.lower()
+
+
 def render(operation: dict, token: str, commit: str) -> str:
-    if operation.get("operation") != "create_issue_comment" or (operation.get("repository") or "").casefold() != REPO.casefold():
+    if operation.get("operation") != "create_issue_comment" or not same_repository(operation.get("repository")):
         raise ValueError("Unexpected operation/destination")
     if not isinstance(operation.get("issue_number"), int) or operation["issue_number"] <= 0:
         raise ValueError("Invalid destination issue number")
@@ -70,9 +74,13 @@ def render(operation: dict, token: str, commit: str) -> str:
 
 
 def reconcile(operation: dict, issue: dict, comments: list, body: str):
+    issue_url = issue.get("html_url") or ""
+    prefix = "https://github.com/"
+    suffix = f"/issues/{operation['issue_number']}"
     if (issue.get("id") != operation["expected_issue_id"]
             or issue.get("number") != operation["issue_number"]
-            or (issue.get("html_url") or "").casefold() != f"https://github.com/{REPO}/issues/{operation['issue_number']}".casefold()
+            or not issue_url.startswith(prefix) or not issue_url.endswith(suffix)
+            or not same_repository(issue_url[len(prefix):-len(suffix)])
             or "pull_request" in issue):
         raise ValueError("Destination issue identity differs")
     if sha256(issue.get("body") or "") != operation["expected_issue_body_sha256"]:
@@ -95,7 +103,7 @@ def main():
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
     plan = json.loads(args.handoff.read_text())
-    if (plan.get("destination") or "").casefold() != REPO.casefold() or plan.get("source") != SOURCE or plan.get("create_issue_operations"):
+    if not same_repository(plan.get("destination")) or plan.get("source") != SOURCE or plan.get("create_issue_operations"):
         raise ValueError("This writer accepts reviewed context-only plans for the fixed repositories")
     if not re.fullmatch(r"[0-9a-f]{40}", args.archive_commit):
         raise ValueError("Full archive commit SHA required")
@@ -108,7 +116,7 @@ def main():
         if sha256(data) != plan[key]:
             raise ValueError("Immutable archive differs from reviewed snapshot")
     identity = api(f"repos/{REPO}")
-    if identity.get("full_name") != REPO or identity.get("fork") is not False:
+    if not same_repository(identity.get("full_name")) or identity.get("fork") is not False:
         raise ValueError("Unexpected destination repository")
     report = {"schema_version": 1, "repository": REPO, "source": SOURCE,
               "started_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
@@ -146,7 +154,7 @@ def main():
                     "comment_url": existing["html_url"] if existing else None, "readback_verified": bool(existing)}
             report["items"].append(item)
             save()
-            print(f"Calf#{item['source_number']} -> NativeCmpKit#{item['issue_number']}: {outcome}", flush=True)
+            print(f"Calf#{item['source_number']} -> nativeCmpkit#{item['issue_number']}: {outcome}", flush=True)
         report["complete"] = True
         report["completed_at_utc"] = dt.datetime.now(dt.timezone.utc).isoformat()
         report["new_issues_created"] = 0

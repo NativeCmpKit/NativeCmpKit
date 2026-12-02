@@ -1,348 +1,1620 @@
-name: NativeCmpKit Maven candidate verification
-
+# Modified for nativeCmpkit (2026-10-26): owner-authorized verification only.
+# Manual native verification only. Reports-only recovery uploads; no native payload,
+# signing, release or package publication.
+name: NativeCmpKit native verification
 on:
   workflow_dispatch:
     inputs:
-      candidate_run:
-        description: Prior full staging run ID for WebView consumer rechecks only
-        type: string
-        required: false
-  workflow_call:
-    inputs:
-      release_version:
-        type: string
+      profile:
+        description: Native scope; lock reproducibility and macOS recovery do not replay accepted UI suites
+        type: choice
         required: true
-
+        default: all
+        options: [identity-linux, identity-linux-picker, identity-linux-picker-mime, identity-linux-webview, identity-linux-android, identity-linux-android-recovery, identity-linux-android-webview-device, identity-linux-android-webview-restore, identity-linux-android-consumer-webview, identity-linux-android-consumer-webview-api35, identity-linux-android-ownership, identity-linux-android-remote-io, identity-linux-android-remote-io-cancel, identity-linux-browser, identity-linux-browser-camera, identity-linux-package, identity-linux-arm64-package, identity-linux-consumer, identity-apple, identity-apple-app, identity-apple-ui, identity-apple-ui-pre26, identity-apple-ui-pre26-diagnostic, identity-apple-main-ui, identity-apple-ui-date-range, identity-apple-ui-bitmap-raster, identity-apple-ui-action-sheet, identity-apple-ui-ipad-popover, identity-apple-ui-ipad-rotation, identity-apple-camera, identity-apple-camera-disposal, identity-apple-ownership, identity-apple-appkit-share, identity-apple-webview, identity-apple-webview-restore, identity-apple-framework, identity-apple-sample, identity-linux-sample-automation, identity-apple-sample-automation, identity-apple-package, identity-apple-intel-package, identity-apple-consumer-package, identity-apple-consumer-desktop-package, identity-apple-consumer-wkwebview, identity-windows, identity-windows-share, identity-windows-package, openjfx-source-linux-x64, openjfx-source-linux-x64-compiler, openjfx-source-linux-arm64, openjfx-source-macos-x64, openjfx-source-macos-arm64, openjfx-source-windows-x64, webview-staging-linux-arm64, all, picker-jni-macos-domain, native-lock-reproducibility, native-lock-windows-source]
+      ios_automation_backend:
+        description: Native iPhone backend or an explicit UI Test Actions regression retest
+        type: choice
+        options: [axe-xctest, axe, xctest, retest, xctest-v440]
+        default: axe-xctest
+      apple_browser_only:
+        description: For identity-apple-consumer-package, stage all roots and run only the packaged browser tests
+        type: boolean
+        default: false
 permissions:
   contents: read
-  actions: read
-
-env:
-  CARGO_BUILD_JOBS: '2'
-  RELEASE_VERSION: ${{ inputs.release_version || '' }}
-
+concurrency:
+  group: nativecmpkit-native-${{ github.ref }}-${{ inputs.profile }}
+  cancel-in-progress: false
 jobs:
-  native-check:
-    if: (inputs.candidate_run || '') == ''
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { platform: linux-x64, runner: ubuntu-24.04 }
-          - { platform: linux-arm64, runner: ubuntu-24.04-arm }
-          - { platform: macos-x64, runner: macos-15-intel }
-          - { platform: macos-arm64, runner: macos-26 }
-          - { platform: windows-x64, runner: windows-2022 }
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 40
+  openjfx-source-sdk:
+    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch' && startsWith(inputs.profile, 'openjfx-source-')
+    runs-on: ${{ fromJSON('{"openjfx-source-linux-x64":"ubuntu-24.04","openjfx-source-linux-x64-compiler":"ubuntu-24.04","openjfx-source-linux-arm64":"ubuntu-22.04-arm","openjfx-source-macos-x64":"macos-26-intel","openjfx-source-macos-arm64":"macos-26","openjfx-source-windows-x64":"windows-2022"}')[inputs.profile] }}
+    timeout-minutes: 330
+    defaults:
+      run:
+        shell: bash
     env:
-      NATIVE_PLATFORM: ${{ matrix.platform }}
+      LC_ALL: C.UTF-8
+      TZ: UTC
+      SOURCE_DIR: build/openjfx-source
+      SOURCE_ARCH: ${{ endsWith(inputs.profile, 'arm64') && 'arm64' || 'x64' }}
+      SOURCE_OS: ${{ startsWith(inputs.profile, 'openjfx-source-macos-') && 'macos' || inputs.profile == 'openjfx-source-windows-x64' && 'windows' || 'linux' }}
+      SOURCE_CHECK: tests/dependency/javafx-http2-cancellation/verify_source_sdk.py
+      EVIDENCE_DIR: build/openjfx-source-verification
+      OPENJFX_BUILD_MODE: ${{ inputs.profile == 'openjfx-source-linux-x64-compiler' && 'compiler-replay' || 'sdk' }}
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
-        with:
-          toolchain: '1.98.0'
-      - name: Linux native build dependencies
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwayland-dev
-      - name: Produce and verify locked native payloads
-        shell: bash
+      - name: Preserve exact source line endings on Windows
+        if: runner.os == 'Windows'
         run: |
-          test "$(git rev-parse HEAD)" = "$(git rev-parse "$GITHUB_SHA^{commit}")"
-          version="${RELEASE_VERSION:-$(python -c 'import json; print(json.load(open("docs/publishing/coordinates.json"))["candidateVersion"])')}"
-          for module in kira-file-picker kira-share; do
-            python scripts/native/artifacts.py --module "$module" --platform "$NATIVE_PLATFORM" \
-              --version "$version" --output "$PWD/build/native-payload/$module" \
-              --cargo-target-dir "$PWD/build/rust/$module" build
-            python scripts/native/artifacts.py --module "$module" --platform "$NATIVE_PLATFORM" \
-              --version "$version" --input "$PWD/build/native-payload/$module" --require-clean verify
-          done
-          python -m scripts.publishing.verify_native_exports build/native-payload
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: native-payload-${{ matrix.platform }}
-          path: build/native-payload/
-          if-no-files-found: error
-          retention-days: 7
-
-  stage-maven:
-    needs: native-check
-    runs-on: macos-26
-    timeout-minutes: 100
-    outputs:
-      candidate-artifact: ${{ steps.upload-candidate.outputs.artifact-id }}
-    steps:
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: openjdk/jfx21u
+          ref: refs/tags/21.0.13.1+1
+          path: build/openjfx-source
+          persist-credentials: false
+      - name: Set up the OpenJFX verification Python on Linux ARM64
+        if: inputs.profile == 'openjfx-source-linux-arm64'
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12.16'
+          architecture: arm64
+      - name: Bind OpenJFX source and build materials before compilation
+        run: |
+          python3 --version
+          python3 -B "$SOURCE_CHECK" prepare --source "$SOURCE_DIR" --output "$EVIDENCE_DIR" --platform "$SOURCE_OS" --arch "$SOURCE_ARCH"
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
           distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/wrapper-validation@3f5f9adaf7d9fecd50b5935e54106014257a94e6
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
-        with:
-          toolchain: '1.98.0'
-      - name: Retrieve and assemble the five payloads
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh run download "$GITHUB_RUN_ID" --pattern 'native-payload-*' --dir build/downloaded-native
-          version="${RELEASE_VERSION:-$(python3 -c 'import json; print(json.load(open("docs/publishing/coordinates.json"))["candidateVersion"])')}"
-          python3 -m scripts.publishing.assemble_native build/downloaded-native build/native-release "$version"
-      - name: Install configured Android platform on the runner
-        run: |
-          sdkmanager="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -x "$sdkmanager" ]; then sdkmanager="$(command -v sdkmanager)"; fi
-          "$sdkmanager" 'platforms;android-37.0'
-      - name: Collect notices from locked native dependencies
-        run: |
-          for module in kira-file-picker kira-share; do
-            cargo fetch --locked --manifest-path "$module/native/Cargo.toml"
-          done
-          python3 -m scripts.publishing.collect_native_notices "${CARGO_HOME:-$HOME/.cargo}"
-      - name: Stage and verify the complete unsigned Maven candidate
-        run: |
-          version="${RELEASE_VERSION:-$(python3 -c 'import json; print(json.load(open("docs/publishing/coordinates.json"))["candidateVersion"])')}"
-          release_metadata=()
-          if [ -n "$RELEASE_VERSION" ]; then
-            release_metadata=("-Prelease.tag=$GITHUB_REF_NAME" "-Prelease.revision=$(git rev-parse HEAD)")
-          fi
-          ./gradlew --no-daemon --no-configuration-cache --no-parallel --max-workers=1 \
-            '-Dorg.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF-8' \
-            -Pkotlin.compiler.execution.strategy=in-process -Pnativecmpkit.verification=true \
-            -Pnativecmpkit.version="$version" -PnativecmpkitNativeMode=release \
-            -PnativecmpkitNativePrebuiltDir="$PWD/build/native-release" \
-            -Dmaven.repo.local="$PWD/build/candidate-maven" "${release_metadata[@]}" publishToMavenLocal
-          python3 scripts/publishing/verify_candidate.py --repository build/candidate-maven \
-            --prepare-consumers build/clean-consumer
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        id: upload-candidate
-        with:
-          name: maven-candidate
-          path: build/candidate-maven/
-          if-no-files-found: error
-          retention-days: 7
-      - name: Compile every component in its own external consumer
-        run: |
-          ./gradlew -p build/clean-consumer --no-daemon --no-configuration-cache --no-parallel --max-workers=1 \
-            '-Dorg.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF-8' \
-            -Pkotlin.compiler.execution.strategy=in-process \
-            -PnativecmpkitRepository="$PWD/build/candidate-maven" \
-            compileCommonMainKotlinMetadata compileAndroidMain verifyDesktopResolution \
-            compileKotlinIosArm64 compileKotlinIosSimulatorArm64 compileKotlinJs compileKotlinWasmJs
-
-      - name: Run and count the iOS Foundation read regressions
-        if: inputs.release_version != ''
-        run: |
-          ./gradlew --no-daemon --no-configuration-cache --max-workers=1 \
-            '-Dorg.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF-8' \
-            -Pkotlin.compiler.execution.strategy=in-process :kira-io:iosSimulatorArm64Test
-          python3 - <<'PYTEST'
-          from pathlib import Path
-          from xml.etree import ElementTree as ET
-          cases = [case for path in Path('kira-io/build/test-results').rglob('TEST-*.xml')
-                   for case in ET.parse(path).iter('testcase')
-                   if case.get('classname', '').endswith(('NativeGuardedCopyTest', 'NativeReadSafetyTest'))]
-          assert len(cases) == 8 and not any(child.tag in {'skipped', 'failure', 'error'} for case in cases for child in case)
-          print('Eight iOS Foundation/guard-page regression tests passed.')
-          PYTEST
-
-  consumer-artifact:
-    needs: stage-maven
-    if: ${{ always() && ((inputs.candidate_run || '') != '' || needs.stage-maven.outputs.candidate-artifact != '') }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    outputs:
-      run: ${{ steps.select.outputs.run }}
-    steps:
-      - if: (inputs.candidate_run || '') != ''
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Select the verified artifact source
-        id: select
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CANDIDATE_RUN: ${{ inputs.candidate_run }}
-        run: |
-          if [ -z "$CANDIDATE_RUN" ]; then
-            printf 'run=%s\n' "$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
-            exit
-          fi
-          [[ "$CANDIDATE_RUN" =~ ^[0-9]+$ ]]
-          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN")"
-          test "$(jq -r .path <<< "$run")" = .github/workflows/build-native-libs.yml
-          test "$(jq -r .head_branch <<< "$run")" = "$GITHUB_REF_NAME"
-          revision="$(jq -r .head_sha <<< "$run")"
-          git merge-base --is-ancestor "$revision" "$GITHUB_SHA"
-          git diff --exit-code "$revision" "$GITHUB_SHA" -- . \
-            ':(exclude,glob)tests/publishing/webview*/**' ':(exclude).github/workflows/build-native-libs.yml'
-          conclusion="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN/jobs" \
-            --jq '.jobs[] | select(.name == "stage-maven") | .conclusion')"
-          test "$conclusion" = success
-          printf 'run=%s\n' "$CANDIDATE_RUN" >> "$GITHUB_OUTPUT"
-
-  webview-consumer:
-    needs: consumer-artifact
-    if: ${{ !cancelled() && needs.consumer-artifact.result == 'success' && needs.consumer-artifact.outputs.run != '' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel, macos-26, windows-2022]
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/wrapper-validation@3f5f9adaf7d9fecd50b5935e54106014257a94e6
-      - name: Retrieve the exact Maven candidate
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CANDIDATE_RUN: ${{ needs.consumer-artifact.outputs.run }}
-        shell: bash
-        run: gh run download "$CANDIDATE_RUN" --name maven-candidate --dir build/candidate-maven
-      - name: Install Linux graphical runtime dependencies
+          # Adoptium's SemVer for the 17.0.21.1+2 security update.
+          java-version: '17.0.21+100000002'
+          verify-signature: true
+          overwrite-settings: false
+      - name: Install and record the hosted Linux build environment
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libgtk-3-0t64 libegl1 libgl1 libgl1-mesa-dri libxrender1 libxtst6 libxi6 libxrandr2
-      - name: Exercise the published WebView with both Gradle and Maven metadata
-        shell: bash
+          ubuntu_sources=/etc/apt/sources.list.d/ubuntu.sources
+          if [[ ! -s "$ubuntu_sources" ]]; then ubuntu_sources=/etc/apt/sources.list; fi
+          if [[ "$SOURCE_ARCH" == arm64 ]]; then
+            test "$(getconf GNU_LIBC_VERSION)" = 'glibc 2.35'
+            compiler=(gcc-12=12.3.0-1ubuntu1~22.04.3 g++-12=12.3.0-1ubuntu1~22.04.3)
+          else
+            compiler=(g++)
+          fi
+          test -s "$ubuntu_sources"
+          ubuntu_apt=(-o "Dir::Etc::sourcelist=$ubuntu_sources" -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${ubuntu_apt[@]}" update
+          sudo apt-get "${ubuntu_apt[@]}" install --no-install-recommends -y "${compiler[@]}" bison cmake flex gperf libasound2-dev \
+            libfreetype-dev libgl1-mesa-dev libgtk-3-dev libpango1.0-dev libx11-dev libxxf86vm-dev \
+            libxtst-dev ninja-build perl pkg-config ruby xauth xvfb
+          if [[ "$SOURCE_ARCH" == arm64 ]]; then
+            compiler_bin="$RUNNER_TEMP/openjfx-compiler"
+            mkdir "$compiler_bin"
+            ln -s /usr/bin/gcc-12 "$compiler_bin/gcc"
+            ln -s /usr/bin/g++-12 "$compiler_bin/g++"
+            export PATH="$compiler_bin:$PATH"
+            printf '%s\n' "$compiler_bin" >> "$GITHUB_PATH"
+            printf 'CC=%s/gcc\nCXX=%s/g++\n' "$compiler_bin" "$compiler_bin" >> "$GITHUB_ENV"
+            test "$(g++ -dumpfullversion)" = '12.3.0'
+          fi
+          {
+            uname -sm
+            cat /etc/os-release
+            getconf GNU_LIBC_VERSION
+            df -h .
+            java -version
+            gcc --version
+            g++ --version
+            cmake --version
+            ninja --version
+            pkg-config --modversion gtk+-3.0
+            dpkg-query -W
+          } > "$EVIDENCE_DIR/toolchain.txt" 2>&1
+          grep -F 'Temurin-17.0.21.1+2' "$EVIDENCE_DIR/toolchain.txt"
+          available_kib=$(df -Pk . | awk 'NR == 2 {print $4}')
+          test "$available_kib" -ge $((12 * 1024 * 1024))
+      - name: Verify and record the hosted macOS build environment
+        if: runner.os == 'macOS'
         run: |
-          version="${RELEASE_VERSION:-$(python -c 'import json; print(json.load(open("docs/publishing/coordinates.json"))["candidateVersion"])')}"
-          runner=()
-          if [ "$RUNNER_OS" = Linux ]; then runner=(xvfb-run -a); fi
-          status=0
-          for mode in module pom; do
-            "${runner[@]}" ./gradlew -p tests/publishing/webview --no-daemon --max-workers=1 \
-              '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' \
-              -Pkotlin.compiler.execution.strategy=in-process \
-              -PnativecmpkitVersion="$version" -PnativecmpkitRepository="$PWD/build/candidate-maven" \
-              -PnativecmpkitMetadataMode="$mode" test || status=1
-          done
-          exit "$status"
-      - if: always()
+          cmake_root="$RUNNER_TEMP/openjfx-cmake"
+          mkdir "$cmake_root"
+          tar -xzf "$EVIDENCE_DIR/sources/cmake-3.31.12-macos-universal.tar.gz" -C "$cmake_root" --strip-components=1
+          cmake_bin="$cmake_root/CMake.app/Contents/bin"
+          export PATH="$cmake_bin:$PATH"
+          printf '%s\n' "$cmake_bin" >> "$GITHUB_PATH"
+          {
+            uname -sm
+            sw_vers
+            df -h .
+            java -version
+            xcodebuild -version
+            xcrun --sdk macosx --show-sdk-version
+            clang --version
+            cmake --version
+            ninja --version
+            ruby --version
+            gperf --version
+          } > "$EVIDENCE_DIR/toolchain.txt" 2>&1
+          grep -F 'Temurin-17.0.21.1+2' "$EVIDENCE_DIR/toolchain.txt"
+          grep -F 'cmake version 3.31.12' "$EVIDENCE_DIR/toolchain.txt"
+          available_kib=$(df -Pk . | awk 'NR == 2 {print $4}')
+          test "$available_kib" -ge $((12 * 1024 * 1024))
+      - name: Qualify the stock Linux ARM64 timing runtime before building WebKit
+        if: inputs.profile == 'openjfx-source-linux-arm64'
+        run: |
+          bash tests/dependency/javafx-http2-cancellation/prepare_arm64_benchmark.sh "$EVIDENCE_DIR"
+          export OPENJFX_ARM64_BENCHMARK_IMAGE
+          OPENJFX_ARM64_BENCHMARK_IMAGE=$(cat "$EVIDENCE_DIR/arm64-benchmark-image-id.txt")
+          printf 'OPENJFX_ARM64_BENCHMARK_IMAGE=%s\n' "$OPENJFX_ARM64_BENCHMARK_IMAGE" >> "$GITHUB_ENV"
+          python3 -B "$SOURCE_CHECK" baseline --source "$SOURCE_DIR" --output "$EVIDENCE_DIR" --platform "$SOURCE_OS" --arch "$SOURCE_ARCH"
+      - name: Build the SDK or replay the Linux x64 compiler
+        if: runner.os != 'Windows'
+        env:
+          GRADLE_USER_HOME: ${{ runner.temp }}/openjfx-gradle
+          BUILD_AV_STUBS: ${{ runner.os == 'Linux' && 'true' || 'false' }}
+        run: |
+          ivy_path="$GITHUB_WORKSPACE/$EVIDENCE_DIR/ivy"
+          if (
+            if [[ "$SOURCE_OS" == linux && "$SOURCE_ARCH" == x64 ]]; then
+              bash tests/dependency/javafx-http2-cancellation/build_linux_x64.sh "$SOURCE_DIR" "$EVIDENCE_DIR" "$OPENJFX_BUILD_MODE"
+            else
+              cd "$SOURCE_DIR"
+              SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+              export SOURCE_DATE_EPOCH
+              set -x
+              bash gradlew --no-daemon --offline --max-workers=2 --console=plain sdk \
+                -PCOMPILE_WEBKIT=true -PCOMPILE_MEDIA=true -PNUM_COMPILE_THREADS=2 \
+                -PBUILD_LIBAV_STUBS="$BUILD_AV_STUBS" -PBUILD_WORKING_LIBAV=false \
+                -PicuVersion=77.1 -PJFX_DEPS_URL="file://$ivy_path"
+            fi
+          ) 2>&1 | tee "$EVIDENCE_DIR/build.log"; then
+            printf '0\n' > "$EVIDENCE_DIR/build-exit.txt"
+          else
+            status=$?
+            printf '%s\n' "$status" > "$EVIDENCE_DIR/build-exit.txt"
+            exit "$status"
+          fi
+      - name: Install and record the hosted Windows build environment
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $evidence = (Resolve-Path $env:EVIDENCE_DIR).Path
+          $cygwin = Join-Path $env:RUNNER_TEMP 'openjfx-cygwin'
+          $cache = Join-Path $env:RUNNER_TEMP 'openjfx-cygwin-packages'
+          # Both Cygwin-listed mirrors serve the signed package tree directly.
+          $mirrors = @('https://mirrors.kernel.org/sourceware/cygwin', 'https://cygwin.mirror.constant.com')
+          New-Item -ItemType Directory -Path $cache | Out-Null
+          $mirror = $null
+          $catalog = Join-Path $env:RUNNER_TEMP 'openjfx-cygwin-catalog'
+          New-Item -ItemType Directory -Path $catalog | Out-Null
+          foreach ($site in $mirrors) {
+            $complete = $true
+            foreach ($inputFile in @('setup.xz', 'setup.xz.sig')) {
+              & curl.exe --fail --silent --show-error --location --proto '=https' --proto-redir '=https' `
+                --connect-timeout 8 --max-time 25 --retry 2 --retry-connrefused --retry-max-time 55 `
+                --remove-on-error --output "$catalog/$inputFile" "$site/x86_64/$inputFile"
+              if ($LASTEXITCODE -ne 0) { $complete = $false; break }
+            }
+            if ($complete) {
+              $mirror = $site
+              Copy-Item -LiteralPath "$catalog/setup.xz", "$catalog/setup.xz.sig" -Destination $evidence
+              break
+            }
+          }
+          if (!$mirror) { throw 'Could not download the complete signed Cygwin catalog from either mirror' }
+          $install = Start-Process -Wait -NoNewWindow -PassThru -FilePath "$evidence/sources/setup-2.941.x86_64.exe" -ArgumentList @(
+            '--quiet-mode', '--only-site', '--no-admin', '--no-desktop', '--no-shortcuts', '--no-startmenu',
+            '--root', "`"$cygwin`"", '--local-package-dir', "`"$cache`"", '--site', $mirror,
+            '--packages', 'make,zip,unzip,makedepend,bison,flex,perl,python3,ruby,rubygems,gperf'
+          )
+          if ($install.ExitCode -ne 0) { throw "Cygwin setup exited $($install.ExitCode)" }
+          Copy-Item "$cygwin/etc/setup/installed.db" "$evidence/cygwin-installed.txt"
+          $gitRoot = Split-Path -Parent (Split-Path -Parent (Get-Command git.exe).Source)
+          & python -B tests/dependency/javafx-http2-cancellation/cygwin_materials.py --cache $cache `
+            --index "$evidence/setup.xz" --signature "$evidence/setup.xz.sig" `
+            --public-key "$evidence/sources/cygwin-pubring.asc" --gpg "$gitRoot/usr/bin/gpg.exe" `
+            --output "$evidence/cygwin-input-packages.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Cygwin package provenance verification failed' }
+          $cmake = Join-Path $env:RUNNER_TEMP 'openjfx-cmake'
+          Expand-Archive "$evidence/sources/cmake-3.31.12-windows-x86_64.zip" $cmake
+          $vswhere = "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe"
+          $vs = & $vswhere -latest -version '[17.0,18.0)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs) { throw 'Expected the hosted Visual Studio 2022 C++ toolchain' }
+          $vsTools = Join-Path $vs 'VC/Auxiliary/Build'
+          $msvc = (Get-Content "$vsTools/Microsoft.VCToolsVersion.default.txt" -TotalCount 1).Trim()
+          $jdk = (& java -version 2>&1) -join "`n"
+          if ($LASTEXITCODE -ne 0 -or $jdk -notmatch 'Temurin-17\.0\.21\.1\+2') { throw 'Expected the pinned Temurin boot JDK' }
+          $nativePython = & python.exe -c 'import sys; print(sys.executable)'
+          if ($LASTEXITCODE -ne 0 -or !$nativePython -or !(Test-Path -LiteralPath $nativePython -PathType Leaf)) {
+            throw 'Could not locate the hosted native Python interpreter'
+          }
+          $env:Python3_ROOT_DIR = (Split-Path -Parent $nativePython).Replace('\', '/')
+          $windowsPath = "$cmake/cmake-3.31.12-windows-x86_64/bin;$cygwin/bin"
+          $env:Path = "$windowsPath;$env:Path"
+          # WebKit gives its generator native drive paths, which Cygwin Python cannot open.
+          $pythonProbe = Join-Path $env:RUNNER_TEMP 'openjfx-webkit-python.cmake'
+          @'
+          cmake_minimum_required(VERSION 3.28)
+          find_package(Python3 3.8.0 REQUIRED)
+          find_package(Python3 COMPONENTS Interpreter REQUIRED)
+          set(script "${CMAKE_CURRENT_LIST_DIR}/openjfx-webkit-python.py")
+          file(WRITE "${script}" "import sys\nraise SystemExit(sys.platform != 'win32')\n")
+          execute_process(COMMAND "${Python3_EXECUTABLE}" "${script}" RESULT_VARIABLE result)
+          if(NOT result EQUAL 0)
+            message(FATAL_ERROR "WebKit needs native Python for the Windows generator paths")
+          endif()
+          '@ | Set-Content -LiteralPath $pythonProbe -Encoding utf8
+          & cmake -P $pythonProbe
+          if ($LASTEXITCODE -ne 0) { throw 'CMake did not select native Python for WebKit' }
+          & $nativePython -B $env:SOURCE_CHECK check-windows-gperf --source $env:SOURCE_DIR `
+            --output $evidence --platform windows --arch x64 --gperf "$cygwin/bin/gperf.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'The native Python WebKit generators did not pass the Cygwin gperf check' }
+          # Use the Visual Studio compiler selected by OpenJFX and CMake’s explicit option order.
+          $msvcBin = Join-Path $vs "VC/Tools/MSVC/$msvc/bin/Hostx64/x64"
+          $clang = Join-Path $vs 'VC/Tools/Llvm/x64/bin/clang-cl.exe'
+          if (!(Test-Path -LiteralPath $clang -PathType Leaf)) { throw 'The WebKit clang-cl compiler is missing' }
+          $reproDir = Join-Path $env:RUNNER_TEMP 'openjfx-windows-brepro'
+          New-Item -ItemType Directory -Force -Path $reproDir | Out-Null
+          $reproSrc = Join-Path $reproDir 'repro.c'
+          '__declspec(dllexport) int nativecmpkit_repro(int x) { return x + 1; }' | Set-Content -LiteralPath $reproSrc -Encoding ascii
+          function Build-ClangReproDll {
+            $obj = Join-Path $reproDir 'clang.obj'
+            $dll = Join-Path $reproDir 'clang.dll'
+            $pdb = Join-Path $reproDir 'clang.pdb'
+            Remove-Item -Force -ErrorAction SilentlyContinue $obj, $dll, $pdb
+            & $clang /nologo /Brepro /Zi /GS /c "/Fo$obj" "/Fd$reproDir\clang-c.pdb" '--' $reproSrc | Write-Host
+            if ($LASTEXITCODE -ne 0) { throw 'clang-cl /Brepro preflight failed' }
+            & "$msvcBin/link.exe" /nologo /DLL /NOENTRY /NODEFAULTLIB /Brepro /DEBUG /OPT:NOICF /OPT:REF /INCREMENTAL:NO "/OUT:$dll" "/PDB:$pdb" $obj | Write-Host
+            if ($LASTEXITCODE -ne 0) { throw 'MSVC link.exe /Brepro preflight failed for clang-cl' }
+            return (Get-FileHash -Algorithm SHA256 -LiteralPath $dll).Hash.ToLowerInvariant()
+          }
+          $clangHash1 = Build-ClangReproDll
+          Start-Sleep -Seconds 2
+          $clangHash2 = Build-ClangReproDll
+          if ($clangHash1 -isnot [string] -or $clangHash1 -notmatch '^[a-f0-9]{64}$' -or
+              $clangHash2 -isnot [string] -or $clangHash1 -cne $clangHash2) {
+            throw "clang-cl /Brepro preflight did not return two identical SHA-256 digests: $clangHash1 vs $clangHash2"
+          }
+          $msvcObj = Join-Path $reproDir 'msvc.obj'
+          $msvcDll = Join-Path $reproDir 'msvc.dll'
+          Remove-Item -Force -ErrorAction SilentlyContinue $msvcObj, $msvcDll
+          & "$msvcBin/cl.exe" /nologo /experimental:deterministic /c $reproSrc "/Fo$msvcObj"
+          if ($LASTEXITCODE -ne 0) { throw 'MSVC cl.exe /experimental:deterministic preflight failed' }
+          & "$msvcBin/link.exe" /nologo /DLL /NOENTRY /NODEFAULTLIB /experimental:deterministic "/OUT:$msvcDll" $msvcObj
+          if ($LASTEXITCODE -ne 0) { throw 'MSVC link.exe /experimental:deterministic preflight failed' }
+          $msvcHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $msvcDll).Hash.ToLowerInvariant()
+          @{
+            clang_cl_dll_sha256 = $clangHash1
+            clang_cl_second_sha256 = $clangHash2
+            clang_cl_identical = ($clangHash1 -eq $clangHash2)
+            msvc_deterministic_compat_sha256 = $msvcHash
+            flags = @{ webkit_compiler = '/Brepro'; webkit_linker = '/Brepro' }
+            clang_version = ((& $clang --version) | Select-Object -First 1)
+          } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "$evidence/windows-brepro-preflight.json" -Encoding utf8
+          $gem = (& "$cygwin/bin/cygpath.exe" -u "$evidence/sources/getoptlong-0.2.1.gem").Trim()
+          & "$cygwin/bin/bash.exe" -lc "gem install --local --ignore-dependencies --no-document '$gem'"
+          if ($LASTEXITCODE -ne 0) { throw 'Installing the verified Ruby option parser failed' }
+          @(
+            $jdk
+            "Visual Studio: $vs"
+            "MSVC version: $msvc"
+            (& cmake --version)
+            (& clang-cl --version)
+            (& ninja --version)
+            "Native Python root: $env:Python3_ROOT_DIR"
+            (& "$cygwin/bin/bash.exe" -lc 'ruby --version && python3 --version && gperf --version && bison --version')
+            (Get-PSDrive $PWD.Drive.Name | Format-Table | Out-String)
+          ) | Set-Content "$evidence/toolchain.txt"
+          if ($LASTEXITCODE -ne 0) { throw 'Windows native build tool inventory failed' }
+          if ((Get-PSDrive $PWD.Drive.Name).Free -lt 12GB) { throw 'Require 12 GiB for the native SDK build' }
+          "OPENJFX_WINDOWS_PATH=$windowsPath" >> $env:GITHUB_ENV
+          "OPENJFX_VISUAL_STUDIO=$vs" >> $env:GITHUB_ENV
+          "VS150COMNTOOLS=$vsTools" >> $env:GITHUB_ENV
+          "WINDOWS_CRT_VER=143" >> $env:GITHUB_ENV
+          "Python3_ROOT_DIR=$env:Python3_ROOT_DIR" >> $env:GITHUB_ENV
+      - name: Build the complete Windows SDK and native WebKit from source
+        id: windows_sdk
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          GRADLE_USER_HOME: ${{ runner.temp }}/openjfx-gradle
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $evidence = (Resolve-Path $env:EVIDENCE_DIR).Path
+          $ivy = ([Uri](Join-Path $evidence 'ivy')).AbsoluteUri
+          $nativeBuildPath = "$env:OPENJFX_WINDOWS_PATH;$env:Path"
+          Remove-Item Env:Path
+          $env:PATH = $nativeBuildPath
+          Set-Location $env:SOURCE_DIR
+          $env:SOURCE_DATE_EPOCH = (& git log -1 --format=%ct).Trim()
+          $gradleArguments = @('--no-daemon', '--offline', '--max-workers=2', '--console=plain', 'sdk',
+            '-PCOMPILE_WEBKIT=true', '-PCOMPILE_MEDIA=true', '-PNUM_COMPILE_THREADS=2',
+            '-PCHMOD_ARTIFACTS=false', '-PBUILD_LIBAV_STUBS=false', '-PicuVersion=77.1', "-PJFX_DEPS_URL=$ivy")
+          ('.\gradlew.bat ' + ($gradleArguments -join ' ')) | Tee-Object -FilePath "$evidence/build.log"
+          & .\gradlew.bat @gradleArguments 2>&1 | Tee-Object -FilePath "$evidence/build.log" -Append
+          $status = $LASTEXITCODE
+          $status | Set-Content "$evidence/build-exit.txt"
+          exit $status
+      - name: Inspect SDK binaries and run the real WebView cancellation cases
+        id: sdk-inspection
+        if: env.OPENJFX_BUILD_MODE == 'sdk'
+        run: python3 -B "$SOURCE_CHECK" verify --source "$SOURCE_DIR" --output "$EVIDENCE_DIR" --platform "$SOURCE_OS" --arch "$SOURCE_ARCH"
+      - name: Provision the library consumer build SDK
+        if: env.OPENJFX_BUILD_MODE == 'sdk'
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: cmdline-tools;23.0 platforms;android-37.0
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+      - name: Test the staged WebView with the source-built OpenJFX runtime
+        if: env.OPENJFX_BUILD_MODE == 'sdk'
+        run: |
+          rustup toolchain install 1.98.0 --profile minimal --no-self-update
+          host="$SOURCE_OS-$SOURCE_ARCH"
+          command=(python3 -B scripts/ci/webview_consumer.py --host "$host" --source-javafx
+            --output build/ci-webview-consumer/source-sdk)
+          if [[ "$SOURCE_OS" == linux ]]; then command=(xvfb-run -a "${command[@]}"); fi
+          "${command[@]}"
+      - name: Compare the staged JavaFX API with the ordinary Maven modules
+        if: ${{ !cancelled() && steps.sdk-inspection.outcome == 'success' }}
+        run: python3 -B "$SOURCE_CHECK" compare-api --source "$SOURCE_DIR" --output "$EVIDENCE_DIR" --platform "$SOURCE_OS" --arch "$SOURCE_ARCH"
+      - name: Verify the Microsoft redistributable inputs in the x64 SDK
+        if: runner.os == 'Windows' && !cancelled() && steps.windows_sdk.outcome == 'success'
+        shell: pwsh
+        run: |
+          & './tests/dependency/javafx-http2-cancellation/verify_windows_runtime.ps1' `
+            -Sdk "$env:SOURCE_DIR/build/sdk" -VisualStudio "$env:OPENJFX_VISUAL_STUDIO" `
+            -Report "$env:EVIDENCE_DIR/windows-runtime-provenance.json"
+      - name: Require the stock-runtime ABI floor after collecting runtime evidence
+        if: ${{ !cancelled() && steps.sdk-inspection.outcome == 'success' }}
+        run: |
+          python3 -B - "$EVIDENCE_DIR/native-abi-floor.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding="utf-8") as source:
+              abi = json.load(source)
+          print(json.dumps(abi, sort_keys=True))
+          if abi["source_within_ordinary_floor"] is not True:
+              raise SystemExit("The source-built SDK raises the ordinary NativeCmpKit runtime ABI floor")
+          PY
+      - name: Preserve source-build and cancellation evidence
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: webview-desktop-${{ matrix.runner }}-results
-          path: tests/publishing/webview/build/*/test-results/test/TEST-*.xml
-
-  candidate-notices:
-    needs: [stage-maven, webview-consumer, webview-browser, webview-android, webview-ios]
-    if: (inputs.candidate_run || '') == ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - name: Retrieve the verified artifacts
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh run download "$GITHUB_RUN_ID" --name maven-candidate --dir build/candidate-maven
-      - name: Check the accompanying locked native license materials
-        run: python3 scripts/publishing/verify_candidate.py --repository build/candidate-maven --require-native-notices
-
-  webview-browser:
-    needs: consumer-artifact
-    if: ${{ !cancelled() && needs.consumer-artifact.result == 'success' && needs.consumer-artifact.outputs.run != '' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
-        with:
-          distribution: temurin
-          java-version: '17'
-      - name: Retrieve the exact Maven candidate
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CANDIDATE_RUN: ${{ needs.consumer-artifact.outputs.run }}
-        run: gh run download "$CANDIDATE_RUN" --name maven-candidate --dir build/candidate-maven
-      - name: Run the independent JS and Wasm browser WebView tests
-        run: |
-          version="${RELEASE_VERSION:-$(python3 -c 'import json; print(json.load(open("docs/publishing/coordinates.json"))["candidateVersion"])')}"
-          ./gradlew -p tests/publishing/webview-browser --no-daemon --max-workers=1 \
-            '-Dorg.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process \
-            -PnativecmpkitVersion="$version" -PnativecmpkitRepository="$PWD/build/candidate-maven" \
-            jsBrowserTest wasmJsBrowserTest
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: webview-browser-results
-          path: tests/publishing/webview-browser/build/test-results/**/TEST-*.xml
-
-  webview-android:
-    needs: consumer-artifact
-    if: ${{ !cancelled() && needs.consumer-artifact.result == 'success' && needs.consumer-artifact.outputs.run != '' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        api: [23, 35]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
-        with:
-          distribution: temurin
-          java-version: '17'
-      - name: Retrieve the exact Maven candidate
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CANDIDATE_RUN: ${{ needs.consumer-artifact.outputs.run }}
-        run: gh run download "$CANDIDATE_RUN" --name maven-candidate --dir build/candidate-maven
-      - name: Run the independent Android WebView instrumentation test
-        env:
-          ANDROID_API: ${{ matrix.api }}
-        run: |
-          version="${RELEASE_VERSION:-$(python3 -c 'import json; print(json.load(open("docs/publishing/coordinates.json"))["candidateVersion"])')}"
-          bash tests/publishing/webview-android/run-hosted.sh "$PWD/build/candidate-maven" "$version" "$ANDROID_API"
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: webview-android-${{ matrix.api }}-results
+          name: ${{ inputs.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
           path: |
-            tests/publishing/webview-android/build/outputs/androidTest-results/**/TEST-*.xml
-            tests/publishing/webview-android/build/emulator.log
+            build/openjfx-source-verification/source.json
+            build/openjfx-source-verification/source-tree.tsv
+            build/openjfx-source-verification/webkit-source-clock.json
+            build/openjfx-source-verification/legal-source-inventory.json
+            build/openjfx-source-verification/sdk-legal-inventory.json
+            build/openjfx-source-verification/toolchain.txt
+            build/openjfx-source-verification/compat-image.txt
+            build/openjfx-source-verification/compat-toolchain.txt
+            build/openjfx-source-verification/compat-rpm-sha256.txt
+            build/openjfx-source-verification/compat-compiler-build.log
+            build/openjfx-source-verification/compat-compiler-replay.log
+            build/openjfx-source-verification/compat-compiler-archive-comparison.json
+            build/openjfx-source-verification/arm64-benchmark-*.txt
+            build/openjfx-source-verification/arm64-benchmark-build.log
+            build/openjfx-source-verification/ordinary-runtime-inputs.json
+            build/openjfx-source-verification/cygwin-installed.txt
+            build/openjfx-source-verification/cygwin-input-packages.json
+            build/openjfx-source-verification/windows-gperf-generators.json
+            build/openjfx-source-verification/windows-brepro-preflight.json
+            build/openjfx-source-verification/windows-runtime-provenance.json
+            build/openjfx-source-verification/setup.xz
+            build/openjfx-source-verification/setup.xz.sig
+            build/openjfx-source-verification/build.log
+            build/openjfx-source-verification/build-exit.txt
+            build/openjfx-source-verification/sdk-binaries.json
+            build/openjfx-source-verification/native-binary-inventory.txt
+            build/openjfx-source-verification/webkit-elf-sections.json
+            build/openjfx-source-verification/native-abi-floor.json
+            build/openjfx-source-verification/loader-cancellation.txt
+            build/openjfx-source-verification/probe-execution.json
+            build/openjfx-source-verification/probe.stdout
+            build/openjfx-source-verification/probe.stderr
+            build/openjfx-source-verification/case-results.json
+            build/openjfx-source-verification/lifecycle-execution.json
+            build/openjfx-source-verification/lifecycle.stdout
+            build/openjfx-source-verification/lifecycle.stderr
+            build/openjfx-source-verification/lifecycle-results.json
+            build/openjfx-source-verification/http2-peer.stderr
+            build/openjfx-source-verification/http2-probe-execution.json
+            build/openjfx-source-verification/http2-probe.stdout
+            build/openjfx-source-verification/http2-probe.stderr
+            build/openjfx-source-verification/http2-results.json
+            build/openjfx-source-verification/navigation-*-execution.json
+            build/openjfx-source-verification/navigation-*.stdout
+            build/openjfx-source-verification/navigation-*.stderr
+            build/openjfx-source-verification/navigation-performance.json
+            build/openjfx-source-verification/javafx-consumer-jars.json
+            build/openjfx-source-verification/javafx-public-api.json
+            build/ci-webview-consumer/source-sdk/*.json
+            build/ci-webview-consumer/source-sdk/*/*.json
+            build/ci-webview-consumer/source-sdk/*/junit/*.xml
 
-  webview-ios:
-    needs: consumer-artifact
-    if: ${{ !cancelled() && needs.consumer-artifact.result == 'success' && needs.consumer-artifact.outputs.run != '' }}
-    runs-on: macos-26
+  webview-publication-staging:
+    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch' && inputs.profile == 'webview-staging-linux-arm64'
+    runs-on: ubuntu-22.04-arm
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12.16'
+          architecture: arm64
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          # Adoptium's SemVer for the 17.0.21.1+2 security update.
+          java-version: '17.0.21+100000002'
+          verify-signature: true
+          overwrite-settings: false
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: cmdline-tools;23.0 platforms;android-37.0
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+      - name: Verify the two actual WebView publications in the local repository
+        run: |
+          test "$(getconf GNU_LIBC_VERSION)" = 'glibc 2.35'
+          rustup toolchain install 1.98.0 --profile minimal --no-self-update
+          python3 -B scripts/ci/webview_consumer.py --host linux-arm64 --stage-only --timeout 1800 \
+            --output build/ci-webview-consumer/producer-only
+      - name: Preserve local publication staging receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: webview-staging-linux-arm64-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: build/ci-webview-consumer/producer-only/*.json
+
+  native-check:
+    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch' && inputs.profile == 'all'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [ubuntu-24.04, macos-26, windows-2025]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: '1.98.0'
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
           distribution: temurin
           java-version: '17'
-      - name: Retrieve the exact Maven candidate
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CANDIDATE_RUN: ${{ needs.consumer-artifact.outputs.run }}
-        run: gh run download "$CANDIDATE_RUN" --name maven-candidate --dir build/candidate-maven
-      - name: Run the standalone iOS simulator app against published WKWebView
-        run: |
-          version="${RELEASE_VERSION:-$(python3 -c 'import json; print(json.load(open("docs/publishing/coordinates.json"))["candidateVersion"])')}"
-          bash tests/publishing/webview-ios/run-hosted.sh "$PWD/build/candidate-maven" "$version"
-      - if: always()
+          verify-signature: true
+          overwrite-settings: false
+      - name: Linux native dialog dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwayland-dev
+      - name: File-picker native checks
+        working-directory: nativecmpkit-file-picker/native
+        run: cargo test --locked
+      - name: Share native checks
+        working-directory: nativecmpkit-share/native
+        run: cargo test --locked
+
+  native-lock-tooling:
+    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch' && (inputs.profile == 'native-lock-reproducibility' || inputs.profile == 'native-lock-windows-source')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Important cache/source/refusal/controller tests only; zero native runtime tests
+        if: inputs.profile == 'native-lock-reproducibility'
+        run: PYTHONPATH=scripts/ci python3 -B -m unittest test_native_lock_reproducibility -v
+      - name: Changed checkout and finite Windows-only recovery guards; no accepted host replay
+        if: inputs.profile == 'native-lock-windows-source'
+        run: PYTHONPATH=scripts/ci python3 -B -m unittest test_native_lock_windows_workflow -v
+
+  native-lock-reproducibility:
+    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch' && inputs.profile == 'native-lock-reproducibility'
+    needs: native-lock-tooling
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - platform: linux-x64
+            runner: ubuntu-24.04
+            python: python3
+          - platform: linux-arm64
+            runner: ubuntu-24.04-arm
+            python: python3
+          - platform: macos-arm64
+            runner: macos-26
+            python: python3
+          - platform: macos-x64
+            runner: macos-26-intel
+            python: python3
+          - platform: windows-x64
+            runner: windows-2025
+            python: python
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    # Before checkout: retain long archives and the exact source bytes on Windows.
+    # Repository/job-local Git configuration only; no machine-wide changes.
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.longpaths
+      GIT_CONFIG_VALUE_1: 'true'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: '1.98.0'
+      - name: Linux native Wayland build metadata only
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwayland-dev pkg-config
+      - name: Two empty-cache locked builds of both crates; no accepted UI/native test replay
+        run: ${{ matrix.python }} scripts/ci/native_lock_reproducibility.py --platform ${{ matrix.platform }} --output build/ci-verification/native-lock-${{ matrix.platform }}
+      - name: Preserve JSON receipts and complete locked graphs only, including failed attempts
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: webview-ios-results
-          path: tests/publishing/webview-ios/build/webview-console.log
+          name: native-lock-evidence-${{ matrix.platform }}
+          retention-days: 7
+          if-no-files-found: error
+          path: build/ci-verification/native-lock-${{ matrix.platform }}/*.json
+
+  native-lock-windows-source:
+    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch' && inputs.profile == 'native-lock-windows-source'
+    needs: native-lock-tooling
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.longpaths
+      GIT_CONFIG_VALUE_1: 'true'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: '1.98.0'
+      - name: Recover only the failed actual Windows host; no accepted Linux or macOS replay
+        run: python scripts/ci/native_lock_reproducibility.py --platform windows-x64 --output build/ci-verification/native-lock-windows-x64
+      - name: Preserve JSON receipts only, including failed stages
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-lock-evidence-windows-x64
+          retention-days: 7
+          if-no-files-found: error
+          path: build/ci-verification/native-lock-windows-x64/*.json
+
+  picker-jni-macos-domain:
+    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch' && inputs.profile == 'picker-jni-macos-domain'
+    runs-on: macos-26
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: '1.98.0'
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+          verify-signature: true
+          overwrite-settings: false
+      - name: Important finite JNI receipt regressions only; not native/library executions
+        run: PYTHONPATH=scripts/ci python3 -B -m unittest test_picker_jni_paths -v
+      - name: Record the actual clean macOS arm64 JDK17 Rust and Xcode runtime
+        id: runtime
+        run: python3 scripts/ci/runtime_context.py --expected-arch arm64 --require-clean --apple --output build/ci-runtime/picker-jni-macos.json
+      - name: Recover only actual filesystem-domain and four controlled negative JNI methods
+        run: python3 scripts/ci/picker_jni_paths.py --focus macos-domain --output build/ci-verification/picker-jni-macos-domain
+      - name: Preserve JSON receipts only, including failures; never native executables or logs
+        if: always() && steps.runtime.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: picker-jni-macos-domain-evidence
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            build/ci-runtime/picker-jni-macos.json
+            build/ci-verification/picker-jni-macos-domain/*.json
+
+  identity-verification:
+    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch' && startsWith(inputs.profile, 'identity-')
+    runs-on: ${{ inputs.profile == 'identity-linux-arm64-package' && 'ubuntu-24.04-arm' || inputs.profile == 'identity-apple-intel-package' && 'macos-26-intel' || (inputs.profile == 'identity-apple-ui-pre26' || inputs.profile == 'identity-apple-ui-pre26-diagnostic') && 'macos-15' || (inputs.profile == 'identity-apple-camera' || inputs.profile == 'identity-apple-camera-disposal') && 'xcode-27' || startsWith(inputs.profile, 'identity-apple') && 'macos-26' || startsWith(inputs.profile, 'identity-windows') && 'windows-2025' || 'ubuntu-24.04' }}
+    timeout-minutes: ${{ (inputs.profile == 'identity-apple-app' || inputs.profile == 'identity-apple-package' || inputs.profile == 'identity-apple-consumer-package' || inputs.profile == 'identity-apple-consumer-desktop-package' || inputs.profile == 'identity-apple-ownership' || inputs.profile == 'identity-apple-webview-restore' || startsWith(inputs.profile, 'identity-apple-ui') || inputs.profile == 'identity-apple-main-ui' || inputs.profile == 'identity-apple-framework' || startsWith(inputs.profile, 'identity-apple-sample') || inputs.profile == 'identity-linux-android-ownership') && 90 || 60 }}
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.longpaths
+      GIT_CONFIG_VALUE_1: 'true'
+      CARGO_BUILD_JOBS: '2'
+      IDENTITY_STAGING_VERSION: '0.1.0-preview.1'
+      IDENTITY_PROFILE: ${{ inputs.profile }}
+      APPLE_CONSUMER_ENABLED: ${{ inputs.profile == 'identity-apple-consumer-package' || inputs.profile == 'identity-apple-consumer-desktop-package' }}
+      APPLE_BROWSER_ONLY: ${{ inputs.profile == 'identity-apple-consumer-package' && inputs.apple_browser_only }}
+      ANDROID_WEBVIEW_FOCUS: ${{ inputs.profile == 'identity-linux-android-webview-restore' && 'webview-content-policy-android-restore' || 'webview-content-policy-android' }}
+      ANDROID_REMOTE_IO_ENABLED: ${{ contains(fromJSON('["identity-linux-android-ownership","identity-linux-android-remote-io","identity-linux-android-remote-io-cancel"]'), inputs.profile) }}
+      ANDROID_REMOTE_IO_FOCUS: ${{ inputs.profile == 'identity-linux-android-remote-io-cancel' && 'android-io-controlled-remote-cancel' || 'android-io-controlled-remote' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        id: checkout
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check out the verified UI Test Actions source
+        if: endsWith(inputs.profile, '-sample-automation')
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: ui-test-actions/ui-test-actions
+          # v4.2.4 for ordinary journeys, v4.4.0 for the standalone XCTest regressions.
+          ref: ${{ inputs.profile == 'identity-apple-sample-automation' && inputs.ios_automation_backend == 'xctest-v440' && 'fc67fd7fbd1b89953f3eccd76a2871fe3f50e157' || 'ba613cfd496c4bac706ce012fa6f0672e6cb7890' }}
+          path: build/ci-ui-test-actions
+          persist-credentials: false
+      - name: Set up the isolated UI Test Actions Python environment
+        if: endsWith(inputs.profile, '-sample-automation')
+        run: |
+          PYTHONPATH=scripts/ci python3 -B -m unittest test_mobile_alert_journey
+          python3 -m venv "$RUNNER_TEMP/nativecmpkit-ui-python"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+          verify-signature: true
+          overwrite-settings: false
+      - uses: gradle/actions/wrapper-validation@3f5f9adaf7d9fecd50b5935e54106014257a94e6
+        with:
+          min-wrapper-count: 1
+          allow-snapshots: false
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
+        with:
+          cache-read-only: false
+          add-job-summary: never
+      - name: Linux native prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          # These prerequisites are all provided by the official Ubuntu sources.
+          ubuntu_apt=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${ubuntu_apt[@]}" update
+          sudo apt-get "${ubuntu_apt[@]}" install --no-install-recommends -y libgtk-3-dev libwayland-dev xvfb xauth
+      - name: Admit the finite Android WebView device scope
+        if: inputs.profile == 'identity-linux-android-webview-device' || inputs.profile == 'identity-linux-android-webview-restore'
+        run: |
+          python3 -B scripts/ci/android_device_tests.py plan --api-level 35 --module nativecmpkit-webview \
+            --focus "$ANDROID_WEBVIEW_FOCUS" --output build/ci-verification/identity-android-webview-device > /dev/null
+      - name: Admit the owned Camera and remote IO device scopes
+        if: env.ANDROID_REMOTE_IO_ENABLED == 'true'
+        run: |
+          if [[ "$IDENTITY_PROFILE" == identity-linux-android-ownership ]]; then
+            python3 -B scripts/ci/android_device_tests.py plan --api-level 35 --module nativecmpkit-camera-picker \
+              --focus android-camera-callback-substitution --output build/ci-verification/identity-android-camera > /dev/null
+          fi
+          python3 -B scripts/ci/android_device_tests.py plan --api-level 35 --module nativecmpkit-io \
+            --focus "$ANDROID_REMOTE_IO_FOCUS" --output build/ci-verification/identity-android-remote-io > /dev/null
+      - name: Set up pinned Rust
+        id: rust
+        shell: bash
+        run: rustup toolchain install 1.98.0 --profile minimal --no-self-update
+      - name: Install the official Android SDK platform
+        if: (runner.os == 'Linux' && runner.arch == 'X64') || startsWith(inputs.profile, 'identity-apple')
+        shell: bash
+        run: |
+          sdkmanager="${ANDROID_HOME:?}/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --licenses < <(yes) > /dev/null
+          packages=('cmdline-tools;23.0' 'platforms;android-37.0')
+          if [[ "$IDENTITY_PROFILE" == identity-linux-android-consumer-webview ]]; then
+            packages+=('build-tools;36.0.0' 'emulator' 'system-images;android-23;google_apis;x86_64')
+          elif [[ "$IDENTITY_PROFILE" == identity-linux-android-consumer-webview-api35 ]]; then
+            packages+=('build-tools;36.0.0' 'emulator' 'system-images;android-35;google_apis;x86_64')
+          elif [[ "$IDENTITY_PROFILE" == identity-linux-sample-automation ]]; then
+            packages+=('platforms;android-35' 'build-tools;36.0.0' 'emulator' 'system-images;android-35;google_apis;x86_64')
+          elif [[ "$IDENTITY_PROFILE" == identity-linux-android-webview-device || "$IDENTITY_PROFILE" == identity-linux-android-webview-restore || "$ANDROID_REMOTE_IO_ENABLED" == true ]]; then
+            packages+=('build-tools;36.0.0' 'emulator' 'system-images;android-35;google_apis;x86_64')
+          fi
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "${packages[@]}"
+      - name: Provision the official SDK for the Linux ARM64 and Windows package profiles
+        if: inputs.profile == 'identity-linux-arm64-package' || inputs.profile == 'identity-windows-package'
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: cmdline-tools;23.0 platforms;android-37.0
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+      - name: Source identity and migration checks
+        if: runner.os == 'Linux'
+        run: |
+          python3 scripts/development/verify_namespace.py
+          python3 scripts/migration/verify_migration.py
+          python3 scripts/audit/source_inventory.py --check
+          python3 scripts/development/validate_resolutions.py --check
+          python3 scripts/development/generate_icon_catalogues.py --check
+      - name: Verify NativeCmpKit on owned Android emulators
+        if: inputs.profile == 'identity-linux-android-webview-device' || inputs.profile == 'identity-linux-android-webview-restore' || env.ANDROID_REMOTE_IO_ENABLED == 'true'
+        run: |
+          platform_tools="${ANDROID_HOME:?}/platform-tools"
+          test -x "$platform_tools/adb"
+          export PATH="$platform_tools:$PATH"
+          command -v setfacl > /dev/null || sudo apt-get install -y acl
+          prepare_kvm() {
+            test -c /dev/kvm || return
+            if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+              sudo setfacl -m "u:$(id -un):rw" /dev/kvm || return
+            fi
+            test -r /dev/kvm && test -w /dev/kvm
+          }
+          prepare_kvm
+          if [[ "$ANDROID_REMOTE_IO_ENABLED" == true ]]; then
+            result=0
+            if [[ "$IDENTITY_PROFILE" == identity-linux-android-ownership ]]; then
+              python3 -B scripts/ci/android_device_tests.py run --api-level 35 --module nativecmpkit-camera-picker \
+                --focus android-camera-callback-substitution --output build/ci-verification/identity-android-camera || result=1
+              prepare_kvm
+            fi
+            python3 -B scripts/ci/android_device_tests.py run --api-level 35 --module nativecmpkit-io \
+              --focus "$ANDROID_REMOTE_IO_FOCUS" --output build/ci-verification/identity-android-remote-io || result=1
+            exit "$result"
+          fi
+          python3 -B scripts/ci/android_device_tests.py run --api-level 35 --module nativecmpkit-webview \
+            --focus "$ANDROID_WEBVIEW_FOCUS" --output build/ci-verification/identity-android-webview-device
+      - name: Linux desktop tests with owned audio and FileChooser services
+        if: inputs.profile == 'identity-linux'
+        shell: bash
+        run: |
+          sudo apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- \
+            install --no-install-recommends -y xdg-desktop-portal xdg-desktop-portal-gtk xdotool pulseaudio libasound2-plugins
+          xvfb-run -a python3 scripts/ci/library_tests.py run --suite desktop \
+            --output build/ci-verification/identity-linux-desktop --timeout 2700
+      - name: Recheck Linux picker tests in an owned FileChooser session
+        if: inputs.profile == 'identity-linux-picker'
+        shell: bash
+        run: |
+          sudo apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- \
+            install --no-install-recommends -y xdg-desktop-portal xdg-desktop-portal-gtk xdotool
+          PYTHONPATH=scripts/ci xvfb-run -a python3 - <<'PYTHON'
+          from pathlib import Path
+          import subprocess
+          from picker_dialog_context import OwnedPickerPortal, SOURCE
+
+          root = Path.cwd()
+          output = root / "build/ci-verification/identity-linux-picker"
+          output.mkdir(parents=True)
+          module = "nativecmpkit-file-picker"
+          plan = {"suite": "desktop", "expected": [{"module": module, "test_source_files": [SOURCE]}]}
+          portal = OwnedPickerPortal(root, output, plan).start()
+          command = ["./gradlew", f":{module}:desktopTest", "--max-workers=1", "--info",
+                     "--no-parallel", "--no-configuration-cache", "--no-build-cache"]
+          package = "io.github.apdelrahman1911.nativecmpkit.picker"
+          for case in (
+              "NativeLinuxPortalFunctionalityTest.cancellingEachDialogLeavesSourcesUntouchedAndAFreshNativeSessionCanStillOpen",
+              "NativePickerComposeLifetimeTest.closingTheRealRegistryIdWhileItsDialogIsVisibleKeepsTheShowLeaseValid",
+              "NativePickerComposeLifetimeTest.closingComposeWindowWithAnActualDialogVisibleCancelsDeliveryNotNativeOwnership",
+          ):
+              command.extend(["--tests", f"{package}.{case}"])
+          try:
+              result = subprocess.run(command, env=portal.environment, check=False)
+          finally:
+              portal.close()
+          if not portal.receipt["clean_owned_shutdown"]:
+              raise SystemExit("The owned portal did not shut down cleanly")
+          raise SystemExit(result.returncode)
+          PYTHON
+      - name: Recheck migrated Desktop Picker MIME validation
+        if: inputs.profile == 'identity-linux-picker-mime'
+        run: |
+          ./gradlew :nativecmpkit-file-picker:desktopTest \
+            --tests io.github.apdelrahman1911.nativecmpkit.picker.platform.MimeFilterRegressionTest \
+            --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
+          python3 -B scripts/audit/summarize_junit.py --root nativecmpkit-file-picker \
+            --output build/ci-identity/picker-mime-results.json --require-reports
+          python3 -c 'import json; assert json.load(open("build/ci-identity/picker-mime-results.json"))["by_task"] == {"desktopTest": {"tests": 7, "failures": 0, "errors": 0, "skipped": 0}}'
+      - name: Verify sample alert cancellation, confirmation and restart on Android
+        if: inputs.profile == 'identity-linux-sample-automation'
+        shell: bash
+        run: |
+          ./gradlew :sample:android:assembleDebug --max-workers=1 --no-parallel --no-configuration-cache
+          set -- sample/android/build/outputs/apk/debug/*.apk
+          test "$#" -eq 1 && test -f "$1"
+          apk=$1
+          adb="$ANDROID_HOME/platform-tools/adb"
+          test "$("$adb" devices | tr -d '\r' | sed '/^$/d')" = 'List of devices attached'
+          test -c /dev/kvm
+          sudo chown "$(id -u)" /dev/kvm
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/nativecmpkit-ui-avd"
+          mkdir "$ANDROID_AVD_HOME"
+          avd="nativecmpkit-alert-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf 'no\n' | "$ANDROID_HOME/cmdline-tools/23.0/bin/avdmanager" create avd \
+            --name "$avd" --package 'system-images;android-35;google_apis;x86_64' --device pixel_6
+          "$ANDROID_HOME/emulator/emulator" -avd "$avd" -port 5554 -no-window -no-snapshot -no-audio \
+            -gpu swiftshader_indirect > "$RUNNER_TEMP/nativecmpkit-alert-emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'kill "$emulator_pid" 2>/dev/null || true; wait "$emulator_pid" 2>/dev/null || true' EXIT
+          serial=emulator-5554
+          timeout 180 "$adb" -s "$serial" wait-for-device
+          timeout 120 bash -c 'until [[ $("$1" -s "$2" shell getprop sys.boot_completed) == 1 ]]; do sleep 1; done' _ "$adb" "$serial"
+          test "$("$adb" -s "$serial" emu avd name | head -n1 | tr -d '\r')" = "$avd"
+          "$adb" -s "$serial" install "$apk"
+          "$adb" -s "$serial" shell am start -W -n io.github.apdelrahman1911.nativecmpkit.sample/.MainActivity
+          "$RUNNER_TEMP/nativecmpkit-ui-python/bin/python" -B scripts/ci/mobile_alert_journey.py \
+            --upstream build/ci-ui-test-actions --platform android --device "$serial" \
+            --output build/ci-verification/native-mobile-alert-journey
+      - name: Recheck the Linux desktop WebView cookie-path regression
+        if: inputs.profile == 'identity-linux-webview'
+        run: |
+          ./gradlew :nativecmpkit-webview:desktopTest \
+            --tests io.github.apdelrahman1911.nativecmpkit.ui.web.DesktopCookieRequestParityTest.realJdkRequestHeadersAndLibraryResultsKeepDuplicateNamesAcrossPathAndDomainScopes \
+            --refresh-dependencies --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
+      - name: Prepare the exact Robolectric artifact from the Google Cloud Maven Central mirror
+        if: inputs.profile == 'identity-linux-android' || inputs.profile == 'identity-linux-android-recovery'
+        shell: bash
+        run: |
+          relative=org/robolectric/nativeruntime-dist-compat/1.0.18
+          base=https://maven-central.storage-download.googleapis.com/maven2
+          destination="build/ci-identity/robolectric-repo/$relative"
+          mkdir -p "$destination"
+          fetch() {
+            local name="nativeruntime-dist-compat-1.0.18.$1"
+            local path="$destination/$name"
+            curl --proto '=https' --tlsv1.2 --fail --silent --show-error --connect-timeout 15 --max-time 180 \
+              "$base/$relative/$name" --output "$path.part"
+            printf '%s  %s\n' "$2" "$path.part" | sha256sum -c -
+            mv -- "$path.part" "$path"
+          }
+          # Digests are the canonical Maven Central checksums for these two files.
+          fetch pom fca7dfc0e6a41dde9a3e835218c98628c0a8d4909679eda790ac684354fdfd70
+          fetch jar a6c34d92c990754e5aee076032a36f8e38fcacb5eb878ebe0a324509f3864eef
+      - name: Android host tests and sample APK
+        if: inputs.profile == 'identity-linux-android'
+        run: |
+          ./gradlew testAndroidHostTest :sample:android:assembleDebug --continue --max-workers=1 \
+            --init-script scripts/ci/robolectric-mirror.init.gradle.kts \
+            --no-parallel --no-configuration-cache --no-build-cache
+      - name: Recheck Android host tests blocked during dependency resolution
+        if: inputs.profile == 'identity-linux-android-recovery'
+        run: |
+          ./gradlew :nativecmpkit-camera-picker:testAndroidHostTest :nativecmpkit-file-picker:testAndroidHostTest \
+            :nativecmpkit-file-picker-coil:testAndroidHostTest :nativecmpkit-geo:testAndroidHostTest \
+            :nativecmpkit-io:testAndroidHostTest :nativecmpkit-share:testAndroidHostTest \
+            :nativecmpkit-ui:testAndroidHostTest :nativecmpkit-webview:testAndroidHostTest \
+            :nativecmpkit-permissions:nativecmpkit-permissions-core:testAndroidHostTest :sample:common:testAndroidHostTest \
+            --init-script scripts/ci/robolectric-mirror.init.gradle.kts \
+            --continue --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
+      - name: Linux browser tests and sample compilation
+        if: inputs.profile == 'identity-linux-browser'
+        run: |
+          export CHROME_BIN="$(command -v google-chrome)"
+          xvfb-run -a ./gradlew jsBrowserTest wasmJsBrowserTest \
+            :sample:web-js:compileKotlinJs :sample:web-wasm:compileKotlinWasmJs \
+            --continue --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
+      - name: Recheck browser camera baseline parser
+        if: inputs.profile == 'identity-linux-browser-camera'
+        run: |
+          export CHROME_BIN="$(command -v google-chrome)"
+          xvfb-run -a ./gradlew :nativecmpkit-camera-picker:jsBrowserTest \
+            --tests io.github.apdelrahman1911.nativecmpkit.camerapicker.SettingsHomeTaskBaselineTest \
+            --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
+      - name: Prepare an independent copy of the packaged consumer
+        if: inputs.profile == 'identity-linux-consumer' || env.APPLE_CONSUMER_ENABLED == 'true'
+        run: |
+          python3 -B tests/consumer/native_consumer_carriage.py \
+            --source-root "$PWD" --expected-source-revision "$GITHUB_SHA" \
+            --output "$RUNNER_TEMP/nativecmpkit-consumer"
+      - name: Collect checked native dependency notices
+        if: endsWith(inputs.profile, '-package') || inputs.profile == 'identity-linux-consumer'
+        shell: bash
+        run: |
+          for module in nativecmpkit-file-picker nativecmpkit-share; do
+            cargo fetch --locked --manifest-path "$module/native/Cargo.toml"
+            python scripts/native/artifacts.py metadata --module "$module"
+          done
+          shopt -s nullglob
+          cargo_home="${CARGO_HOME:-$HOME/.cargo}"
+          if [[ "$RUNNER_OS" == Windows ]]; then cargo_home="$(cygpath -u "$cargo_home")"; fi
+          cache_arguments=()
+          for cache in "$cargo_home"/registry/cache/*; do
+            cache_arguments+=(--registry-cache "$cache")
+          done
+          test "${#cache_arguments[@]}" -gt 0
+          for module in nativecmpkit-file-picker nativecmpkit-share; do
+            python tests/consumer/collect_native_licenses.py \
+              --metadata "build/native-metadata/$module.json" "${cache_arguments[@]}" \
+              --vcs-supplements "$PWD/licenses/native-dependency-supplements" --source-root "$PWD" \
+              --output "build/native-notices/$module"
+          done
+      - name: Stage isolated Maven publications
+        if: endsWith(inputs.profile, '-package') || inputs.profile == 'identity-linux-consumer'
+        id: identity-stage
+        shell: bash
+        env:
+          TARGETS: ${{ (inputs.profile == 'identity-apple-package' || env.APPLE_CONSUMER_ENABLED == 'true') && 'all' || 'desktop' }}
+        run: |
+          kotlin_host_options=()
+          if [[ "$IDENTITY_PROFILE" == identity-linux-arm64-package ]]; then
+            test "$RUNNER_OS/$RUNNER_ARCH/$TARGETS" = Linux/ARM64/desktop
+            # KGP supports the Desktop JVM publications on this host via this
+            # opt-in. iOS publication targets stay outside the staging task.
+            kotlin_host_options+=(-Pkotlin.internal.mpp.allowMultiplatformPublicationsOnUnsupportedHost=true)
+          fi
+          ./gradlew stageVerificationPublications \
+            -PnativecmpkitVerification=true -PnativecmpkitVerificationTargets="$TARGETS" \
+            -PnativeCmpkit.version="$IDENTITY_STAGING_VERSION" \
+            --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache "${kotlin_host_options[@]}"
+          test -d build/verification-repo
+      - name: Inspect staged artifacts and native payload identity
+        if: endsWith(inputs.profile, '-package')
+        id: identity-artifacts
+        shell: bash
+        run: |
+          case "$RUNNER_OS/$RUNNER_ARCH" in
+            Linux/X64) selection=(--target desktop --native-platform linux-x64) ;;
+            Linux/ARM64) selection=(--target desktop --native-platform linux-arm64) ;;
+            macOS/ARM64) selection=(--native-platform macos-arm64) ;;
+            macOS/X64) selection=(--target desktop --native-platform macos-x64) ;;
+            Windows/X64) selection=(--target desktop --native-platform windows-x64) ;;
+            *) exit 1 ;;
+          esac
+          python tests/consumer/verify_artifacts.py \
+            --repository build/verification-repo --version "$IDENTITY_STAGING_VERSION" \
+            "${selection[@]}" --expected-native-revision "$GITHUB_SHA" \
+            --output build/ci-identity/publication-artifacts.json
+      - name: Match staged desktop JNI exports to the published JVM bridges
+        if: ${{ !cancelled() && steps.identity-stage.outcome == 'success' }}
+        shell: bash
+        run: |
+          PYTHONPATH=tests/consumer python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import tempfile
+          import zipfile
+          from verify_artifacts import GROUP, NATIVE_MODULES, native_filename
+
+          host = (os.environ["RUNNER_OS"], os.environ["RUNNER_ARCH"])
+          platform, nm = {
+              ("Linux", "X64"): ("linux-x64", ["nm", "-D", "--defined-only"]),
+              ("Linux", "ARM64"): ("linux-arm64", ["nm", "-D", "--defined-only"]),
+              ("macOS", "ARM64"): ("macos-arm64", ["xcrun", "nm", "-gU"]),
+              ("macOS", "X64"): ("macos-x64", ["xcrun", "nm", "-gU"]),
+              ("Windows", "X64"): ("windows-x64", ["llvm-readobj", "--coff-exports"]),
+          }[host]
+          version = os.environ["IDENTITY_STAGING_VERSION"]
+          repository = Path("build/verification-repo") / GROUP.replace(".", "/")
+          identity = json.loads(Path("docs/migration/current-identity.json").read_text(encoding="utf-8"))
+          records = []
+          with tempfile.TemporaryDirectory() as directory:
+              for module in NATIVE_MODULES:
+                  coordinate = module + "-desktop"
+                  jar = repository / coordinate / version / f"{coordinate}-{version}.jar"
+                  bridge = identity["native_libraries"][module]["bridge"]
+                  declarations = subprocess.check_output(
+                      ["javap", "-p", "-classpath", str(jar), bridge], text=True, timeout=30,
+                  )
+                  methods = re.findall(r"\bnative\s+\S+\s+([A-Za-z][A-Za-z0-9_]*)\(", declarations)
+                  bridge_prefix = "Java_" + bridge.replace("_", "_1").replace(".", "_") + "_"
+                  jni_declarations = {bridge_prefix + method.replace("_", "_1") for method in methods}
+                  filename = native_filename(module, platform)
+                  binary = Path(directory) / filename
+                  with zipfile.ZipFile(jar) as archive:
+                      binary.write_bytes(archive.read(f"native/{platform}/{filename}"))
+                  output = subprocess.check_output([*nm, str(binary)], text=True, timeout=30)
+                  exports = {symbol.removeprefix("_") for symbol in re.findall(r"\b_?Java_[A-Za-z0-9_]+\b", output)}
+                  source = (Path(module) / "native/src/lib.rs").read_text(encoding="utf-8")
+                  rust_exports = set(re.findall(r'pub extern "system" fn (Java_[A-Za-z0-9_]+)', source))
+                  passed = bool(exports) and len(methods) == len(jni_declarations) and exports == rust_exports == jni_declarations
+                  records.append({"module": module, "platform": platform, "bridge": bridge,
+                                  "jvm_native_methods": sorted(methods), "expected": sorted(rust_exports),
+                                  "exports": sorted(exports), "passed": passed})
+          output = Path("build/ci-identity/jni-exports.json")
+          output.parent.mkdir(parents=True, exist_ok=True)
+          output.write_text(json.dumps({"revision": os.environ["GITHUB_SHA"], "binaries": records}, indent=2) + "\n")
+          raise SystemExit(0 if all(record["passed"] for record in records) else 1)
+          PY
+      - name: Inspect JVM declarations in the renamed staged Maven artifacts
+        if: inputs.profile == 'identity-linux-consumer'
+        run: |
+          PYTHONPATH=tests/consumer python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from jvm_abi import snapshot_jars
+          from verify_artifacts import GROUP
+
+          identity = json.loads(Path("docs/migration/current-identity.json").read_text())
+          version = os.environ["IDENTITY_STAGING_VERSION"]
+          repository = Path("build/verification-repo") / GROUP.replace(".", "/")
+          coordinates = [module["new_artifact"] + "-desktop" for module in identity["modules"]]
+          jars = {coordinate: repository / coordinate / version / f"{coordinate}-{version}.jar"
+                  for coordinate in coordinates}
+          result = snapshot_jars(jars, os.environ["GITHUB_SHA"], "Local staged desktop Maven variants")
+          inspected = sum(artifact["class_count_inspected"] for artifact in result["artifacts"].values())
+          exported = sum(artifact["exported_class_count"] for artifact in result["artifacts"].values())
+          if not inspected or not exported:
+              raise SystemExit("Missing staged NativeCmpKit JVM declarations")
+          print(f"Inspected {inspected} JVM classes and {exported} exported classes in {len(jars)} Maven artifacts")
+          output = Path("build/ci-identity/jvm-api.json")
+          output.parent.mkdir(parents=True, exist_ok=True)
+          output.write_text(json.dumps(result, indent=2) + "\n")
+          PY
+      - name: Test renamed desktop JNI from independent Maven dependencies
+        if: inputs.profile == 'identity-linux-consumer'
+        run: |
+          ./gradlew -p "$RUNNER_TEMP/nativecmpkit-consumer/independent-consumer" \
+            verifyCandidateResolution verifyNativeConsumerResults \
+            -PnativecmpkitRepository="$PWD/build/verification-repo" \
+            -PnativecmpkitVersion="$IDENTITY_STAGING_VERSION" \
+            -PconsumerTargets=desktop -PnativecmpkitConsumerTestFocus=native \
+            -PnativecmpkitExpectedNativeRevision="$GITHUB_SHA" -PnativecmpkitProducerSourceRoot="$PWD" \
+            --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
+      - name: Test independent Maven resolution and selected platform runtimes
+        if: env.APPLE_CONSUMER_ENABLED == 'true' && env.APPLE_BROWSER_ONLY != 'true'
+        shell: bash
+        run: |
+          test "$RUNNER_OS/$RUNNER_ARCH" = macOS/ARM64
+          consumer="$RUNNER_TEMP/nativecmpkit-consumer/independent-consumer"
+          mkdir -p build/ci-identity/consumer
+          tasks=(verifyCandidateResolution desktopTest)
+          if [[ "$IDENTITY_PROFILE" == identity-apple-consumer-package ]]; then
+            tasks+=(testAndroidHostTest iosSimulatorArm64Test linkDebugFrameworkIosArm64)
+          fi
+          status=0
+          ./gradlew -p "$consumer" \
+            "${tasks[@]}" \
+            -PnativecmpkitRepository="$PWD/build/verification-repo" \
+            -PnativecmpkitVersion="$IDENTITY_STAGING_VERSION" -PconsumerTargets=desktop,android,ios \
+            -PnativecmpkitExpectedNativeRevision="$GITHUB_SHA" -PnativecmpkitProducerSourceRoot="$PWD" \
+            --continue --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache || status=$?
+          if [[ "$status" == 0 || -f "$consumer/build/reports/consumer-resolution.txt" ]]; then
+            mv "$consumer/build/reports/consumer-resolution.txt" build/ci-identity/consumer/consumer-resolution-platforms.txt
+          fi
+          exit "$status"
+      - name: Test independent Maven resolution in JS and Wasm browsers
+        if: ${{ !cancelled() && inputs.profile == 'identity-apple-consumer-package' && steps.identity-artifacts.outcome == 'success' }}
+        shell: bash
+        run: |
+          test "$RUNNER_OS/$RUNNER_ARCH" = macOS/ARM64
+          web_tools="$RUNNER_TEMP/nativecmpkit-consumer-web-tools"
+          mkdir "$web_tools"
+          node_archive=node-v24.16.0-darwin-arm64.tar.xz
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --retry 3 \
+            "https://nodejs.org/dist/v24.16.0/$node_archive" --output "$web_tools/$node_archive"
+          (cd "$web_tools" && printf 'e28ad5531b2aafe0ea555a51b2412c42fdc0f91a6a53fbd03ac93e3847e91389  %s\n' "$node_archive" | shasum -a 256 -c -)
+          tar -xJf "$web_tools/$node_archive" -C "$web_tools"
+          export PATH="$web_tools/node-v24.16.0-darwin-arm64/bin:$PATH"
+          test "$(node --version)" = v24.16.0
+          test "$(yarn --version)" = 1.22.22
+          export CHROME_BIN='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+          test -x "$CHROME_BIN"
+          consumer="$RUNNER_TEMP/nativecmpkit-consumer/independent-consumer"
+          mkdir -p build/ci-identity/consumer
+          status=0
+          ./gradlew -p "$consumer" \
+            verifyCandidateResolution jsBrowserTest wasmJsBrowserTest \
+            -PnativecmpkitRepository="$PWD/build/verification-repo" \
+            -PnativecmpkitVersion="$IDENTITY_STAGING_VERSION" -PconsumerTargets=web \
+            --continue --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache || status=$?
+          if [[ "$status" == 0 || -f "$consumer/build/reports/consumer-resolution.txt" ]]; then
+            mv "$consumer/build/reports/consumer-resolution.txt" build/ci-identity/consumer/consumer-resolution-web.txt
+          fi
+          shopt -s nullglob
+          for target in jsBrowserTest wasmJsBrowserTest; do
+            reports=("$consumer/build/test-results/$target"/TEST-*.xml)
+            if (( ${#reports[@]} )); then
+              mkdir -p "build/ci-identity/consumer/junit/$target"
+              cp -- "${reports[@]}" "build/ci-identity/consumer/junit/$target/"
+            fi
+          done
+          exit "$status"
+      - name: Require fresh consumer JUnit counts for the selected runtime targets
+        if: ${{ !cancelled() && env.APPLE_CONSUMER_ENABLED == 'true' }}
+        shell: bash
+        run: |
+          root="$RUNNER_TEMP/nativecmpkit-consumer/independent-consumer"
+          receipt=build/ci-identity/consumer/target-junit-summary.json
+          python3 scripts/audit/summarize_junit.py --root "$root" --output "$receipt" --require-reports
+          python3 - "$receipt" "$IDENTITY_PROFILE" "$APPLE_BROWSER_ONLY" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          reports = json.loads(Path(sys.argv[1]).read_text())["by_task"]
+          expected = {"desktopTest": 19}
+          if sys.argv[2] == "identity-apple-consumer-package":
+              if sys.argv[3] == "true":
+                  expected = {"jsBrowserTest": 11, "wasmJsBrowserTest": 11}
+              else:
+                  expected.update(testAndroidHostTest=10, jsBrowserTest=11, wasmJsBrowserTest=11, iosSimulatorArm64Test=10)
+          elif sys.argv[2] != "identity-apple-consumer-desktop-package":
+              raise SystemExit("Unsupported Apple consumer profile")
+          if set(reports) != set(expected) or any(
+              reports[task] != {"tests": count, "failures": 0, "errors": 0, "skipped": 0}
+              for task, count in expected.items()
+          ):
+              raise SystemExit(f"Unexpected consumer test populations: {reports}")
+          PY
+      - name: Retain independent consumer receipts
+        if: ${{ !cancelled() && (inputs.profile == 'identity-linux-consumer' || env.APPLE_CONSUMER_ENABLED == 'true') }}
+        shell: bash
+        run: |
+          carriage="$RUNNER_TEMP/nativecmpkit-consumer"
+          reports="$carriage/independent-consumer/build/reports"
+          mkdir -p build/ci-identity/consumer
+          shopt -s nullglob
+          for receipt in "$carriage/carriage.json" "$reports/consumer-resolution.txt" \
+            "$reports"/native-consumer/*/{package-preflight,native-results}.json; do
+            if [[ -f "$receipt" ]]; then cp -- "$receipt" build/ci-identity/consumer/; fi
+          done
+      - name: Apple simulator tests and sample framework
+        if: inputs.profile == 'identity-apple'
+        run: |
+          ./gradlew iosSimulatorArm64Test :sample:common:linkDebugFrameworkIosSimulatorArm64 \
+            :sample:common:linkDebugFrameworkIosArm64 \
+            --continue --max-workers=2 --no-configuration-cache --no-build-cache
+      - name: Link and verify the sample framework as a Swift consumer
+        if: inputs.profile == 'identity-apple-framework'
+        shell: bash
+        run: |
+          ./gradlew :sample:common:linkDebugFrameworkIosSimulatorArm64 :sample:common:linkDebugFrameworkIosArm64 \
+            --max-workers=2 --no-configuration-cache --no-build-cache
+          mkdir -p build/ci-identity
+          cat > build/ci-identity/framework-consumer.swift <<'SWIFT'
+          import NativeCmpKit
+          import UIKit
+          public func makeViewController() -> UIViewController { Main_iosKt.MainViewController() }
+          SWIFT
+          for runtime in ios iphonesimulator; do
+            case "$runtime" in
+              ios) target=iosArm64; sdk=iphoneos; triple=arm64-apple-ios18.5; platform=IOS; platform_id=2 ;;
+              iphonesimulator) target=iosSimulatorArm64; sdk=iphonesimulator; triple=arm64-apple-ios18.5-simulator; platform=IOSSIMULATOR; platform_id=7 ;;
+            esac
+            directory="sample/common/build/bin/$target/debugFramework"
+            framework="$directory/NativeCmpKit.framework"
+            consumer="build/ci-identity/framework-consumer-$target.dylib"
+            receipt=build/ci-identity/framework-identity.txt
+            printf 'target=%s phase=framework-metadata\n' "$target" | tee -a "$receipt"
+            bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$framework/Info.plist")
+            executable=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$framework/Info.plist")
+            architecture=$(xcrun lipo -archs "$framework/NativeCmpKit")
+            printf 'bundle=%q executable=%q architecture=%q\n' "$bundle" "$executable" "$architecture" | tee -a "$receipt"
+            test "$bundle" = io.github.apdelrahman1911.nativecmpkit.framework
+            test "$executable" = NativeCmpKit
+            test "$architecture" = arm64
+            printf 'target=%s phase=module-map\n' "$target" | tee -a "$receipt"
+            grep -Eq '^framework module "NativeCmpKit"[[:space:]]*\{$' \
+              "$framework/Modules/module.modulemap"
+            printf 'target=%s phase=swift-link\n' "$target" | tee -a "$receipt"
+            xcrun --sdk "$sdk" swiftc -emit-library -target "$triple" -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)" \
+              -F "$directory" -framework NativeCmpKit build/ci-identity/framework-consumer.swift -o "$consumer"
+            architecture=$(xcrun lipo -archs "$consumer")
+            observed_platform=$(xcrun vtool -show-build "$consumer" | awk '$1 == "platform" {print toupper($2)}')
+            printf 'target=%s phase=swift-linked consumer_platform=%q architecture=%q\n' \
+              "$target" "$observed_platform" "$architecture" | tee -a "$receipt"
+            test "$architecture" = arm64
+            [[ "$observed_platform" == "$platform" || "$observed_platform" == "$platform_id" ]]
+            shasum -a 256 "$framework/NativeCmpKit" "$framework/Info.plist" "$framework/Modules/module.modulemap" "$consumer" \
+              | tee -a "$receipt"
+          done
+      - name: Build the NativeCmpKit sample application with Xcode
+        if: startsWith(inputs.profile, 'identity-apple-sample')
+        shell: bash
+        env:
+          IOS_AUTOMATION_BACKEND: ${{ inputs.ios_automation_backend }}
+        run: |
+          python3 -B scripts/ci/runtime_context.py --expected-arch arm64 --apple --select-simulator iphone \
+            --output build/ci-identity/simulator.json
+          read -r template device_type simulator_runtime < <(python3 -c 'import json; s = json.load(open("build/ci-identity/simulator.json"))["simulator"]; print(s["udid"], s["device_type"], s["runtime_identifier"])')
+          create_iphone() {
+            local udid
+            udid=$(xcrun simctl create "NativeCmpKit $1 $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$device_type" "$simulator_runtime") || return
+            [[ "$udid" =~ ^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$ && "$udid" != "$template" ]] || return 1
+            printf '%s\n' "$udid"
+          }
+          device="$(create_iphone Sample)"
+          trap 'if [[ -n "$device" ]] && ! xcrun simctl delete "$device"; then exit 1; fi' EXIT
+          python3 -B scripts/ci/sample_platform_verification.py run --mode apple --build-only \
+            --simulator "$device" --timeout 3600 --xcode-timeout 1200
+          if [[ "$IDENTITY_PROFILE" == identity-apple-sample-automation ]]; then
+            modal_retest=()
+            case "$IOS_AUTOMATION_BACKEND" in
+              axe|axe-xctest|xctest) backends=("$IOS_AUTOMATION_BACKEND") ;;
+              retest) backends=(xctest axe axe-xctest) ;;
+              xctest-v440) backends=(xctest); modal_retest=(--verify-xctest-modal-activation) ;;
+              *) printf 'Unknown iPhone automation backend: %s\n' "$IOS_AUTOMATION_BACKEND" >&2; exit 2 ;;
+            esac
+            if [[ "${backends[*]}" != xctest ]]; then
+              axe_dir="$RUNNER_TEMP/nativecmpkit-axe"
+              mkdir "$axe_dir"
+              asset=AXe-macOS-v2.1.1-universal.tar.gz
+              curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+                --output "$axe_dir/$asset" "https://github.com/cameroncooke/AXe/releases/download/v2.1.1/$asset"
+              printf '%s  %s\n' 8788838b1b32059d143cf06541b72fcaead85c16274457cdbff086510a5b17fa "$axe_dir/$asset" | shasum -a 256 -c -
+              tar -xzf "$axe_dir/$asset" -C "$axe_dir"
+              axe=$(find "$axe_dir" -type f -name axe -print -quit)
+              test -x "$axe"
+            fi
+            app=build/ci-sample-xcode/Build/Products/Debug-iphonesimulator/NativeCmpKit.app
+            codesign --force --deep --sign - "$app"
+            result=0
+            for backend in "${backends[@]}"; do
+              if [[ -z "$device" ]]; then
+                device="$(create_iphone "$backend")"
+              fi
+              output=build/ci-verification/native-mobile-alert-journey
+              if [[ "$IOS_AUTOMATION_BACKEND" == retest ]]; then
+                output="$output/$backend"
+              fi
+              case "$backend" in
+                axe-xctest) native_backend=(--axe "$axe" --ios-xctest) ;;
+                axe) native_backend=(--axe "$axe") ;;
+                xctest) native_backend=(--ios-xctest) ;;
+              esac
+              xcrun simctl bootstatus "$device" -b
+              if [[ "$backend" != xctest ]]; then
+                open -a Simulator --args -CurrentDeviceUDID "$device"
+              fi
+              xcrun simctl install "$device" "$app"
+              xcrun simctl launch "$device" io.github.apdelrahman1911.nativecmpkit.sample
+              "$RUNNER_TEMP/nativecmpkit-ui-python/bin/python" -B scripts/ci/mobile_alert_journey.py \
+                --upstream build/ci-ui-test-actions --platform ios --device "$device" "${native_backend[@]}" \
+                "${modal_retest[@]}" --output "$output" || result=1
+              xcrun simctl delete "$device"
+              device=
+            done
+            exit "$result"
+          fi
+      - name: Retain bounded Xcode sample failure diagnostics
+        if: ${{ failure() && startsWith(inputs.profile, 'identity-apple-sample') }}
+        shell: bash
+        run: |
+          output=build/ci-verification/sample-platforms-apple
+          if [[ -d "$output" ]]; then
+            python3 -B scripts/ci/failure_diagnostics.py --output "$output"
+          fi
+      - name: Execute and verify the six pending macOS AppKit share cases
+        if: inputs.profile == 'identity-apple-appkit-share'
+        env:
+          SLOT: desktop-macos-arm64
+          SUITE: desktop
+          TEST_MODULES: nativecmpkit-share
+          TEST_FOCUS: macos-share-timeout-retention-recovery
+          NATIVECMPKIT_NATIVE_UI_TESTS: 'true'
+        run: |
+          python3 -B scripts/ci/library_tests.py plan --suite "$SUITE" --module "$TEST_MODULES" --focus "$TEST_FOCUS" > /dev/null
+          result=0
+          python3 -B scripts/ci/macos_share_appkit_lifecycle.py --missing-only-share630 \
+            --output "build/ci-verification/$SLOT-appkit" || result=1
+          python3 -B scripts/ci/library_tests.py run --suite "$SUITE" --module "$TEST_MODULES" --focus "$TEST_FOCUS" \
+            --output "build/ci-verification/$SLOT" --timeout 3000 --reserve-mib 8192 || result=1
+          exit "$result"
+      - name: Tests requiring an owned UIKit application
+        if: inputs.profile == 'identity-apple-app' || inputs.profile == 'identity-apple-webview' || inputs.profile == 'identity-apple-webview-restore' || inputs.profile == 'identity-apple-ownership' || startsWith(inputs.profile, 'identity-apple-ui') || inputs.profile == 'identity-apple-main-ui' || inputs.profile == 'identity-apple-camera' || inputs.profile == 'identity-apple-camera-disposal'
+        shell: bash
+        run: |
+          simulator_args=()
+          simulator_kind=iphone
+          if [[ "$IDENTITY_PROFILE" == identity-apple-ui-ipad-popover || "$IDENTITY_PROFILE" == identity-apple-ui-ipad-rotation ]]; then
+            simulator_kind=ipad
+          fi
+          if [[ "$IDENTITY_PROFILE" == identity-apple-ui-pre26 || "$IDENTITY_PROFILE" == identity-apple-ui-pre26-diagnostic ]]; then
+            simulator_args+=(--adaptive-focus ui-native-adaptive-pre26)
+          fi
+          python3 scripts/ci/runtime_context.py --expected-arch arm64 --apple --select-simulator "$simulator_kind" "${simulator_args[@]}" \
+            --output build/ci-identity/simulator.json
+          device="$(python3 -c 'import json; print(json.load(open("build/ci-identity/simulator.json"))["simulator"]["udid"])')"
+          state="$(python3 -c 'import json; print(json.load(open("build/ci-identity/simulator.json"))["simulator"]["state"])')"
+          if [[ "$IDENTITY_PROFILE" == identity-apple-camera || "$IDENTITY_PROFILE" == identity-apple-camera-disposal ]]; then
+            # On iOS 26.5 the grant returned zero but PhotoKit stayed not-determined.
+            # Use a fresh iOS 27 simulator and retain the same native authorization gate.
+            read -r device_type simulator_runtime runtime_version < <(python3 -c 'import json; s = json.load(open("build/ci-identity/simulator.json"))["simulator"]; print(s["device_type"], s["runtime_identifier"], s["runtime_version"])')
+            [[ "$runtime_version" == 27.* ]]
+            original_device="$device"
+            device="$(xcrun simctl create "NativeCmpKit Camera $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$device_type" "$simulator_runtime")"
+            [[ "$device" =~ ^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$ && "$device" != "$original_device" ]]
+            cleanup_camera_simulator() {
+              result=$?
+              xcrun simctl shutdown "$device" || true
+              if ! xcrun simctl delete "$device"; then result=1; fi
+              exit "$result"
+            }
+            trap cleanup_camera_simulator EXIT
+            xcrun simctl boot "$device"
+          elif [[ "$simulator_kind" == ipad ]]; then
+            read -r device_type simulator_runtime < <(python3 -c 'import json; s = json.load(open("build/ci-identity/simulator.json"))["simulator"]; print(s["device_type"], s["runtime_identifier"])')
+            template="$device"
+            device="$(xcrun simctl create "NativeCmpKit Rotation $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$device_type" "$simulator_runtime")"
+            [[ "$device" =~ ^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$ && "$device" != "$template" ]]
+            cleanup_rotation_simulator() {
+              result=$?
+              xcrun simctl shutdown "$device" || true
+              if ! xcrun simctl delete "$device"; then result=1; fi
+              exit "$result"
+            }
+            trap cleanup_rotation_simulator EXIT
+            xcrun simctl boot "$device"
+          elif [[ "$state" == Shutdown ]]; then
+            xcrun simctl boot "$device"
+            trap 'xcrun simctl shutdown "$device"' EXIT
+          elif [[ "$state" != Booted ]]; then
+            exit 1
+          fi
+          if [[ "$IDENTITY_PROFILE" == identity-apple-camera || "$IDENTITY_PROFILE" == identity-apple-camera-disposal ]]; then
+            xcrun simctl bootstatus "$device" -b | tee build/ci-identity/camera-boot.txt
+            if grep -Fq 'Data Migration Failed' build/ci-identity/camera-boot.txt; then
+              echo 'CoreSimulator reported a data migration failure. Checking actual boot and Photos startup separately.'
+            fi
+            python3 scripts/ci/runtime_context.py --expected-arch arm64 --apple --simulator "$device" --require-booted \
+              --output build/ci-identity/camera-simulator.json
+          else
+            xcrun simctl bootstatus "$device" -b
+          fi
+          case "$IDENTITY_PROFILE" in
+            identity-apple-webview|identity-apple-webview-restore)
+              focus=ios-webview-content-policy
+              timeout=2700
+              if [[ "$IDENTITY_PROFILE" == identity-apple-webview-restore ]]; then
+                focus=ios-webview-content-policy-restore
+                timeout=3600
+              fi
+              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-webview \
+                --focus "$focus" --simulator "$device" --timeout "$timeout" \
+                --output build/ci-verification/wk-identity
+              ;;
+            identity-apple-ownership)
+              result=0
+              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-file-picker \
+                --focus identity-ios-picker-presentation --simulator "$device" --timeout 2400 \
+                --output build/ci-verification/identity-picker || result=1
+              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-share \
+                --focus identity-ios-share-presentation --simulator "$device" --timeout 2400 \
+                --output build/ci-verification/identity-share || result=1
+              exit "$result"
+              ;;
+            identity-apple-camera|identity-apple-camera-disposal)
+              camera_focus=ios-camera-ownership-memory-callback
+              if [[ "$IDENTITY_PROFILE" == identity-apple-camera-disposal ]]; then camera_focus+=-disposal; fi
+              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-camera-picker \
+                --focus "$camera_focus" --simulator "$device" --timeout 2700 \
+                --output build/ci-verification/identity-camera
+              ;;
+            identity-apple-main-ui)
+              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-ui \
+                --focus identity-ios-main-ui --simulator "$device" --timeout 3600 \
+                --output build/ci-verification/identity-main-ui
+              ;;
+            identity-apple-ui-date-range)
+              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-ui \
+                --focus identity-ios-main-range-highlights --simulator "$device" --timeout 2700 \
+                --output build/ci-verification/identity-ui-date-range
+              ;;
+            identity-apple-ui-bitmap-raster)
+              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-ui \
+                --focus identity-ios-bitmap-raster-guard --simulator "$device" --timeout 2700 \
+                --output build/ci-verification/identity-ui-bitmap-raster
+              ;;
+            identity-apple-ui-action-sheet)
+              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-ui \
+                --focus identity-ios-default-action-sheet --simulator "$device" --timeout 3600 \
+                --output build/ci-verification/identity-ui-action-sheet
+              ;;
+            identity-apple-ui-ipad-popover|identity-apple-ui-ipad-rotation)
+              result=0
+              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-ui \
+                --focus ui-native-popover-os-rotation --simulator "$device" --timeout 3600 \
+                --output build/ci-verification/identity-ui-ipad-rotation || result=1
+              if [[ "$IDENTITY_PROFILE" == identity-apple-ui-ipad-popover ]]; then
+                # The next focus reuses the same Gradle task and replaces its JUnit XML.
+                if python3 scripts/ci/summarize_identity_uikit.py; then
+                  mv build/ci-identity/uikit-diagnostics.json build/ci-identity/uikit-ipad-rotation-diagnostics.json
+                else
+                  result=1
+                fi
+                python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-ui \
+                  --focus identity-ios-default-action-sheet --simulator "$device" --timeout 2400 \
+                  --output build/ci-verification/identity-ui-action-sheet || result=1
+              fi
+              exit "$result"
+              ;;
+            identity-apple-ui-pre26-diagnostic)
+              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-ui \
+                --focus ui-native-adaptive-negative-steps-pre26 --simulator "$device" --timeout 2100 \
+                --output build/ci-verification/identity-ui-pre26-negative-steps
+              ;;
+            identity-apple-ui-pre26)
+              result=0
+              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-ui \
+                --focus ui-native-adaptive-toolbar-pre26 --simulator "$device" --timeout 2100 \
+                --output build/ci-verification/identity-ui-pre26-toolbar || result=1
+              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-ui \
+                --focus ui-native-adaptive-negative-steps-pre26 --simulator "$device" --timeout 2100 \
+                --output build/ci-verification/identity-ui-pre26-negative-steps || result=1
+              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-ui \
+                --focus ui-native-adaptive-customization-pre26 --simulator "$device" --timeout 2100 \
+                --output build/ci-verification/identity-ui-pre26-customization || result=1
+              exit "$result"
+              ;;
+            identity-apple-ui|identity-apple-app)
+              task=iosSimulatorArm64ApplicationTest
+              if [[ "$IDENTITY_PROFILE" == identity-apple-ui ]]; then task=":nativecmpkit-ui:$task"; fi
+              ./gradlew "$task" -PnativecmpkitSimulatorDevice="$device" \
+                --continue --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
+              ;;
+          esac
+      - name: Retain bounded UIKit compiler failure diagnostics
+        if: ${{ failure() && (inputs.profile == 'identity-apple-ui-ipad-rotation' || inputs.profile == 'identity-apple-ui-pre26-diagnostic') }}
+        shell: bash
+        run: |
+          case "$IDENTITY_PROFILE" in
+            identity-apple-ui-ipad-rotation) output=build/ci-verification/identity-ui-ipad-rotation ;;
+            identity-apple-ui-pre26-diagnostic) output=build/ci-verification/identity-ui-pre26-negative-steps ;;
+          esac
+          if [[ -d "$output" ]]; then
+            python3 -B scripts/ci/failure_diagnostics.py --output "$output"
+          fi
+      - name: Retain bounded UIKit failure observations
+        if: ${{ always() && steps.checkout.outcome == 'success' && (inputs.profile == 'identity-apple-app' || inputs.profile == 'identity-apple-webview' || inputs.profile == 'identity-apple-webview-restore' || inputs.profile == 'identity-apple-ownership' || startsWith(inputs.profile, 'identity-apple-ui') || inputs.profile == 'identity-apple-main-ui' || inputs.profile == 'identity-apple-camera' || inputs.profile == 'identity-apple-camera-disposal') }}
+        run: python3 scripts/ci/summarize_identity_uikit.py
+      - name: Retain bounded Android WebView failure observations
+        if: ${{ !cancelled() && (inputs.profile == 'identity-linux-android-webview-device' || inputs.profile == 'identity-linux-android-webview-restore') }}
+        run: python3 scripts/ci/summarize_identity_uikit.py --android-webview
+      - name: Retain bounded Android ownership assembly observations
+        if: ${{ !cancelled() && env.ANDROID_REMOTE_IO_ENABLED == 'true' }}
+        run: python3 scripts/ci/summarize_identity_uikit.py --android-ownership
+      - name: Windows desktop tests
+        if: inputs.profile == 'identity-windows'
+        shell: cmd
+        run: gradlew.bat :nativecmpkit-file-picker:desktopTest :nativecmpkit-share:desktopTest --continue --max-workers=2 --no-configuration-cache --no-build-cache
+      - name: Windows share fixture recovery
+        if: inputs.profile == 'identity-windows-share'
+        shell: cmd
+        run: gradlew.bat :nativecmpkit-share:desktopTest --tests "io.github.apdelrahman1911.nativecmpkit.share.platform.NativeCacheProcessIntegrationTest.differentCompiledNativeVersionsRaceInSeparateJvmsAndRetainTheirOwnDigestAndJniValue" --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache --info
+      - name: Native crate tests
+        if: ${{ !cancelled() && steps.rust.outcome == 'success' && (inputs.profile == 'identity-linux' || inputs.profile == 'identity-apple' || inputs.profile == 'identity-windows') }}
+        shell: bash
+        run: |
+          cargo test --locked --manifest-path nativecmpkit-file-picker/native/Cargo.toml
+          cargo test --locked --manifest-path nativecmpkit-share/native/Cargo.toml
+      - name: Verify an independent packaged Android WebView on the selected emulator
+        if: inputs.profile == 'identity-linux-android-consumer-webview' || inputs.profile == 'identity-linux-android-consumer-webview-api35'
+        env:
+          NATIVECMPKIT_ANDROID_API_LEVEL: ${{ inputs.profile == 'identity-linux-android-consumer-webview-api35' && '35' || '23' }}
+          REPORT_DIRECTORY: ${{ inputs.profile == 'identity-linux-android-consumer-webview-api35' && 'identity-android-consumer-webview-api35' || 'identity-android-consumer-webview' }}
+        run: |
+          test "$RUNNER_OS/$RUNNER_ARCH" = Linux/X64
+          ./gradlew :nativecmpkit-webview:publishKotlinMultiplatformPublicationToNativecmpkitVerificationRepository \
+            :nativecmpkit-webview:publishAndroidPublicationToNativecmpkitVerificationRepository \
+            -PnativecmpkitVerification=true -PnativecmpkitVerificationTargets=all \
+            -PnativeCmpkit.version="$IDENTITY_STAGING_VERSION" --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
+          bash tests/consumer/webview-android/run-hosted.sh "$PWD/build/verification-repo" "$IDENTITY_STAGING_VERSION" \
+            "$PWD/build/ci-verification/$REPORT_DIRECTORY"
+      - name: Verify an independent packaged WKWebView in an actual Swift application
+        if: inputs.profile == 'identity-apple-consumer-wkwebview'
+        run: |
+          test "$RUNNER_OS/$RUNNER_ARCH" = macOS/ARM64
+          output="$PWD/build/ci-verification/identity-apple-consumer-wkwebview"
+          mkdir -p "$output"
+          consumer="$RUNNER_TEMP/nativecmpkit-webview-ios"
+          test ! -e "$consumer"
+          cp -R tests/consumer/webview-ios "$consumer"
+          ./gradlew :nativecmpkit-webview:publishKotlinMultiplatformPublicationToNativecmpkitVerificationRepository \
+            :nativecmpkit-webview:publishIosSimulatorArm64PublicationToNativecmpkitVerificationRepository \
+            -PnativecmpkitVerification=true -PnativecmpkitVerificationTargets=all \
+            -PnativeCmpkit.version="$IDENTITY_STAGING_VERSION" --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
+          ./gradlew -p "$consumer" verifyPublishedWebViewBinding linkDebugFrameworkIosSimulatorArm64 \
+            -PnativecmpkitRepository="$PWD/build/verification-repo" -PnativecmpkitVersion="$IDENTITY_STAGING_VERSION" \
+            --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
+          executable=NativeCmpKitWebViewConsumer
+          app="$consumer/build/$executable.app"
+          frameworks="$consumer/build/bin/iosSimulatorArm64/debugFramework"
+          mkdir "$app"
+          xcrun --sdk iphonesimulator swiftc -parse-as-library -module-name NativeCmpKitWebViewHost \
+            -target arm64-apple-ios18.5-simulator -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" \
+            -F "$frameworks" -framework "$executable" -framework WebKit "$consumer/Runner.swift" -o "$app/$executable"
+          cp "$consumer/Info.plist" "$app/Info.plist"
+          test "$(xcrun lipo -archs "$app/$executable")" = arm64
+          xcrun vtool -show-build "$app/$executable" > "$output/native-image.txt"
+          grep -Eq 'platform[[:space:]]+(IOSSIMULATOR|7)([[:space:]]|$)' "$output/native-image.txt"
+          codesign --force --sign - "$app"
+          python3 -B scripts/ci/runtime_context.py --expected-arch arm64 --apple --select-simulator iphone \
+            --output "$output/selected-runtime.json"
+          device=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["simulator"]["udid"])' "$output/selected-runtime.json")
+          state=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["simulator"]["state"])' "$output/selected-runtime.json")
+          app_id=io.github.apdelrahman1911.nativecmpkit.consumer.wkwebview
+          cleanup() {
+            xcrun simctl terminate "$device" "$app_id" 2>/dev/null || true
+            xcrun simctl uninstall "$device" "$app_id" 2>/dev/null || true
+            if [[ "$state" == Shutdown ]]; then xcrun simctl shutdown "$device" 2>/dev/null || true; fi
+          }
+          trap cleanup EXIT
+          xcrun simctl bootstatus "$device" -b
+          python3 -B scripts/ci/runtime_context.py --expected-arch arm64 --apple --simulator "$device" --require-booted \
+            --output "$output/booted-runtime.json"
+          xcrun simctl install "$device" "$app"
+          python3 -B "$consumer/check_console.py" "$device" "$output"
+      - name: Summarize available Gradle test reports
+        if: always() && steps.checkout.outcome == 'success'
+        shell: bash
+        run: python scripts/audit/summarize_junit.py --output build/ci-identity/junit-summary.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always() && steps.checkout.outcome == 'success'
+        with:
+          name: ${{ inputs.profile }}-junit-summary
+          path: |
+            build/ci-identity/junit-summary.json
+            build/ci-identity/publication-artifacts.json
+            build/ci-identity/jni-exports.json
+            build/ci-identity/jvm-api.json
+            build/ci-identity/picker-mime-results.json
+            build/ci-identity/framework-identity.txt
+            build/ci-identity/uikit-diagnostics.json
+            build/ci-identity/uikit-ipad-rotation-diagnostics.json
+            build/ci-identity/android-webview-diagnostics.json
+            build/ci-identity/android-ownership-diagnostics.json
+            build/ci-identity/consumer/
+            build/ci-verification/adaptive-controls-native-source-admission.json
+            build/ci-verification/desktop-macos-arm64-appkit/receipt.json
+            build/ci-verification/desktop-macos-arm64-appkit/cases/*/fresh-reports/TEST-*.xml
+            build/ci-verification/desktop-macos-arm64/receipt.json
+            build/ci-verification/wk-identity/receipt.json
+            build/ci-verification/identity-android-consumer-webview/
+            build/ci-verification/identity-android-consumer-webview-api35/
+            build/ci-verification/identity-apple-consumer-wkwebview/
+            build/ci-verification/native-mobile-alert-journey/
+            build/ci-verification/identity-picker/receipt.json
+            build/ci-verification/identity-share/receipt.json
+            build/ci-verification/identity-camera/receipt.json
+            build/ci-verification/identity-main-ui/receipt.json
+            build/ci-verification/identity-ui-date-range/receipt.json
+            build/ci-verification/identity-ui-bitmap-raster/receipt.json
+            build/ci-verification/identity-ui-action-sheet/receipt.json
+            build/ci-verification/identity-ui-ipad-rotation/receipt.json
+            build/ci-verification/identity-ui-ipad-rotation/failure-diagnostics.json
+            build/ci-verification/identity-ui-pre26-negative-steps/receipt.json
+            build/ci-verification/identity-ui-pre26-negative-steps/failure-diagnostics.json
+            build/ci-verification/identity-ui-pre26-toolbar/receipt.json
+            build/ci-verification/identity-ui-pre26-customization/receipt.json
+            build/ci-verification/sample-platforms-apple/receipt.json
+            build/ci-verification/sample-platforms-apple/failure-diagnostics.json
+            build/ci-verification/identity-linux-desktop/receipt.json
+            build/ci-verification/identity-android-webview-device/controller.json
+            build/ci-verification/identity-android-webview-device/library/receipt.json
+            build/ci-verification/identity-android-camera/controller.json
+            build/ci-verification/identity-android-camera/library/receipt.json
+            build/ci-verification/identity-android-remote-io/controller.json
+            build/ci-verification/identity-android-remote-io/library/receipt.json
+          if-no-files-found: error

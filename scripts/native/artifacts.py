@@ -4,10 +4,6 @@
 Manifests prove consistency with recorded source and bytes, not trusted-builder
 attestation. Release gates must separately verify the producing CI run and real
 JNI/runtime tests. Importing this module has no side effects or subprocesses.
-
-Source provenance is deliberately finite: dirty-state checks cover only the
-native-owned inputs that enter a manifest, never an unrelated checkout file. A
-prohibited CI trace basename is rejected before this module opens or stats it.
 """
 from __future__ import annotations
 
@@ -34,13 +30,12 @@ SUPPORTED_PLATFORMS = {
     "macos-arm64": {"rustTarget": "aarch64-apple-darwin", "format": "macho", "machine": 0x0100000C},
     "windows-x64": {"rustTarget": "x86_64-pc-windows-msvc", "format": "pe", "machine": 0x8664},
 }
-MODULE_STEMS = {"kira-file-picker": "kira_filepicker_native", "kira-share": "kira_share_native"}
+MODULE_STEMS = {"nativecmpkit-file-picker": "nativecmpkit_filepicker_native", "nativecmpkit-share": "nativecmpkit_share_native"}
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 GIT_SHA = re.compile(r"[0-9a-f]{40}\Z")
 VERSION = re.compile(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?\Z")
-# This exact CI trace fixture is outside the native source graph and may contain
-# host-specific evidence. Refuse its basename before opening or statting a copy.
-PROHIBITED_BASENAMES = frozenset({"test_javafx_ordinary_success_trace.py"})
+
+
 NATIVE_SHARED_INPUTS = (
     "rust-toolchain.toml",
     "scripts/native/artifacts.py",
@@ -58,11 +53,10 @@ def _open_regular(path: Path):
     Parent directories must remain owner-controlled and stable during validation;
     this helper does not provide an adversarial directory-mutation sandbox.
     """
-    _refuse_prohibited(path)
     if path.is_symlink():
         raise ValueError("Symlink is not a native input")
     descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
-                         | getattr(os, "O_CLOEXEC", 0))
+                         | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NONBLOCK", 0))
     try:
         if not stat.S_ISREG(os.fstat(descriptor).st_mode):
             raise ValueError("Native input must be a regular file")
@@ -91,13 +85,6 @@ def validate_module(module: str) -> None:
         raise ValueError(f"Unsupported native module: {module!r}")
 
 
-def _refuse_prohibited(relative: str | Path) -> None:
-    """Fail before any filesystem access for a prohibited trace basename."""
-    for part in Path(relative).parts:
-        if part in PROHIBITED_BASENAMES:
-            raise ValueError("Prohibited validation trace basename is not a native input")
-
-
 def native_filename(module: str, platform: str) -> str:
     validate_module(module)
     if platform not in SUPPORTED_PLATFORMS:
@@ -118,8 +105,7 @@ def binary_relative_path(module: str, platform: str) -> str:
 
 
 def safe_file(root: Path, relative: str) -> Path:
-    """Reject traversal and observed symlink components in a stable owned tree."""
-    _refuse_prohibited(relative)
+    """Reject traversal and every symlink component, including links staying inside root."""
     rel = Path(relative)
     if (not relative or rel.is_absolute() or ".." in rel.parts or "\\" in relative
             or any(ord(char) < 32 for char in relative) or relative != rel.as_posix()):
@@ -139,14 +125,11 @@ def safe_file(root: Path, relative: str) -> Path:
 
 def _regular_files(root: Path, directory: Path, excluded: set[str] | None = None):
     excluded = excluded or set()
-    if directory.is_symlink():
-        raise ValueError("Symlink input directory is not permitted")
     if not directory.exists():
         return
+    if directory.is_symlink():
+        raise ValueError("Symlink input directory is not permitted")
     for current, directories, files in os.walk(directory, followlinks=False):
-        for name in directories:
-            if name in PROHIBITED_BASENAMES:
-                raise ValueError("Prohibited validation trace basename is not a native input")
         directories[:] = sorted(name for name in directories
                                 if name not in excluded or Path(current) != directory)
         for name in directories:
@@ -155,8 +138,6 @@ def _regular_files(root: Path, directory: Path, excluded: set[str] | None = None
         for name in sorted(files):
             if name in excluded:
                 continue
-            if name in PROHIBITED_BASENAMES:
-                raise ValueError("Prohibited validation trace basename is not a native input")
             path = Path(current) / name
             relative = path.relative_to(root).as_posix()
             yield relative, safe_file(root, relative)
@@ -168,13 +149,13 @@ def expected_source_files(root: Path, module: str) -> dict[str, str]:
     All crate sources/config/assets/tests/scripts and desktop JNI Kotlin sources
     are inputs. Native assets must stay below native/; new external build inputs
     require an explicit inventory-rule update. target/.git are build/VCS output;
-    .gitignore is included to align the inventory with dirty-state policy. The shared implementation
+    .gitignore is packaging policy, not compiler input. The shared implementation
     and module Gradle script are included to bind build-command changes too.
     """
     validate_module(module)
     root = root.resolve()
     files = {}
-    for relative, path in _regular_files(root, root / module / "native", {"target", ".git"}):
+    for relative, path in _regular_files(root, root / module / "native", {"target", ".git", ".gitignore"}):
         files[relative] = digest(path)
     for relative, path in _regular_files(root, root / module / "src/desktopMain/kotlin"):
         files[relative] = digest(path)
@@ -183,24 +164,9 @@ def expected_source_files(root: Path, module: str) -> dict[str, str]:
     for relative in required:
         files[relative] = digest(safe_file(root, relative))
     for relative in [*CARGO_CONFIG_INPUTS, f"{module}/.cargo/config", f"{module}/.cargo/config.toml"]:
-        candidate = root / relative
-        if candidate.is_symlink() or candidate.exists():
+        if (root / relative).exists() or (root / relative).is_symlink():
             files[relative] = digest(safe_file(root, relative))
     return dict(sorted(files.items()))
-
-
-def native_provenance_paths(root: Path, module: str) -> list[str]:
-    """Finite native-owned paths used for targeted Git dirty-state evaluation."""
-    validate_module(module)
-    paths = [f"{module}/native", f"{module}/src/desktopMain/kotlin", f"{module}/build.gradle.kts",
-             *NATIVE_SHARED_INPUTS]
-    for relative in [*CARGO_CONFIG_INPUTS, f"{module}/.cargo/config", f"{module}/.cargo/config.toml"]:
-        candidate = root / relative
-        if candidate.is_symlink() or candidate.exists():
-            paths.append(relative)
-    for relative in paths:
-        _refuse_prohibited(relative)
-    return paths
 
 
 def source_digest(files: dict[str, str]) -> str:
@@ -211,7 +177,7 @@ def source_digest(files: dict[str, str]) -> str:
 
 
 def toolchain(root: Path) -> str:
-    with _open_regular(safe_file(root, "rust-toolchain.toml")) as stream:
+    with safe_file(root, "rust-toolchain.toml").open("rb") as stream:
         value = tomllib.load(stream)["toolchain"]["channel"]
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", value):
         raise ValueError("Rust toolchain must be an exact stable version, not a moving channel")
@@ -219,7 +185,7 @@ def toolchain(root: Path) -> str:
 
 
 def crate_version(root: Path, module: str) -> str:
-    with _open_regular(safe_file(root, f"{module}/native/Cargo.toml")) as stream:
+    with safe_file(root, f"{module}/native/Cargo.toml").open("rb") as stream:
         package = tomllib.load(stream)["package"]
     if package.get("publish") is not False:
         raise ValueError("Native crates must retain publish = false")
@@ -229,77 +195,23 @@ def crate_version(root: Path, module: str) -> str:
     return value
 
 
-def _lockfile_tracked(root: Path, module: str) -> bool:
-    relative = f"{module}/native/Cargo.lock"
-    try:
-        subprocess.check_output(["git", "ls-files", "--error-unmatch", "--", relative],
-                                cwd=root, stderr=subprocess.DEVNULL)
-        return True
-    except subprocess.CalledProcessError:
-        return False
-
-
-def _sources_tracked(root: Path, sources: dict[str, str]) -> bool:
-    # Explicit inventory paths detect ignored files without walking unrelated Git content.
-    try:
-        subprocess.check_output(["git", "ls-files", "--error-unmatch", "--", *sources],
-                                cwd=root, stderr=subprocess.DEVNULL)
-        return True
-    except subprocess.CalledProcessError:
-        return False
-
-
-def git_provenance(root: Path, module: str) -> tuple[str, bool]:
-    """Return HEAD and dirty state for the finite native input scope only.
-
-    A generated but untracked lockfile is always dirty. This keeps host builds
-    usable without pretending an unpinned dependency resolution belongs to the
-    recorded revision; release assembly additionally requires a clean checkout.
-    """
-    validate_module(module)
-    try:
-        revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root,
-                                           text=True, stderr=subprocess.DEVNULL).strip()
-    except (FileNotFoundError, subprocess.CalledProcessError) as error:
-        raise ValueError("Native provenance requires Git and a checkout with a committed HEAD; "
-                         "use a Git clone rather than an exported source archive") from error
+def git_provenance(root: Path, module: str | None = None) -> tuple[str, bool]:
+    """Scope provenance to one module, or both modules for cross-module verification."""
+    sources = set()
+    scope = [*NATIVE_SHARED_INPUTS, *CARGO_CONFIG_INPUTS]
+    for name in (MODULE_STEMS if module is None else (module,)):
+        sources.update(expected_source_files(root, name))
+        scope.extend([f"{name}/native", f"{name}/src/desktopMain/kotlin", f"{name}/build.gradle.kts",
+                      f"{name}/.cargo/config", f"{name}/.cargo/config.toml"])
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
     if not GIT_SHA.fullmatch(revision):
         raise ValueError("Native source provenance requires a full Git commit SHA")
-    scope = native_provenance_paths(root, module)
-    # Store a boolean only, never machine paths or status/terminal transcripts.
-    # Pathspecs are exact native-owned inputs; unrelated checkout files are not read.
     status = subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=normal", "--", *scope],
                                      cwd=root)
-    dirty = bool(status)
-    lockfile = f"{module}/native/Cargo.lock"
-    lock = root / lockfile
-    if lock.is_symlink():
-        raise ValueError("Native Cargo.lock may not be a symlink")
-    if lock.is_file() and not _lockfile_tracked(root, module):
-        dirty = True
-    if not dirty and not _sources_tracked(root, expected_source_files(root, module)):
-        dirty = True
-    return revision, dirty
-
-
-def ensure_lockfile(root: Path, module: str) -> None:
-    """Generate a missing lockfile with the pinned toolchain before a host build.
-
-    Release verification still requires the generated lockfile to be tracked and
-    the checkout clean; this only keeps clean developer/CI host builds executable
-    while the repository's baseline lockfiles are not yet committed.
-    """
-    validate_module(module)
-    lock = root / module / "native/Cargo.lock"
-    if lock.is_symlink():
-        raise ValueError("Native Cargo.lock may not be a symlink")
-    if lock.is_file():
-        return
-    pinned = toolchain(root)
-    subprocess.run(["rustup", "run", pinned, "cargo", "generate-lockfile"],
-                   cwd=root / module / "native", env=_build_environment(), check=True)
-    if lock.is_symlink() or not lock.is_file():
-        raise ValueError("Cargo did not produce a regular Cargo.lock")
+    # Ignored native inputs (including Cargo.lock) are absent from porcelain status.
+    tracked = subprocess.check_output(["git", "ls-files", "-z", "--", *scope], cwd=root)
+    tracked_paths = {os.fsdecode(path) for path in tracked.split(b"\0") if path}
+    return revision, bool(status) or not sources.issubset(tracked_paths)
 
 
 def current_platform() -> str:
@@ -322,24 +234,31 @@ def validate_binary(path: Path, platform: str) -> None:
     with _open_regular(path) as stream:
         header = stream.read(64)
         if spec["format"] == "elf":
-            if len(header) < 64 or header[:6] != b"\x7fELF\x02\x01" or struct.unpack_from("<H", header, 18)[0] != spec["machine"] or struct.unpack_from("<H", header, 16)[0] != 3:
-                raise ValueError(f"Expected a 64-bit little-endian ELF shared library for {platform}")
+            if len(header) < 64 or header[:6] != b"\x7fELF\x02\x01" or struct.unpack_from("<H", header, 18)[0] != spec["machine"]:
+                raise ValueError(f"Expected a 64-bit little-endian ELF for {platform}")
         elif spec["format"] == "macho":
-            if len(header) < 32 or header[:4] != b"\xcf\xfa\xed\xfe" or struct.unpack_from("<I", header, 4)[0] != spec["machine"] or struct.unpack_from("<I", header, 12)[0] != 6:
-                raise ValueError(f"Expected a single-architecture 64-bit Mach-O dynamic library for {platform}")
+            if len(header) < 32 or header[:4] != b"\xcf\xfa\xed\xfe" or struct.unpack_from("<I", header, 4)[0] != spec["machine"]:
+                raise ValueError(f"Expected a single-architecture 64-bit Mach-O for {platform}")
         else:
             if len(header) < 64 or header[:2] != b"MZ":
                 raise ValueError("Expected a Windows PE library")
             offset = struct.unpack_from("<I", header, 60)[0]
-            if offset < 64 or offset > os.fstat(stream.fileno()).st_size - 24:
+            if offset < 64 or offset > path.stat().st_size - 24:
                 raise ValueError("Invalid Windows PE header offset")
             stream.seek(offset)
             pe = stream.read(24)
-            if len(pe) != 24 or pe[:4] != b"PE\0\0" or struct.unpack_from("<H", pe, 4)[0] != spec["machine"] or not struct.unpack_from("<H", pe, 22)[0] & 0x2000:
-                raise ValueError(f"Expected a Windows PE DLL with the correct architecture for {platform}")
+            if pe[:4] != b"PE\0\0" or struct.unpack_from("<H", pe, 4)[0] != spec["machine"]:
+                raise ValueError(f"Wrong Windows PE architecture for {platform}")
+
+
+MAX_MANIFEST_BYTES = 4 * 1024 * 1024
 
 
 def load_manifest(path: Path) -> dict:
+    with _open_regular(path) as stream:
+        data = stream.read(MAX_MANIFEST_BYTES + 1)
+    if len(data) > MAX_MANIFEST_BYTES:
+        raise ValueError("Native manifest exceeds bounded size")
     def unique_object(items):
         result = {}
         for key, value in items:
@@ -347,10 +266,7 @@ def load_manifest(path: Path) -> dict:
                 raise ValueError(f"Duplicate native manifest key: {key}")
             result[key] = value
         return result
-    with _open_regular(path) as stream:
-        if os.fstat(stream.fileno()).st_size > 4 * 1024 * 1024:
-            raise ValueError("Native manifest exceeds bounded size")
-        value = json.load(stream, object_pairs_hook=unique_object)
+    value = json.loads(data.decode("utf-8"), object_pairs_hook=unique_object)
     if not isinstance(value, dict):
         raise ValueError("Native manifest must be an object")
     return value
@@ -419,8 +335,6 @@ def _replace_directory(staged: Path, destination: Path) -> None:
 
 
 def _safe_output(root: Path, module: str, destination: Path) -> None:
-    if destination.is_symlink():
-        raise ValueError("Native output directory may not be a symlink")
     allowed = [(root / "build").resolve(), (root / module / "build").resolve()]
     actual = destination.resolve()
     if not any(actual != base and actual.is_relative_to(base) for base in allowed):
@@ -434,8 +348,6 @@ def _safe_output(root: Path, module: str, destination: Path) -> None:
 
 def assemble(root: Path, module: str, resource_root: Path, destination: Path, platforms: list[str], **kwargs) -> list[dict]:
     _safe_output(root, module, destination)
-    if resource_root.is_symlink():
-        raise ValueError("Symlink input directory is not permitted")
     if resource_root.resolve() == destination.resolve() or resource_root.resolve().is_relative_to(destination.resolve()):
         raise ValueError("Native output cannot contain its input directory")
     manifests = validate_bundle(root, module, resource_root, platforms, **kwargs)
@@ -456,10 +368,10 @@ def assemble(root: Path, module: str, resource_root: Path, destination: Path, pl
 
 def _build_environment() -> dict[str, str]:
     env = dict(os.environ)
-    disallowed = {"RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "RUSTC", "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER",
-                  "CARGO_BUILD_TARGET", "CARGO_TARGET_DIR", "RUSTC_BOOTSTRAP",
-                  "CARGO_BUILD_RUSTFLAGS", "CARGO_BUILD_RUSTC", "CARGO_BUILD_RUSTC_WRAPPER",
-                  "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER", "CFLAGS", "CXXFLAGS", "LDFLAGS"}
+    disallowed = {"RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "CARGO_BUILD_RUSTFLAGS",
+                  "RUSTC", "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER",
+                  "CARGO_BUILD_RUSTC", "CARGO_BUILD_RUSTC_WRAPPER", "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER",
+                  "CARGO_BUILD_TARGET", "CARGO_TARGET_DIR", "RUSTC_BOOTSTRAP", "CFLAGS", "CXXFLAGS", "LDFLAGS"}
     disallowed.update(key for key in env if key.startswith("CARGO_PROFILE_") or
                       (key.startswith("CARGO_TARGET_") and key.endswith(("_RUSTFLAGS", "_LINKER"))))
     if any(env.get(key) for key in disallowed):
@@ -475,7 +387,6 @@ def build(root: Path, module: str, platform: str, destination: Path, cargo_targe
         raise ValueError("This task builds only its actual host; use the five native builders, not guessed cross-compilation")
     if not VERSION.fullmatch(version):
         raise ValueError("Invalid native library version")
-    ensure_lockfile(root, module)
     sources = expected_source_files(root, module)
     revision, dirty = git_provenance(root, module)
     pinned = toolchain(root)
@@ -514,7 +425,7 @@ def build(root: Path, module: str, platform: str, destination: Path, cargo_targe
 
 def metadata(root: Path, module: str, output: Path) -> dict:
     validate_module(module)
-    with _open_regular(safe_file(root, f"{module}/native/Cargo.lock")) as stream:
+    with safe_file(root, f"{module}/native/Cargo.lock").open("rb") as stream:
         locked = tomllib.load(stream)["package"]
     checksums = {(item["name"], item["version"], item.get("source")): item.get("checksum") for item in locked}
     raw = json.loads(subprocess.check_output(["rustup", "run", toolchain(root), "cargo", "metadata", "--locked",

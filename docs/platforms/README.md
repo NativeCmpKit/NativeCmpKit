@@ -1,8 +1,9 @@
-# Platform capabilities
+# Platform capabilities: implemented is not verified
 
-This matrix describes NativeCmpKit target declarations and the capabilities of
-the Kira modules. See [testing](../testing/README.md) for executed verification.
-The [installation guide](../installation.md) tracks Maven Central availability.
+This matrix comes from baseline `af388bd` actual implementations and build
+configuration, not the upstream README's platform badges. “Implemented” means a
+code path exists; it does **not** mean all edge cases work, a native test passed,
+or a package was published. See [testing](../testing/README.md) for actual runs.
 
 ## Target and host matrix
 
@@ -41,7 +42,7 @@ requires the corresponding audit findings and platform verification.
 | Coil file adapter | I: whole-byte fetch | I: whole-byte fetch | I: whole-byte fetch | I: whole-byte fetch | I: whole-byte fetch |
 | Camera capture | I: TakePicture + FileProvider | I: UIImagePickerController | **S: launch no-op** | **S: launch no-op** | **S: launch no-op** |
 | Share text/URL/files | I/L: Android intents | I: activity controller | I macOS sheet; L Windows/Linux fallback | I/L: Web Share/clipboard | I/L: Web Share/clipboard |
-| WebView | I: Android WebView | I: WKWebView | I/L: JavaFX 21 + Swing | L: iframe/same-origin rules | L: iframe/same-origin rules |
+| WebView | I: Android WebView | I: WKWebView | I/L: JavaFX 19 + Swing | L: iframe/same-origin rules | L: iframe/same-origin rules |
 | Cookies | I/L: Android cookie store | I/L: WK cookie store | I/L: Java cookie handler | L: document.cookie | L: document.cookie |
 | Adaptive controls | I: Material3 | I/L: UIKit + Compose Cupertino/glass | I: Material3, **not native desktop widgets** | I: Material3 | I: Material3 |
 | Native bar integration | —: Material layout | L: host-controller overlays | —: Material layout | —: Material layout | —: Material layout |
@@ -52,21 +53,22 @@ requires the corresponding audit findings and platform verification.
 | Media player | **—: excluded project, no implementation** | — | — | — | — |
 | Notification scheduling | **—: excluded experiment** | — | — | — | — |
 
-Feature coverage depends on the platform. Browser targets can resolve `kira-camera-picker`,
-where camera launch remains a no-op.
+This is deliberately not a green/red “supported everywhere” table. For example,
+the web library targets can build without implementing camera, while a native
+mobile picker may exist but have confirmed correctness defects.
 
 ### Source evidence for unsupported/limited cells
 
-- Camera: `kira-camera-picker/src/{desktopMain,webMain}/.../CameraPickerLauncher.*.kt`.
-- Permissions: `kira-permissions/core/src/{desktopMain,jsMain,wasmJsMain}/.../
+- Camera: `nativecmpkit-camera-picker/src/{desktopMain,webMain}/.../CameraPickerLauncher.*.kt`.
+- Permissions: `nativecmpkit-permissions/core/src/{desktopMain,jsMain,wasmJsMain}/.../
   MutablePermissionState.*.kt`, corresponding multiple-state implementations,
   and no-op feature registration actuals.
-- Geo: platform `LocationTracker` actuals under `kira-geo/src`; only Android
+- Geo: five platform `LocationTracker` actuals under `nativecmpkit-geo/src`; only Android
   creates real native updates, and those updates are not wired into public state.
 - Maps/media/notifications: absence from relevant source trees and/or
   `settings.gradle.kts`; discussed in native-features report.
-- Web IO/saving: `kira-io/src/webMain/.../KmpFileSource.web.kt` and
-  `kira-file-picker/src/webMain/.../FileSaverLauncher.web.kt`, with separate
+- Web IO/saving: `nativecmpkit-io/src/webMain/.../KmpFileSource.web.kt` and
+  `nativecmpkit-file-picker/src/webMain/.../FileSaverLauncher.web.kt`, with separate
   JS/Wasm Blob interop helpers.
 - Navigation: common `AdaptiveNavHostController`, platform `AndroidBackHandler`
   actuals, and absence of a native navigation-controller/browser-history adapter.
@@ -79,16 +81,22 @@ Picker/share Gradle host mapping names these resource directories/triples:
 
 | Directory | Rust target | Picker binary name |
 |---|---|---|
-| `macos-arm64` | `aarch64-apple-darwin` | `libkira_filepicker_native.dylib` |
+| `macos-arm64` | `aarch64-apple-darwin` | `libnativecmpkit_filepicker_native.dylib` |
 | `macos-x64` | `x86_64-apple-darwin` | same basename |
-| `windows-x64` | `x86_64-pc-windows-msvc` | `kira_filepicker_native.dll` |
-| `linux-x64` | `x86_64-unknown-linux-gnu` | `libkira_filepicker_native.so` |
+| `windows-x64` | `x86_64-pc-windows-msvc` | `nativecmpkit_filepicker_native.dll` |
+| `linux-x64` | `x86_64-unknown-linux-gnu` | `libnativecmpkit_filepicker_native.so` |
 | `linux-arm64` | `aarch64-unknown-linux-gnu` | same basename |
 
-Share uses the `kira_share_native` basename on the same hosts. These five hosts
-are the native Maven payload matrix. Native share UI is available on macOS, with
-fallbacks on Windows and Linux. Desktop WebView applications select their JavaFX
-classifiers separately. See [desktop setup](desktop.md#javafx-specific-prerequisites).
+Share uses the corresponding `nativecmpkit_share_native` basename; availability of a
+build task is not availability of a native share UI. Windows ARM64, 32-bit JVMs,
+musl Linux and unusual `os.arch` aliases require explicit investigation. JavaFX
+classifiers are constructed separately in `nativecmpkit-webview/build.gradle.kts`; the
+picker's host support does not establish the WebView's support.
+
+The audited Git tree contains **no tracked `.so`, `.dll` or `.dylib` payloads**.
+This table maps build/loader expectations, not shipped binaries. The historical
+packaging matrix also differs from the loader's host matrix (BUILD-004); a source
+checkout and a complete multi-host Maven artifact are separate deliverables.
 
 ## Platform guides
 

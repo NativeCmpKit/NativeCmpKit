@@ -1,0 +1,321 @@
+{
+  "repository": "https://github.com/openjdk/jfx21u.git",
+  "tag": "21.0.13.1+1",
+  "tag_object": "a60d77b9c435e0f5b290511421a9909c162f0202",
+  "revision": "5497f2f46abff58bea405b310fb6c9670686709e",
+  "tree": "da752df02e00bee383a8aa139d6eda2e3fd05e55",
+  "loader_sha256": "e2413d1ac8cb78be77f97fc6add5e17bee1859e1c5fcbb97481444eb62eac43f",
+  "patch_sha256": "12e0dce72745fd747f653ae4b555d7b87ae28973e72fdd982adee25b3eb45624",
+  "gradle_wrapper_properties_sha256": "eb62b1afb8d95f61cd229ecc30efe4662f9745edcb42a0edfa8903efcf81981c",
+  "macos_media_backport": {
+    "upstream_revision": "3fd289f7bead5905d6fd947175e9f60e695d8685",
+    "upstream_patch_sha256": "a99d28da33f77ab15238505313e448c072c977ab0f86d4d8aeaef21a88cf0dad",
+    "patch_sha256": "b5a65b90439c615e22e29b359cd751002001adcdeaef3f2b25acf5ab15c64502",
+    "files": {
+      "modules/javafx.media/src/main/native/gstreamer/projects/mac/fxplugins/Makefile": {
+        "original_sha256": "b4c92747583d0602d7a9ffcefa26b88c60d80a0af83c13d877b8341a904fc1d2",
+        "patched_sha256": "6518197e9187f7a4c711471affffe284b761e4107c4766262a5ed2a95a051b6e"
+      },
+      "modules/javafx.media/src/main/native/gstreamer/projects/mac/gstreamer-lite/Makefile": {
+        "original_sha256": "eeabe12bb46aeed10fee654d7706823db6c9a5ee3b55299d3ea68bdac5140dc0",
+        "patched_sha256": "7429fe264256919795cf9df9f4fb69bfd31eee263a222f10a31036d9a1226ee6"
+      },
+      "modules/javafx.media/src/main/native/jfxmedia/projects/mac/Makefile": {
+        "original_sha256": "9f6fb69aed4b6e4fbb5a72c11206d1d567eeb792425e838734432bb037086b35",
+        "patched_sha256": "5ddeb53dcbc3b4ae3adb3c6006e0a5e0a7233c548799d11e0bbf3a1ab9b9bbc2"
+      }
+    }
+  },
+  "windows_webkit_build_patch": {
+    "patch_sha256": "8a1020e18b57214bc932aac4580d60474fde4b017f785298bdaf3b5e384d42ee",
+    "files": {
+      "build.gradle": {
+        "original_sha256": "ae3aabafef0b5bd365880db9cf189ca603e3468e6f1ffb5eb88425d5d00bbdd5",
+        "patched_sha256": "c0b1623b0a1eecdb64663581223b075ac45fbbb89c0ff034e6f01daa5e460531"
+      },
+      "modules/javafx.web/src/main/native/Source/WebCore/css/scripts/process-css-properties.py": {
+        "original_sha256": "bb2a2a8fbf614b474a5d51d10509360b06e33341279c7e99df2553194dffbce5",
+        "patched_sha256": "d9d1639abb3bb728d81369be821afd88293beef325998c75d5c074d91609a4e8"
+      },
+      "modules/javafx.web/src/main/native/Source/WebCore/css/scripts/process-css-pseudo-selectors.py": {
+        "original_sha256": "93212013d9435db27a62ad672aef30cf0cb462d163f2d2bcfd766884cb4cf953",
+        "patched_sha256": "71371b0c8dfe2007ad7a7c3182b87a95a44d07754925f43592cfce19127dda60"
+      },
+      "modules/javafx.web/src/main/native/Source/WebCore/css/scripts/process-css-values.py": {
+        "original_sha256": "9481670d42c7c353898ce15930bd98901ad50cdbabc400c8c9773a38e0a58b04",
+        "patched_sha256": "29791a979d8344caf6aa776454312aa060ca6ae0787547457ce196c32b03d903"
+      },
+      "modules/javafx.web/src/main/native/Source/WebCore/platform/network/create-http-header-name-table": {
+        "original_sha256": "71d2e2fac7f5ee2dd0174ebd7c1b9d14a34ed5291231df4d54153472292c37db",
+        "patched_sha256": "bb4768cdc2ca40c50f9c496dc049ca92d08de13ce0f1b8516724be2b2f0746b3"
+      }
+    }
+  },
+  "materials": [
+    {
+      "file": "gcc-13.5.0.tar.xz",
+      "url": "https://gcc.gnu.org/pub/gcc/releases/gcc-13.5.0/gcc-13.5.0.tar.xz",
+      "bytes": 90977816,
+      "sha256": "ec3df0015ed01411f91f9a9cd5b4da3070eb1222b02fadf4133c30c090399855",
+      "platform": "linux",
+      "architecture": "x64",
+      "ivy_input": false,
+      "provenance": {
+        "signing_fingerprint": "7F74F97C103468EE5D750B583AB00996FC26A641",
+        "primary_fingerprint": "13975A70E63C361C73AE69EF6EEB81F8981C74C7"
+      }
+    },
+    {
+      "file": "gmp-6.2.1.tar.bz2",
+      "url": "https://gcc.gnu.org/pub/gcc/infrastructure/gmp-6.2.1.tar.bz2",
+      "bytes": 2493916,
+      "sha256": "eae9326beb4158c386e39a356818031bd28f3124cf915f8c5b1dc4c7a36b4d7c",
+      "platform": "linux",
+      "architecture": "x64",
+      "ivy_input": false
+    },
+    {
+      "file": "mpfr-4.1.0.tar.bz2",
+      "url": "https://gcc.gnu.org/pub/gcc/infrastructure/mpfr-4.1.0.tar.bz2",
+      "bytes": 1747243,
+      "sha256": "feced2d430dd5a97805fa289fed3fc8ff2b094c02d05287fd6133e7f1f0ec926",
+      "platform": "linux",
+      "architecture": "x64",
+      "ivy_input": false
+    },
+    {
+      "file": "mpc-1.2.1.tar.gz",
+      "url": "https://gcc.gnu.org/pub/gcc/infrastructure/mpc-1.2.1.tar.gz",
+      "bytes": 838731,
+      "sha256": "17503d2c395dfcf106b622dc142683c1199431d095367c6aacba6eec30340459",
+      "platform": "linux",
+      "architecture": "x64",
+      "ivy_input": false
+    },
+    {
+      "file": "isl-0.24.tar.bz2",
+      "url": "https://gcc.gnu.org/pub/gcc/infrastructure/isl-0.24.tar.bz2",
+      "bytes": 2261594,
+      "sha256": "fcf78dd9656c10eb8cf9fbd5f59a0b6b01386205fe1934b3b287a0a1898145c0",
+      "platform": "linux",
+      "architecture": "x64",
+      "ivy_input": false
+    },
+    {
+      "file": "cmake-3.31.12-linux-x86_64.tar.gz",
+      "url": "https://github.com/Kitware/CMake/releases/download/v3.31.12/cmake-3.31.12-linux-x86_64.tar.gz",
+      "bytes": 55005786,
+      "sha256": "0dc2e9a6860f06bf10bd8fadc03e35d9eeb4df46e33763a7e480e987758f385c",
+      "platform": "linux",
+      "architecture": "x64",
+      "ivy_input": false
+    },
+    {
+      "file": "antlr4-4.7.2-complete.jar",
+      "url": "https://www.antlr.org/download/antlr-4.7.2-complete.jar",
+      "bytes": 2079769,
+      "sha256": "6852386d7975eff29171dae002cc223251510d35f291ae277948f381a7b380b4",
+      "ivy_input": true
+    },
+    {
+      "file": "org.eclipse.swt.gtk.linux.x86_64_3.105.3.v20170228-0512.jar",
+      "url": "https://download.eclipse.org/eclipse/updates/4.6/R-4.6.3-201703010400/plugins/org.eclipse.swt.gtk.linux.x86_64_3.105.3.v20170228-0512.jar",
+      "bytes": 2767604,
+      "sha256": "a963351d5f7b82b890c4994e158d80555dae38b00af3b8d73f3875c21ff398bc",
+      "platform": "linux",
+      "ivy_input": true
+    },
+    {
+      "file": "org.eclipse.swt.cocoa.macosx.x86_64_3.105.3.v20170228-0512.jar",
+      "url": "https://download.eclipse.org/eclipse/updates/4.6/R-4.6.3-201703010400/plugins/org.eclipse.swt.cocoa.macosx.x86_64_3.105.3.v20170228-0512.jar",
+      "bytes": 2457231,
+      "sha256": "ff48e1c05fd5e3701b53fc9ac59a2745d61daf1484d9aa24dc2f79a74e381cf8",
+      "platform": "macos",
+      "ivy_input": true
+    },
+    {
+      "file": "cmake-3.31.12-macos-universal.tar.gz",
+      "url": "https://github.com/Kitware/CMake/releases/download/v3.31.12/cmake-3.31.12-macos-universal.tar.gz",
+      "bytes": 79954716,
+      "sha256": "799af7fd545db9bf1b9cfe72f8095880e727a2d4e0df0e3dffc3bc7b95c2d3b0",
+      "platform": "macos",
+      "ivy_input": false
+    },
+    {
+      "file": "org.eclipse.swt.win32.win32.x86_64_3.105.3.v20170228-0512.jar",
+      "url": "https://download.eclipse.org/eclipse/updates/4.6/R-4.6.3-201703010400/plugins/org.eclipse.swt.win32.win32.x86_64_3.105.3.v20170228-0512.jar",
+      "bytes": 2872490,
+      "sha256": "2be43498f3f91613ff865449ea8495d8e16b714f1f0564c276f56aa9e17ca2ea",
+      "platform": "windows",
+      "ivy_input": true
+    },
+    {
+      "file": "cmake-3.31.12-windows-x86_64.zip",
+      "url": "https://github.com/Kitware/CMake/releases/download/v3.31.12/cmake-3.31.12-windows-x86_64.zip",
+      "bytes": 46666397,
+      "sha256": "0c4baa40f28b3f8225eb3fdf6946c987b4fe901403b4eaf2fbbd9378100aaa0c",
+      "platform": "windows",
+      "ivy_input": false
+    },
+    {
+      "file": "setup-2.941.x86_64.exe",
+      "url": "https://cygwin.com/setup/setup-2.941.x86_64.exe",
+      "bytes": 1604240,
+      "sha256": "9d31ffc08b14eaaf5ddf15799a934f6bc1be3d87ed986736cb1980c508ed9502",
+      "platform": "windows",
+      "ivy_input": false
+    },
+    {
+      "file": "cygwin-pubring.asc",
+      "url": "https://cygwin.com/key/pubring.asc",
+      "bytes": 3122,
+      "sha256": "9b7a0601b17571453e2e5fb2d8854412fefc8b7f0323ae4b4316242a23f415e1",
+      "platform": "windows",
+      "ivy_input": false
+    },
+    {
+      "file": "getoptlong-0.2.1.gem",
+      "url": "https://rubygems.org/downloads/getoptlong-0.2.1.gem",
+      "bytes": 13824,
+      "sha256": "fd23f07397b994bf9310d4531cfdb4332629a9b8e8c9c457c32b7edf5bf21ba5",
+      "platform": "windows",
+      "ivy_input": false
+    },
+    {
+      "file": "v9.14.tar.gz",
+      "url": "https://github.com/libav/libav/archive/v9.14.tar.gz",
+      "bytes": 5793531,
+      "sha256": "ffb2167e2601fa5cc93967b85055c748d55b3b536cd7006f275bffb202ae9c2c",
+      "platform": "linux",
+      "ivy_input": true,
+      "provenance": {
+        "git_revision": "3ecbd911ff9177097820e5d00401c9bf29e5d167"
+      }
+    },
+    {
+      "file": "v11.4.tar.gz",
+      "url": "https://github.com/libav/libav/archive/v11.4.tar.gz",
+      "bytes": 6924464,
+      "sha256": "c070cc70d2e6800909bfccce14e21f76f857fe7b84d51573a582f422c9c87780",
+      "platform": "linux",
+      "ivy_input": true,
+      "provenance": {
+        "git_revision": "0069d4597bda5723fbcae410784bbfa4750df706"
+      }
+    },
+    {
+      "file": "v12.1.tar.gz",
+      "url": "https://github.com/libav/libav/archive/v12.1.tar.gz",
+      "bytes": 7580600,
+      "sha256": "84a735373f309db946dacbbf5d5150c60c17559170f13ec1a3a8ad763684ed3c",
+      "platform": "linux",
+      "ivy_input": true,
+      "provenance": {
+        "git_revision": "c9ea47b37813c513e9d5e46bfceaa54f63e8e8bd"
+      }
+    },
+    {
+      "file": "ffmpeg-3.3.3.tar.gz",
+      "url": "https://www.ffmpeg.org/releases/ffmpeg-3.3.3.tar.gz",
+      "bytes": 12395300,
+      "sha256": "66000646f487496bc33cf0ab72ca1cd4c8bd52f295c45428ed69735925a2bf3c",
+      "platform": "linux",
+      "ivy_input": true,
+      "provenance": {
+        "signing_fingerprint": "FCF986EA15E6E293A5644F10B4322F04D67658D8"
+      }
+    },
+    {
+      "file": "ffmpeg-4.0.2.tar.gz",
+      "url": "https://www.ffmpeg.org/releases/ffmpeg-4.0.2.tar.gz",
+      "bytes": 13004482,
+      "sha256": "a56ef203c14ffab56b97690a1005522cfa0dc2c42c3c40c33c0bec4875b706eb",
+      "platform": "linux",
+      "ivy_input": true,
+      "provenance": {
+        "signing_fingerprint": "FCF986EA15E6E293A5644F10B4322F04D67658D8"
+      }
+    },
+    {
+      "file": "ffmpeg-5.1.2.tar.gz",
+      "url": "https://www.ffmpeg.org/releases/ffmpeg-5.1.2.tar.gz",
+      "bytes": 15074081,
+      "sha256": "87fe8defa37ce5f7449e36047171fed5e4c3f4bb73eaccea8c954ee81393581c",
+      "platform": "linux",
+      "ivy_input": true,
+      "provenance": {
+        "signing_fingerprint": "FCF986EA15E6E293A5644F10B4322F04D67658D8"
+      }
+    },
+    {
+      "file": "ffmpeg-6.0.tar.gz",
+      "url": "https://www.ffmpeg.org/releases/ffmpeg-6.0.tar.gz",
+      "bytes": 15428402,
+      "sha256": "f4ccf961403752c93961927715f524576d1f4dd02cd76d8c76aed3bbe6686656",
+      "platform": "linux",
+      "ivy_input": true,
+      "provenance": {
+        "signing_fingerprint": "FCF986EA15E6E293A5644F10B4322F04D67658D8"
+      }
+    },
+    {
+      "file": "h2-4.3.0-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/69/b2/119f6e6dcbd96f9069ce9a2665e0146588dc9f88f29549711853645e736a/h2-4.3.0-py3-none-any.whl",
+      "bytes": 61779,
+      "sha256": "c438f029a25f7945c69e0ccf0fb951dc3f73a5f6412981daee861431b70e2bdd",
+      "ivy_input": false,
+      "python_test_input": true
+    },
+    {
+      "file": "hpack-4.1.0-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/07/c6/80c95b1b2b94682a72cbdbfb85b81ae2daffa4291fbfa1b1464502ede10d/hpack-4.1.0-py3-none-any.whl",
+      "bytes": 34357,
+      "sha256": "157ac792668d995c657d93111f46b4535ed114f0c9c8d672271bbec7eae1b496",
+      "ivy_input": false,
+      "python_test_input": true
+    },
+    {
+      "file": "hyperframe-6.1.0-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/48/30/47d0bf6072f7252e6521f3447ccfa40b421b6824517f82854703d0f5a98b/hyperframe-6.1.0-py3-none-any.whl",
+      "bytes": 13007,
+      "sha256": "b03380493a519fce58ea5af42e4a42317bf9bd425596f7a0835ffce80f1a42e5",
+      "ivy_input": false,
+      "python_test_input": true
+    },
+    {
+      "file": "icu4c-77_1-data-bin-l.zip",
+      "url": "https://github.com/unicode-org/icu/releases/download/release-77-1/icu4c-77_1-data-bin-l.zip",
+      "bytes": 12441528,
+      "sha256": "0913674ff673c585f8bc08370916b6a6ccc30ffb6408a5c1bc3edbf5a687fd96",
+      "ivy_input": true
+    },
+    {
+      "file": "icu4c-77_1-src.tgz",
+      "url": "https://github.com/unicode-org/icu/releases/download/release-77-1/icu4c-77_1-src.tgz",
+      "bytes": 27384265,
+      "sha256": "588e431f77327c39031ffbb8843c0e3bc122c211374485fa87dc5f3faff24061",
+      "ivy_input": false
+    },
+    {
+      "file": "lucene-core-7.7.3.jar",
+      "url": "https://archive.apache.org/dist/lucene/java/7.7.3/maven/org/apache/lucene/lucene-core/7.7.3/lucene-core-7.7.3.jar",
+      "bytes": 3089727,
+      "sha256": "8eb03335c1a3c6a8b188df74d761baa83569953582ab440b534c88449ea8e0de",
+      "ivy_input": true
+    },
+    {
+      "file": "lucene-grouping-7.7.3.jar",
+      "url": "https://archive.apache.org/dist/lucene/java/7.7.3/maven/org/apache/lucene/lucene-grouping/7.7.3/lucene-grouping-7.7.3.jar",
+      "bytes": 87265,
+      "sha256": "2f5bcd63b25743d30c313986224d107f75c52938714954253510c57d3f67beb8",
+      "ivy_input": true
+    },
+    {
+      "file": "lucene-queryparser-7.7.3.jar",
+      "url": "https://archive.apache.org/dist/lucene/java/7.7.3/maven/org/apache/lucene/lucene-queryparser/7.7.3/lucene-queryparser-7.7.3.jar",
+      "bytes": 381935,
+      "sha256": "1775c9fe8edd9686d3b7a647778fa44eaa96f1cc0c499315087133e1a9839e84",
+      "ivy_input": true
+    }
+  ]
+}

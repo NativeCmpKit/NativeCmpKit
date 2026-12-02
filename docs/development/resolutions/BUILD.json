@@ -1,0 +1,1033 @@
+[
+  {
+    "id": "BUILD-001",
+    "status": "verified",
+    "changes": [
+      "WebView JavaFX dependencies compileOnly; explicit six-module application/test runtime helper."
+    ],
+    "affected_paths": [
+      "calf-webview/build.gradle.kts",
+      "convention-plugins/src/main/kotlin/DesktopJavaFx.kt",
+      "convention-plugins/src/main/kotlin/desktop.javafx.gradle.kts",
+      "convention-plugins/src/main/kotlin/PublicationCoordinates.kt",
+      "convention-plugins/src/test/kotlin/PublicationCoordinatesTest.kt",
+      "scripts/ci/webview_consumer.py",
+      "tests/consumer/webview-desktop/build.gradle.kts",
+      "tests/consumer/webview-desktop/src/test/kotlin/nativecmpkit/consumer/PublishedWebViewConsumerTest.kt"
+    ],
+    "tests": [
+      {
+        "command": "./gradlew help --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "New native/staging/notices/ABI conventions compiled and projects configured; exit0,25.01s. No native/publication/ABI check/source test execution implied.",
+        "evidence": "docs/development/evidence/build/native-staging-abi-configuration-retry.log.result.json"
+      },
+      {
+        "command": "Actual generated WebView root/desktop metadata plus :convention-plugins:test --tests PublicationCoordinatesTest at held dirty79861d7c source, subsequently committed unchanged owning inputs as b3be6dfd; failed five-host packaged consumer run40756542697 at f9f6631e; one Linux-only recovery40763811423 at b3be6dfd is dispatched, results pending",
+        "result": "Owning publication normalization executes six Kotlin schema methods6/6 plus actual metadata0/61.01s/JDK17/held836 inputs. Prior generation0/34.01s changes only eight Calf Apple module/URL pairs and leaves entire desktop JSON unchanged. Initial eager/deferred helper failures retained. Five-host consumer attempt remains FAILED, zero evidenced consumer methods/XML; Linux static191 checks/eight old Apple redirects, two macOS191/191 static and equal selectors but pre-marker child failures, Linux Arm unknown producer failure, Windows java.exe preflight repaired. No runtime or #1 closure from static/source/tooling passes; first Linux-only recovery pending.",
+        "evidence": [
+          "docs/development/evidence/webview-consumer-important-20261028/README.md",
+          "docs/development/evidence/webview-consumer-important-20261028/recovery001/independent-failure-review.json",
+          "docs/development/evidence/webview-consumer-important-20261028/coordinate-final001/review.json",
+          "docs/development/evidence/webview-consumer-important-20261028/coordinate-native001/run-initial.json"
+        ]
+      },
+      {
+        "command": "Read original40763811423/b3be6dfd archive, exact public compiler diagnostics and all836 own-Git hashes; inspect Compose1.12.0 ComposePanel.dispose annotation; dispatch only Linux recovery40766415004 at a0eba4ef once",
+        "result": "40763811423 FAILED: two actual local publications0/224.07s, static191/191, independent module compileTestKotlin1/129.03s at OPT_IN_USAGE_ERROR; zero consumer methods/XML, POM not reached. Staging/source/cache/JDK17 held. Only the fixture cleanup method opts in; original native assertions/disposal remain.40766415004 is pending acceptance, not a runtime pass or issue closure.",
+        "evidence": [
+          "docs/development/evidence/webview-consumer-important-20261028/coordinate-native001/independent-failure-review.json",
+          "docs/development/evidence/webview-consumer-important-20261028/coordinate-native001/artifact/ci-webview-consumer/linux-x64/failure-diagnostics.json",
+          "docs/development/evidence/webview-consumer-important-20261028/coordinate-native002/dispose-optin-review.json",
+          "docs/development/evidence/webview-consumer-important-20261028/coordinate-native002/run-initial.json"
+        ]
+      },
+      {
+        "command": "Inspect actual WebView root/desktop staging and separate fresh module/POM consumer executions in40766415004/a0eba4ef and40768437205/71ed2c3b; compare all original selectors/classifiers and own Git source; close/read back #1 directly",
+        "result": "All three ORIGINAL criteria PASS:16/16 actual target-mode-method executions on Linux x64/macOS arm64/macOS x64/Windows x64, two authored methods/eight fresh XML/0fail-error-skip. Actual public Compose/JFXPanel/WebEngine/Unicode HTML/typed JS/native disposal and exact staged-JAR origins/hashes pass; selectors equal on four hosts;191/191 static checks each; preserved exact-version classifier availability30/30 HTTP200. Linux836 and other hosts837 own-Git inputs held;60 directly owning current files unchanged; actual JDK17 producer/consumer daemons held. #1 is readback-closed/completed,55closed/116open. Extra Linux-arm64 producer staging remains FAILED1/162.05s/zero consumer methods; whole40768437205 remains FAILED and CI/release #3 stays open. No successful replay, native ARM/minimum-platform/full21-root/ABI/dependency/legal/security/release certificate.",
+        "evidence": [
+          "docs/development/evidence/webview-consumer-important-20261028/README.md",
+          "docs/development/evidence/webview-consumer-important-20261028/direct-closure/criteria-review.json",
+          "docs/development/evidence/webview-consumer-important-20261028/direct-closure/issue-readback.json",
+          "docs/development/evidence/webview-consumer-important-20261028/direct-closure/comment-final-readback.json",
+          "docs/development/evidence/webview-consumer-important-20261028/coordinate-native002/accepted-review.json",
+          "docs/development/evidence/webview-consumer-important-20261028/remaining-native001/windows-x64/accepted-review.json"
+        ]
+      }
+    ],
+    "remaining": [],
+    "compatibility": "Intentional transitive JavaFX runtime dependency migration; retained public Kotlin packages/signatures."
+  },
+  {
+    "id": "BUILD-002",
+    "status": "verified",
+    "changes": [
+      "All six JavaFX modules aligned to21.0.13; official artifact/class-bytecode and exact-coordinate advisory checks performed read-only.",
+      "2026-11-01: Prepare finite JavaFX security/regression routing and exact unfinished-negative-TLS-write fixture arbitration, preserving ordinary PKIX/hostname/rendering/native assertions and fail-closed teardown.",
+      "2026-11-01: Narrow existing security dispatch to four remaining hosts/13 original cells; accepted Linux x64 TLS1 excluded. Original five-host metadata/native methods remain exact.",
+      "2026-11-01 owning081: Add exact profile-only four-host dependency capture, two byte-pinned serial archived collectors and27 privately executed synthetic controls; native step/permissions/upload/cache remain unchanged. ZERO new actual graphs/native/advisory/security acceptance.",
+      "2026-11-02 owning390–395: Repair only policy test public creation-admission wait; add exact two-method macOS recovery with fresh-worker isolation and no repeated graph capture. Historical seven-source/eighteen-fragment inverse preserves previous pins and repairs both old TLS source readers.",
+      "2026-11-02 owning409–410: Add exact Windows Java17 Finished-write pending-observation shape and failed-only original TLS1 routing; original native method, PKIX, zero-HTTP, cleanup, dependency and API predicates unchanged.",
+      "2026-11-02 original411–414: final Windows TLS1/1 accepted with unchanged original predicates and all1223 held inputs; all three original criteria reviewed and issue144 closed immediately at23:47:52UTC, with exact readback and original metadata preserved."
+    ],
+    "affected_paths": [
+      "gradle/libs.versions.toml",
+      "calf-webview/build.gradle.kts",
+      ".github/workflows/gradle.yml",
+      "scripts/ci/desktop_dependency_capture.py",
+      "scripts/ci/test_desktop_dependency_capture.py"
+    ],
+    "tests": [
+      {
+        "command": "Read-only public registry observations; exact request URLs and class-bytecode samples are in the receipt",
+        "result": "Persisted receipt inspected: all30 JavaFX21.0.13 classifier/module HEADs returned200;10 sampled classfiles major61; six exact Maven-coordinate OSV queries had no matches. Not full resolved-graph, bundled-engine or runtime clearance.",
+        "evidence": "docs/development/evidence/build/javafx-registry-observation.json"
+      },
+      {
+        "command": "Two bounded actual Gradle init-script desktop graph acquisitions plus108+34 public exact-coordinate OSV queries; precise commands/scripts/input/runtime/HTTP receipts archived below.",
+        "result": "Both acquisitions exit0/39.01s and0/46.01s;24 projects/72 configurations/142 coordinates/79 observed artifact identities;all984 exact Git inputs held,all79 current cache hashes read back,all six JavaFX21.0.13 modules resolved,zero OSV matches. ZERO tests/native; no remote-byte trust or all-host/engine/release clearance.",
+        "evidence": "docs/development/evidence/desktop-resolved-dependencies-20261030/README.md"
+      },
+      {
+        "command": "Actual single Linux x64 TLS/rendering method from local TLS002; independent passive source/XML/runtime/inputs review, no replay.",
+        "result": "PASS scoped1/1 actual native/one fresh XML/Gradle0/43.01s;1113 original before/after/current inputs identical;38 passive checks. Genuine rejected TLS error/zero rejected HTTP/painted snapshots/same-owner recovery and owned cleanup checked. TLS001 remains failed/undiagnosed; branch occurrence/GPU/binary version/worker OS reap not attested. Other13 Desktop security cells and separate Desktop request10 remain; no whole-security or release clearance.",
+        "evidence": [
+          "docs/development/evidence/current-platform-recovery-20261101/tls-actual034/README.md",
+          "docs/development/evidence/current-platform-recovery-20261101/tls-finished-write-integration032/README.md"
+        ]
+      },
+      {
+        "command": "Exact Desktop8 important controls and four source-only row plans in desktop-source-packet/REPORT.json; applied afterimages independently checked without replay",
+        "result": "Reused8/8 synthetic and source plans; current six related CLI plans pass source-only. ZERO new Desktop native tests/compilers.",
+        "evidence": [
+          "docs/development/evidence/current-platform-recovery-20261101/related-owning-integration048/desktop-source-packet/REPORT.json",
+          "docs/development/evidence/current-platform-recovery-20261101/related-final-freeze053/REVIEW.json"
+        ],
+        "scope": "Finite missing-only routing and no-replay controls only. Original other-host TLS/PKIX/rendering/cookie/policy/media/classifier/security requirements remain; separate #64 request10 unchanged."
+      },
+      {
+        "checkpoint": "desktop-untrusted-sandbox-boundary-20261101-077",
+        "command": "Implementation-level review of JavaFX in-process JVM/native engine model; scoped documentation only.",
+        "evidence": [
+          "docs/platforms/desktop.md"
+        ],
+        "result": "Original C3 support boundary now explicitly documented in docs/platforms/desktop.md; no graph/runtime/security test executed by this documentation.",
+        "scope": "Untrusted page content may execute under documented WebView policies; arbitrary untrusted application code is not an OS sandbox or supported contained execution. JS/TLS settings do not supply a process sandbox. C1/C2 host graph/runtime gates unchanged."
+      },
+      {
+        "command": "27 independent new Python controls executed once privately; exact helper/global/fragment reuse; six affected live workflow guards and Actionlint",
+        "result": "27/27/91 subtests/126 mocked graphs/2.918s; six owning workflow guards pass0/0.002s; Actionlint0. Actual new graph/native/advisory invocations ZERO; no accepted runtime/compiler replay or whole-input historical-map claim.",
+        "evidence": "docs/development/evidence/current-platform-recovery-20261101/desktop-missing-host-capture-prepared081/README.md"
+      },
+      {
+        "checkpoint": "desktop-security-tooling381-384",
+        "command": "Exclusive once-acquired original41531273049; one failed owning stage-hash method plus one NEW six-refusal method only; source/results review and both finite pair source preflights.",
+        "result": "Original source CI2442/onefailure/129.845s/ZERO profile/Gradle/native/XML/artifacts. Owning strict stage composition passes2/2/0.135s/15 passive checks/1215 held/1214 unchanged; historical pins/native/permissions unchanged. Both13 native security populations remain unaccepted; #144 stays open.",
+        "evidence": "docs/development/evidence/current-platform-recovery-20261101/desktop-security-tooling381-384/README.md",
+        "scope": "CI fixture recovery only; no native/security/advisory/consumer/API–ABI/release inference or accepted-method replay."
+      },
+      {
+        "checkpoint": "desktop-security-originals385-395",
+        "command": "Once-acquired original41532837164 at3a3a93bd; exact source/results/runtime/XML/host-graph qualification; only four new Maven-coordinate advisory queries; NEW11 then affected inverse1+NEWsetup2 controls; fresh bounded Desktop-test compiler; passive source preflights.",
+        "result": "Original macOS6 native:4pass/2fail/sixXML/Gradle1 each145.58s+192.20s.57 passive checks accept/exclude TLS-rendering2/native-cookie2; both complete actual24+48 host graphs andsixJavaFX21.0.13 classifiers/1218 maps qualify. Only4 new OSVqueries/HTTP200/zero coordinate matches. Confirmed public-creation readiness race fixed with one existing awaitCreation call;13 unique source controls/14invocations11pass1.584s+3pass0.514s, exact7bindings18fragments. Test compiler0/36.01s/1218held/productionUP-TO-DATE; four laterCI-only deltas reuse applicable compile.25 passive checks/two finite source preflights/Actionlint0. ZERO new native; original worker parser remains red/strict.",
+        "evidence": "docs/development/evidence/current-platform-recovery-20261101/desktop-security-originals385-395/README.md",
+        "scope": "MacOS TLS/cookie and exact host graph/advisory subsets only. Policy2 remains native-unaccepted and Windows/Linux7 unexecuted; no unchanged accepted replay, original redownload, engine/legal/security/consumer/API–ABI/release clearance or issue closure."
+      },
+      {
+        "checkpoint": "desktop-policy-tooling397-401",
+        "command": "Exclusive once-acquired original41538575328; only failed2+affectednegative1+NEW2 source controls; solo original/source/results/AST/inverse review; official Ubuntu ARM64 mandatory EGL dependency reference.",
+        "result": "Original2456 CI/132.515s/onefailoneerror/ZERO profile/Gradle/native/XML/graphs/artifacts. Two owning history readers repaired via unchanged exact seven-binding18-fragment inverse;5/5 pass0.524s/wrapper0.715674s,46 passive checks/1219 held/1216 prior inputs unchanged. Native sources/workflows/dependencies/old assertions and pins remain; accepted compiler reused, not replayed. Ubuntu GTK mandatory epoxy/EGL chain qualifies reference only, not installed-loader/trust. No issue closure or new native result.",
+        "evidence": "docs/development/evidence/current-platform-recovery-20261101/desktop-policy-tooling397-401/README.md",
+        "scope": "CI source-fixture recovery only. macOS policy2 still unaccepted; Windows3/LinuxARM644 and their actual graphs remain. No accepted native/graph/source-control replay, original redownload or release/security waiver."
+      },
+      {
+        "checkpoint": "desktop-policy-native402-404",
+        "command": "Once-acquired original41540076979 at635202b7; solo source/results/runtime/actual inputs/XML/public worker review, no native or graph replay.",
+        "result": "Both macOS policy originals pass2/2/twoXML: ARM64Gradle0/363.54s/JDK17.0.21; x64Gradle0/418.14s/JDK17.0.20.1;39 passive checks/all1219 frozen/Git/actual maps. Genuine public creation/typed values/off-on policy/throw identity/exactly-once/detached/owned cleanup and strict isolated worker parser qualify; both methods excluded from unchanged replay. Original41538575328 remains failed.",
+        "evidence": "docs/development/evidence/current-platform-recovery-20261101/desktop-policy-native402-404/README.md",
+        "scope": "MacOS policy2 only. No graphs/advisory query/native replay or independent worker OS-exit/sandbox/engine/consumer/API–ABI/release clearance. Windows3/LinuxARM644 plus actual graphs remain; #144 open."
+      },
+      {
+        "checkpoint": "desktop-security-win-arm405-410",
+        "command": "Once-acquired41542403515 source/results/native/host graphs review; four new exact-coordinate OSV queries; only NEW8+affected3 source controls and actual JVM classifier3 with fresh-test init.",
+        "result": "LinuxARM644/4 and Windowscookie/policy2/2 accepted; WindowsTLS1 failed, original pair remainsFAILED.66passive checks/1219 actual held, four full24+48 graphs/1222held/six JavaFX21.0.13 classifiers perhost. NewOSV4/HTTP200/zero matches/150-coordinate union. Narrow owning fix11/11 source/1.944s/20passive/Actionlint0 and Kotlin3/3/XML1/Gradle0/111.50s/JDK17.0.20/1223held/productionUP-TO-DATE. ZERO new nativeTLS; no accepted replay.",
+        "evidence": "docs/development/evidence/current-platform-recovery-20261101/desktop-security-win-arm405-410/README.md",
+        "scope": "Six passing native cells, host graphs/advisory deltas and source/JVM classifier recovery only; original Windows native rejection remains unaccepted. No engine/trust/legal/consumer/API–ABI/security/readiness waiver or publication."
+      },
+      {
+        "checkpoint": "solo-desktop-security-closure411-414-20261102",
+        "command": "Once-acquired original41545807583 atae7893816f; solo cached source/results review413, literal original criterion review414, one resolution comment/closure and independent current-state readback.",
+        "result": "Windows original native TLS1/1/XML1/Gradle0/341.02s/JDK17.0.20.1/Gradle9.7.1;29 passive original checks/all1223 actual frozen inputs held.122 passive pre-mutation criterion checks qualify five full24+48 host graphs/150-coordinate advisory union, all bounded native media/TLS/cookie/navigation/JS-policy/painted-rendering cells and documented unsupported sandboxed untrusted-code boundary. Issue144 CLOSED/completed23:47:52UTC; comment6591441598 exact;98closed/74open/172. Prior dependency143 misidentification refused before any mutation and is preserved; proper BUILD001/#1 completion verified without duplicate closure.",
+        "evidence": "docs/development/evidence/current-platform-recovery-20261101/desktop-security-closure411-414/README.md",
+        "scope": "Original BUILD002 issue completed; accepted unchanged methods/graphs/advisories not replayed and originals not reacquired. #64 private-candidate ordinary adoption and all engine/legal/security/package-consumer/API–ABI/release prerequisites remain separate."
+      }
+    ],
+    "remaining": [],
+    "compatibility": "Requires JDK17-compatible runtime selected explicitly by consumer."
+  },
+  {
+    "id": "BUILD-003",
+    "status": "implemented",
+    "changes": [
+      "Strict source/ABI/target/version/hash manifest verification and exact per-module resource whitelist replace arbitrary-directory bypass.",
+      "Desktop resource copy keeps duplicatesStrategy=FAIL; only identical normalized source-path/destination repetitions from the overlapping KGP hierarchy are deduplicated. Distinct-origin equal-byte collisions still fail."
+    ],
+    "affected_paths": [
+      "scripts/native/artifacts.py",
+      "scripts/native/test_artifacts.py",
+      "convention-plugins/src/main/kotlin/NativeLibraries.kt",
+      "calf-file-picker/build.gradle.kts",
+      "calf-share/build.gradle.kts",
+      "scripts/ci/resource-collision-probe.init.gradle.kts"
+    ],
+    "tests": [
+      {
+        "command": "python3 -m unittest discover -s scripts/native -p 'test_*.py' -v",
+        "result": "24 offline tooling tests passed; synthetic headers, not Cargo/JNI/runtime evidence",
+        "evidence": "docs/development/evidence/build/native-artifact-self-tests.log"
+      },
+      {
+        "command": "./gradlew help --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "New native/staging/notices/ABI conventions compiled and projects configured; exit0,25.01s. No native/publication/ABI check/source test execution implied.",
+        "evidence": "docs/development/evidence/build/native-staging-abi-configuration-retry.log.result.json"
+      },
+      {
+        "command": "./gradlew :calf-file-picker:desktopProcessResources --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Initial ordinary resource attempt exit1 because rustup was absent from the tool shell PATH; preserved failure, not source/runtime evidence.",
+        "evidence": "docs/development/evidence/build/resource-identical-origin-retry.log.result.json"
+      },
+      {
+        "command": "./gradlew :calf-file-picker:desktopProcessResources --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "With the declared Cargo PATH, actual Linux-x64 native/resource task exit0,7s; Cargo incremental, not fresh/full-matrix compilation.",
+        "evidence": "docs/development/evidence/build/resource-identical-origin-path-retry.log.result.json"
+      },
+      {
+        "command": "./gradlew :calf-file-picker:desktopProcessResources --init-script scripts/ci/resource-collision-probe.init.gradle.kts --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Expected exit1,10.04s; independently equal bytes from a distinct source path collided at the same destination and strict copy rejected them.",
+        "evidence": "docs/development/evidence/build/resource-distinct-origin-negative.log.result.json"
+      },
+      {
+        "command": "./gradlew :calf-file-picker:desktopProcessResources --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Ordinary task restored exit0,7s; native/preparation UP-TO-DATE; processed MIME/native binary/manifest bytes independently matched generated inputs.",
+        "evidence": "docs/development/evidence/build/resource-post-negative-restore.log.result.json"
+      }
+    ],
+    "remaining": [
+      "Actual per-host JNI/consumer loads and full-matrix assembly; bind trusted CI producing revision, not hashes alone. Linux resource-task behavior is verified, not distribution readiness."
+    ],
+    "compatibility": "Native names and legacy task aliases retained; legacy unmanifested prebuilt directories deliberately rejected."
+  },
+  {
+    "id": "BUILD-004",
+    "status": "implemented",
+    "changes": [
+      "Explicit five-slot required matrix; unsupported Windowsarm64 fails clearly without architecture fallback."
+    ],
+    "affected_paths": [
+      "scripts/native/artifacts.py",
+      "convention-plugins/src/main/kotlin/NativeLibraries.kt",
+      "docs/development/BUILD.md"
+    ],
+    "tests": [
+      {
+        "command": "python3 -m unittest discover -s scripts/native -p 'test_*.py' -v",
+        "result": "24 offline tooling tests passed; synthetic headers, not Cargo/JNI/runtime evidence",
+        "evidence": "docs/development/evidence/build/native-artifact-self-tests.log"
+      }
+    ],
+    "remaining": [
+      "Actual Linuxx64/arm64,macOSx64/arm64,Windowsx64 artifacts and per-host JNI/consumer verification; CI matrix implementation pending."
+    ],
+    "compatibility": "No universal desktop support claim; existing native/JNI filenames retained."
+  },
+  {
+    "id": "BUILD-005",
+    "status": "verified",
+    "changes": [
+      "Root Rust1.98.0 toolchain and locked commands; native Cargo.lock ignores removed; source owners maintain locks.",
+      "2026-10-29: finite five-real-host native profile builds both crates twice from separately empty Cargo homes/targets; exact locked union/features/compiler/source metadata and offline changed-resolution refusal controls. Windows checkout requires job-local longpaths/exact-byte settings; recovery selects only that failed host."
+    ],
+    "affected_paths": [
+      "rust-toolchain.toml",
+      "calf-file-picker/native/.gitignore",
+      "calf-share/native/.gitignore",
+      "scripts/native/artifacts.py",
+      "scripts/ci/native_lock_reproducibility.py",
+      "scripts/ci/test_native_lock_reproducibility.py",
+      "scripts/ci/test_native_lock_windows_workflow.py",
+      ".github/workflows/build-native-libs.yml"
+    ],
+    "tests": [
+      {
+        "command": "GitHub native-lock-reproducibility run40848333339 attempt1 at e009700f235c670f46b31c26df558cab741903d2",
+        "result": "Overall FAILED: actual Linuxx64/arm64 and macOSarm64/x64 each build both crates twice=16 successful empty-cache builds,42 own-Git inputs per host, complete93/48 graph/features and source/compiler metadata equal, actual unchanged/offline changed101/refusal/restored controls and owned cleanup pass. Binary hash differences remain explicit. Native runtime testsZERO. Windows checkout fails on30 archived long paths before controller/zero builds/no reports. Windows-only recovery pending; no other host replay or closure/security/release promotion.",
+        "evidence": "docs/development/evidence/native-lock-batch-important-20261029/github-ci001/review.json"
+      },
+      {
+        "command": "GitHub native-lock-windows-source run40854489957 attempt1 at f7272ee69b08a46e2f2d77c62784f08bc19beda0",
+        "result": "SUCCESS: four actual Windows empty-cache builds;42 exact Git-bound inputs, Rust/Cargo1.98.0, release/locked target and validated manifests, complete93/48 graph/features repeatability, exact offline unchanged/changed101 locked-refusal/restored controls and owned cleanup. Four accepted unchanged hosts16 builds from original failed run40848333339/e009 are explicitly reused, not replayed. All3 original criteria pass and #39 is closed/completed directly after review. Native runtime testsZERO; binary hashes differ and independent JNI/UI/minimum/ABI/consumer/provenance/dependency/legal/security/release gates stay open.",
+        "evidence": [
+          "docs/development/evidence/native-lock-batch-important-20261029/windows-ci002/review.json",
+          "docs/development/evidence/native-lock-batch-important-20261029/windows-ci002/accepted-host-reuse.json",
+          "docs/development/evidence/native-lock-batch-important-20261029/windows-ci002/original-criteria-review.json",
+          "docs/development/evidence/native-lock-batch-important-20261029/windows-ci002/closure/verified-closure.json"
+        ]
+      }
+    ],
+    "remaining": [],
+    "compatibility": "Crate/JNI/framework identities and publish=false retained; committed locks describe this unpublished candidate, not historical shipped artifacts.20 accepted native builds across5actual hosts establish locked graph/pinned compiler criteria, not byte-identical binaries, native runtime/JNI/GUI, minimum-platform, full consumer/ABI, provenance/ordinary dependency/legal/security or release readiness."
+  },
+  {
+    "id": "BUILD-006",
+    "status": "implemented",
+    "changes": [
+      "Shared real common/host/browser/iOS test dependencies; isolated publication staging, compiler-backed ABI and candidate resource/license inspection hooks.",
+      "Strict fresh library helper now validates source/revision/report execution identity; exact four-case share-native host applicability requires all applicable cases and reports the two mutually host-inapplicable cases separately as N/A, never passed.",
+      "Inactive manual-only ten-slot CI template records actual runtime/SDK identity and requires AppKit GUI opt-in on both designated macOS desktop slots; no active workflow edits.",
+      "Test-only JUnit/Robolectric host dependencies added to permissions/share and existing Compose host-test aliases added to camera/WebView as requested; conditional device resources and exact AndroidX test dependencies added to IO/picker/WebView. Device configuration is not yet compiled/executed by this area.",
+      "Contained2026-10-27 follow-up: actual UIKit application run atb5a4508a reaches owned Worker execution but fails on the strict generated-plist Boolean; owning manifest repair retains all11 mandatory methods and sanity checks. Explicit finite Core/IO desktop consumer stages four real local publications, copies independent six-reused-plus-one-origin methods, requires exact loaded/resolved staged bytes and fresh named XML, and leaves the full21-root/native/ABI/legal/dependency/release gates unchanged. Corrected canonical GMM owning-root identity is verified only by tooling/older partial static inspection, not fresh consumer execution.",
+      "Actual contained consumer40480857516 atc5e14c95 exposes inherited-init scope failure before library/consumer execution. Controller passes an exact canonical producer-root system property only to staging; adapter validates absolute existing root and returns from nonmatching included builds before flags/projects/tasks, then retains all main/local gates. Three new Python guards preserve original red failures; no fallback/publication or full-matrix reduction.",
+      "2026-10-27 verification follow-up: import explicit Java DSL types; metadata-aware actual display-label/canonical-Maven/size/hash bindings shared by partial/full consumer fixtures; schema2 checks all four classpaths and seven actual methods; fresh uncached child Gradle/HOME/tmp and before/after producer candidate-group cache fence; exact configured-dependency/runtime/slot v2 keys exclude unrelated commits/archives. No dependency-trust, daemon, full-matrix or release certification.",
+      "2026-10-27 owning multi-module cache-key correction: validate exact configured unique module paths; hash sorted versioned JSON into all/subset-64hex selection tokens instead of interpolating raw CSV. Preserve dependency/runtime/OS/architecture/slot binding and no prefix restores. Focused four-runtime matrix is one-way to coexist with one unchanged UIKit diagnostic within two combined library jobs; complete profiles retain two-way execution and every target/method.",
+      "2026-11-02: Correct status-index discovery to canonical POSIX relative keys on Windows; preserve read-only stale-input/output enforcement. Candidate CI records SDK/index preflight evidence before failure instead of losing all upload outputs.",
+      "2026-11-02: Actual hosted Windows index preflight passes; repair candidate-workflow dependency-observation filename to unchanged fixed cache-validator path and retain producer/cache failure receipts. No cache weakening, ordinary dependency adoption, permission or native API/assertion changes.",
+      "2026-11-02: Actual Windows cache fence passes; normalize compiled JavaFX JAR member keys without changing source/class pins or native payloads. Update stale exact-workflow boundary fixture to four reviewed read-only routes, preserving two manual workflows and only existing finite development push scopes; adversarial widening/publishing/write permissions still refuse.",
+      "2026-11-02 originals308/312/313: Exact current Windows index/cache/packaging/workflow recovery reaches original public native Stop and passes1/1. AndroidLocal2 and iOSalert4 reach native tests but fail; preserve scoped results without promoting broad CI/consumer/native correctness."
+    ],
+    "affected_paths": [
+      "convention-plugins/src/main/kotlin/LibraryTests.kt",
+      "convention-plugins/src/main/kotlin/Android.kt",
+      "convention-plugins/src/main/kotlin/ComposeWebTests.kt",
+      "convention-plugins/src/main/kotlin/LibraryAbi.kt",
+      "build.gradle.kts",
+      "scripts/ci/library_tests.py",
+      "scripts/ci/runtime_context.py",
+      "scripts/ci/native_test_policy.py",
+      "scripts/ci/fresh-tests.init.gradle.kts",
+      "docs/development/ci-templates/library-verification.yml.template",
+      "calf-io/build.gradle.kts",
+      "calf-file-picker/build.gradle.kts",
+      "calf-camera-picker/build.gradle.kts",
+      "calf-webview/build.gradle.kts",
+      "calf-permissions/core/build.gradle.kts",
+      "calf-share/build.gradle.kts",
+      ".github/workflows/gradle.yml",
+      "scripts/ci/workflow_matrix.py",
+      "scripts/ci/test_workflow_matrix.py",
+      "scripts/ci/test_workflow_source.py",
+      "scripts/ci/ios_ui_application.py",
+      "scripts/ci/test_ios_ui_application.py",
+      "scripts/ci/core_io_consumer.py",
+      "scripts/ci/test_core_io_consumer.py",
+      "scripts/ci/stage-core-io.init.gradle.kts",
+      "tests/consumer/verify_artifacts.py",
+      "tests/consumer/test_gradle_module_identity.py",
+      "tests/consumer/test_core_io_fixture_contract.py",
+      "tests/consumer/io-desktop/build.gradle.kts",
+      "tests/consumer/io-desktop/settings.gradle.kts",
+      "tests/consumer/io-desktop/gradle.properties",
+      "tests/consumer/io-desktop/src/test/kotlin/nativecmpkit/consumer/PublishedIoConsumerTest.kt",
+      "tests/consumer/io-desktop/src/test/kotlin/nativecmpkit/consumer/PublishedArtifactOriginTest.kt",
+      "scripts/ci/test_core_io_metadata_cache.py",
+      "scripts/ci/dependency_cache_inputs.py",
+      "scripts/ci/test_dependency_cache_inputs.py",
+      "tests/consumer/build.gradle.kts",
+      "scripts/ci/test_cache_selection.py",
+      "scripts/development/validate_resolutions.py",
+      "scripts/development/test_status_index_path_portability.py",
+      ".github/workflows/javafx-library-candidate.yml",
+      "scripts/ci/test_javafx_candidate_cache_wiring.py",
+      "scripts/development/test_preview_boundary_batch.py",
+      "tests/dependency/javafx-http2-cancellation/build_runtime_candidate.py",
+      "tests/dependency/javafx-http2-cancellation/test_runtime_candidate_paths.py"
+    ],
+    "tests": [
+      {
+        "command": "./gradlew help --max-workers=2 --no-configuration-cache -Dorg.gradle.jvmargs=-Xmx2048m -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Initial dependency/convention configuration exit0; no library tests; later DSL requires its own receipt",
+        "evidence": "docs/development/evidence/build/initial-configuration.log.result.json"
+      },
+      {
+        "command": "./gradlew help --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "New native/staging/notices/ABI conventions compiled and projects configured; exit0,25.01s. No native/publication/ABI check/source test execution implied.",
+        "evidence": "docs/development/evidence/build/native-staging-abi-configuration-retry.log.result.json"
+      },
+      {
+        "command": "python3 -m unittest discover -s scripts/ci -p 'test_*.py' -v",
+        "result": "51 distinct offline fixtures passed (0.231s); simulated execution/reports and exact platform-N/A policy only, not actual Gradle/browser/AppKit/JNI execution. Earlier39 fixtures retained; an intermediate duplicate-discovery81-run log is not counted as81 distinct tests.",
+        "evidence": "docs/development/evidence/build/ci-helper-native-policy-self-tests.log"
+      },
+      {
+        "command": "/usr/bin/python3 -B -m unittest discover -s scripts/ci -p 'test_*.py' -v",
+        "result": "Historical optional-home correction: 62 offline CI-helper tests passed in 0.520s, independently repeated; 11 new option/path/argv regressions, original51 preserved. Not a browser runtime, effective-home, hosted CI or dependency-policy pass.",
+        "evidence": "docs/development/evidence/build/ci-kotlin-user-home-001/checkpoint.json"
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts :calf-camera-picker:wasmJsBrowserTest :calf-file-picker:wasmJsBrowserTest :calf-geo:wasmJsBrowserTest :calf-io:wasmJsBrowserTest :calf-navigation:wasmJsBrowserTest :calf-permissions:calf-permissions-background-location:wasmJsBrowserTest :calf-permissions:calf-permissions-bluetooth:wasmJsBrowserTest :calf-permissions:calf-permissions-calendar:wasmJsBrowserTest :calf-permissions:calf-permissions-camera:wasmJsBrowserTest :calf-permissions:calf-permissions-contacts:wasmJsBrowserTest :calf-permissions:calf-permissions-core:wasmJsBrowserTest :calf-permissions:calf-permissions-gallery:wasmJsBrowserTest :calf-permissions:calf-permissions-location:wasmJsBrowserTest :calf-permissions:calf-permissions-microphone:wasmJsBrowserTest :calf-permissions:calf-permissions-notifications:wasmJsBrowserTest :calf-permissions:calf-permissions-wifi:wasmJsBrowserTest :calf-share:wasmJsBrowserTest :calf-ui:wasmJsBrowserTest :calf-webview:wasmJsBrowserTest",
+        "result": "Exit1/418.94s; 211 passing cases in14/19 modules,33 XML. Missing suites not passing. Its14 fresh configs selected the default home instead of the requested prepared home; synthetic shell/bytecode analysis does not uniquely establish the original runtime mismatch cause.",
+        "evidence": "docs/development/evidence/wasm-full-001/archive.json"
+      },
+      {
+        "command": "/usr/bin/python3 scripts/ci/library_tests.py run --suite wasm --output build/ci-verification/wasm-full-002 --timeout 600 --reserve-mib 8192 --kotlin-user-home build/wasm-tooling-runtime-001/kotlin-user-home",
+        "result": "Exit1/181.03s; 244 passing cases in16/19 modules,40 XML. Explicit prepared home selected, but IO produced no XML because its executable could not resolve ./skiko.mjs; missing picker/share cases also not passes.",
+        "evidence": "docs/development/evidence/wasm-full-002/archive.json"
+      },
+      {
+        "command": "/usr/bin/python3 scripts/ci/library_tests.py run --suite wasm --output build/ci-verification/wasm-full-003 --timeout 600 --reserve-mib 8192 --kotlin-user-home build/wasm-tooling-runtime-001/kotlin-user-home",
+        "result": "Exit1/65.01s; 241 passing cases in15/19 modules,39 XML. First IO plugin-only repair ran Skiko preparation but introduced a missing Compose Runtime compiler error. IO/camera/picker/share zero cases; failure preserved.",
+        "evidence": "docs/development/evidence/wasm-full-003/archive.json"
+      },
+      {
+        "command": "/usr/bin/python3 scripts/ci/library_tests.py run --suite wasm --output build/ci-verification/wasm-full-004 --timeout 600 --reserve-mib 8192 --kotlin-user-home build/wasm-tooling-runtime-001/kotlin-user-home",
+        "result": "Exit0/123.02s; 290/290 fresh browser cases,19/19 test-bearing modules,48 XML;693 selected inputs and12 launcher extras unchanged. All19 fresh configs name prepared Kotlin tooling home. IO12 cases; main compilation FROM-CACHE, test/executable compilation and Skiko preparation UP-TO-DATE, link-sync/browser task executed. No forced-fresh compilation or runtime task-input capture claim.",
+        "evidence": "docs/development/evidence/wasm-full-004/archive.json"
+      },
+      {
+        "command": "/usr/bin/python3 scripts/ci/library_tests.py run --suite js --output build/ci-verification/js-full-004 --timeout 600 --reserve-mib 8192",
+        "result": "Exit0/130.03s; 290/290 fresh browser cases,19/19 test-bearing modules,48 XML; same693 inputs and7 launcher extras unchanged. Normal build/js tooling; IO12 cases with compilation/resources/link-sync/tests executed. Browser results do not establish native/device/consumer/ABI or release gates.",
+        "evidence": "docs/development/evidence/js-full-004/archive.json"
+      },
+      {
+        "command": "/usr/bin/python3 scripts/ci/library_tests.py run --suite android-host --module calf-io --output build/ci-verification/io-android-host-001 --timeout 600 --reserve-mib 8192",
+        "result": "Exit2/0.68s BEFORE Gradle, quarantine or library tests: integer-only runtime-context ApiLevel parser rejected installed37.0 metadata. Zero library/native tests; SDK unchanged; original refusal preserved.",
+        "evidence": "docs/development/evidence/io-android-host-001-preflight/failure-review.json"
+      },
+      {
+        "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/ci -p 'test_runtime_context.py' -v",
+        "result": "Regression-before-source-correction: 19 focused offline methods,exit1/0.013s; three Unicode-acceptance failures and nine valid-shape errors (including subtests). New tests ran against old parser; historical failure preserved.",
+        "evidence": "docs/development/evidence/build/runtime-context-android-api-001/focused-before.log"
+      },
+      {
+        "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/ci -p 'test_runtime_context.py' -v",
+        "result": "After the one-predicate strict ASCII major/minor correction: 19 focused offline tests passed,exit0/0.012s. Original9 methods unchanged; synthetic SDK properties and mocked capture tool commands only. Exact normalized version/cache separation and guards verified; no raw RHS or real Android-host pass claimed.",
+        "evidence": "docs/development/evidence/build/runtime-context-android-api-001/receipt.json"
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts :calf-io:testAndroidHostTest",
+        "result": "Actual separate IO-only Android-host002: exit0/53.01s,21/21 JVM/Robolectric cases in5 XML reports;693 post-parser inputs unchanged, fresh runtime marker and actual Android main/host-test compilation. Exact normalized SDK ApiLevel37.0 fingerprint independently recomputed. Not the19 synthetic parser tests, a whole-library Android suite, or device/emulator/consumer execution. Host001 preflight failure remains historical.",
+        "evidence": "docs/development/evidence/build/io-android-host002-runtime-context-readback.json"
+      },
+      {
+        "command": "./gradlew :calf-io:generatePomFileForKotlinMultiplatformPublication --rerun :calf-io:generateMetadataFileForKotlinMultiplatformPublication --rerun :calf-io:generatePomFileForDesktopPublication --rerun :calf-io:generateMetadataFileForDesktopPublication --rerun :calf-io:generatePomFileForAndroidPublication --rerun :calf-io:generateMetadataFileForAndroidPublication --rerun :calf-io:generatePomFileForJsPublication --rerun :calf-io:generateMetadataFileForJsPublication --rerun :calf-io:generatePomFileForWasmJsPublication --rerun :calf-io:generateMetadataFileForWasmJsPublication --rerun --offline --no-daemon --no-parallel --no-configuration-cache --max-workers=2 --console=plain",
+        "result": "Offline root+four-target IO metadata001 FAILED exit1/26.01s at core transformCommonMainDependenciesMetadata with45 distinct uncached artifacts. Only root POM fresh; all5.module outputs absent; desktop POM stale. Prior dry-run exit0/42.01s,272 graph entries/10 requests is not execution success.693 inputs unchanged, zero library/consumer cases.",
+        "evidence": "docs/development/evidence/build/io-metadata001-readback.json"
+      },
+      {
+        "command": "./gradlew :calf-io:generatePomFileForDesktopPublication --rerun :calf-io:generateMetadataFileForDesktopPublication --rerun :calf-io:generatePomFileForAndroidPublication --rerun :calf-io:generateMetadataFileForAndroidPublication --rerun :calf-io:generatePomFileForJsPublication --rerun :calf-io:generateMetadataFileForJsPublication --rerun :calf-io:generatePomFileForWasmJsPublication --rerun :calf-io:generateMetadataFileForWasmJsPublication --rerun --offline --no-daemon --no-parallel --no-configuration-cache --max-workers=2 --console=plain",
+        "result": "Separate offline target-only IO metadata002 FAILED exit1/24.01s at extractAndroidMainAnnotations because androidLintTool lacks lint-gradle32.4.0. Desktop POM/.module and Android POM fresh; Android.module and JS/Wasm generation not reached. Prior dry-run exit0/21.0s,189 graph entries/8 requests.693 unchanged inputs, zero tests; failed root001 remains open.",
+        "evidence": "docs/development/evidence/build/io-metadata002-readback.json"
+      },
+      {
+        "command": "./gradlew :calf-io:generatePomFileForJsPublication --rerun :calf-io:generateMetadataFileForJsPublication --rerun :calf-io:generatePomFileForWasmJsPublication --rerun :calf-io:generateMetadataFileForWasmJsPublication --rerun --offline --no-daemon --no-parallel --no-configuration-cache --max-workers=2 --console=plain",
+        "result": "Separate offline JS/Wasm-only IO metadata003: exit0/27.01s and4/4 fresh requested POM/module outputs; prior dry-run exit0/23.0s,112 entries.693 inputs unchanged, zero tests. API/runtime/sources/resource variants observed for both browsers; compile/resource dependencies UP-TO-DATE, archives built. Root001 and Android002 failures remain unmet gates; no publish/stage/install/check bypass or full-KMP/consumer pass.",
+        "evidence": "docs/development/evidence/build/io-metadata003-readback.json"
+      },
+      {
+        "command": "PYTHONDONTWRITEBYTECODE=1 python3 docs/development/evidence/build/io-metadata-payload-001/inspect.py",
+        "result": "Bounded read-only inspection exit0:8 local archives/11 metadata references match every declared size/SHA512/SHA256/SHA1/MD5 before/after;226 safe-bounded entry names. Both380-byte resource ZIPs contain only2 directories, no payload. JS KLIB3511274 bytes includes matching Skiko resources; Wasm KLIB45677 bytes has no Skiko filenames.11 embedded notice files match current repo in desktop and both KLIBs;37 source entries match19 frozen files. No extraction/execution; full root/Android metadata, external consumer, notices-ZIP distribution, ABI/provenance/legal gates remain open.",
+        "evidence": "docs/development/evidence/build/io-metadata-payload-001/receipt.json"
+      },
+      {
+        "command": "Immutable ios-ui workflow40468870504 atb5a4508a; exact Gradle command/runtime/inputs/XML in independent review",
+        "result": "FAILED actual Gradle1/1755.81s:82 executed/81pass/1fail/0skip,15 XML; genuine main Worker1/owned Worker2 activate, only one of11 mandatory app methods observed and fails at missing CADisableMinimumFrameDurationOnPhone Boolean. Link/sign/install/owned cleanup pass separately. All712 immutable inputs reconstructed; original reports and two reviewer-precondition reds preserved. No native acceptance or issue closure.",
+        "evidence": "docs/development/evidence/github-actions/40468870504/lead-independent-review.json"
+      },
+      {
+        "command": "/usr/bin/python3 -B -m unittest discover -s scripts/ci -p test_ios_ui_application.py -v",
+        "result": "Owning generated-plist Boolean repair: original32-method red has1failure; corrected32/32 Python guards pass with three selected inputs held, including actual serialization type/value and no strict-sanity-disable guards. Zero Apple/native/library/consumer executions verify the correction.",
+        "evidence": "docs/development/evidence/uikit-plist-20261027/green.json"
+      },
+      {
+        "command": "Corrected synthetic metadata suite and actual unchanged older Core/IO staging static inspection; commands in receipts",
+        "result": "Correct GMM root-owner/back-pointer/reciprocal variants accepted only at exact identity/version/attributes/URL. Older unchanged Core/IO metadata+desktop staging passes308/308 static checks; all1425 original staged files rechecked. Original failed inspections and red/green preserved. Zero fresh Gradle staging/Kotlin consumer/native or release acceptance.",
+        "evidence": [
+          "docs/development/evidence/consumer-metadata-identity-20261027/green/receipt.json",
+          "docs/development/evidence/consumer-metadata-identity-20261027/staged-bytes-recheck.json"
+        ]
+      },
+      {
+        "command": "Final source-held partial controller/workflow/full consumer-tooling sweep plus actionlint; four commands in final-scoped receipt",
+        "result": "PASSED35controller/23workflow/143consumer-tooling Python methods (201 total,40 inputs held), actionlint0. Initial32-method controller red has2atime-equality errors; both red sources recovered byte-identically and stable content/owner stat fields repaired. Inert synthetic artifacts/XML/mocked invocations, not Java/Gradle/Kotlin DSL/consumer execution. Seven Kotlin methods authored, none executed; full21-root fixture unchanged.",
+        "evidence": "docs/development/evidence/core-io-consumer-controller-20261027/lead-review.json"
+      },
+      {
+        "command": "consumer-core-io / immutable Actions40480857516 atc5e14c95; exact command/runtime/source/ZIP in independent review",
+        "result": "FAILED actual producer Gradle1/41.02s before four publication tasks or any Kotlin consumer/XML. Root init script is also inherited by convention-plugins, where calf-core is absent. All737 selected inputs reconstruct from Git and match before/after; six independent source-copy hashes match. Tooling passed; intentionally unselected library job skipped, not a test skip. Own controller lock removed; detached-daemon cleanup not attested.71891-byte artifact digest verified; no package/release/issue closure.",
+        "evidence": "docs/development/evidence/github-actions/40480857516/lead-independent-review.json"
+      },
+      {
+        "command": "Source-held python3 -B unittest controller and partial-fixture scope guards; exact commands/bytes in red and green receipts",
+        "result": "PASS48/48 overlapping Python methods (36controller/12fixture), after36-method red1failure and12-method red2failures. Four exact selected source hashes held; original and corrected source bytes archived/rechecked. Exact canonical producer-root marker and early included-build exclusion, not actual repaired Kotlin DSL/Gradle staging/consumer execution. All four real tasks/seven actual methods and full21-root/native/ABI/legal/dependency/release gates remain.",
+        "evidence": "docs/development/evidence/partial-stage-root-binding-20261027/lead-review.json"
+      },
+      {
+        "command": "Immutable consumer-core-io40486697786 atd2b47840e352e0e04c3ae5c19d8b81b04fd967ab; actual four staging tasks/static report/independent child, commands in reviewed receipt",
+        "result": "FAIL consumer: producer0/244.08s with all four actual markers,150 files/323460bytes,308 partial static checks and20 artifact-hash bindings; child1/19.01s on JVM java receiver shadowing Java package expression references, before resolution/tests.737 Git-bound before/after inputs and six copied fixture files match. Zero consumer methods/XML; no candidate cache upload/leak observed because prior jobs failed. Full21-root/native/legal/ABI/security gates unchanged.",
+        "evidence": "docs/development/evidence/github-actions/40486697786/lead-independent-review.json"
+      },
+      {
+        "command": "Bounded copied standalone consumer Gradle help, normal official dependency acquisition after retained offline failure; exact command/source/fixture/cache receipts",
+        "result": "PASS DSL/configuration only0/19.773s at741 held inputs; prior offline help1/19.414s on uncached error_prone_annotations2.27.0 preserved. Zero candidate resolution, consumer/library tests. Uses private producer plugin cache only for this nonconsumer diagnostic; not fresh-child Gradle execution or complete21-root DSL verification.",
+        "evidence": [
+          "docs/development/evidence/consumer-metadata-cache-repair-20261027/dsl-help001/receipt.json",
+          "docs/development/evidence/consumer-metadata-cache-repair-20261027/dsl-help002/receipt.json"
+        ]
+      },
+      {
+        "command": "Seven frozen commands:55 Core/IO metadata/controller,9 dependency-key,12 workflow,7 Alert source,26 iOS receipt,15 consumer lexical methods plus actionlint; exact commands/source snapshots in receipt",
+        "result": "PASS124 Python methods/actionlint at743 held inputs; synthetic/lexical only, overlapping earlier53/55 and13/15 guard runs. Rejects arbitrary labels/URLs/types/checksums/root links, duplicate metadata keys/missing classpaths/methods/stale reports, preexisting child homes and candidate-group appearance; preserves changed staging/copied sources even on failure. Zero native/packaged consumer methods and no ordinary trust/OS sandbox/detached-process attestation.",
+        "evidence": "docs/development/evidence/consumer-metadata-cache-repair-20261027/final-scoped/receipt.json"
+      },
+      {
+        "command": "python3 -m unittest test_cache_selection -v; python3 -m unittest test_dependency_cache_inputs test_workflow_source test_workflow_matrix -v (scripts/ci cwd)",
+        "result": "15 focused and39 existing dependency/workflow/profile Python methods pass on held four-input source. Original raw-CSV failure and misleadingly named green exit1 fixture failure preserved; synthetic build-file/runner.os fixtures corrected without relaxing validators. Zero Actions cache, Gradle/library/Apple or consumer executions for this correction. Counts overlap complete preflight.",
+        "evidence": "docs/development/evidence/cache-selection-20261027/fixture-corrected-receipt.json"
+      },
+      {
+        "command": "Read-only GitHub run/job/artifact/log and immutable Git/ZIP setup review for navigation40522532291 and UIKit40522929974 attempt1",
+        "result": "Navigation four-runtime run at202059 completes failure before plan/Gradle/tests: all four literal cache keys independently reproduce comma validation. UIKit attempt1 separately times out Git status at60 seconds after simulator migration-error output; only a selection receipt exists. Five jobs/zero library methods/XML, not native GC results. Failed UIKit job alone rerun at same immutable SHA, acceptance/readback not runtime success.",
+        "evidence": [
+          "docs/development/evidence/github-actions/40522532291/lead-independent-review.json",
+          "docs/development/evidence/github-actions/40522929974/attempt-1/lead-independent-review.json",
+          "docs/development/evidence/uikit-rerun-20205909-20261027/receipt.json"
+        ]
+      },
+      {
+        "command": "Review required four-host packaged WebView results in40766415004/40768437205; dispatch only failed extra Linux-arm64 recovery40772821771 at immutable8a2a46e6",
+        "result": "Required four hosts pass16/16 actual consumer executions/eight fresh XML and same POM/module selectors; BUILD-001/#1 closed on original criteria. The whole remaining-host40768437205 is FAILED on extra Linux-arm64 producer staging1/162.05s, unknown Check failed, zero consumer tests/XML. Only that failed host is being diagnosed with held strict stage checks/stacktrace/bounded location and causes; local configuration0/34.01s,37synthetic methods, zero native tests. New recovery is pending; no all-green/full21-root/release gate claimed.",
+        "evidence": [
+          "docs/development/evidence/webview-consumer-important-20261028/README.md",
+          "docs/development/evidence/webview-consumer-important-20261028/remaining-native001/linux-arm64/extracted/ci-webview-consumer/linux-arm64/receipt.json",
+          "docs/development/evidence/webview-consumer-important-20261028/remaining-diagnostics001/review.json",
+          "docs/development/evidence/webview-consumer-important-20261028/arm64-diagnostics-native001/run-initial.json"
+        ]
+      },
+      {
+        "command": "Read-only archive/source/dependency-bytecode review of failed-host-only40772821771 at8a2a46e6",
+        "result": "FAILED staging1/161.04s with selected=[]; zero consumer methods/XML; all839 own-Git source inputs match and hold, known producer candidate-cache group absent. Exact KGP2.4.20 host guard explains task absence on LinuxARM64 with retained iOS targets; internal diagnostic branch was not captured directly on runner. Internal override/fake publications/target pruning/candidate artifact transfer not used. Four original accepted hosts not replayed; #1 closure retained, #3 open.",
+        "evidence": [
+          "docs/development/evidence/webview-consumer-important-20261028/arm64-diagnostics-native001/failed-review.json",
+          "docs/development/evidence/webview-consumer-important-20261028/arm64-diagnostics-native001/dependency-host-publication-explanation.json",
+          "docs/development/evidence/webview-consumer-important-20261028/arm64-diagnostics-native001/progress-comment-readback.json"
+        ]
+      },
+      {
+        "command": "NEW1 Windows-path preimage286; failed1+NEW3 focused source fixtures287; actionlint1.7.12; solo original/source/results review288.",
+        "result": "Original41415588780/7445615b fails before plan/cache/candidate/Gradle/native at stale index --check2; SDK23 passes and upload independently has no files. Actual PureWindowsPath inventory control red1 fails before one owning .as_posix correction; green4/4/0.040s, actionlint0,1,203 library inputs held. Real isolated fixture byte-identical Windows/POSIX outputs and unchanged staleness refusal pass under controlled path views.",
+        "evidence": [
+          "docs/development/evidence/current-platform-recovery-20261101/windows-index285-288/README.md",
+          "docs/development/evidence/current-platform-recovery-20261101/windows-index285-288/REVIEW288.json",
+          "docs/development/evidence/current-platform-recovery-20261101/windows-index285-288/287-RECEIPT287.json"
+        ],
+        "scope": "CI tooling correction only, not actual hosted Windows/native/runtime or complete BUILD-006 verification. No source/native test relaxation, default dependency adoption, issue closure or release/security/consumer/API-ABI clearance."
+      },
+      {
+        "command": "Original41416593900 once-acquired source/artifact review291; failed NEW fixture292 retained; corrected real CLI preimage293; failed1+NEW3 green294; actionlint1.7.12; solo source/results review296.",
+        "result": "Actual80af3ff8 Windows SDK23/current index/source plan/JDK17/exact dependency-cache restore pass, but cache guard fails before candidate/Gradle/native. Workflow writes candidate-specific dependency observation while unchanged validator reads fixed library path; original failure exception receipt was not uploaded. Corrected isolated real CLI red reproduces missing file; green4/4/0.147s and actionlint0 with1204 held maps.24 passive review checks accept exact two filename references/two upload additions and13 unchanged executable/legal/pin bindings; historical README drift is separately bound, not blanket-repinned.",
+        "evidence": [
+          "docs/development/evidence/current-platform-recovery-20261101/javafx-cache291-296/README.md",
+          "docs/development/evidence/current-platform-recovery-20261101/javafx-cache291-296/REVIEW296.json",
+          "docs/development/evidence/current-platform-recovery-20261101/javafx-cache291-296/RECEIPT294.json"
+        ],
+        "scope": "CI wiring correction and actual hosted index-preflight acceptance only; zero new candidate/library/native/compiler execution or BUILD-006 closure, default dependency/legal/security/consumer/API-ABI/release acceptance."
+      },
+      {
+        "command": "OriginalWindows41418996640/Alert41419207500 once-acquired300/301; NEW302 controlled Windows-path red; failed/NEW3033class+3boundary; solo304/failed-only305 source/results review.",
+        "result": "Actual Windows cache fence and javac0/2.469s pass; class guard fails on pre-packaging source with noncanonical Windows keys. Class count/bytes and after-map unuploaded/unknown, native0. Shared alert tooling runs209=208pass/onefail at stale exact-two-workflow assertion, before profile/Apple/native. Only .as_posix/comment and owning workflow-boundary tests change.303 six important source methods pass3/3/0.030s+3/3/0.012s,1204held; exact class-refusal and seven forbidden workflow mutations retained.18 accepted passive checks across17+corrected1; initial reviewer tautology preserved. No unchanged275/27/dependency-native4 replay.",
+        "evidence": [
+          "docs/development/evidence/current-platform-recovery-20261101/platform-preflight300-305/README.md",
+          "docs/development/evidence/current-platform-recovery-20261101/platform-preflight300-305/RECEIPT303.json",
+          "docs/development/evidence/current-platform-recovery-20261101/platform-preflight300-305/REVIEW305.json"
+        ],
+        "scope": "CI owning recovery only; Windows public Stop and Alert4 still unexecuted; no BUILD-006 closure, default dependency/hash/legal/security/consumer/API-ABI/release waiver."
+      },
+      {
+        "command": "Original Windows41420619487 at2c2e97a1; only DesktopWebViewStopRedirectAcceptanceTest.publicStopCancelsOneHeldNativeRequestBeforeAnyResponseAndRecoversOnTheSameOwner under identified private complete JAR replacement; original acquisition308/accepted source-results review311 reused, no new execution during review.",
+        "result": "PASS1/1 actual library/native method, one fresh original XML; method6.02s/Gradle0/228.28s/javac0/2.25s/Temurin17.0.20.1+1/Gradle9.7.1. Original10s/six predicates/precleanup client EOF/zero response/same native owner recovery/Compose-FX-server cleanup hold.34 passive checks qualify1204 library/16 candidate owning before-after exact Git/current maps and14 packaging bindings; five class pins match accepted bytes. Candidate SHA39d44471da67d926afdf877b4a3349bde1d7830f10d197aa0cfb18fcd0998d43. Actual binaries unuploaded; reported inventory qualifies by producer source, not independent remote binary inspection. Android41421993681 fails2/0pass; iOS41420816652 fails4/0pass at original native readiness gates after successful tooling/platform setup. Source/results review314 qualifies50 passive checks across both originals; no gate weakening or whole-CI green.",
+        "evidence": [
+          "docs/development/evidence/current-platform-recovery-20261101/platform-originals308-315/README.md",
+          "docs/development/evidence/current-platform-recovery-20261101/platform-originals308-315/REVIEW311.json",
+          "docs/development/evidence/current-platform-recovery-20261101/platform-originals308-315/REVIEW314.json",
+          "docs/development/evidence/current-platform-recovery-20261101/platform-originals308-315/STATE315.json"
+        ],
+        "scope": "Scoped original result only. No full issue closure, ordinary dependency adoption, complete native corresponding-source/legal/security/consumer/API-ABI/readiness acceptance or publication. Accepted native populations are reused, not replayed.",
+        "checkpoint": "solo-platform-originals308-315-20261102"
+      }
+    ],
+    "remaining": [
+      "Wasm004/JS004 now pass the 19 browser test-bearing module suites at one held dirty693-input snapshot, not an immutable candidate/full-platform certificate. Run remaining platform/native/consumer/device gates, generate/review ABI references and verify hosted CI with fresh-result enforcement.",
+      "Preserve IO Android-host001 preflight failure and the separately scoped19 offline parser tests; require a fresh actual Android-host result after the helper correction. Official IO Compose hooks also affect non-web/resources/publication variants, so targeted non-web tests and POM/module metadata review remain separate; no staging/signing/publishing or graph-neutrality inference from unchanged dependency declarations.",
+      "Later checkpoint clarification of the preceding pending-host statement: separate host002 now supplies the required fresh IO-only post-parser result (21/21), not a complete Android suite/device pass. Preserve host001 preflight failure,19 offline parser fixtures and independent browser004 source snapshots.",
+      "Later IO metadata observations are partial:001 root FAILED on45 offline cache misses;002 Android FAILED on lint-gradle32.4.0;003 JS/Wasm-only generation passed4/4. Desktop/JS/Wasm metadata and8 referenced local payloads were read back, but root/Android.module, Android AAR, isolated consumers, pre-switch/ABI comparison, full accompanying/transitive notices and release gates are not verified. The metadata checkpoint stopped after003. The later 2026-10-26 owner decision permits routine verification/acquisition without another approval; the missing metadata/consumer/legal checks remain unverified.",
+      "Execute new immutable ios-ui and consumer-core-io after complete staged-source preflight. Manifest repair has zero Apple executions; all11 mandatory app methods/transport/cleanup must pass. Partial adapter/staging/Kotlin consumer is unexecuted and requires all seven actual named methods, four exact resolved classpaths and loaded class JAR bytes with held source/staging/runtime. Older308 static checks and scoped Python passes do not replace the full21-root KMP/minimum/native/ABI/legal/dependency/release gates. Bounded consumer process-group cleanup does not certify detached daemons or ordinary trust; local heavy builds are prohibited below8GiB reserve.",
+      "After actual C5 inherited-init failure, execute repaired exact-root adapter on a new immutable consumer-core-io run. Original737-input failed run and three source-guard reds remain. Require actual four publication task markers, static graph/content inspection, all seven named Kotlin methods/four classpaths/exact loaded JARs and source/staging/runtime bindings. Python48 guards and previous1078-method staged preflight are not repaired Gradle/consumer acceptance; no unrelated platform rerun or issue closure follows.",
+      "Execute fresh immutable ios-ui and consumer-core-io affected profiles with v2 keys/uncached child home and independently inspect actual12 application methods/seven consumer methods/four classpaths/hash/cleanup receipts. Preserve prior failures; all full21-root/native/device/minimum-platform/ABI/legal/ordinary dependency-trust and detached-process gates remain, with no finding or release promotion from DSL/Python/static passes.",
+      "Run repaired navigation/geo profile on a new immutable commit for all four originally required JVM/JS/Wasm/Native runtimes. Its prior40522532291 cache failures execute zero methods. Inspect unchanged202059 UIKit attempt2 rather than re-dispatching native diagnostics solely because the cache helper/workflow changed; initial setup timeout/migration cause unknown. No full CI/consumer/API-ABI/native/security/release gate lifted by54 synthetic checks.",
+      "Independent Android native coverage gate retained after original IO-002 closure: real hard-link acquisition/save test actualHardLinkIsNotTruncatedOrDeleted still fails at Os.link EACCES in immutable40436756084. Do not waive, skip, weaken SELinux or claim a kernel hard-link pass from Unix/Robolectric. Destination-zero identity and broader provider/restart/minimum-API/process-death checks also remain separate from the five completed saver criteria. Full-module/CI/release approval remains blocked; see docs/development/evidence/android-saver-acceptance-closure-20261027/acceptance.json and docs/development/android-saver-verification.md.",
+      "Extra Linux-arm64 WebView consumer staging fails before tests in40768437205; root cause remains unknown. Inspect bounded immutable40772821771 recovery; do not replay the four original accepted hosts or call the whole workflow green.",
+      "Extra LinuxARM64 producer staging absence is explained by KGP2.4.20 unsupported Kotlin/Native host+declared-native guard. Use a supported producer execution retaining identical root/desktop metadata; no internal KGP override, fake target/publication or candidate-JAR transfer under reports-only policy. Real consuming-host execution and wider gates remain.",
+      "2026-11-02 originals308/312/313: Windows candidate workflow is runner-green with original Stop1/1, not default dependency/legal/consumer/API-ABI clearance. AndroidLocal2 remains0/2 and iOSalert4 remains0/4; diagnose their observed harness readiness failures, preserve accepted results, and retain all broad BUILD-006 requirements."
+    ],
+    "compatibility": "No NO-SOURCE/cached/skipped/compilation-only or sample evidence relabeled as library integration success."
+  },
+  {
+    "id": "BUILD-007",
+    "status": "unresolved",
+    "changes": [
+      "Inherited action pins/read-only workflow controls retained; native metadata export and checksum-authenticated dependency license collection coordinated.",
+      "Linux x64 CPython3.12 docs graph and build backend pinned to41 exact unique artifacts with registry-observed SHA256 hashes; provenance explicitly TOFU/unreviewed.",
+      "New isolated docs installer verifies all hashes before pip, uses no index/shared cache/build isolation, checks exact installed graph, runs actual wrong-hash negative fixture and strict local MkDocs; minimal child environment/private HOME and temp, not a security sandbox.",
+      "Root typed KGP2.4.20 JS/Wasm Node24.16.0/Yarn1.22.22 configs compiled with ignoreScripts=true, mismatch FAIL, no auto-replace and report-new-lock; kotlin-js-store ignore removed. Explicit bootstrap003 generated/stored both project locks (exit0/122.03s; zero tests); later JS003 passed286/286 browser cases across19 modules. Separate cold Wasm-tooling001 installed successfully (exit0/94.94s; zero tests), recording --ignore-scripts and no frozen flag; its489 lexical resolutions/488 integrity entries are not closure or trust. Earlier TLS/timeout and JS failures remain preserved; ordinary project/tooling frozen enforcement, VCS byte integrity and independent trust remain unverified.",
+      "Additive007/008 exact classifier/input manifests preserve all original failures, support only the observed added/missing-leaf lock-origin wrapper pairs and require constraint=true; documentation/manifest checksums remain enforced. No ordinary root/convention policy or daemon ownership gate is waived.",
+      "Observer004 narrow ownership repair: distinguish unavailable live-thread children inventories from known-empty, add only the exact fresh validated controlled-runtime candidate PID, admit exact inherited or observed daemon-self session with unchanged live parent/start/UID/JDK/argv/private-environment/pidfd gates, and bind parsed receipt bytes/hash. No global scan, guessed PID, subreaper or attach retry; core008 manifest unchanged.",
+      "Controlled-fixture009 owning cleanup after real detached-daemon timeout red: ten explicit core inputs, nine AST-identical shared grammars, fresh private log-name nomination plus live exact ancestry/JDK/cwd/full argv/environment/pidfd admission and revalidation, dedicated single-thread temporary controller subreaper, exact TERM/KILL/reap/handle closure and restoration. Integration is limited to single-root Linux installed Gradle9.7.1/JDK17 fixtures; passive witness gains no process control and original008/failures remain immutable.",
+      "Explicit predecessor-bound010 after the final staged/new-file whitespace red and lead shell continuation into a local commit. Minimal EOF/README repair; entire shared-parser AST and owner/fixture/init implementation unchanged, original009/archive/commit retained. Final source is staged before cached+worktree fail-fast preflight; prior actual009 cases are not recounted as fresh010 executions.",
+      "2026-10-27 verification follow-up: import explicit Java DSL types; metadata-aware actual display-label/canonical-Maven/size/hash bindings shared by partial/full consumer fixtures; schema2 checks all four classpaths and seven actual methods; fresh uncached child Gradle/HOME/tmp and before/after producer candidate-group cache fence; exact configured-dependency/runtime/slot v2 keys exclude unrelated commits/archives. No dependency-trust, daemon, full-matrix or release certification.",
+      "2026-10-30: Include independently built camera receiver declarative PROJECT_FILES in the library dependency-cache key; preserve bounded unshared/symlink refusals and exclude source/signing/APK/XML/output bytes.",
+      "2026-11-01: Archive the existing private ordinary-Yarn U4 generic-bound failure and five-file helper/pin-only compiler recovery; no production prototype adoption, root gate policy or trust promotion."
+    ],
+    "affected_paths": [
+      "scripts/native/artifacts.py",
+      "convention-plugins/src/main/kotlin/PublicationNotices.kt",
+      "build.gradle.kts",
+      ".gitignore",
+      "requirements/docs.in",
+      "requirements/docs-build.in",
+      "requirements/docs-linux-py312.lock",
+      "requirements/docs-build.lock",
+      "requirements/docs-lock-provenance.json",
+      "scripts/docs/bootstrap_lock.py",
+      "scripts/docs/verify_locked_environment.py",
+      "scripts/docs/test_locked_environment.py",
+      "docs/development/dependency-integrity.md",
+      "scripts/dependencies/README.md",
+      "scripts/dependencies/gradle_fixtures.py",
+      "scripts/dependencies/runtime_witness.py",
+      "scripts/dependencies/test_integrity.py",
+      "scripts/dependencies/test_runtime_witness.py",
+      "scripts/dependencies/checkpoint-offline-007.json",
+      "scripts/dependencies/checkpoint-offline-008.json",
+      "scripts/dependencies/integrity.py",
+      "scripts/dependencies/gradle_process.py",
+      "scripts/dependencies/owned_gradle.py",
+      "scripts/dependencies/owned_cleanup_fixtures.py",
+      "scripts/dependencies/test_owned_gradle.py",
+      "scripts/dependencies/checkpoint-offline-009.json",
+      "docs/decisions/0007-owned-gradle-fixture-processes.md",
+      "scripts/dependencies/checkpoint-offline-010.json",
+      "scripts/ci/core_io_consumer.py",
+      "scripts/ci/test_core_io_consumer.py",
+      "scripts/ci/test_core_io_metadata_cache.py",
+      "scripts/ci/dependency_cache_inputs.py",
+      "scripts/ci/test_dependency_cache_inputs.py",
+      "scripts/ci/test_workflow_source.py",
+      ".github/workflows/gradle.yml",
+      "tests/consumer/io-desktop/build.gradle.kts",
+      "tests/consumer/build.gradle.kts",
+      "tests/consumer/test_core_io_fixture_contract.py",
+      "scripts/ci/library_dependency_cache.py",
+      "scripts/ci/test_library_dependency_cache.py"
+    ],
+    "tests": [
+      {
+        "command": "python3 scripts/docs/verify_locked_environment.py --output build/docs-verification/locked-001 --build",
+        "result": "Actual hash-checked fresh41-artifact install, exact installed graph, pip check and expected wrong-SHA rejection passed; overall exit1 solely strict MkDocs stale baseline CupertinoSlider link. Failure retained.",
+        "evidence": "docs/development/evidence/build/docs-locked-001-receipt.json"
+      },
+      {
+        "command": "python3 scripts/docs/verify_locked_environment.py --output build/docs-verification/locked-002 --build",
+        "result": "Second fresh41-artifact isolated install, exact versions, pip check0, actual wrong-SHA rejection1 and strict local MkDocs0 passed; elapsed65.74s; lock/provenance inputs unchanged. No deployment or independent trust claim.",
+        "evidence": "docs/development/evidence/build/docs-locked-002-receipt.json"
+      },
+      {
+        "command": "python3 -m unittest discover -s scripts/docs -p 'test_*.py' -v",
+        "result": "Nine offline lock/parser/integrity fixtures passed; actual pip/MkDocs checks recorded separately.",
+        "evidence": "docs/development/evidence/build/docs-lock-self-tests.log"
+      },
+      {
+        "command": "./gradlew tasks --all --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8'",
+        "result": "Exit0,14.01s; actual typed KGP config compiled/task names discovered; not browser/install evidence.",
+        "evidence": "docs/development/evidence/build/yarn-task-discovery.result.json"
+      },
+      {
+        "command": "./gradlew kotlinUpgradeYarnLock kotlinWasmUpgradeYarnLock --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8'",
+        "result": "Exit1,14s; JS Maven configuration resolution failed with TLS handshake termination before install; no locks.",
+        "evidence": "docs/development/evidence/build/yarn-materialization.result.json"
+      },
+      {
+        "command": "./gradlew kotlinUpgradeYarnLock kotlinWasmUpgradeYarnLock --no-daemon --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8'",
+        "result": "After independent fresh-JVM verified HTTPS observation, task graph reached kotlinNpmInstall and generated JS/Wasm manifests/setup; bounded300s timeout,exit143/300.42s; no locks or frozen install. Selected shared inputs/test-dir topology unchanged.",
+        "evidence": "docs/development/evidence/build/yarn-materialization-fresh-jvm.result.json"
+      },
+      {
+        "command": "/usr/bin/python3 scripts/ci/library_tests.py run --suite wasm --output build/ci-verification/wasm-full-004 --timeout 600 --reserve-mib 8192 --kotlin-user-home build/wasm-tooling-runtime-001/kotlin-user-home",
+        "result": "Exit0/123.02s; 290/290 fresh browser cases,19/19 test-bearing modules,48 XML;693 selected inputs and12 launcher extras unchanged. All19 fresh configs name prepared Kotlin tooling home. IO12 cases; main compilation FROM-CACHE, test/executable compilation and Skiko preparation UP-TO-DATE, link-sync/browser task executed. No forced-fresh compilation or runtime task-input capture claim. This is library-runtime evidence only; no ordinary frozen/integrity/closure enforcement or independent dependency trust clearance.",
+        "evidence": "docs/development/evidence/wasm-full-004/archive.json"
+      },
+      {
+        "command": "/usr/bin/python3 scripts/ci/library_tests.py run --suite js --output build/ci-verification/js-full-004 --timeout 600 --reserve-mib 8192",
+        "result": "Exit0/130.03s; 290/290 fresh browser cases,19/19 test-bearing modules,48 XML; same693 inputs and7 launcher extras unchanged. Normal build/js tooling; IO12 cases with compilation/resources/link-sync/tests executed. Browser results do not establish native/device/consumer/ABI or release gates. This is library-runtime evidence only; no ordinary frozen/integrity/closure enforcement or independent dependency trust clearance.",
+        "evidence": "docs/development/evidence/js-full-004/archive.json"
+      },
+      {
+        "command": "Exact paired isolated Gradle9.7.1/JDK17 invocation and original exits in fixture005-preflight-failure-20261027",
+        "result": "FAILED suite1/41.710s: five actual invocations0/0/1/1/1; baseline/missing-host/missing-configuration match. Added classifier unverified; removed unexecuted. Witness preflight1 before any jcmd; lead shell incorrectly continued after failed freeze preflight, preserved as failure. Immutable-Git/case-byte equality reconstructed afterward, not a preexecution freeze.",
+        "evidence": "docs/development/evidence/build/dependency-fixtures/fixture005-preflight-failure-20261027/lead-independent-review.json"
+      },
+      {
+        "command": "Exact held checkpoint007 paired isolated Gradle fixture/witness invocation in fixture006-witness-failure-20261027",
+        "result": "FAILED suite1/50.777s, six actual invocations0/0/1/1/1/1. Baseline and three exact lock negatives match; removed-leaf wrapper unverified by original007. Six actual client diagnostics pass, zero daemon candidates/diagnostics/bindings; all12 recorded client/runtime PIDs absent at review. Current008 read-only replay recognizes all four exact actual rejections without rewriting original failures or asserting a new full suite.",
+        "evidence": "docs/development/evidence/build/dependency-fixtures/fixture006-witness-failure-20261027/lead-independent-review.json"
+      },
+      {
+        "command": "python3 -m unittest discover -s scripts/dependencies -p test_integrity.py -v; analogous test_runtime_witness.py",
+        "result": "Held008 green171/171 core and111/111 observer Python methods; preceding171-method core red has two failed methods.007 red/green also preserved. Offline tooling only, zero Gradle/Java/jcmd/library/native executions; overlapping methods are not additive unique coverage.",
+        "evidence": "docs/development/evidence/build/dependency-fixtures/checkpoint008-20261027/lead-independent-review.json"
+      },
+      {
+        "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/dependencies -p test_runtime_witness.py -v; prior unchanged core test_integrity.py (commands/source holds in receipts)",
+        "result": "Final held148/148 observer methods pass after144-method red (1failure/63 error events), initial146 green and separate148-method same-read-hash red (2 methods/4 error events). Unchanged core171/171 remains source-held;37 methods added, all111 baseline observer methods retained. Counts overlap across these offline reruns; zero Gradle/Java/jcmd/library/consumer methods.",
+        "evidence": [
+          "docs/development/evidence/build/dependency-fixtures/observer004-tooling-20261027/green-receipt.json",
+          "docs/development/evidence/build/dependency-fixtures/observer004-tooling-20261027-002/lead-source-review.json"
+        ]
+      },
+      {
+        "command": "One exact paired fixed six-invocation fixtures CLI and passive runtime_witness.py CLI; original commands, PIDs, original statuses and source holds in launch/exits receipts",
+        "result": "PASSED actual007: suite0/52.611s; witness0/52.648s. Six fresh installed Gradle9.7.1/JDK17 invocations0/0/1/1/1/1:ordinary baseline and four exact current lock rejections independently reclassified from original bytes. Twelve distinct bounded jcmd observations (6client/6daemon), all6 exact source/runtime PID/version/path/hash bindings pass. Actual daemon direct-client parent/self group-session in all6, missing proc inventory explicitly recorded; all12 scoped PIDs absent and owned tmpfs removed. Core008 unchanged; dirty source-held diagnostics, zero library/native/strict packaged consumers, no ordinary policy or independent trust.",
+        "evidence": [
+          "docs/development/evidence/build/dependency-fixtures/fixture007-runtime-witness-20261027/lead-independent-review.json",
+          "docs/development/evidence/build/dependency-fixtures/fixture007-runtime-witness-20261027/owned-cleanup.json"
+        ],
+        "scope": "Complete selected local-Maven/runtime witness, not all fixture cases, root/composite/convention acquisition, Gradle wrapper, real compiler/cache consumption or production trust."
+      },
+      {
+        "command": "Exact fixed five-case owned_cleanup_fixtures.py CLI; commands/controller results/source holds in original-observations.zip, plus python3 -B -m unittest discover -s scripts/dependencies -p test_*.py -v",
+        "result": "PASSED five fresh real normal/20s timeout/SIGINT/SIGTERM/TERM-resistant shutdown cases8.860/20.880/7.625/7.220/25.393s. Owning controllers, not probes, stop/reap exact verified daemon/client leases; all15 recorded PIDs absent; pidfd/directory/signal/subreaper state restored. Complete Python380/380:171core/148observer/61owner, earlier53 overlaps61. Current14 source inputs and ten-input009 manifest/92 archive members byte-rechecked; original real timeout red and initial schema-review error preserved. Zero jcmd/library/native/strict packaged consumer executions.",
+        "evidence": [
+          "docs/development/evidence/build/dependency-fixtures/owned-daemon-timeout-red-20261027/lead-review.json",
+          "docs/development/evidence/build/dependency-fixtures/owned-daemon-cleanup-20261027/lead-independent-review.json"
+        ],
+        "scope": "Only controlled-single-root Linux installed Gradle9.7.1/JDK17; not ordinary wrapper/composite/other-host/arbitrary-descendant/controller-SIGKILL cleanup, production dependency enforcement or independent trust."
+      },
+      {
+        "command": "git show --check --format=fuller a19de305; later staged and worktree checks required in full preflight",
+        "result": "Observed nonzero2: extra EOF blank line in a new file omitted by earlier worktree-only whitespace checking. Lead shell incorrectly continued into local commit; no remote push or CI dispatch before repair. Red and local history preserved; explicit010 manifest/EOF/procedure repair is pending fresh held preflight, not a test/closure claim.",
+        "evidence": "docs/development/evidence/staged-preflight-new-file-red-20261027/receipt.json"
+      },
+      {
+        "command": "Source-held staged-source preflight015:23 exact bounded commands in checks.json/driver.py, including cached and worktree whitespace checks",
+        "result": "PASSED23/23 commands and1014/1014 Python tooling methods:226CI/171core/148observer/61owner/408other. Intended sources staged before freeze;15,420 inputs held and byte-rechecked during independent lossless archive review. Strict MkDocs/actionlint and six actual HTML anchors pass; explicit010/009 binding and entire parser AST/eight unchanged core implementations checked against a19de305. Earlier red/local commit retained; counts overlap prior tooling runs. Zero fresh Gradle cleanup, Apple/native/library or strict packaged consumers.",
+        "evidence": "docs/development/evidence/ci-preflight-20261027-015/lead-review.json",
+        "scope": "Local source-held tooling/documentation/preflight only; not immutable runtime, ordinary dependency enforcement/trust or release acceptance."
+      },
+      {
+        "command": "Immutable consumer-core-io40486697786 atd2b47840e352e0e04c3ae5c19d8b81b04fd967ab; actual four staging tasks/static report/independent child, commands in reviewed receipt",
+        "result": "FAIL consumer: producer0/244.08s with all four actual markers,150 files/323460bytes,308 partial static checks and20 artifact-hash bindings; child1/19.01s on JVM java receiver shadowing Java package expression references, before resolution/tests.737 Git-bound before/after inputs and six copied fixture files match. Zero consumer methods/XML; no candidate cache upload/leak observed because prior jobs failed. Full21-root/native/legal/ABI/security gates unchanged.",
+        "evidence": "docs/development/evidence/github-actions/40486697786/lead-independent-review.json"
+      },
+      {
+        "command": "Bounded copied standalone consumer Gradle help, normal official dependency acquisition after retained offline failure; exact command/source/fixture/cache receipts",
+        "result": "PASS DSL/configuration only0/19.773s at741 held inputs; prior offline help1/19.414s on uncached error_prone_annotations2.27.0 preserved. Zero candidate resolution, consumer/library tests. Uses private producer plugin cache only for this nonconsumer diagnostic; not fresh-child Gradle execution or complete21-root DSL verification.",
+        "evidence": [
+          "docs/development/evidence/consumer-metadata-cache-repair-20261027/dsl-help001/receipt.json",
+          "docs/development/evidence/consumer-metadata-cache-repair-20261027/dsl-help002/receipt.json"
+        ]
+      },
+      {
+        "command": "Seven frozen commands:55 Core/IO metadata/controller,9 dependency-key,12 workflow,7 Alert source,26 iOS receipt,15 consumer lexical methods plus actionlint; exact commands/source snapshots in receipt",
+        "result": "PASS124 Python methods/actionlint at743 held inputs; synthetic/lexical only, overlapping earlier53/55 and13/15 guard runs. Rejects arbitrary labels/URLs/types/checksums/root links, duplicate metadata keys/missing classpaths/methods/stale reports, preexisting child homes and candidate-group appearance; preserves changed staging/copied sources even on failure. Zero native/packaged consumer methods and no ordinary trust/OS sandbox/detached-process attestation.",
+        "evidence": "docs/development/evidence/consumer-metadata-cache-repair-20261027/final-scoped/receipt.json"
+      },
+      {
+        "command": "Focused test_dependency_cache_inputs/test_cache_selection/test_workflow_source selection plus Actionlint; held1064 inputs, precise receipts linked below.",
+        "result": "PASS43/43 synthetic methods,zero fail/error/skip. Initial two methods/nine failed subtest outcomes preserved. Actual key now includes camera build/settings; all old selected declarations held in selector comparison. ZERO native/cache-action executions or measured speedup.",
+        "scope": "Key partition/omission repair only; success-only saves/permissions/cache paths unchanged. Failure-safe cache save, independent dependency trust/locks/provenance/full platform/consumer/legal/security/release gates not cleared.",
+        "evidence": [
+          "docs/development/evidence/dependency-cache-camera-20261030/review.json",
+          "docs/development/evidence/dependency-cache-camera-20261030/README.md"
+        ]
+      },
+      {
+        "command": "Focused library-dependency-cache and key26 synthetic methods, disjoint workflow-matrix34 methods and Actionlint; actual local known-group cache/declaration read-only inspection.",
+        "result": "PASS60 distinct important synthetic methods (13 new CLI/safety functions) and Actionlint; initial eight methods/two failures preserved. Actual81 configured declarations bind validator; two known local candidate payload/metadata paths absent, no cache bodies read/deleted. ZERO hosted cache saves or measured speedup.",
+        "scope": "Library-only exact restore/save can retain registry bytes after native test failure, subject to successful same-key/revision/selection/known-candidate before-after fences and no cancellation. Native failure stays red. Core/IO and WebView consumer success-only caches/fresh child homes unchanged. Independent checksum/lock/provenance/security/release criteria and BUILD-007 status not promoted.",
+        "evidence": [
+          "docs/development/evidence/dependency-cache-failure-safe-20261030/README.md",
+          "docs/development/evidence/dependency-cache-failure-safe-20261030/review.json"
+        ]
+      },
+      {
+        "command": "CI41111395809 scripts/ci suite and subsequent exact two failed source-guard methods.",
+        "result": "CI1149 synthetic methods/1147pass/two stale four-key-count failures; ZERO cache-action/library/native execution. Two focused failures reproduce, then2/2 pass with four exact recipes/one delegated restored-primary action linkage; workflow/cache implementation unchanged.",
+        "scope": "No ordinary dependency trust, checksum/native/legal/advisory/ABI/consumer/release inference. Existing60 cache safety/key/matrix outcomes remain separate same-input evidence; unchanged camera/compile outcomes reused rather than replayed.",
+        "evidence": [
+          "docs/development/evidence/android-camera-provider-20261030/restoration-ci005/README.md",
+          "docs/development/evidence/dependency-cache-failure-safe-20261030/guard-recovery001/README.md"
+        ]
+      },
+      {
+        "command": "Read-only actual41112748929 cache/log/artifact review and additive2026-10-31 terminal jobs readback; no workflow rerun.",
+        "result": "Exact-primary cache miss then failure-safe saved-log/REST9774070098/485900626bytes; before/after81-declaration candidate-absence fences pass. Later step26 completed/success independently observed, original nonterminal/refusals preserved. Native remains4/4 failed.",
+        "scope": "Registry/compiler download reuse only; no source outputs, signing, XML or own candidate packages cached. Not modified-artifact rejection, normal empty-cache frozen Yarn/Python enforcement, full resolved-graph security scan or ordinary Gradle dependency trust. No BUILD-007/#40 closure.",
+        "evidence": [
+          "docs/development/evidence/android-camera-provider-20261030/restoration-ci006/cache-review.json",
+          "docs/development/evidence/android-camera-provider-20261030/restoration-ci006/terminal-readback-addendum.json"
+        ]
+      },
+      {
+        "command": "Existing private U4-f46114c63e0fc367 and U4-1f72e180af608ea3 bounded Gradle requests; exact symbol-redacted request/task/runtime/source correspondence in the archive. No execution during integration.",
+        "result": "Original Gradle1/54.01s at unbounded Action<T>; recovery Gradle0/46.01s after <T : Any> plus three exact owning pins. Five tasks executed/five up-to-date; root sentinel1/gate unselected,12 typed/provider bindings,52 held source inputs/four original task receipts. Root verifies56 archival files/55 checksums; original failures preserved and accepted actions not replayed.",
+        "scope": "Private compiler/sentinel prerequisite only; no U1/U2/U3/strict classifier/root gate adoption, detached/composite cleanup/network sandbox/RSS enforcement, ordinary frozen/empty-cache integrity or supply-chain/security/release acceptance.",
+        "evidence": [
+          "docs/development/evidence/yarn-upgrade-task-fixture-20261101/README.md",
+          "docs/development/evidence/yarn-upgrade-task-fixture-20261101/readback001.json",
+          "docs/development/evidence/yarn-upgrade-task-fixture-20261101/INTEGRATION.json"
+        ]
+      },
+      {
+        "command": "First-only controlled METADATA203 Linux/JDK17 installed-Gradle batch: bootstrap, strict baseline, wrong-POM-SHA, missing-hash; independent passive actual/source/results review, no replay.",
+        "result": "Qualified four actual invocations with exits0/0/1/1, suite31.186s/outer0/31.816441473s. Baseline locks/resolves local parent+leaf1.0. Sole48-byte POM comment mutation matches the exact active checksum-mismatch row; sole removed leaf-JAR verification entry matches the exact active missing-checksum row. Original1188/1266 maps and010 ten pins hold. Original negative success/completeness/checksum-exercised flags remain false; expected IntegrityError remains, not a fabricated all-cases green.",
+        "scope": "Controlled fixture only, not ordinary dependency trust/security/consumer/native/release acceptance. Four clients directly reaped; four daemons exited/absent/closed but not-waitable-by-controller, zero controller daemon reaps; no TERM/KILL. Settings/buildscript/detached graphs and copied-wrapper ownership remain unverified. Prelaunch and reviewer bookkeeping/export-guard refusals retained; precise boundary classification finds twelve legitimate relative graphs/root keys and no absolute private-root/credential matches. #40 remains open.",
+        "evidence": [
+          "docs/development/evidence/current-platform-recovery-20261101/build007-metadata203/README.md",
+          "docs/development/evidence/current-platform-recovery-20261101/build007-metadata203/ACTUAL-REVIEW.json",
+          "docs/development/evidence/current-platform-recovery-20261101/build007-metadata203/INPUT-READBACK.json",
+          "docs/development/evidence/current-platform-recovery-20261101/build007-metadata203/export-guard/GUARD-CLASSIFICATION.json"
+        ]
+      }
+    ],
+    "remaining": [
+      "Implement/acquire Gradle SHA256 artifact+metadata verification and resolvable graph version locks for root/convention builds and all conditional target/test/tool graphs; source-free graph task must record/fail unresolved scope.",
+      "Preserve successful003 JS/Wasm project-lock bootstrap, JS003286/286, Wasm004290/290 and JS004290/290 browser evidence, and cold-tooling001 installation alongside earlier TLS/timeout/JS/Wasm failures. Prove normal frozen/drift/integrity rejection and script suppression in isolated fixtures; verify exact VCS bytes and separate tooling closure/warm-skip/tamper behavior. Further supported-platform/feature checks remain; successful bootstrap/browser/tooling installation does not establish policy or trust gates.",
+      "Independent trust review, full resolved-graph advisory/license checks and missing/mutated artifact/metadata/locked-version tamper fixtures remain required. Docs Linux3.12 checksum enforcement is verified but registry-bootstrap trust is not independent.",
+      "Actual dependency fixture004 remains failed/incomplete with three external clients and no daemon observation; missing-daemon cause unknown. Core006164 and observer003108 offline tests/independent reviews do not replace complete actual runtime bindings. The 2026-10-26 owner decision permits routine fixture/acquisition verification without another approval; these browser/helper results do not satisfy the actual runtime/ownership/source-SDK safeguards.",
+      "Later host00221/21 and browser-target metadata003 success do not change this unresolved status. IO metadata001 exposes45 missing common metadata artifacts and002 an uncached Android lint tool; narrower generation/read-only payload checks are not a full resolved/locked/verified graph. Preserve these failures; no fixture005, dependency acquisition, policy bypass or provenance/consumer/legal clearance follows.",
+      "Current additive actual005/006 and008 evidence supersedes earlier unexecuted005 observations, not original receipt bytes. All four actual006 lock rejections are recognized by exact read-only replay; a fresh complete fixture/runtime witness, actual daemon ancestry/ownership, ordinary root/convention graphs/locks/checksums and independent trust remain open. No global scan, guessed PID or silent checksum refresh is authorized by a failed witness.",
+      "Actual007 now verifies the exact selected six-invocation controlled fixture/runtime scope, superseding earlier missing-daemon and selected removed-lock verification blockers only. Full mutated-checksum/settings/detached/script/tool graph, ordinary strict root/convention locks/checksums, empty-cache/frozen installs, independent full advisory/license/provenance and platform/release gates remain. Normal exact PID absence is not proof that original client-group termination controls daemon-self groups on timeout/interruption; owning forced-cleanup verification requires a separate scoped fix/test, not arbitrary PID signals.",
+      "Additive009 supersedes the earlier forced-cleanup gap only for the actually exercised controlled-single-root Linux installed Gradle9.7.1/JDK17 fixture: old20s leak is retained and five owning-controller cleanup scenarios pass. Ordinary wrappers/composites/other hosts/arbitrary descendants/controller SIGKILL and the full ordinary-lock/checksum/trust/consumer/native requirements remain open.009 is exact input binding, not permission for later implicit checksum refresh or independent security certification.",
+      "Execute fresh immutable ios-ui and consumer-core-io affected profiles with v2 keys/uncached child home and independently inspect actual12 application methods/seven consumer methods/four classpaths/hash/cleanup receipts. Preserve prior failures; all full21-root/native/device/minimum-platform/ABI/legal/ordinary dependency-trust and detached-process gates remain, with no finding or release promotion from DSL/Python/static passes.",
+      "2026-10-30 failure-safe library dependency cache: source/60 important synthetic guards/local known-group inspection pass. Review actual hosted restore/miss/precheck/postcheck/save and later exact-key hit; no claim of cache-action execution or measured efficiency yet. Consumer success-only policy/ordinary integrity/advisory/license/native/ABI/release gates remain.",
+      "Private U4 compiler recovery is accepted only for the archived sentinel prerequisite. Rebase U1/U2/U3 exact current-source requests and prove their unchanged strict classifier/ownership/resource requirements before execution acceptance; no root prototype adoption or #40 trust clearance from U4."
+    ],
+    "compatibility": "No auto-collected checksum is described as independently trusted; baseline audit archives unchanged."
+  },
+  {
+    "id": "BUILD-008",
+    "status": "verified",
+    "changes": [
+      "Removed unsafe inherited publishing workflows remain inert; root version grammar validated; local verification cannot contact arbitrary/remote repositories.",
+      "Shared preview-boundary batch: reviewed every original acceptance criterion against actual owning version-policy JUnit, configured publisher/source-set model, source-policy guards and immutable root negative. Closed #151 immediately; already-closed #41 was only reverified, with original closed_at preserved."
+    ],
+    "affected_paths": [
+      "build.gradle.kts",
+      "convention-plugins/src/main/kotlin/module.publication.gradle.kts",
+      "convention-plugins/src/main/kotlin/io/github/apdelrahman1911/nativecmpkit/buildlogic/PublicationVersionPolicy.kt",
+      "convention-plugins/src/test/kotlin/io/github/apdelrahman1911/nativecmpkit/buildlogic/PublicationVersionPolicyTest.kt",
+      "scripts/ci/preview-boundary.init.gradle.kts",
+      "scripts/development/test_preview_boundary_batch.py",
+      "docs/roadmap/README.md"
+    ],
+    "tests": [
+      {
+        "command": "./gradlew help --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "New native/staging/notices/ABI conventions compiled and projects configured; exit0,25.01s. No native/publication/ABI check/source test execution implied.",
+        "evidence": "docs/development/evidence/build/native-staging-abi-configuration-retry.log.result.json"
+      },
+      {
+        "command": ":convention-plugins:test --tests PublicationVersionPolicyTest + actual verifyPreviewBoundaryBatch; four Python source guards; actual root tainted-version rejection; original-criteria/source/GitHub readback review",
+        "result": "4/4 actual owning JUnit methods; 4/4 Python methods; Gradle model21configured publishers/145configured publications, exit0/63.02s. 841held dirty executed inputs subsequently byte-bound to immutable64e6c2ed without replay. Separate immutable actual root rejects tainted version before task execution, expected exit1/15s. Not145built artifacts; retired inherited shell helpers remain inert/unexecuted. All original criteria accepted for truthful scope/version containment; maps/media/scheduler remain unimplemented.",
+        "evidence": [
+          "docs/development/evidence/preview-boundary-batch-important-20261029/closure/BUILD-008-acceptance.json",
+          "docs/development/evidence/preview-boundary-batch-important-20261029/closure/BUILD-008-verified-readback.json",
+          "docs/development/evidence/preview-boundary-batch-important-20261029/lead-batch-review.json",
+          "docs/development/evidence/preview-boundary-batch-important-20261029/immutable-source-binding.json",
+          "docs/development/evidence/preview-boundary-batch-important-20261029/root-negative002/review.json"
+        ]
+      }
+    ],
+    "remaining": [],
+    "compatibility": "Containment currently prohibits publication/Pages; removed historical workflows remain archived, not rewritten.",
+    "verification_scope": "Every original criterion reviewed in shared important tests; prior remaining prose archived. #151 newly closed/completed; #41 existing completed closure retained without state mutation. Version grammar/public identities unchanged, experimental features not implemented/enabled. No publication/staging or whole native/platform/ABI/packaged-consumer/dependency/provenance/legal/security/release gate claim."
+  },
+  {
+    "id": "BUILD-009",
+    "status": "verified",
+    "changes": [
+      "Vendor-neutral JDK17 daemon criteria retained; bounded Gradle help configured successfully with installed compatible JDK.",
+      "Observe actual root Gradle JDK17 daemon, require selected launcher correspondence, and verify the unmodified current migrated checkout offline with provisioning/auto-detection disabled and only installed OpenJDK17."
+    ],
+    "affected_paths": [
+      "gradle/gradle-daemon-jvm.properties",
+      "gradle.properties",
+      "scripts/ci/daemon-jvm.init.gradle.kts",
+      "scripts/ci/daemon_jvm.py",
+      "scripts/ci/test_daemon_jvm.py"
+    ],
+    "tests": [
+      {
+        "command": "./gradlew help --max-workers=2 --no-configuration-cache -Dorg.gradle.jvmargs=-Xmx2048m -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Initial dependency/convention configuration exit0; no library tests; later DSL requires its own receipt",
+        "evidence": "docs/development/evidence/build/initial-configuration.log.result.json"
+      },
+      {
+        "command": "./gradlew --offline help with observed auto-download=false, auto-detect=false, only installed OpenJDK17 path; actual-daemon witness in accepted immutable five-target CI",
+        "result": "e6a8ada7 configuration exit0/48.01s, zero library tests; all776 own-Git inputs unchanged/matched. Actual Ubuntu OpenJDK17.0.20 local daemon; actual Eclipse Adoptium17.0.20.1 hosted Linux/macOS/Windows/JS/Wasm daemons match launcher. Satisfies original installed-JDK/CI-selection criteria, not general dependency/toolchain/release gates. Issue42 already closed during migration2026-10-24; no new closure counted.",
+        "evidence": [
+          "docs/development/evidence/jdk17-important-20261028/review.json",
+          "docs/development/evidence/jdk17-important-20261028/actual-ci-daemons.json",
+          "docs/development/evidence/jdk17-important-20261028/no-provisioning.init.gradle.kts"
+        ]
+      }
+    ],
+    "remaining": [],
+    "compatibility": "No build dependency/toolchain version downgrade; default heaps/workers bounded."
+  },
+  {
+    "id": "BUILD-010",
+    "status": "verified",
+    "changes": [
+      "Shared incremental host-native task declares source,lock,toolchain,version,revision,dirty state and generated resource outputs; unnecessary foreign targets never built locally.",
+      "Desktop resource copy keeps duplicatesStrategy=FAIL; only identical normalized source-path/destination repetitions from the overlapping KGP hierarchy are deduplicated. Distinct-origin equal-byte collisions still fail.",
+      "Execute isolated actual native resource repeat/input-mutation checks, preserving constant dirty provenance and validating host-only manifests; fresh four-method JVM contract uses UP-TO-DATE host payloads."
+    ],
+    "affected_paths": [
+      "convention-plugins/src/main/kotlin/NativeLibraries.kt",
+      "scripts/native/artifacts.py",
+      "scripts/ci/resource-collision-probe.init.gradle.kts"
+    ],
+    "tests": [
+      {
+        "command": "python3 -m unittest discover -s scripts/native -p 'test_*.py' -v",
+        "result": "24 offline tooling tests passed; synthetic headers, not Cargo/JNI/runtime evidence",
+        "evidence": "docs/development/evidence/build/native-artifact-self-tests.log"
+      },
+      {
+        "command": "./gradlew help --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "New native/staging/notices/ABI conventions compiled and projects configured; exit0,25.01s. No native/publication/ABI check/source test execution implied.",
+        "evidence": "docs/development/evidence/build/native-staging-abi-configuration-retry.log.result.json"
+      },
+      {
+        "command": "./gradlew :calf-file-picker:desktopProcessResources --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Initial ordinary resource attempt exit1 because rustup was absent from the tool shell PATH; preserved failure, not source/runtime evidence.",
+        "evidence": "docs/development/evidence/build/resource-identical-origin-retry.log.result.json"
+      },
+      {
+        "command": "./gradlew :calf-file-picker:desktopProcessResources --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "With the declared Cargo PATH, actual Linux-x64 native/resource task exit0,7s; Cargo incremental, not fresh/full-matrix compilation.",
+        "evidence": "docs/development/evidence/build/resource-identical-origin-path-retry.log.result.json"
+      },
+      {
+        "command": "./gradlew :calf-file-picker:desktopProcessResources --init-script scripts/ci/resource-collision-probe.init.gradle.kts --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Expected exit1,10.04s; independently equal bytes from a distinct source path collided at the same destination and strict copy rejected them.",
+        "evidence": "docs/development/evidence/build/resource-distinct-origin-negative.log.result.json"
+      },
+      {
+        "command": "./gradlew :calf-file-picker:desktopProcessResources --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Ordinary task restored exit0,7s; native/preparation UP-TO-DATE; processed MIME/native binary/manifest bytes independently matched generated inputs.",
+        "evidence": "docs/development/evidence/build/resource-post-negative-restore.log.result.json"
+      },
+      {
+        "command": "Actual locked/offline Linux desktop resource tasks twice; independent source/Cargo.lock/rust-toolchain byte mutation/restoration; fresh :calf-file-picker:desktopTest --tests com.mohamedrejeb.calf.picker.PickerContractTest",
+        "result": "Base1ceb9d68:9 actual Gradle commands exit0, actual JDK17 daemons. Both native/resource task groups UP-TO-DATE on unchanged repeat; independent exact nonsemantic source/lock changes rebuild only picker, shared toolchain change rebuilds both. Native/owning code remains Git blobs;360 hash comparisons/37 unique blobs match documented fixtures and stay unchanged per command. README-only control keeps dirty=true constant; no compiler/dependency graph version change or benchmark claim. Actual JVM4/4, one fresh XML, no failure/error/skip or foreign-target builds, host native tasks UP-TO-DATE. Original successful commands reused after controller-only repairs; all failures preserved. Closed145 directly after all3 original criteria/source/results review2026-10-28T09:49:35Z; not native full-matrix/JNI/dependency/legal/security/ABI/consumer/release clearance.",
+        "evidence": [
+          "docs/development/evidence/native-incremental-important-20261028/lead-source-and-results-review.json",
+          "docs/development/evidence/native-incremental-important-20261028/acceptance-review.json",
+          "docs/development/evidence/native-incremental-important-20261028/fixture-recipes.json",
+          "docs/development/evidence/native-incremental-important-20261028/issue-145-after.json"
+        ]
+      }
+    ],
+    "remaining": [],
+    "compatibility": "Legacy task aliases retained; nonhermetic native Gradle build caching deliberately disabled."
+  },
+  {
+    "id": "BUILD-011",
+    "status": "verified",
+    "changes": [
+      "Strict per-module staging rejects unrelated native paths; module-scoped embedded notices avoid new duplicate classpath legal-resource paths.",
+      "Desktop resource copy keeps duplicatesStrategy=FAIL; only identical normalized source-path/destination repetitions from the overlapping KGP hierarchy are deduplicated. Distinct-origin equal-byte collisions still fail."
+    ],
+    "affected_paths": [
+      "scripts/native/artifacts.py",
+      "convention-plugins/src/main/kotlin/NativeLibraries.kt",
+      "convention-plugins/src/main/kotlin/PublicationNotices.kt",
+      "scripts/ci/resource-collision-probe.init.gradle.kts"
+    ],
+    "tests": [
+      {
+        "command": "python3 -m unittest discover -s scripts/native -p 'test_*.py' -v",
+        "result": "24 offline tooling tests passed; synthetic headers, not Cargo/JNI/runtime evidence",
+        "evidence": "docs/development/evidence/build/native-artifact-self-tests.log"
+      },
+      {
+        "command": "./gradlew help --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "New native/staging/notices/ABI conventions compiled and projects configured; exit0,25.01s. No native/publication/ABI check/source test execution implied.",
+        "evidence": "docs/development/evidence/build/native-staging-abi-configuration-retry.log.result.json"
+      },
+      {
+        "command": "./gradlew :calf-file-picker:desktopProcessResources --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Initial ordinary resource attempt exit1 because rustup was absent from the tool shell PATH; preserved failure, not source/runtime evidence.",
+        "evidence": "docs/development/evidence/build/resource-identical-origin-retry.log.result.json"
+      },
+      {
+        "command": "./gradlew :calf-file-picker:desktopProcessResources --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "With the declared Cargo PATH, actual Linux-x64 native/resource task exit0,7s; Cargo incremental, not fresh/full-matrix compilation.",
+        "evidence": "docs/development/evidence/build/resource-identical-origin-path-retry.log.result.json"
+      },
+      {
+        "command": "./gradlew :calf-file-picker:desktopProcessResources --init-script scripts/ci/resource-collision-probe.init.gradle.kts --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Expected exit1,10.04s; independently equal bytes from a distinct source path collided at the same destination and strict copy rejected them.",
+        "evidence": "docs/development/evidence/build/resource-distinct-origin-negative.log.result.json"
+      },
+      {
+        "command": "./gradlew :calf-file-picker:desktopProcessResources --max-workers=2 --no-configuration-cache '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process",
+        "result": "Ordinary task restored exit0,7s; native/preparation UP-TO-DATE; processed MIME/native binary/manifest bytes independently matched generated inputs.",
+        "evidence": "docs/development/evidence/build/resource-post-negative-restore.log.result.json"
+      },
+      {
+        "command": "Actual :calf-file-picker:desktopJar :calf-share:desktopJar at immutable9608ca19; two focused native tool regressions; production artifacts.py assemble positive/foreign-only/mixed with actual extracted Linux bytes",
+        "result": "All3 original module-scoping requirements verified. Both desktopJar/native preparation tasks ran; command0/37.01s/JDK17/795 own-Git inputs held, zero runtime tests. Actual picker453188bytes/120entries and share256034bytes/84entries have zero duplicate entries and disjoint native/manifest paths; embedded bytes match actual staged/processed resources, clean current revision/version/source/CPU manifest contract. Six actual staging commands: own payloads2 accepted, foreign-only/missing-own2 and mixed2 fail closed; no candidate binaries uploaded. Focused synthetic2/2 methods exercise2modules×5platforms, not native runtime. #146 readback was ALREADY migration-closed; this is additive verification, not another closure. Full native distribution/upload-download/JNI/BUILD-003/ABI/consumer/legal/security/release gates remain separate. Prior rustup/PATH failure retained.",
+        "evidence": [
+          "docs/development/evidence/native-jar-scope-important-20261028/jar001/accepted-review.json",
+          "docs/development/evidence/native-jar-scope-important-20261028/tooling002/receipt.json",
+          "docs/development/evidence/native-jar-scope-important-20261028/issue-146-existing-state.json"
+        ]
+      }
+    ],
+    "remaining": [],
+    "compatibility": "Migration removal of unsafe workflows preserved; only own native library paths allowed."
+  },
+  {
+    "id": "BUILD-012",
+    "status": "verified",
+    "changes": [
+      "Picker owner upgraded/pinned rfd0.17.2; resulting lock no longer contains prior ashpd/zbus/zvariant chain.",
+      "2026-10-29: actual owning Linux GTK/JNI open/multiple/folder/empty/binary-save/each-kind cancellation and fresh reopen reviewed as one maintained portal-chain batch; #147 closed/completed directly after all three original criteria review, before additive documentation. The save driver replaces the complete native entry without changing production destination paths."
+    ],
+    "affected_paths": [
+      "calf-file-picker/native/Cargo.toml",
+      "calf-file-picker/native/Cargo.lock"
+    ],
+    "tests": [
+      {
+        "command": "cargo-audit0.22.2 audit --file <each committed native Cargo.lock> --db <Git-bound RustSec40f5be6f> --no-fetch --deny warnings --json",
+        "evidence": [
+          "docs/development/evidence/native-security-batch-important-20261029/direct-rustsec001/actual-scan-review.json",
+          "docs/development/evidence/native-security-batch-important-20261029/direct-rustsec001/database-and-tool.json"
+        ],
+        "result": "Two actual scans exit0:93picker/48share complete unions, zero vulnerabilities and warnings; no ignore/target/severity/stale filters, informational warnings included.5native inputs held and Git-bound to67539481; all1381loaded advisory markdowns (1361crate +20Rust-toolchain) match exact Git tree. Tool JSON commit/time fieldsnull; independent Git binding is explicit. Initial archive-review crate-only count assumption is preserved/corrected without replaying successful scans. Exact source install=0.22.2/--locked/Rust1.98 exit0/383.1s is compilation, not NativeCmpKit runtime testing. #147 remainsopen; functionality/security/release criteria are not promoted."
+      },
+      {
+        "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts --init-script scripts/ci/daemon-jvm.init.gradle.kts :calf-file-picker:desktopTest --tests com.mohamedrejeb.calf.picker.NativeLinuxPortalFunctionalityTest.folderAndSaveDialogsReturnTheSelectedDirectoryAndExactEmptyAndBinaryFiles",
+        "evidence": [
+          "docs/development/evidence/linux-portal-functionality-batch-important-20261029/save-recovery003/github-ci001/review.json",
+          "docs/development/evidence/linux-portal-functionality-batch-important-20261029/save-recovery003/github-ci001/original-criteria-review-BUILD012.json",
+          "docs/development/evidence/linux-portal-functionality-batch-important-20261029/save-recovery003/github-ci001/closure-BUILD012/verified-closure.json"
+        ],
+        "result": "PASS: immutable40872975000/ba59440f fresh1/1 exact folder/empty/binary-save method, one XML, Gradle0/267.08s/all868historical-Git inputs. Real GTK FileChooser-v3/EXTERNAL private bus and three clean owned service stops. Completed unchanged local open/multiple and cancellation methods are explicitly reused, not fresh; whole original runs remain FAILED1/2 and1/1/Gradle143 disk stop. Unchanged93/48 native lock unions, two direct RustSec scans/92OSV queries and five-host/twenty locked builds are reused. All three original criteria fulfilled for pinned1.98 and testedX11/GTK contract; readback #147 CLOSED/completed. No hosted binary/manifest hash or whole143-worker/full-shell/minimum/ABI/full-consumer/dependency/legal/security/release certificate."
+      }
+    ],
+    "remaining": [],
+    "compatibility": "Old advisories were informational unmaintained warnings, not established exploits; runtime correctness not inferred from dependency removal. All original BUILD-012 maintenance-chain requirements are fulfilled for pinned Rust/Cargo1.98/tested Linuxx64/X11 GTK FileChooser-v3; full KDE/GNOME/Wayland shell/native-parent, minimum-platform, full native artifact provenance/ABI/consumer, ordinary dependency trust/legal/security/release requirements are independent gates, not remaining checks on this verified finding."
+  }
+]

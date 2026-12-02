@@ -1,4 +1,4 @@
-// Modified for NativeCmpKit migration (2026-10-24): sample identity only.
+// Modified for nativeCmpkit migration (2026-10-24): sample identity only.
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -18,18 +18,18 @@ kotlin {
 
     sourceSets.jvmMain.dependencies {
         implementation(projects.sample.common)
-        implementation(projects.kiraFilePicker)
-        implementation(projects.kiraShare)
+        implementation(projects.nativecmpkitFilePicker)
+        implementation(projects.nativecmpkitShare)
         implementation(compose.desktop.currentOs)
     }
 }
 
 compose.desktop {
     application {
-        mainClass = "MainKt"
+        mainClass = "io.github.apdelrahman1911.nativecmpkit.sample.desktop.MainKt"
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "NativeCmpKit"
+            packageName = "nativeCmpkit"
             packageVersion = "1.0.0"
 
             macOS {

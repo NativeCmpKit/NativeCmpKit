@@ -1,18 +1,36 @@
+// Modified for nativeCmpkit (2026-10-24): correctness, lifecycle, testing and build hardening.
 plugins {
     id("compose.multiplatform")
+    id("desktop.javafx")
 }
 
 kotlin {
+    sourceSets.commonTest.dependencies {
+        implementation(libs.kotlinx.coroutines.test)
+    }
+
+    // Actual Android Bitmap/encoder checks on a JVM native-graphics host, not a device claim.
+    sourceSets.named("androidHostTest").dependencies {
+        implementation(libs.junit)
+        implementation(libs.robolectric)
+    }
+
+    // Actual sample coroutine-owner disposal, not a substitute for library integration suites.
+    sourceSets.desktopTest.dependencies {
+        implementation(libs.compose.ui.test)
+    }
+
     listOf(
         iosArm64(),
         iosSimulatorArm64(),
     ).forEach { iosTarget ->
         iosTarget.binaries.framework {
-            baseName = "Common"
+            baseName = "NativeCmpKit"
+            binaryOption("bundleId", "io.github.apdelrahman1911.nativecmpkit.framework")
             isStatic = true
 
-            // IMPORTANT: Exporting kira-ui is required for some functionalities to work
-            export(projects.kiraUi)
+            // IMPORTANT: Exporting nativecmpkit-ui is required for some functionalities to work
+            export(projects.nativecmpkitUi)
         }
     }
 
@@ -23,17 +41,17 @@ kotlin {
 
         implementation(libs.kotlinx.datetime)
 
-        // Kira
-        api(projects.kiraUi)
-        implementation(projects.kiraFilePicker)
-        implementation(projects.kiraFilePickerCoil)
-        implementation(projects.kiraPermissions)
-        implementation(projects.kiraWebview)
-        implementation(libs.jetbrains.navigation.compose)
-        implementation(projects.kiraNavigation)
-        implementation(projects.kiraCameraPicker)
-        implementation(projects.kiraShare)
-        implementation(projects.kiraCupertinoIcons)
+        // NativeCmpKit
+        api(projects.nativecmpkitUi)
+        implementation(projects.nativecmpkitFilePicker)
+        implementation(projects.nativecmpkitFilePickerCoil)
+        implementation(projects.nativecmpkitPermissions)
+        implementation(projects.nativecmpkitWebview)
+        implementation(projects.nativecmpkitNavigation)
+        implementation(projects.nativecmpkitGeo)
+        implementation(projects.nativecmpkitCameraPicker)
+        implementation(projects.nativecmpkitShare)
+        implementation(projects.nativecmpkitCupertinoIcons)
 
         // Coil
         implementation(libs.coil.compose)
@@ -44,6 +62,7 @@ kotlin {
     }
 
     sourceSets.androidMain.dependencies {
+        implementation("androidx.exifinterface:exifinterface:1.4.2")
         implementation(libs.kotlinx.coroutines.android)
         implementation(libs.ktor.client.okhttp)
     }
@@ -57,6 +76,10 @@ kotlin {
 
     sourceSets.iosMain.dependencies {
         implementation(libs.ktor.client.darwin)
+    }
+
+    sourceSets.webMain.dependencies {
+        implementation(libs.kotlinx.browser)
     }
 
     sourceSets.jsMain.dependencies {
