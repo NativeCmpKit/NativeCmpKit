@@ -29,7 +29,9 @@ internal class DocumentPickerDelegate(
 
     /** Arms this delegate for a new presentation of [picker]; call it before presenting. */
     fun attachTo(picker: UIDocumentPickerViewController) {
-        check(!attachedOnce) { "Use a new delegate for each document-picker session" }
+        check(!attachedOnce && finished.value == 0) {
+            "Use a new delegate for each document-picker session"
+        }
         attachedOnce = true
         attachedPicker = picker
         picker.delegate = this
@@ -65,8 +67,12 @@ internal class DocumentPickerDelegate(
     fun close() {
         finished.compareAndSet(0, 1)
         dismissed.compareAndSet(0, 1)
-        attachedPicker?.delegate = null
-        attachedPicker?.presentationController?.delegate = null
+        attachedPicker?.let { picker ->
+            if (picker.delegate == this) picker.delegate = null
+            picker.presentationController?.let { presentation ->
+                if (presentation.delegate == this) presentation.delegate = null
+            }
+        }
         attachedPicker = null
     }
 }

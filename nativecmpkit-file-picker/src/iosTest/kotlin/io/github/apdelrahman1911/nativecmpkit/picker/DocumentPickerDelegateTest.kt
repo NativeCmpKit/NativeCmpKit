@@ -3,9 +3,11 @@ package io.github.apdelrahman1911.nativecmpkit.picker
 import platform.Foundation.NSURL
 import platform.UIKit.UIDocumentPickerViewController
 import platform.UIKit.UIPresentationController
+import platform.UIKit.presentationController
 import platform.UniformTypeIdentifiers.UTTypeData
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 /**
  * A dismissal can report through `documentPickerWasCancelled`, through
@@ -68,6 +70,50 @@ class DocumentPickerDelegateTest {
         next.documentPicker(picker, didPickDocumentsAtURLs = listOf(NSURL.fileURLWithPath("/tmp/b.pdf")))
 
         assertEquals(listOf("cancelled", "picked [b.pdf]"), outcomes)
+    }
+
+    @Test fun callbacksFromAnotherPickerCannotFinishTheSession() {
+        val foreign = UIDocumentPickerViewController(forOpeningContentTypes = listOf(UTTypeData))
+        val url = NSURL.fileURLWithPath("/tmp/a.pdf")
+        delegate.attachTo(picker)
+        try {
+            delegate.documentPickerWasCancelled(foreign)
+            delegate.documentPicker(foreign, didPickDocumentAtURL = url)
+            delegate.presentationControllerDidDismiss(UIPresentationController(foreign, null))
+            assertEquals(emptyList(), outcomes)
+            delegate.documentPicker(picker, didPickDocumentAtURL = url)
+            assertEquals(listOf("picked [a.pdf]"), outcomes)
+        } finally {
+            delegate.close()
+        }
+    }
+
+    @Test fun closingAnOldDelegateLeavesItsReplacementAttached() {
+        val replacement = DocumentPickerDelegate(onPicked = {}, onCancelled = { outcomes += "replacement" })
+        delegate.attachTo(picker)
+        replacement.attachTo(picker)
+        try {
+            delegate.close()
+            assertEquals(replacement, picker.delegate)
+            picker.presentationController?.let { assertEquals(replacement, it.delegate) }
+            delegate.documentPickerWasCancelled(picker)
+            replacement.documentPickerWasCancelled(picker)
+            assertEquals(listOf("replacement"), outcomes)
+        } finally {
+            replacement.close()
+        }
+    }
+
+    @Test fun aUsedOrClosedDelegateCannotBeReattached() {
+        delegate.attachTo(picker)
+        assertFailsWith<IllegalStateException> { delegate.attachTo(picker) }
+        delegate.close()
+        delegate.documentPickerWasCancelled(picker)
+        delegate.presentationControllerDidDismiss(presentation)
+        assertEquals(emptyList(), outcomes)
+        val closedBeforeAttachment = DocumentPickerDelegate(onPicked = {}, onCancelled = {})
+        closedBeforeAttachment.close()
+        assertFailsWith<IllegalStateException> { closedBeforeAttachment.attachTo(picker) }
     }
 
     @Test fun duplicateNonemptyCallbacksAreIgnored() {

@@ -90,9 +90,7 @@ internal fun stageExportData(data: NSData, fileName: String): NSURL? {
 
 /** Finalize a write to this operation's private staging URL; never return a failed native write. */
 internal fun writeExportDataToStaging(data: NSData, url: NSURL): NSURL? {
-    if (data.writeToURL(url, atomically = true)) return url
-    removeStaging(url)
-    return null
+    return completeStaging(url) { data.writeToURL(url, atomically = true) }
 }
 
 /**
@@ -108,12 +106,11 @@ internal fun stageExportFile(source: NSURL, fileName: String): NSURL? {
 
 @OptIn(ExperimentalForeignApi::class, InternalNativeCmpKitApi::class)
 private fun copyToStaging(source: NSURL, destination: NSURL): NSURL? {
-    val copied = source.withSecurityScopedAccess {
-        NSFileManager.defaultManager.copyItemAtURL(source, toURL = destination, error = null)
+    return completeStaging(destination) {
+        source.withSecurityScopedAccess {
+            NSFileManager.defaultManager.copyItemAtURL(source, toURL = destination, error = null)
+        }
     }
-    if (copied) return destination
-    removeStaging(destination)
-    return null
 }
 
 /** Removes a staged file together with its private directory. */

@@ -13,13 +13,9 @@ import androidx.compose.ui.uikit.LocalUIViewController
 import io.github.apdelrahman1911.nativecmpkit.core.ExperimentalNativeCmpKitApi
 import io.github.apdelrahman1911.nativecmpkit.core.InternalNativeCmpKitApi
 import io.github.apdelrahman1911.nativecmpkit.io.KmpFile
-import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.addressOf
-import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
@@ -28,7 +24,6 @@ import kotlinx.coroutines.withContext
 import platform.Foundation.NSData
 import platform.Foundation.NSThread
 import platform.Foundation.NSURL
-import platform.Foundation.create
 import platform.UIKit.UIDocumentPickerViewController
 import platform.UIKit.presentationController
 
@@ -37,7 +32,7 @@ import platform.UIKit.presentationController
 actual fun rememberFileSaverLauncher(settings: FilePickerSettings, onResult: (KmpFile?) -> Unit): FileSaverLauncher =
     rememberFileSaverLauncher(settings, { onResult(null) }, onResult)
 
-@OptIn(BetaInteropApi::class, InternalNativeCmpKitApi::class, ExperimentalForeignApi::class)
+@OptIn(InternalNativeCmpKitApi::class, ExperimentalForeignApi::class)
 @ExperimentalNativeCmpKitApi
 @Composable
 actual fun rememberFileSaverLauncher(
@@ -53,48 +48,47 @@ actual fun rememberFileSaverLauncher(
     val owner = remember(viewController) { IosDialogOwner() }
     DisposableEffect(owner) { onDispose { owner.close() } }
 
-    fun deliverResult(session: IosDialogSession, file: KmpFile?) {
-        if (!session.claimResult()) return
-        session.job = scope.launch {
-            owner.end(session)
-            session.awaitFinished()
-            if (!session.cancelled) currentOnResult(file)
-        }
-    }
-
     val launchStaged: (String, String, String?, (String) -> NSURL?) -> Unit = launch@{ name, extension, directory, stage ->
         if (!scope.isActive) return@launch
         val prepared = try {
             check(NSThread.isMainThread) { "Launch the iOS saver from the main thread" }
             check(viewController.presentedViewController == null) { "The presenter already has a presented controller" }
-            suggestedFileName(name, extension) to owner.begin()
+            saverExportFileName(name, extension) to owner.begin()
         } catch (failure: Exception) {
             currentOnError(FilePickerException("Could not begin the save operation", failure))
             return@launch
         }
         val (fileName, session) = prepared
-        val initialDirectory = directory ?: currentSettings.initialDirectory
+        val settingsDirectory = currentSettings.initialDirectory
         session.job = scope.launch {
-            // Retain the allocation here, not as a cancellable withContext result handoff.
-            var staged: NSURL? = null
+            var staged: StagedExport? = null
             var ownedBySession = false
             var presentationStarted = false
             val failure = try {
-                withContext(Dispatchers.IO) { staged = stage(fileName) }
+                staged = stageSaverExportForHandoff { stage(fileName)?.let(::StagedExport) }
                 withContext(Dispatchers.Main.immediate) {
                     currentCoroutineContext().ensureActive()
-                    val url = staged ?: throw FilePickerException("Could not prepare the file to save")
+                    val export = staged ?: throw FilePickerException("Could not prepare the file to save")
                     if (session.cancelled) throw CancellationException("Saver disposed")
-                    val picker = UIDocumentPickerViewController(forExportingURLs = listOf(url), asCopy = true)
-                    picker.directoryURL = initialDirectoryUrl(initialDirectory)
+                    fun deliverResult(destination: NSURL?) {
+                        if (!session.claimResult()) return
+                        session.job = scope.launch {
+                            export.deliverAfterDismissal(
+                                session, destination, canDeliver = { !owner.isClosed }, onResult = { currentOnResult(it) },
+                            )
+                        }
+                    }
+
+                    val picker = UIDocumentPickerViewController(forExportingURLs = listOf(export.url), asCopy = true)
+                    picker.directoryURL = saverInitialDirectory(directory, settingsDirectory)
                     val delegate = DocumentPickerDelegate(
-                        onPicked = { urls -> deliverResult(session, urls.firstOrNull()?.let(::KmpFile)) },
-                        onCancelled = { deliverResult(session, null) },
+                        onPicked = { urls -> deliverResult(urls.firstOrNull()) },
+                        onCancelled = { deliverResult(null) },
                         onDismissed = session::dismissalCompleted,
                     )
                     session.controller = picker
                     session.detachDelegate = { delegate.close() }
-                    session.cleanup = { removeStaging(url) }
+                    session.cleanup = { export.remove() }
                     ownedBySession = true
                     delegate.attachTo(picker)
                     // Revalidate the attached, idle presenter HERE, not only before staging.
@@ -110,13 +104,13 @@ actual fun rememberFileSaverLauncher(
             } catch (failure: Exception) {
                 if (failure is FilePickerException) failure else FilePickerException("Could not save the file", failure)
             } finally {
-                if (!ownedBySession) staged?.let { removeStaging(it) }
+                if (!ownedBySession) staged?.remove()
                 // After the handoff, only the session may delete staging, at native completion.
                 if (!presentationStarted) owner.end(session)
             }
             if (failure != null) {
                 session.awaitFinished()
-                if (!session.cancelled) currentOnError(failure)
+                if (!session.cancelled && !owner.isClosed) currentOnError(failure)
             }
         }
     }
@@ -125,10 +119,7 @@ actual fun rememberFileSaverLauncher(
             onLaunch = { bytes, name, extension, directory ->
                 // Create NSData on the worker as part of staging, not on the UI launch path.
                 launchStaged(name, extension, directory) { fileName ->
-                    val data = if (bytes == null || bytes.isEmpty()) NSData() else bytes.usePinned {
-                        NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong())
-                    }
-                    stageExportData(data, fileName)
+                    stageExportBytes(bytes, fileName)
                 }
             },
             onLaunchFile = { file, name, extension, directory ->

@@ -123,10 +123,11 @@ internal enum class IosDialogPhase { Prepared, Presenting, Presented, Dismissing
 internal class IosDialogOwner {
     var current: IosDialogSession? = null
         private set
-    private var disposed = false
+    var isClosed = false
+        private set
 
     fun begin(): IosDialogSession {
-        check(!disposed) { "The picker composition was disposed" }
+        check(!isClosed) { "The picker composition was disposed" }
         check(current == null) { "A picker/save operation is already in progress" }
         return IosDialogSession().also { session ->
             current = session
@@ -139,7 +140,7 @@ internal class IosDialogOwner {
     }
 
     fun close() {
-        disposed = true
+        isClosed = true
         current?.cancel()
     }
 }
