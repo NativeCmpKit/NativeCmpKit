@@ -287,10 +287,18 @@ class NativeArtifactsTest(unittest.TestCase):
                 a.current_platform()
 
     def test_custom_rust_environment_is_not_silently_accepted(self):
-        with patch.dict(os.environ, {"RUSTFLAGS": "sensitive-value-not-for-logs"}, clear=True):
-            with self.assertRaises(ValueError) as error:
-                a._build_environment()
-            self.assertNotIn("sensitive-value", str(error.exception))
+        for variable in (
+            "RUSTFLAGS",
+            "CARGO_BUILD_RUSTFLAGS",
+            "CARGO_BUILD_RUSTC",
+            "CARGO_BUILD_RUSTC_WRAPPER",
+            "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER",
+        ):
+            with self.subTest(variable=variable):
+                with patch.dict(os.environ, {variable: "sensitive-value-not-for-logs"}, clear=True):
+                    with self.assertRaises(ValueError) as error:
+                        a._build_environment()
+                    self.assertNotIn("sensitive-value", str(error.exception))
         with patch.dict(os.environ, {"CARGO_BUILD_JOBS": "1"}, clear=True):
             self.assertEqual("1", a._build_environment()["CARGO_BUILD_JOBS"])
 

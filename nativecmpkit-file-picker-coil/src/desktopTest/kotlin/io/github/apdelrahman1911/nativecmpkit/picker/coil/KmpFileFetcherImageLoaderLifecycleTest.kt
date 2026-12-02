@@ -108,7 +108,7 @@ class KmpFileFetcherImageLoaderLifecycleTest {
         .components {
             add(
                 Fetcher.Factory<KmpFile> { data, options, _ ->
-                    KmpFileFetcher(data, options, KmpFileFetcher.DEFAULT_BROWSER_MAX_BYTES) {
+                    KmpFileFetcher.createForTest(data, options, KmpFileFetcher.DEFAULT_BROWSER_MAX_BYTES) {
                         onOpen()
                         rawSource
                     }

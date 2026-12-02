@@ -89,6 +89,21 @@ class WindowsPreflightTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Duplicate JSON key"):
             sdk.parse_windows_preflight(raw)
 
+    def test_rejects_symlink_or_oversized_preflight_receipts(self):
+        target = self.repeat / "other.json"
+        target.write_bytes(self.reference_raw)
+        receipt = self.repeat / sdk.WINDOWS_PREFLIGHT
+        try:
+            receipt.symlink_to(target)
+        except OSError:
+            self.skipTest("Host account cannot create symlinks")
+        with self.assertRaisesRegex(ValueError, "regular non-symlink file"):
+            sdk.compare_windows_preflight(self.reference, self.repeat)
+        receipt.unlink()
+        receipt.write_bytes(b" " * (sdk.MAX_WINDOWS_PREFLIGHT_BYTES + 1))
+        with self.assertRaisesRegex(ValueError, "byte limit"):
+            sdk.compare_windows_preflight(self.reference, self.repeat)
+
 
 class SourceBenchmarkTest(unittest.TestCase):
     image = "sha256:" + "a" * 64

@@ -318,7 +318,9 @@ def assemble(root: Path, module: str, resource_root: Path, destination: Path, pl
 
 def _build_environment() -> dict[str, str]:
     env = dict(os.environ)
-    disallowed = {"RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "RUSTC", "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER",
+    disallowed = {"RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "CARGO_BUILD_RUSTFLAGS",
+                  "RUSTC", "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER",
+                  "CARGO_BUILD_RUSTC", "CARGO_BUILD_RUSTC_WRAPPER", "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER",
                   "CARGO_BUILD_TARGET", "CARGO_TARGET_DIR", "RUSTC_BOOTSTRAP", "CFLAGS", "CXXFLAGS", "LDFLAGS"}
     disallowed.update(key for key in env if key.startswith("CARGO_PROFILE_") or
                       (key.startswith("CARGO_TARGET_") and key.endswith(("_RUSTFLAGS", "_LINKER"))))

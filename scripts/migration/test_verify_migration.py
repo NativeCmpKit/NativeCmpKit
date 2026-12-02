@@ -95,7 +95,10 @@ jobs:
 
     def test_workflow_scanner_refuses_unsupported_uses_syntax(self):
         for source in ("      - {uses: actions/cache@main}", "      - uses:\n          actions/cache@main",
-                       "      - uses: actions/cache@main unexpected", '      - uses: "actions/cache@main'):
+                       "      - uses: actions/cache@main unexpected", '      - uses: "actions/cache@main',
+                       '      - "\\x75ses": actions/cache@main', '      - "\\u0075ses": actions/cache@main',
+                       '      - "\\U00000075ses": actions/cache@main', '      - {"u\\x73es": actions/cache@main}',
+                       "      - ? uses\n        : actions/cache@main"):
             with self.subTest(source=source), self.assertRaisesRegex(ValueError, "Unsupported workflow uses syntax"):
                 module.workflow_action_references(source)
 

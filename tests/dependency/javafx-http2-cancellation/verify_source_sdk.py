@@ -92,10 +92,36 @@ def parse_windows_preflight(raw):
     return receipt
 
 
+MAX_WINDOWS_PREFLIGHT_BYTES = 64 * 1024
+
+
+def read_windows_preflight_bytes(directory):
+    """Read an owned regular non-symlink preflight receipt within a strict size bound."""
+    need(not directory.is_symlink() and directory.is_dir(),
+         f"{WINDOWS_PREFLIGHT}: expected a regular non-symlink directory")
+    path = directory / WINDOWS_PREFLIGHT
+    try:
+        before = path.lstat()
+    except OSError as failure:
+        raise ValueError(f"{WINDOWS_PREFLIGHT}: missing or unreadable receipt") from failure
+    reparse = getattr(before, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+    need(stat.S_ISREG(before.st_mode) and not reparse,
+         f"{WINDOWS_PREFLIGHT}: expected a regular non-symlink file")
+    need(before.st_size <= MAX_WINDOWS_PREFLIGHT_BYTES,
+         f"{WINDOWS_PREFLIGHT}: receipt exceeds {MAX_WINDOWS_PREFLIGHT_BYTES} byte limit")
+    with path.open("rb") as stream:
+        raw = stream.read(MAX_WINDOWS_PREFLIGHT_BYTES + 1)
+    after = path.lstat()
+    need(len(raw) <= MAX_WINDOWS_PREFLIGHT_BYTES and
+         (before.st_ino, before.st_size, before.st_mtime_ns) == (after.st_ino, after.st_size, after.st_mtime_ns),
+         f"{WINDOWS_PREFLIGHT}: receipt changed or exceeded size limit while reading")
+    return raw
+
+
 def compare_windows_preflight(reference, repeat):
     """Compare the decoded preflights and bind the result to each original byte sequence."""
-    reference_raw = (reference / WINDOWS_PREFLIGHT).read_bytes()
-    repeat_raw = (repeat / WINDOWS_PREFLIGHT).read_bytes()
+    reference_raw = read_windows_preflight_bytes(reference)
+    repeat_raw = read_windows_preflight_bytes(repeat)
     before = parse_windows_preflight(reference_raw)
     after = parse_windows_preflight(repeat_raw)
     differences = sorted(key for key in WINDOWS_PREFLIGHT_FIELDS if before[key] != after[key])

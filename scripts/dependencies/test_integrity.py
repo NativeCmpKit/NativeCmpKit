@@ -64,6 +64,16 @@ class MetadataTests(TemporaryCase):
         with self.assertRaises(m.IntegrityError):
             m.parse_metadata(b'<!DOCTYPE verification-metadata [<!ENTITY x SYSTEM "file:///etc/passwd">]>' + self.xml)
 
+    def test_non_utf8_and_utf16_dtd_rejected(self):
+        xml_text = self.xml.decode("utf-8")
+        dtd_xml = '<!DOCTYPE verification-metadata [<!ENTITY x "y">]>' + xml_text
+        for encoding in ("utf-16", "utf-16-le", "utf-16-be"):
+            with self.subTest(encoding=encoding):
+                with self.assertRaisesRegex(m.IntegrityError, "UTF-8"):
+                    m.parse_metadata(dtd_xml.encode(encoding))
+        with self.assertRaisesRegex(m.IntegrityError, "UTF-8"):
+            m.parse_metadata(self.xml + b"\x00")
+
     def test_wrong_namespace_rejected(self):
         with self.assertRaises(m.IntegrityError):
             m.parse_metadata(self.xml.replace(m.NAMESPACE.encode(), b"https://example.invalid/verification"))

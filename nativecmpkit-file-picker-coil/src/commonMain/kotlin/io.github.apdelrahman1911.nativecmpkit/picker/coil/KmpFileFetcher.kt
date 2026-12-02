@@ -36,7 +36,7 @@ class KmpFileFetcher(
         this.maxInMemoryBytes = maxInMemoryBytes
     }
 
-    internal constructor(
+    private constructor(
         file: KmpFile,
         options: Options,
         maxInMemoryBytes: Int,
@@ -87,5 +87,12 @@ class KmpFileFetcher(
     companion object {
         /** Browsers have no synchronous streaming File source; caller can lower/raise this cap. */
         const val DEFAULT_BROWSER_MAX_BYTES: Int = 64 * 1024 * 1024
+
+        internal fun createForTest(
+            file: KmpFile,
+            options: Options,
+            maxInMemoryBytes: Int = DEFAULT_BROWSER_MAX_BYTES,
+            sourceOpener: suspend (PlatformContext) -> RawSource,
+        ): KmpFileFetcher = KmpFileFetcher(file, options, maxInMemoryBytes, sourceOpener)
     }
 }

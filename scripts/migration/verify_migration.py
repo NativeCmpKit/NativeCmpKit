@@ -33,6 +33,9 @@ VERIFICATION_WORKFLOWS = DEPENDENCY_WORKFLOWS | {
 }
 REMOTE_ACTION = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*@[0-9a-f]{40}")
 WORKFLOW_USES_KEY = re.compile(r"""(?<![\w-])(?:uses|'uses'|"uses")[ \t]*:""")
+WORKFLOW_ESCAPED_QUOTED_KEY = re.compile(r"""(?:^|[{\[, \t]|-[ \t]+)"([^"\r\n]*\\[^"\r\n]*)"[ \t]*:""")
+WORKFLOW_EXPLICIT_USES_KEY = re.compile(r"""^[ \t]*(?:-[ \t]+)?\?[ \t]+(?:uses|'uses'|"uses")(?:[ \t]*$|[ \t]+#)""")
+WORKFLOW_YAML_ESCAPE = re.compile(r"""\\(?:x([0-9A-Fa-f]{2})|u([0-9A-Fa-f]{4})|U([0-9A-Fa-f]{8})|(.))""")
 WORKFLOW_USES_LINE = re.compile(
     r"""[ \t]*(?:-[ \t]+)?(?:uses|'uses'|"uses")[ \t]*:[ \t]+"""
     r"""(?:"([^"\s]+)"|'([^'\s]+)'|([^"'\s#]+))(?:[ \t]+#.*)?[ \t]*"""
@@ -165,11 +168,47 @@ def command(*args: str) -> str:
     return result.stdout
 
 
+def _decode_yaml_double_quoted_key(raw: str) -> str | None:
+    simple = {"0": "\x00", "a": "\a", "b": "\b", "t": "\t", "\t": "\t", "n": "\n", "v": "\v",
+              "f": "\f", "r": "\r", "e": "\x1b", " ": " ", '"': '"', "/": "/", "\\": "\\",
+              "N": "\x85", "_": "\xa0", "L": "\u2028", "P": "\u2029"}
+    out = []
+    pos = 0
+    for match in WORKFLOW_YAML_ESCAPE.finditer(raw):
+        out.append(raw[pos:match.start()])
+        hex2, hex4, hex8, char = match.groups()
+        if hex2 is not None:
+            out.append(chr(int(hex2, 16)))
+        elif hex4 is not None:
+            out.append(chr(int(hex4, 16)))
+        elif hex8 is not None:
+            code = int(hex8, 16)
+            if code > 0x10FFFF:
+                return None
+            out.append(chr(code))
+        elif char in simple:
+            out.append(simple[char])
+        else:
+            return None
+        pos = match.end()
+    if "\\" in raw[pos:]:
+        return None
+    out.append(raw[pos:])
+    return "".join(out)
+
+
 def workflow_action_references(source: str) -> list[str]:
     """Require single-line literal action references in the repository's workflow style."""
     references = []
     for line_number, line in enumerate(source.splitlines(), 1):
-        if line.lstrip().startswith("#") or not WORKFLOW_USES_KEY.search(line):
+        if line.lstrip().startswith("#"):
+            continue
+        if WORKFLOW_EXPLICIT_USES_KEY.match(line):
+            raise ValueError(f"Unsupported workflow uses syntax at line {line_number}")
+        for escaped_key in WORKFLOW_ESCAPED_QUOTED_KEY.finditer(line):
+            if _decode_yaml_double_quoted_key(escaped_key.group(1)) == "uses":
+                raise ValueError(f"Unsupported workflow uses syntax at line {line_number}")
+        if not WORKFLOW_USES_KEY.search(line):
             continue
         match = WORKFLOW_USES_LINE.fullmatch(line)
         if match is None:

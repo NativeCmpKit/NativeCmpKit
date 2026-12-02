@@ -265,6 +265,11 @@ ArtifactKey = tuple[str, str, str, str]
 
 def parse_metadata(data: bytes) -> dict[ArtifactKey, str]:
     require(len(data) <= MAX_XML, "Verification XML exceeds size limit")
+    try:
+        decoded = data.decode("utf-8-sig")
+    except UnicodeDecodeError as failure:
+        raise IntegrityError("Verification XML must be UTF-8") from failure
+    require("\x00" not in decoded, "Verification XML must be UTF-8")
     require(not re.search(br"<!\s*(?:DOCTYPE|ENTITY)", data, re.I), "DTD/entities are forbidden")
     try:
         root = ET.fromstring(data)
