@@ -1,6 +1,7 @@
 package io.github.apdelrahman1911.nativecmpkit.ui.slider
 
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
@@ -49,6 +50,7 @@ class SliderValueDomainTest {
             assertFailsWith<IllegalArgumentException> { SliderValueDomain(range, 0) }
         }
         assertFailsWith<IllegalArgumentException> { SliderValueDomain(0f..1f, -1) }
+        assertFailsWith<IllegalArgumentException> { SliderValueDomain(0f..1f, Int.MIN_VALUE) }
         val domain = SliderValueDomain(0f..1f, 0)
         for (value in listOf(Float.NaN, Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY)) {
             assertFailsWith<IllegalArgumentException> { domain.coerce(value) }
@@ -66,7 +68,45 @@ class SliderValueDomainTest {
     }
 
     @Test fun denseTickRenderingDoesNotAllocatePerStep() {
-        assertEquals(5, sliderTickFractions(3).size)
+        assertContentEquals(floatArrayOf(), sliderTickFractions(0))
+        assertContentEquals(floatArrayOf(0f, 0.5f, 1f), sliderTickFractions(1))
+        assertContentEquals(floatArrayOf(0f, 0.25f, 0.5f, 0.75f, 1f), sliderTickFractions(3))
         assertTrue(sliderTickFractions(Int.MAX_VALUE).isEmpty())
+    }
+
+    @Test fun unevenExtremeRangesKeepExactEndpointsAndKeyboardLimits() {
+        val range = -Float.MAX_VALUE..1f
+        val domain = SliderValueDomain(range, 3)
+        assertEquals(range.start, domain.valueAt(0f))
+        assertEquals(range.endInclusive, domain.valueAt(1f))
+        assertEquals(range.endInclusive, domain.snap(1f))
+        assertEquals(range.endInclusive, domain.offsetValue(100f, 100, 0, isRtl = false))
+        assertEquals(range.endInclusive, domain.keyboardValue(1f, 1))
+    }
+
+    @Test fun negativeTickCountsAreRejectedBeforeAllocation() {
+        assertFailsWith<IllegalArgumentException> { sliderTickFractions(-1) }
+        assertFailsWith<IllegalArgumentException> { sliderTickFractions(Int.MIN_VALUE) }
+    }
+
+    @Test fun adjacentFloatsAndRtlTiesChooseTheNearestNumericPoint() {
+        val domain = SliderValueDomain(0f..8f, 3)
+        assertEquals(0f, domain.snap(Float.fromBits(1f.toBits() - 1)))
+        assertEquals(2f, domain.snap(1f))
+        assertEquals(2f, domain.snap(Float.fromBits(1f.toBits() + 1)))
+        assertEquals(2f, domain.offsetValue(10f, 80, 0, isRtl = false))
+        assertEquals(8f, domain.offsetValue(10f, 80, 0, isRtl = true))
+    }
+
+    @Test fun shiftedAndCrossingZeroDomainsKeepSnappingIdempotent() {
+        for (range in listOf(10f..18f, -5f..8f)) {
+            for (steps in listOf(0, 1, 3, 1_023, Int.MAX_VALUE)) {
+                val domain = SliderValueDomain(range, steps)
+                for (value in listOf(-100f, -3.75f, 0f, 0.6f, 7.9f, 11f, 100f)) {
+                    val snapped = domain.snap(value)
+                    assertEquals(snapped, domain.snap(snapped), "$range/$steps/$value")
+                }
+            }
+        }
     }
 }

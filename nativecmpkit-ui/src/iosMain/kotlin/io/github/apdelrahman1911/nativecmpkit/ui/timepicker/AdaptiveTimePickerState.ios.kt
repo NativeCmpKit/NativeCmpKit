@@ -23,7 +23,6 @@ import androidx.compose.runtime.setValue
  *  Ranges from 0 to 59
  * @param is24Hour The format for this time picker `false` for 12 hour format with an AM/PM toggle
  *  or `true` for 24 hour format without toggle.
- *  On iOS this preference is saved but UIKit follows the device's locale/hour-cycle setting.
  */
 @Stable
 @OptIn(ExperimentalMaterial3Api::class)

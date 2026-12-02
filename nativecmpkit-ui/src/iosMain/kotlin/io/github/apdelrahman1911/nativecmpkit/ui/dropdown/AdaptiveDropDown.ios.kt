@@ -27,10 +27,14 @@ import io.github.apdelrahman1911.nativecmpkit.ui.utils.applyLayoutDirection
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.toUIImage
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ObjCSignatureOverride
+import kotlinx.cinterop.objcPtr
 import kotlinx.cinterop.useContents
 import platform.CoreGraphics.CGPoint
 import platform.CoreGraphics.CGRectMake
+import platform.Foundation.NSUUID
 import platform.UIKit.*
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
 
 @OptIn(ExperimentalComposeUiApi::class)
 @ExperimentalNativeCmpKitUiApi
@@ -63,34 +67,31 @@ actual fun BoxScope.AdaptiveDropDown(
     val button = remember { DropDownMenuButton() }
     val delegate = remember(button) { DropDownMenuDelegate() }
     SideEffect {
-        delegate.items = iosItems
-        delegate.sections = iosSections
+        button.menuDelegate = delegate
+        val modelChanged = delegate.updateModel(iosItems, iosSections)
+        val presentationStyleChanged = delegate.density != density.density || delegate.layoutDirection != direction
         delegate.density = density.density
         delegate.layoutDirection = direction
         button.onDismissRequest = onDismissRequest
         button.applyLayoutDirection(direction)
+        if (modelChanged || presentationStyleChanged) button.menuModelChanged()
+        button.setExpanded(expanded)
     }
-    LaunchedEffect(button, iosItems, iosSections, density, direction) {
-        button.menu = delegate.buildMenu()
-        button.updatePresentation()
-    }
-    LaunchedEffect(button, expanded) { button.setExpanded(expanded) }
     DisposableEffect(button) { onDispose { button.dispose() } }
     // The transparent native anchor is measured/moved by Compose, not by screen coordinates.
     UIKitView(factory = { button }, modifier = modifier.matchParentSize().offset(offset.x, offset.y),
-        properties = UIKitInteropProperties(interactionMode = null, isNativeAccessibilityEnabled = false))
+        properties = UIKitInteropProperties(interactionMode = null, isNativeAccessibilityEnabled = false),
+        onRelease = { it.dispose() })
 }
 
 /** Public UIKit lifecycle callbacks, rather than fabricated private gesture recognizers. */
 internal class DropDownMenuButton : UIButton(frame = CGRectMake(0.0, 0.0, 0.0, 0.0)),
     UIContextMenuInteractionDelegateProtocol {
     var onDismissRequest: () -> Unit = {}
-    private var requested = false
-    private var opening = false
-    private var showing = false
-    private var closing = false
-    private var disposed = false
-    internal val isMenuPresented: Boolean get() = showing
+    private val presentation = DropDownPresentationState()
+    private var activeIdentifier: NSUUID? = null
+    var menuDelegate: DropDownMenuDelegate? = null
+    internal val isMenuPresented: Boolean get() = presentation.isPresented
 
     init {
         backgroundColor = UIColor.clearColor
@@ -99,20 +100,26 @@ internal class DropDownMenuButton : UIButton(frame = CGRectMake(0.0, 0.0, 0.0, 0
     }
 
     fun setExpanded(expanded: Boolean) {
-        if (disposed) return
-        requested = expanded
+        presentation.setExpanded(expanded)
         updatePresentation()
     }
 
+    fun menuModelChanged() {
+        presentation.replaceMenu()
+    }
+
     fun updatePresentation() {
-        if (disposed) return
-        if (!requested) {
-            if (showing || opening) contextMenuInteraction?.dismissMenu()
+        if (presentation.disposed) return
+        if (presentation.shouldDismissNative) {
+            contextMenuInteraction?.dismissMenu()
             return
         }
-        if (showing || opening || closing || window == null || menu?.children?.isEmpty() != false) return
+        val delegate = menuDelegate ?: return
+        if (window == null || !delegate.hasItems) return
         if (!bounds.useContents { size.width > 0 && size.height > 0 }) return
-        opening = true
+        val opening = presentation.beginPresentation() ?: return
+        // Every opening gets new actions bound to this exact native request.
+        menu = delegate.buildMenu { presentation.consumeAction(opening) }
         performPrimaryAction()
     }
 
@@ -134,10 +141,28 @@ internal class DropDownMenuButton : UIButton(frame = CGRectMake(0.0, 0.0, 0.0, 0
         interaction: UIContextMenuInteraction,
         configurationForMenuAtLocation: CValue<CGPoint>,
     ): UIContextMenuConfiguration? {
-        if (disposed || !requested) return null
-        val requestedMenu = menu ?: return null
+        if (!sameInteraction(interaction)) return null
+        if (!presentation.canConfigure) {
+            retryRejectedOpening()
+            return null
+        }
+        val requestedMenu = menu ?: run {
+            retryRejectedOpening()
+            return null
+        }
+        val identifier = activeIdentifier ?: NSUUID().also { activeIdentifier = it }
         return UIContextMenuConfiguration.configurationWithIdentifier(
-            identifier = null, previewProvider = null, actionProvider = { requestedMenu })
+            identifier = identifier, previewProvider = null, actionProvider = { requestedMenu },
+        )
+    }
+
+    private fun retryRejectedOpening() {
+        if (presentation.rejectOpening()) {
+            activeIdentifier = null
+            // A nil configuration has no display/end callback. Retry a newer request only
+            // after leaving the delegate stack; disposal is checked by updatePresentation.
+            dispatch_async(dispatch_get_main_queue()) { updatePresentation() }
+        }
     }
 
     @ObjCSignatureOverride
@@ -146,9 +171,9 @@ internal class DropDownMenuButton : UIButton(frame = CGRectMake(0.0, 0.0, 0.0, 0
         willDisplayMenuForConfiguration: UIContextMenuConfiguration,
         animator: UIContextMenuInteractionAnimatingProtocol?,
     ) {
-        opening = false
-        showing = true
-        if (!requested || disposed) interaction.dismissMenu()
+        if (!sameInteraction(interaction) || !ownsConfiguration(willDisplayMenuForConfiguration)) return
+        presentation.didDisplay()
+        if (presentation.shouldDismissNative || presentation.disposed) interaction.dismissMenu()
     }
 
     @ObjCSignatureOverride
@@ -157,22 +182,29 @@ internal class DropDownMenuButton : UIButton(frame = CGRectMake(0.0, 0.0, 0.0, 0
         willEndForConfiguration: UIContextMenuConfiguration,
         animator: UIContextMenuInteractionAnimatingProtocol?,
     ) {
-        val notify = requested
-        requested = false
-        opening = false
-        closing = true
-        val finished = {
-            showing = false
-            closing = false
-            if (!disposed && notify) onDismissRequest()
+        if (!sameInteraction(interaction) || !ownsConfiguration(willEndForConfiguration)) return
+        val ending = presentation.willEnd() ?: return
+        val finished = finish@{
+            if (!ownsConfiguration(willEndForConfiguration)) return@finish
+            activeIdentifier = null
+            if (presentation.didEnd(ending)) onDismissRequest()
             updatePresentation()
         }
         if (animator != null) animator.addCompletion(finished) else finished()
     }
 
+    private fun ownsConfiguration(configuration: UIContextMenuConfiguration): Boolean =
+        activeIdentifier?.let { it == configuration.identifier } == true
+
+    private fun sameInteraction(interaction: UIContextMenuInteraction): Boolean =
+        interaction.objcPtr() == contextMenuInteraction?.objcPtr()
+
     fun dispose() {
-        disposed = true
-        requested = false
+        if (presentation.disposed) return
+        menuDelegate?.dispose()
+        menuDelegate = null
+        presentation.dispose()
+        activeIdentifier = null
         onDismissRequest = {}
         contextMenuInteraction?.dismissMenu()
         menu = null
@@ -180,26 +212,31 @@ internal class DropDownMenuButton : UIButton(frame = CGRectMake(0.0, 0.0, 0.0, 0
 }
 
 internal class DropDownMenuDelegate {
-    var items: List<AdaptiveDropDownItem> = emptyList()
-    var sections: List<AdaptiveDropDownSection> = emptyList()
+    private val actions = DropDownActionState()
     var density = 1f
     var layoutDirection = LayoutDirection.Ltr
+    val hasItems: Boolean
+        get() = actions.items.isNotEmpty() || actions.sections.any { it.items.isNotEmpty() }
 
-    fun buildMenu(): UIMenu = UIMenu.menuWithTitle("", children =
-        items.mapIndexed { index, item -> action(item) { items.getOrNull(index) } } +
-            sections.mapIndexed { sectionIndex, section ->
-                UIMenu.menuWithTitle(section.title, image = null, identifier = null,
-                    options = UIMenuOptionsDisplayInline,
-                    children = section.items.mapIndexed { index, item ->
-                        action(item) { sections.getOrNull(sectionIndex)?.items?.getOrNull(index) }
-                    })
-            })
+    fun updateModel(items: List<AdaptiveDropDownItem>, sections: List<AdaptiveDropDownSection>): Boolean =
+        actions.updateModel(items, sections)
 
-    private fun action(item: AdaptiveDropDownItem, current: () -> AdaptiveDropDownItem?): UIAction =
+    fun dispose() = actions.dispose()
+
+    fun buildMenu(canInvoke: () -> Boolean): UIMenu = UIMenu.menuWithTitle("", children =
+        actions.items.mapIndexed { index, item ->
+            action(item, actions.callback(index, canInvoke = canInvoke))
+        } + actions.sections.mapIndexed { sectionIndex, section ->
+            UIMenu.menuWithTitle(section.title, image = null, identifier = null,
+                options = UIMenuOptionsDisplayInline,
+                children = section.items.mapIndexed { index, item ->
+                    action(item, actions.callback(index, sectionIndex, canInvoke))
+                })
+        })
+
+    private fun action(item: AdaptiveDropDownItem, onClick: () -> Unit): UIAction =
         UIAction.actionWithTitle(item.title, image = item.iosIcon?.toUIImage(density, layoutDirection), identifier = null) {
-            // A callback-only update follows the current descriptor. If its visible title or
-            // position changed, don't apply a stale native menu action to a different item.
-            current()?.takeIf { it.title == item.title && !it.isDisabled }?.onClick?.invoke()
+            onClick()
         }.apply {
             var flags = 0uL
             if (item.isDestructive) flags = flags or UIMenuElementAttributesDestructive

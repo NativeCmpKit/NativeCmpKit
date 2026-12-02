@@ -6,6 +6,8 @@ package io.github.apdelrahman1911.nativecmpkit.ui.datepicker
 import androidx.compose.ui.graphics.Color
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCSignatureOverride
+import kotlinx.datetime.TimeZone
+import platform.Foundation.NSLocale
 import platform.Foundation.NSDateComponents
 import platform.UIKit.UICalendarSelectionMultiDate
 import platform.UIKit.UICalendarSelectionMultiDateDelegateProtocol
@@ -28,8 +30,10 @@ internal class CalendarRangePickerBackend(
     private val enqueueRefresh: (() -> Unit) -> Unit = { refresh ->
         dispatch_async(dispatch_get_main_queue()) { refresh() }
     },
+    timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    pickerLocale: NSLocale = getCalendarLocalDefault(),
 ) {
-    private val host = CalendarViewHost()
+    private val host = CalendarViewHost(timeZone, pickerLocale)
     private var selection = initialSelection
     private var bounds = DateBounds()
     private var disposed = false
@@ -43,7 +47,8 @@ internal class CalendarRangePickerBackend(
             selection: UICalendarSelectionMultiDate,
             didSelectDate: NSDateComponents,
         ) {
-            onTap(didSelectDate.toUtcDayMillis())
+            val day = didSelectDate.toUtcDayMillisOrNull(host.calendarView.calendar) ?: return
+            onTap(day)
         }
 
         @ObjCSignatureOverride
@@ -51,20 +56,23 @@ internal class CalendarRangePickerBackend(
             selection: UICalendarSelectionMultiDate,
             didDeselectDate: NSDateComponents,
         ) {
-            onTap(didDeselectDate.toUtcDayMillis())
+            val day = didDeselectDate.toUtcDayMillisOrNull(host.calendarView.calendar) ?: return
+            onTap(day)
         }
 
         @ObjCSignatureOverride
         override fun multiDateSelection(
             selection: UICalendarSelectionMultiDate,
             canSelectDate: NSDateComponents,
-        ): Boolean = !disposed && canSelectDay(canSelectDate.toUtcDayMillis())
+        ): Boolean = !disposed &&
+            canSelectDate.toUtcDayMillisOrNull(host.calendarView.calendar)?.let(::canSelectDay) == true
 
         @ObjCSignatureOverride
         override fun multiDateSelection(
             selection: UICalendarSelectionMultiDate,
             canDeselectDate: NSDateComponents,
-        ): Boolean = !disposed
+        ): Boolean = !disposed &&
+            canDeselectDate.toUtcDayMillisOrNull(host.calendarView.calendar) != null
     }
 
     private val multiSelection = UICalendarSelectionMultiDate(delegate = selectionDelegate)
@@ -117,7 +125,7 @@ internal class CalendarRangePickerBackend(
         rendering = true
         try {
             host.preservingVisibleMonth {
-                multiSelection.setSelectedDates(highlightedDays.map(::utcDayToDateComponents), animated = false)
+                multiSelection.setSelectedDates(highlightedDays.map(host::dateComponents), animated = false)
             }
             renderedDays = highlightedDays
         } finally {

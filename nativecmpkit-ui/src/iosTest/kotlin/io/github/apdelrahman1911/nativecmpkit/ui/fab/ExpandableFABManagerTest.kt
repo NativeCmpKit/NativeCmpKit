@@ -3,144 +3,243 @@
 package io.github.apdelrahman1911.nativecmpkit.ui.fab
 
 import androidx.compose.ui.unit.LayoutDirection
-import io.github.apdelrahman1911.nativecmpkit.ui.internal.runNativeUiTest
 import kotlinx.cinterop.useContents
 import platform.CoreGraphics.CGPointMake
 import platform.CoreGraphics.CGRectMake
-import platform.UIKit.UIAccessibilityTraitButton
-import platform.UIKit.UIAccessibilityTraitSelected
-import platform.UIKit.UIButton
-import platform.UIKit.UIControlEventTouchUpInside
-import platform.UIKit.UIView
-import platform.UIKit.accessibilityElementsHidden
-import platform.UIKit.accessibilityLabel
-import platform.UIKit.accessibilityTraits
-import platform.UIKit.isAccessibilityElement
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.runNativeUiTest
+import platform.UIKit.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** Exercises the internal manager with actual UIButton targets, hierarchy, layout and hit testing. */
+/** Real UIKit controls with immediate injected animations; no presentation or Compose host is exercised. */
 class ExpandableFABManagerTest {
-    @Test fun rebuildingExpandedOrCollapsedItemsReappliesTheCurrentAppearance() = runNativeUiTest {
-        val parent = parent()
-        val manager = ExpandableFABManager({}, {})
-        manager.attachTo(parent)
-        manager.updateItems(item("Main"), listOf(item("First")), 1f)
-        UIView.performWithoutAnimation { manager.setExpanded(true) }
-        manager.updateItems(item("Changed main"), listOf(item("Second"), item("Third")), 2f)
-        val overlay = parent.overlay()
-        val buttons = overlay.buttons()
-        assertEquals(3, buttons.size)
-        assertEquals(listOf("Second", "Third", "Changed main"), buttons.map { it.accessibilityLabel })
-        buttons.dropLast(1).forEach {
+    @Test
+    fun expandedModelReplacementKeepsNewItemsVisibleAndAccessible() = runNativeUiTest {
+        val fixture = Fixture()
+        fixture.update("Menu", listOf("One", "Two"), expanded = true)
+        val old = fixture.options
+        fixture.update("New menu", listOf("Three", "Four", "Five"), expanded = true)
+        assertEquals(3, fixture.options.size)
+        fixture.options.forEach {
             assertEquals(1.0, it.alpha)
-            assertTrue(it.userInteractionEnabled)
-            assertFalse(it.accessibilityElementsHidden)
             assertEquals(1.0, it.transform.useContents { a })
             assertEquals(1.0, it.transform.useContents { d })
+            assertTrue(it.accessibilityTraits and UIAccessibilityTraitButton != 0uL)
+            assertTrue(it.userInteractionEnabled)
+            assertTrue(it.isAccessibilityElement)
+            assertFalse(it.accessibilityElementsHidden)
         }
-        assertTrue(buttons.last().accessibilityTraits and UIAccessibilityTraitSelected != 0uL)
-        UIView.performWithoutAnimation { manager.setExpanded(false) }
-        manager.updateItems(item("Collapsed"), listOf(item("New")), 3f)
-        val collapsed = overlay.buttons().first()
-        assertEquals(0.0, collapsed.alpha)
-        assertFalse(collapsed.userInteractionEnabled)
-        assertTrue(collapsed.accessibilityElementsHidden)
-        manager.updateItems(item("Empty"), emptyList(), 1f)
-        assertEquals(listOf("Empty"), overlay.buttons().map { it.accessibilityLabel })
-        manager.detach()
-        assertTrue(parent.subviews.isEmpty())
+        assertEquals(listOf("Three", "Four", "Five"), fixture.options.map { it.accessibilityLabel })
+        assertTrue(fixture.main.accessibilityTraits and UIAccessibilityTraitSelected != 0uL)
+        old.forEach { assertNull(it.superview) }
+        fixture.close()
     }
 
-    @Test fun emptyOverlayAreaPassesThroughButVisibleButtonsRemainHittable() = runNativeUiTest {
-        val parent = parent()
+    @Test
+    fun expansionBeforeFirstModelIsAppliedToCreatedButtons() = runNativeUiTest {
+        val fixture = Fixture()
+        fixture.manager.setExpanded(true)
+        fixture.update("Menu", listOf("One"), expanded = true)
+        assertEquals(1.0, fixture.options.single().alpha)
+        assertEquals("Expanded", fixture.main.accessibilityValue)
+        fixture.close()
+    }
+
+    @Test
+    fun collapsedReplacementRemainsHiddenAndCannotDeliverAnOptionAction() = runNativeUiTest {
+        val fixture = Fixture()
+        fixture.update("Menu", listOf("Old"), expanded = false)
+        fixture.update("Menu", listOf("New", "Other"), expanded = false)
+        fixture.options.forEach {
+            assertEquals(0.0, it.alpha)
+            assertFalse(it.userInteractionEnabled)
+            assertFalse(it.isAccessibilityElement)
+            assertTrue(it.accessibilityElementsHidden)
+            it.sendActionsForControlEvents(UIControlEventTouchUpInside)
+        }
+        assertTrue(fixture.selected.isEmpty())
+        assertTrue(fixture.expansionRequests.isEmpty())
+        fixture.close()
+    }
+
+    @Test
+    fun emptyModelsCanBeReplacedInEitherExpansionState() = runNativeUiTest {
+        for (expanded in listOf(false, true)) {
+            val fixture = Fixture()
+            fixture.update("Menu", listOf("One"), expanded)
+            fixture.update("Empty", emptyList(), expanded)
+            assertTrue(fixture.options.isEmpty())
+            assertEquals("Empty", fixture.main.accessibilityLabel)
+            fixture.update("Restored", listOf("New"), expanded)
+            assertEquals(if (expanded) 1.0 else 0.0, fixture.options.single().alpha)
+            fixture.close()
+        }
+    }
+
+    @Test
+    fun retiredButtonsCannotInvokeReplacementCallbacks() = runNativeUiTest {
+        val fixture = Fixture()
+        fixture.update("Old", listOf("Delete"), expanded = true)
+        val oldMain = fixture.main
+        val oldOption = fixture.options.single()
+        oldMain.sendActionsForControlEvents(UIControlEventTouchUpInside)
+        assertEquals(listOf(false), fixture.expansionRequests)
+        fixture.expansionRequests.clear()
+        fixture.update("New", listOf("Delete", "Delete"), expanded = true)
+        oldMain.sendActionsForControlEvents(UIControlEventTouchUpInside)
+        oldOption.sendActionsForControlEvents(UIControlEventTouchUpInside)
+        assertTrue(fixture.selected.isEmpty())
+        assertTrue(fixture.expansionRequests.isEmpty())
+        fixture.options[1].sendActionsForControlEvents(UIControlEventTouchUpInside)
+        assertEquals(listOf(1), fixture.selected)
+        assertEquals(listOf(false), fixture.expansionRequests)
+        fixture.close()
+    }
+
+    @Test
+    fun detachIsIdempotentAndRevokesRetainedControls() = runNativeUiTest {
+        val fixture = Fixture()
+        fixture.update("Menu", listOf("One"), expanded = true)
+        val controls = listOf(fixture.main) + fixture.options
+        fixture.manager.detach()
+        fixture.manager.detach()
+        controls.forEach {
+            assertNull(it.superview)
+            it.sendActionsForControlEvents(UIControlEventTouchUpInside)
+        }
+        assertTrue(fixture.host.subviews.isEmpty())
+        assertTrue(fixture.selected.isEmpty())
+        assertTrue(fixture.expansionRequests.isEmpty())
+    }
+
+    @Test
+    fun mainModelAndFallbackAccessibilityLabelsFollowCurrentExpansion() = runNativeUiTest {
+        val fixture = Fixture()
+        fixture.update("", listOf(""), expanded = false)
+        assertEquals("Expand menu", fixture.main.accessibilityLabel)
+        fixture.update("", listOf(""), expanded = true)
+        assertEquals("Collapse menu", fixture.main.accessibilityLabel)
+        assertEquals("Expanded", fixture.main.accessibilityValue)
+        assertEquals("Action 1", fixture.options.single().accessibilityLabel)
+        fixture.update("Actions", listOf("Named option"), expanded = true)
+        assertEquals("Actions", fixture.main.accessibilityLabel)
+        assertEquals("Named option", fixture.options.single().accessibilityLabel)
+        fixture.close()
+    }
+
+    @Test
+    fun transparentGapsAndCollapsedSpaceDoNotHitTheNativeHost() = runNativeUiTest {
+        val fixture = Fixture()
+        fixture.update("Menu", listOf("One", "Two"), expanded = true)
+        val parent = UIView(frame = fixture.host.bounds)
         val behind = UIView(frame = parent.bounds)
         parent.addSubview(behind)
-        val manager = ExpandableFABManager({}, {})
-        manager.attachTo(parent)
-        manager.updateItems(item("Main"), listOf(item("Child")), 1f)
-        val overlay = parent.overlay()
-        val main = overlay.buttons().last()
-        val child = overlay.buttons().first()
-        val emptyPoint = CGPointMake(2.0, 2.0)
-        assertNull(overlay.hitTest(emptyPoint, null))
-        // Foundation equality checks UIView's native identity. Kotlin wrapper
-        // referential equality can differ for the same returned Objective-C object.
-        assertEquals(behind, parent.hitTest(emptyPoint, null))
-        assertTrue(assertNotNull(overlay.hitTest(main.center, null)).isDescendantOfView(main))
-        assertNull(overlay.hitTest(child.center, null))
-        UIView.performWithoutAnimation { manager.setExpanded(true) }
-        assertTrue(assertNotNull(overlay.hitTest(child.center, null)).isDescendantOfView(child))
-        manager.detach()
-        assertNull(overlay.onLayout)
+        parent.addSubview(fixture.host)
+        val gap = CGPointMake(25.0, 55.0)
+        assertNull(fixture.host.hitTest(gap, withEvent = null))
+        assertEquals(behind, parent.hitTest(gap, withEvent = null))
+        val option = fixture.options.first()
+        assertTrue(assertNotNull(fixture.host.hitTest(option.center, withEvent = null)).isDescendantOfView(option))
+        assertEquals(fixture.main, fixture.host.hitTest(CGPointMake(25.0, 149.0), withEvent = null))
+        fixture.update("Menu", listOf("One", "Two"), expanded = false)
+        assertEquals(50.0, fixture.host.bounds.useContents { size.height })
+        assertNull(fixture.host.hitTest(CGPointMake(25.0, 80.0), withEvent = null))
+        assertEquals(fixture.main, fixture.host.hitTest(CGPointMake(25.0, 25.0), withEvent = null))
+        fixture.close()
     }
 
-    @Test fun actualButtonActionsUseLatestItemsAndIgnoreCollapsedOrDetachedButtons() = runNativeUiTest {
-        val expanded = mutableListOf<Boolean>()
-        val selected = mutableListOf<Int>()
-        val parent = parent()
-        val manager = ExpandableFABManager(expanded::add, selected::add)
-        manager.attachTo(parent)
-        manager.updateItems(item("Open actions"), listOf(item("Archive")), 1f)
-        val overlay = parent.overlay()
-        val oldButtons = overlay.buttons()
-        oldButtons.last().sendActionsForControlEvents(UIControlEventTouchUpInside)
-        assertEquals(listOf(true), expanded)
-        oldButtons.first().sendActionsForControlEvents(UIControlEventTouchUpInside)
-        assertTrue(selected.isEmpty())
-        UIView.performWithoutAnimation { manager.setExpanded(true) }
-        manager.updateItems(item("New actions"), listOf(item("Copy"), item("Move")), 1f)
-        val current = overlay.buttons()
-        current.forEach {
-            assertTrue(it.isAccessibilityElement)
-            assertTrue(it.accessibilityTraits and UIAccessibilityTraitButton != 0uL)
+    @Test
+    fun actualHostBoundsDriveLayoutInBothDirections() = runNativeUiTest {
+        val fixture = Fixture()
+        fixture.update("Menu", listOf("One", "Two"), expanded = true)
+        for (direction in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
+            fixture.manager.applyLayoutDirection(direction)
+            fixture.host.setFrame(CGRectMake(12.0, 18.0, 120.0, 300.0))
+            fixture.host.setNeedsLayout()
+            fixture.host.layoutIfNeeded()
+            assertEquals(60.0, fixture.main.center.useContents { x })
+            assertEquals(275.0, fixture.main.center.useContents { y })
+            assertEquals(listOf(213.0, 151.0), fixture.options.map { it.center.useContents { y } })
         }
-        oldButtons.first().sendActionsForControlEvents(UIControlEventTouchUpInside)
-        assertTrue(selected.isEmpty())
-        current[1].sendActionsForControlEvents(UIControlEventTouchUpInside)
-        assertEquals(listOf(1), selected)
-        assertEquals(listOf(true, false), expanded)
-        manager.detach()
-        current.last().sendActionsForControlEvents(UIControlEventTouchUpInside)
-        current.first().sendActionsForControlEvents(UIControlEventTouchUpInside)
-        assertEquals(listOf(1), selected)
-        assertEquals(listOf(true, false), expanded)
+        fixture.close()
     }
 
-    @Test fun placementUsesParentBoundsAndTrailingDirectionRatherThanFixedScreenGeometry() = runNativeUiTest {
-        val parent = parent()
-        val manager = ExpandableFABManager({}, {})
-        manager.attachTo(parent)
-        manager.updateItems(item("Main"), listOf(item("Child")), 1f)
-        val overlay = parent.overlay()
-        val main = overlay.buttons().last()
-        assertEquals(334.0, main.frame.useContents { origin.x })
-        assertEquals(734.0, main.frame.useContents { origin.y })
-        manager.applyLayoutDirection(LayoutDirection.Rtl)
-        assertEquals(16.0, main.frame.useContents { origin.x })
-        parent.setFrame(CGRectMake(0.0, 0.0, 600.0, 500.0))
-        parent.layoutIfNeeded()
-        overlay.layoutIfNeeded()
-        assertEquals(600.0, overlay.bounds.useContents { size.width })
-        assertEquals(500.0, overlay.bounds.useContents { size.height })
-        assertEquals(434.0, main.frame.useContents { origin.y })
-        manager.applyLayoutDirection(LayoutDirection.Ltr)
-        assertEquals(534.0, main.frame.useContents { origin.x })
-        manager.detach()
-        val replacementParent = parent()
-        manager.attachTo(replacementParent)
-        manager.updateItems(item("Reattached"), emptyList(), 1f)
-        assertEquals("Reattached", replacementParent.overlay().buttons().single().accessibilityLabel)
-        assertTrue(parent.subviews.isEmpty())
+    @Test
+    fun delayedReleaseOfOldHostDoesNotDetachTheNewHost() = runNativeUiTest {
+        val fixture = Fixture()
+        fixture.update("Old", listOf("One"), expanded = true)
+        val oldHost = fixture.host
+        val newHost = fixture.manager.createView()
+        fixture.manager.updateItems(UIKitExpandableFABItem("New"), listOf(UIKitExpandableFABItem("Two")), 1f)
+        fixture.manager.detach(oldHost)
+        val newOption = newHost.subviews.filterIsInstance<UIButton>().single { it.tag == 0L }
+        newOption.sendActionsForControlEvents(UIControlEventTouchUpInside)
+        assertEquals(listOf(0), fixture.selected)
+        assertEquals(listOf(false), fixture.expansionRequests)
+        fixture.close()
+    }
+
+    @Test
+    fun selectionThatDisposesItsOwnerCannotEmitASubsequentCollapseRequest() = runNativeUiTest {
+        val expansionRequests = mutableListOf<Boolean>()
+        val selected = mutableListOf<Int>()
+        lateinit var manager: ExpandableFABManager
+        manager = ExpandableFABManager(
+            onExpandedChange = { expansionRequests += it },
+            onItemSelected = { selected += it; manager.detach() },
+            useGlass = false,
+            animate = { it() },
+        )
+        val host = manager.createView()
+        manager.updateItems(UIKitExpandableFABItem("Main"), listOf(UIKitExpandableFABItem("One")), 1f)
+        manager.setExpanded(true)
+        host.subviews.filterIsInstance<UIButton>().single { it.tag == 0L }
+            .sendActionsForControlEvents(UIControlEventTouchUpInside)
+        assertEquals(listOf(0), selected)
+        assertTrue(expansionRequests.isEmpty())
         manager.detach()
     }
 
-    private fun item(title: String) = UIKitExpandableFABItem(title)
-    private fun parent() = UIView(frame = CGRectMake(0.0, 0.0, 400.0, 800.0))
-    private fun UIView.overlay() = subviews.filterIsInstance<FABContainerView>().single()
-    private fun FABContainerView.buttons() = subviews.filterIsInstance<UIButton>()
+    @Test
+    fun unchangedModelPreservesControlsAcrossExpansionAndLayoutUpdates() = runNativeUiTest {
+        val fixture = Fixture()
+        fixture.update("Menu", listOf("One"), expanded = true)
+        val main = fixture.main
+        val option = fixture.options.single()
+        fixture.update("Menu", listOf("One"), expanded = false)
+        fixture.update("Menu", listOf("One"), expanded = true)
+        assertEquals(main, fixture.main)
+        assertEquals(option, fixture.options.single())
+        assertEquals(1.0, option.alpha)
+        fixture.close()
+    }
+
+    private class Fixture {
+        val selected = mutableListOf<Int>()
+        val expansionRequests = mutableListOf<Boolean>()
+        val manager = ExpandableFABManager(
+            onExpandedChange = { expansionRequests += it },
+            onItemSelected = { selected += it },
+            useGlass = false,
+            animate = { it() },
+        )
+        val host = manager.createView()
+        val main: UIButton get() = host.subviews.filterIsInstance<UIButton>().single { it.tag == -1L }
+        val options: List<UIButton> get() = host.subviews.filterIsInstance<UIButton>().filter { it.tag >= 0 }.sortedBy { it.tag }
+
+        fun update(mainTitle: String, titles: List<String>, expanded: Boolean) {
+            manager.updateItems(UIKitExpandableFABItem(mainTitle), titles.map { UIKitExpandableFABItem(it) }, 1f)
+            manager.setExpanded(expanded)
+            val height = EXPANDABLE_FAB_SIZE + if (expanded) titles.size * EXPANDABLE_FAB_ITEM_STRIDE else 0.0
+            host.setFrame(CGRectMake(0.0, 0.0, EXPANDABLE_FAB_SIZE, height))
+            host.setNeedsLayout()
+            host.layoutIfNeeded()
+        }
+
+        fun close() = manager.detach()
+    }
 }

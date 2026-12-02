@@ -4,7 +4,14 @@ package io.github.apdelrahman1911.nativecmpkit.ui.navigation
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -18,26 +25,69 @@ import platform.CoreGraphics.CGSizeMake
 import platform.UIKit.UITraitCollection
 import platform.UIKit.UIView
 
-/** Layout-scoped native bar, never attached directly to a screen's root controller. */
+/**
+ * A layout-scoped owner for a native UIKit bar.
+ *
+ * The bar is never attached directly to a screen's root controller. It lives inside this view,
+ * which Compose measures through [UIKitView], so clipping, route lifecycle and the composable's
+ * bounds govern the bar. [layoutSubviews] is the only measurement path: there is no frame-polling
+ * loop, and later width, safe-area or trait changes continue to be observed.
+ */
 internal class NativeBarHost(private val bar: UIView) : UIView(frame = CGRectMake(0.0, 0.0, 0.0, 0.0)) {
-    var onMeasuredHeight: ((Double) -> Unit)? = null
     private var lastHeight = 0.0
 
-    init { addSubview(bar) }
+    var onMeasuredHeight: ((Double) -> Unit)? = null
+        set(value) {
+            field = value
+            if (value != null) {
+                // A callback installed after an early layout must receive the current size.
+                lastHeight = 0.0
+                setNeedsLayout()
+            }
+        }
+
+    init {
+        // This host owns the frame. Auto Layout must not leave the bar's frame ambiguous.
+        bar.translatesAutoresizingMaskIntoConstraints = true
+        addSubview(bar)
+    }
 
     override fun layoutSubviews() {
         super.layoutSubviews()
         bar.setFrame(bounds)
-        val height = bar.sizeThatFits(bounds.useContents { CGSizeMake(size.width, size.height) }).useContents { height }
-        if (height.isFinite() && height > 0 && height != lastHeight) {
-            lastHeight = height
-            onMeasuredHeight?.invoke(height)
+
+        // A host removed from the hierarchy must not publish a late or obsolete measurement.
+        if (superview == null) return
+
+        val proposedSize = bounds.useContents { CGSizeMake(size.width, size.height) }
+        if (proposedSize.useContents { width <= 0.0 }) return
+
+        val fittedHeight = bar.sizeThatFits(proposedSize).useContents { height }
+        val unchanged = kotlin.math.abs(fittedHeight - lastHeight) < 0.01
+        if (!fittedHeight.isFinite() || fittedHeight <= 0.0 || unchanged) return
+
+        lastHeight = fittedHeight
+        onMeasuredHeight?.invoke(fittedHeight)
+    }
+
+    override fun didMoveToSuperview() {
+        super.didMoveToSuperview()
+        if (superview != null) {
+            // Reattaching is a fresh ownership context even when the measured height matches.
+            lastHeight = 0.0
+            invalidateMeasurement()
         }
+    }
+
+    override fun didMoveToWindow() {
+        super.didMoveToWindow()
+        // A cold host or a host moved between windows must re-check its real size once attached.
+        if (window != null) invalidateMeasurement()
     }
 
     override fun safeAreaInsetsDidChange() {
         super.safeAreaInsetsDidChange()
-        setNeedsLayout()
+        invalidateMeasurement()
     }
 
     override fun traitCollectionDidChange(previousTraitCollection: UITraitCollection?) {
@@ -57,11 +107,17 @@ internal class NativeBarHost(private val bar: UIView) : UIView(frame = CGRectMak
 internal fun NativeBar(bar: UIView, initialHeight: Dp, modifier: Modifier) {
     var height by remember(bar) { mutableStateOf(initialHeight) }
     val host = remember(bar) { NativeBarHost(bar) }
+
     DisposableEffect(host) {
-        host.onMeasuredHeight = { height = it.dp }
-        onDispose { host.onMeasuredHeight = null }
+        host.onMeasuredHeight = { measuredHeight -> height = measuredHeight.dp }
+        onDispose {
+            // Detach the callback before interop can deliver another layout after disposal.
+            host.onMeasuredHeight = null
+        }
     }
+
     SideEffect { host.invalidateMeasurement() }
+
     key(host) {
         UIKitView(
             factory = { host },

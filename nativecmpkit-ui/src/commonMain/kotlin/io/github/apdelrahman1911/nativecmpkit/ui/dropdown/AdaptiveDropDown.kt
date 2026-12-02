@@ -20,8 +20,11 @@ import io.github.apdelrahman1911.nativecmpkit.ui.ExperimentalNativeCmpKitUiApi
 /**
  * Displays an adaptive drop-down menu controlled by the [expanded] state.
  *
- * On iOS, this uses a native pull-down menu via `UIButton.menu` with
- * `showsMenuAsPrimaryAction`, providing the system drop-down experience.
+ * On iOS 17.4 and later, a native pull-down menu is anchored in the Compose layout.
+ * Earlier iOS versions use Material3. A caller-driven close suppresses [onDismissRequest].
+ * Native dismissal reports it once after the closing animation. An open request during
+ * dismissal waits for that dismissal to finish. Replacing native descriptors retires the
+ * previous actions and reopens with the current descriptors while [expanded] is true.
  *
  * On non-iOS platforms (Android, Desktop, Web), this delegates directly to Material3
  * [DropdownMenu].

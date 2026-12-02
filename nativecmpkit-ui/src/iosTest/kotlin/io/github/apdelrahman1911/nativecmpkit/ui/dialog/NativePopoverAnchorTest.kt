@@ -209,9 +209,16 @@ class NativePopoverAnchorTest {
                     delegate.popoverPresentationController(foreign, willRepositionPopoverToRect = rect.ptr, inView = view.ptr)
                     assertEquals(-17.0, rect.origin.x); assertTrue(sameNativeObject(parent.view, view.value))
                     assertNull(foreign.delegate)
+                    source.setBounds(CGRectMake(0.0, 0.0, 180.0, 90.0))
+                    delegate.prepareForPopoverPresentation(foreign)
+                    assertRect(popover.sourceRect, 0.0, 0.0, 200.0, 100.0)
                 }
-                // Controlled callback delivery above does not prove an OS orientation event.
-                assertRect(popover.sourceRect, 0.0, 0.0, 200.0, 100.0)
+                delegate.prepareForPopoverPresentation(popover)
+                assertRect(popover.sourceRect, 0.0, 0.0, 180.0, 90.0)
+                source.removeFromSuperview()
+                delegate.prepareForPopoverPresentation(popover)
+                assertTrue(sameNativeObject(parent.view, popover.sourceView))
+                assertEquals(0uL, popover.permittedArrowDirections)
             }
         } finally {
             runOnIdle { if (managerReady) manager.dispose(); if (sourceReady) source.removeFromSuperview() }
@@ -268,6 +275,79 @@ class NativePopoverAnchorTest {
             runOnIdle { if (managerReady) manager.dispose(); if (sourceReady) source.removeFromSuperview() }
         }
         waitForNative { parent.presentedViewController == null }
+    }
+
+    @Test fun replacedAndForeignPresentationControllersCannotDismissTheCurrentActionSheet() = runApplicationUiTest {
+        lateinit var parent: UIViewController
+        setContent { parent = LocalUIViewController.current }
+        var actions = 0
+        var dismissals = 0
+        var manager: AlertDialogManager? = null
+        lateinit var alert: UIAlertController
+        lateinit var active: UIPresentationController
+        lateinit var delegate: UIAdaptivePresentationControllerDelegateProtocol
+        try {
+            runOnIdle {
+                manager = AlertDialogManager(
+                    parent,
+                    { dismissals++ },
+                    AlertDialogIosProperties(
+                        title = "Action sheet ownership",
+                        animated = true,
+                        style = AlertDialogIosStyle.ActionSheet,
+                        actions = listOf(AlertDialogIosAction("Confirm", AlertDialogIosActionStyle.Default, onClick = {
+                            actions++
+                            assertFalse(alert.modalInPresentation)
+                            assertTrue(delegate.presentationControllerShouldDismiss(active))
+                        })),
+                    ),
+                    DialogProperties(dismissOnClickOutside = false),
+                ).also { it.showAlertDialog() }
+            }
+            waitForNative {
+                val presented = parent.presentedViewController as? UIAlertController
+                // Wait for the genuine controller's presentation transition to complete.
+                presented != null && !presented.isBeingPresented() && presented.presentationController?.delegate != null
+            }
+            runOnIdle {
+                alert = parent.presentedViewController as UIAlertController
+                active = assertNotNull(alert.presentationController)
+                delegate = assertNotNull(active.delegate)
+                val retired = UIPresentationController(alert, parent)
+                val foreign = UIPresentationController(UIViewController(), parent)
+
+                assertFalse(sameNativeObject(active, retired))
+                assertTrue(alert.modalInPresentation)
+                assertFalse(delegate.presentationControllerShouldDismiss(active))
+                assertNull(retired.delegate)
+                assertNull(foreign.delegate)
+                // Simulate an obsolete controller retaining the same delegate during a handoff.
+                retired.delegate = delegate
+                for (obsolete in listOf(retired, foreign)) {
+                    assertFalse(delegate.presentationControllerShouldDismiss(obsolete))
+                    delegate.presentationControllerDidDismiss(obsolete)
+                }
+                assertTrue(sameNativeObject(alert, parent.presentedViewController))
+                assertEquals(0, dismissals)
+
+                assertNotNull(manager).activateAction(0)
+                for (obsolete in listOf(retired, foreign)) {
+                    assertFalse(delegate.presentationControllerShouldDismiss(obsolete))
+                    delegate.presentationControllerDidDismiss(obsolete)
+                }
+                assertTrue(delegate.presentationControllerShouldDismiss(active))
+                retired.delegate = null
+                assertEquals(1, actions)
+                assertEquals(0, dismissals)
+            }
+            waitForNative { parent.presentedViewController == null && active.delegate == null }
+            runOnIdle {
+                assertEquals(1, actions)
+                assertEquals(0, dismissals)
+            }
+        } finally {
+            runOnIdle { manager?.dispose() }
+        }
     }
 
     private fun manager(parent: UIViewController, title: String) = AlertDialogManager(parent, {},

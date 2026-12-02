@@ -9,6 +9,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -17,7 +19,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -27,12 +28,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.uikit.LocalUIViewController
+import androidx.compose.ui.viewinterop.UIKitView
+import androidx.compose.ui.viewinterop.UIKitInteropInteractionMode
+import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import io.github.apdelrahman1911.nativecmpkit.ui.ExperimentalNativeCmpKitUiApi
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.isIOS26OrAbove
+import kotlinx.cinterop.ExperimentalForeignApi
 
 /**
  * iOS implementation of [AdaptiveExpandableFAB].
@@ -40,7 +44,7 @@ import io.github.apdelrahman1911.nativecmpkit.ui.utils.isIOS26OrAbove
  * On iOS 26+, uses native UIButton instances with Liquid Glass effects inside a container view.
  * On older iOS versions, falls back to Material-style Compose implementation.
  */
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalForeignApi::class)
 @ExperimentalNativeCmpKitUiApi
 @Composable
 internal actual fun AdaptiveExpandableFAB(
@@ -64,6 +68,7 @@ internal actual fun AdaptiveExpandableFAB(
             mainImage = iosMainImage,
             iosItems = iosItems,
             iosOnItemSelected = iosOnItemSelected,
+            modifier = modifier,
         )
     } else {
         // Fallback to Material-style implementation for older iOS versions
@@ -79,7 +84,7 @@ internal actual fun AdaptiveExpandableFAB(
     }
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalForeignApi::class)
 @Composable
 private fun LiquidGlassExpandableFAB(
     expanded: Boolean,
@@ -87,8 +92,8 @@ private fun LiquidGlassExpandableFAB(
     mainImage: UIKitExpandableFABItem,
     iosItems: List<UIKitExpandableFABItem>,
     iosOnItemSelected: (Int) -> Unit,
+    modifier: Modifier,
 ) {
-    val viewController = LocalUIViewController.current
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val onExpandedChangeState by rememberUpdatedState(onExpandedChange)
@@ -101,22 +106,27 @@ private fun LiquidGlassExpandableFAB(
         )
     }
 
-    DisposableEffect(viewController) {
-        fabManager.attachTo(viewController.view)
-
-        onDispose {
-            fabManager.detach()
-        }
+    DisposableEffect(fabManager) {
+        onDispose { fabManager.detach() }
     }
 
-    LaunchedEffect(fabManager, viewController, mainImage, iosItems, density.density, layoutDirection) {
-        fabManager.applyLayoutDirection(layoutDirection)
-        fabManager.updateItems(mainImage, iosItems, density.density)
-    }
-
-    LaunchedEffect(fabManager, viewController, expanded) {
-        fabManager.setExpanded(expanded)
-    }
+    val nativeHeight = EXPANDABLE_FAB_SIZE +
+        if (expanded) iosItems.size.toDouble() * EXPANDABLE_FAB_ITEM_STRIDE else 0.0
+    UIKitView(
+        factory = fabManager::createView,
+        modifier = modifier.width(EXPANDABLE_FAB_SIZE.toFloat().dp).height(nativeHeight.toFloat().dp),
+        update = {
+            fabManager.applyLayoutDirection(layoutDirection)
+            fabManager.updateItems(mainImage, iosItems, density.density)
+            fabManager.setExpanded(expanded)
+        },
+        onRelease = { fabManager.detach(it) },
+        onReset = null,
+        properties = UIKitInteropProperties(
+            interactionMode = UIKitInteropInteractionMode.NonCooperative,
+            isNativeAccessibilityEnabled = true,
+        ),
+    )
 }
 
 @Composable

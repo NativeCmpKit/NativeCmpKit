@@ -27,7 +27,6 @@ import platform.CoreGraphics.kCGColorSpaceSRGB
 import platform.UIKit.UIImage
 import platform.UIKit.UIImageOrientation
 import platform.posix.memcpy
-import kotlin.math.roundToInt
 
 /**
  * Converts a native image model without requiring a composition. Unknown SF Symbols remain null;
@@ -41,13 +40,8 @@ internal fun UIKitImage.toUIImage(density: Float, layoutDirection: LayoutDirecti
     }
 
 private fun ImageVector.toUIImage(width: Dp, height: Dp, density: Float, direction: LayoutDirection): UIImage? {
-    if (!density.isFinite() || density <= 0f) return null
-    val pixelWidth = width.value.toDouble() * density
-    val pixelHeight = height.value.toDouble() * density
-    if (!pixelWidth.isFinite() || !pixelHeight.isFinite() || pixelWidth <= 0.0 || pixelHeight <= 0.0 ||
-        pixelWidth > Int.MAX_VALUE || pixelHeight > Int.MAX_VALUE) return null
-    return rasterize(pixelWidth.roundToInt().coerceAtLeast(1), pixelHeight.roundToInt().coerceAtLeast(1), density, direction)
-        ?.toUIImage(scale = density.toDouble())
+    val (pixelWidth, pixelHeight) = vectorRasterSize(width.value, height.value, density) ?: return null
+    return rasterize(pixelWidth, pixelHeight, density, direction)?.toUIImage(scale = density.toDouble())
 }
 
 /**

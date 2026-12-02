@@ -1,5 +1,5 @@
 // Modified for nativeCmpkit (2026-10-24): correctness, lifecycle, testing and build hardening.
-@file:OptIn(BetaInteropApi::class, ExperimentalForeignApi::class)
+@file:OptIn(BetaInteropApi::class)
 
 package io.github.apdelrahman1911.nativecmpkit.ui.fab
 
@@ -11,196 +11,217 @@ import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCAction
+import kotlinx.cinterop.objcPtr
 import kotlinx.cinterop.useContents
 import platform.CoreGraphics.CGAffineTransformMakeRotation
 import platform.CoreGraphics.CGAffineTransformMakeScale
 import platform.CoreGraphics.CGPoint
+import platform.CoreGraphics.CGPointMake
 import platform.CoreGraphics.CGRectMake
-import platform.UIKit.UIAccessibilityTraitButton
-import platform.UIKit.UIAccessibilityTraitSelected
-import platform.UIKit.UIButton
-import platform.UIKit.UIButtonConfiguration
-import platform.UIKit.UIControlEventTouchUpInside
-import platform.UIKit.UIEvent
-import platform.UIKit.UIImageSymbolConfiguration
-import platform.UIKit.UIView
-import platform.UIKit.UIViewAutoresizingFlexibleHeight
-import platform.UIKit.UIViewAutoresizingFlexibleWidth
-import platform.UIKit.accessibilityElementsHidden
-import platform.UIKit.accessibilityLabel
-import platform.UIKit.accessibilityTraits
-import platform.UIKit.isAccessibilityElement
+import platform.UIKit.*
 import platform.darwin.NSObject
 import platform.darwin.sel_registerName
 import kotlin.math.PI
 
-private const val FAB_SIZE = 50.0
-private const val FAB_MARGIN = 16.0
-private const val ITEM_SPACING = 12.0
+internal const val EXPANDABLE_FAB_SIZE = 50.0
+internal const val EXPANDABLE_FAB_ITEM_STRIDE = 62.0
 
-/** Internal prototype, not a public supported component. Its overlay passes empty-area hits through. */
+/** Owns buttons inside the Compose-sized interop host; this experiment remains internal. */
+@OptIn(ExperimentalForeignApi::class)
 internal class ExpandableFABManager(
     private val onExpandedChange: (Boolean) -> Unit,
     private val onItemSelected: (Int) -> Unit,
+    private val useGlass: Boolean = isIOS26OrAbove(),
+    private val animate: (() -> Unit) -> Unit = { animations ->
+        UIView.animateWithDuration(
+            duration = 0.35,
+            delay = 0.0,
+            usingSpringWithDamping = 0.8,
+            initialSpringVelocity = 0.5,
+            options = 0uL,
+            animations = animations,
+            completion = null,
+        )
+    },
 ) {
-    private var containerView: FABContainerView? = null
-    private var parentView: UIView? = null
+    private var containerView: ExpandableFABHostView? = null
     private var mainButton: UIButton? = null
     private var itemButtons: List<UIButton> = emptyList()
     private var isExpanded = false
-    private var modelGeneration = 0L
     private var layoutDirection = LayoutDirection.Ltr
+    private var generation = Any()
+    private var mainItem: UIKitExpandableFABItem? = null
+    private var items: List<UIKitExpandableFABItem> = emptyList()
+    private var imageDensity: Float? = null
+    private var imageDirection: LayoutDirection? = null
+
+    // UIKit targets are weak, so keep each target until its matching button is retired.
     private var mainActionHandler: MainFABActionHandler? = null
     private var itemActionHandlers: List<ItemFABActionHandler> = emptyList()
-    private val useGlass = isIOS26OrAbove()
 
-    fun attachTo(view: UIView) {
-        if (parentView === view && containerView != null) return
+    fun createView(): UIView {
         detach()
-        parentView = view
-        val container = FABContainerView().apply {
-            setFrame(view.bounds)
-            autoresizingMask = UIViewAutoresizingFlexibleWidth or UIViewAutoresizingFlexibleHeight
-            clipsToBounds = false
-            onLayout = { layoutButtons() }
-            applyLayoutDirection(layoutDirection)
+        detach()
+        return ExpandableFABHostView().also {
+            containerView = it
+            it.onLayout = ::layoutButtons
+            it.applyLayoutDirection(layoutDirection)
         }
-        containerView = container
-        view.addSubview(container)
     }
 
-    fun detach() {
-        modelGeneration++
+    fun detach(view: UIView? = null) {
+        if (view != null && containerView?.objcPtr() != view.objcPtr()) return
         containerView?.onLayout = null
-        mainButton?.layer?.removeAllAnimations()
-        itemButtons.forEach { it.layer.removeAllAnimations() }
-        containerView?.removeFromSuperview()
+        retireButtons()
         containerView = null
-        parentView = null
-        mainButton = null
-        itemButtons = emptyList()
-        mainActionHandler = null
-        itemActionHandlers = emptyList()
     }
 
     fun updateItems(mainImage: UIKitExpandableFABItem, items: List<UIKitExpandableFABItem>, density: Float) {
         val container = containerView ?: return
-        mainButton?.layer?.removeAllAnimations()
-        mainButton?.removeFromSuperview()
-        itemButtons.forEach { it.layer.removeAllAnimations(); it.removeFromSuperview() }
-        modelGeneration++
-        mainActionHandler = MainFABActionHandler(this, modelGeneration)
-        itemActionHandlers = items.indices.map { ItemFABActionHandler(this, it, modelGeneration) }
+        if (mainItem == mainImage && this.items == items && imageDensity == density && imageDirection == layoutDirection) return
+        retireButtons()
+        mainItem = mainImage
+        this.items = items.toList()
+        imageDensity = density
+        imageDirection = layoutDirection
+        mainActionHandler = MainFABActionHandler(this, generation)
+        itemActionHandlers = items.indices.map { ItemFABActionHandler(this, generation, it) }
         itemButtons = items.mapIndexed { index, item ->
-            createItemButton(item, index, density).also(container::addSubview)
+            createButton(item, density, main = false).apply {
+                tag = index.toLong()
+                addTarget(itemActionHandlers[index], sel_registerName("itemButtonTapped"), UIControlEventTouchUpInside)
+                container.addSubview(this)
+            }
         }
-        mainButton = createMainButton(mainImage, density).also(container::addSubview)
+        mainButton = createButton(mainImage, density, main = true).apply {
+            tag = -1L
+            addTarget(mainActionHandler, sel_registerName("mainButtonTapped"), UIControlEventTouchUpInside)
+            container.addSubview(this)
+        }
+        // A rebuilt model must receive the current appearance even when expanded did not change.
         layoutButtons()
-        // Rebuilding while already expanded must not leave newly created buttons hidden/scaled.
-        applyExpansion(animated = false)
+        applyExpansionAppearance()
     }
 
     fun applyLayoutDirection(layoutDirection: LayoutDirection) {
         this.layoutDirection = layoutDirection
         containerView?.applyLayoutDirection(layoutDirection)
-        containerView?.setNeedsLayout()
-        layoutButtons()
     }
 
     fun setExpanded(expanded: Boolean) {
         if (isExpanded == expanded) return
         isExpanded = expanded
-        applyExpansion(animated = true)
+        updateInteractionAndAccessibility()
+        animate(::applyExpansionAppearance)
     }
 
-    internal fun handleMainButtonTap(generation: Long) {
-        if (generation != modelGeneration || mainButton == null) return
+    internal fun handleMainButtonTap(actionGeneration: Any) {
+        if (actionGeneration !== generation || mainButton == null || containerView == null) return
         onExpandedChange(!isExpanded)
     }
 
-    internal fun handleItemButtonTap(index: Int, generation: Long) {
-        if (generation != modelGeneration || !isExpanded || index !in itemButtons.indices) return
+    internal fun handleItemButtonTap(actionGeneration: Any, index: Int) {
+        if (actionGeneration !== generation || containerView == null || !isExpanded || index !in itemButtons.indices) return
         onItemSelected(index)
-        onExpandedChange(false)
+        // The selection callback may synchronously replace the model or dispose this owner.
+        if (actionGeneration === generation && containerView != null) onExpandedChange(false)
     }
 
-    private fun createMainButton(item: UIKitExpandableFABItem, density: Float): UIButton {
-        val config = if (useGlass) UIButtonConfiguration.prominentGlassButtonConfiguration()
-        else UIButtonConfiguration.filledButtonConfiguration()
-        config.setPreferredSymbolConfigurationForImage(UIImageSymbolConfiguration.configurationWithPointSize(20.0))
-        config.setImage(item.image?.toUIImage(density, layoutDirection))
-        return UIButton.buttonWithConfiguration(config, primaryAction = null).apply {
-            accessibilityLabel = item.title
-            isAccessibilityElement = true
-            addTarget(mainActionHandler, sel_registerName("mainButtonTapped"), UIControlEventTouchUpInside)
+    private fun createButton(item: UIKitExpandableFABItem, density: Float, main: Boolean): UIButton {
+        val config = when {
+            !useGlass -> UIButtonConfiguration.filledButtonConfiguration()
+            main -> UIButtonConfiguration.prominentGlassButtonConfiguration()
+            else -> UIButtonConfiguration.glassButtonConfiguration()
+        }.apply {
+            setPreferredSymbolConfigurationForImage(
+                UIImageSymbolConfiguration.configurationWithPointSize(if (main) 20.0 else 18.0),
+            )
+            item.image?.toUIImage(density, layoutDirection)?.let { setImage(it) }
         }
-    }
-
-    private fun createItemButton(item: UIKitExpandableFABItem, index: Int, density: Float): UIButton {
-        val config = if (useGlass) UIButtonConfiguration.glassButtonConfiguration()
-        else UIButtonConfiguration.filledButtonConfiguration()
-        config.setPreferredSymbolConfigurationForImage(UIImageSymbolConfiguration.configurationWithPointSize(18.0))
-        config.setImage(item.image?.toUIImage(density, layoutDirection))
         return UIButton.buttonWithConfiguration(config, primaryAction = null).apply {
-            tag = index.toLong()
-            accessibilityLabel = item.title
-            isAccessibilityElement = true
-            accessibilityTraits = UIAccessibilityTraitButton
-            addTarget(itemActionHandlers[index], sel_registerName("itemButtonTapped"), UIControlEventTouchUpInside)
+            accessibilityLabel = item.title.takeIf { it.isNotBlank() }
         }
     }
 
     private fun layoutButtons() {
         val container = containerView ?: return
-        val main = mainButton ?: return
         val width = container.bounds.useContents { size.width }
         val height = container.bounds.useContents { size.height }
-        val insets = container.safeAreaInsets
-        val left = insets.useContents { left }
-        val right = insets.useContents { right }
-        val bottom = insets.useContents { bottom }
-        val top = insets.useContents { top }
-        val x = if (layoutDirection == LayoutDirection.Rtl) left + FAB_MARGIN
-        else (width - right - FAB_MARGIN - FAB_SIZE).coerceAtLeast(left + FAB_MARGIN)
-        val mainY = (height - bottom - FAB_MARGIN - FAB_SIZE).coerceAtLeast(top + FAB_MARGIN)
-        // Bounds/frame layout belongs to UIKit; safe-area changes and parent resizing re-enter here.
-        // Reset transforms before assigning frames, then reapply the current expansion appearance.
-        main.setTransform(CGAffineTransformMakeScale(1.0, 1.0))
-        main.setFrame(CGRectMake(x, mainY, FAB_SIZE, FAB_SIZE))
-        itemButtons.forEachIndexed { index, button ->
-            button.setTransform(CGAffineTransformMakeScale(1.0, 1.0))
-            button.setFrame(CGRectMake(x, mainY - (index + 1) * (FAB_SIZE + ITEM_SPACING), FAB_SIZE, FAB_SIZE))
+        val mainY = (height - EXPANDABLE_FAB_SIZE / 2).coerceAtLeast(EXPANDABLE_FAB_SIZE / 2)
+        // Bounds + center remain well-defined while a button is scaled or rotated.
+        fun place(button: UIButton, centerY: Double) {
+            button.setBounds(CGRectMake(0.0, 0.0, EXPANDABLE_FAB_SIZE, EXPANDABLE_FAB_SIZE))
+            button.setCenter(CGPointMake(width / 2, centerY))
         }
-        applyExpansion(animated = false)
+        mainButton?.let { place(it, mainY) }
+        itemButtons.forEachIndexed { index, button ->
+            place(button, mainY - (index + 1) * EXPANDABLE_FAB_ITEM_STRIDE)
+        }
     }
 
-    private fun applyExpansion(animated: Boolean) {
-        val main = mainButton ?: return
-        val expanded = isExpanded
-        val buttons = itemButtons
-        buttons.forEach {
-            it.userInteractionEnabled = expanded
-            it.accessibilityElementsHidden = !expanded
+    private fun updateInteractionAndAccessibility() {
+        mainButton?.apply {
+            accessibilityLabel = mainItem?.title?.takeIf { it.isNotBlank() }
+                ?: if (isExpanded) "Collapse menu" else "Expand menu"
+            accessibilityValue = if (isExpanded) "Expanded" else "Collapsed"
+            isAccessibilityElement = true
+            accessibilityTraits = UIAccessibilityTraitButton or if (isExpanded) UIAccessibilityTraitSelected else 0uL
         }
-        main.accessibilityTraits = UIAccessibilityTraitButton or if (expanded) UIAccessibilityTraitSelected else 0uL
-        val changes = {
-            buttons.forEach {
-                it.alpha = if (expanded) 1.0 else 0.0
-                val scale = if (expanded) 1.0 else .3
-                it.setTransform(CGAffineTransformMakeScale(scale, scale))
-            }
-            main.setTransform(if (expanded) CGAffineTransformMakeRotation(PI / 4.0) else CGAffineTransformMakeScale(1.0, 1.0))
+        itemButtons.forEachIndexed { index, button ->
+            button.userInteractionEnabled = isExpanded
+            button.isAccessibilityElement = isExpanded
+            button.accessibilityTraits = UIAccessibilityTraitButton
+            button.accessibilityElementsHidden = !isExpanded
+            button.accessibilityLabel = items[index].title.takeIf { it.isNotBlank() } ?: "Action ${index + 1}"
         }
-        if (animated) {
-            UIView.animateWithDuration(.35, 0.0, .8, .5, 0u, changes, null)
-        } else {
-            UIView.performWithoutAnimation(changes)
+    }
+
+    private fun applyExpansionAppearance() {
+        updateInteractionAndAccessibility()
+        itemButtons.forEach {
+            it.alpha = if (isExpanded) 1.0 else 0.0
+            it.setTransform(CGAffineTransformMakeScale(if (isExpanded) 1.0 else 0.3, if (isExpanded) 1.0 else 0.3))
         }
+        mainButton?.setTransform(
+            if (isExpanded) CGAffineTransformMakeRotation(PI / 4.0)
+            else CGAffineTransformMakeScale(1.0, 1.0),
+        )
+    }
+
+    private fun retireButtons() {
+        generation = Any()
+        mainButton?.apply {
+            layer.removeAllAnimations()
+            userInteractionEnabled = false
+            isAccessibilityElement = false
+            accessibilityElementsHidden = true
+            removeTarget(mainActionHandler, sel_registerName("mainButtonTapped"), UIControlEventTouchUpInside)
+            removeFromSuperview()
+        }
+        itemButtons.forEachIndexed { index, button ->
+            button.layer.removeAllAnimations()
+            button.userInteractionEnabled = false
+            button.isAccessibilityElement = false
+            button.accessibilityElementsHidden = true
+            button.removeTarget(itemActionHandlers[index], sel_registerName("itemButtonTapped"), UIControlEventTouchUpInside)
+            button.removeFromSuperview()
+        }
+        mainButton = null
+        itemButtons = emptyList()
+        mainActionHandler = null
+        itemActionHandlers = emptyList()
+        mainItem = null
+        items = emptyList()
+        imageDensity = null
+        imageDirection = null
     }
 }
 
-/** A full-parent layout observer that is not itself a hit-test target. */
-internal class FABContainerView : UIView(frame = CGRectMake(0.0, 0.0, 0.0, 0.0)) {
+/** Transparent spacing belongs to the surrounding layout, rather than to an invisible native hit target. */
+@OptIn(ExperimentalForeignApi::class)
+private class ExpandableFABHostView : UIView(
+    frame = CGRectMake(0.0, 0.0, EXPANDABLE_FAB_SIZE, EXPANDABLE_FAB_SIZE),
+) {
     var onLayout: (() -> Unit)? = null
 
     override fun layoutSubviews() {
@@ -208,29 +229,27 @@ internal class FABContainerView : UIView(frame = CGRectMake(0.0, 0.0, 0.0, 0.0))
         onLayout?.invoke()
     }
 
-    override fun safeAreaInsetsDidChange() {
-        super.safeAreaInsetsDidChange()
-        setNeedsLayout()
-    }
-
-    override fun hitTest(point: CValue<CGPoint>, withEvent: UIEvent?): UIView? {
-        val hit = super.hitTest(point, withEvent)
-        return if (hit === this) null else hit
-    }
+    override fun hitTest(point: CValue<CGPoint>, withEvent: UIEvent?): UIView? =
+        super.hitTest(point, withEvent).takeUnless { it?.objcPtr() == objcPtr() }
 }
 
-internal class MainFABActionHandler(private val manager: ExpandableFABManager, private val generation: Long) : NSObject() {
+@OptIn(ExperimentalForeignApi::class)
+internal class MainFABActionHandler(
+    private val manager: ExpandableFABManager,
+    private val generation: Any,
+) : NSObject() {
     @Suppress("unused")
     @ObjCAction
     fun mainButtonTapped() = manager.handleMainButtonTap(generation)
 }
 
+@OptIn(ExperimentalForeignApi::class)
 internal class ItemFABActionHandler(
     private val manager: ExpandableFABManager,
+    private val generation: Any,
     private val index: Int,
-    private val generation: Long,
 ) : NSObject() {
     @Suppress("unused")
     @ObjCAction
-    fun itemButtonTapped() = manager.handleItemButtonTap(index, generation)
+    fun itemButtonTapped() = manager.handleItemButtonTap(generation, index)
 }

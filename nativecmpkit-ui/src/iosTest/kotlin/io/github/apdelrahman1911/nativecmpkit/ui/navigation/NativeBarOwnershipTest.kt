@@ -6,6 +6,10 @@ import androidx.compose.ui.graphics.Color
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.runNativeUiTest
 import io.github.apdelrahman1911.nativecmpkit.ui.uikit.UIKitImage
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.toUIColor
+import kotlinx.cinterop.CValue
+import kotlinx.cinterop.useContents
+import platform.CoreGraphics.CGSize
+import platform.CoreGraphics.CGSizeMake
 import platform.CoreGraphics.CGRectMake
 import platform.UIKit.*
 import kotlin.test.*
@@ -93,16 +97,142 @@ class NativeBarOwnershipTest {
     @Test fun barLivesInsideItsHostAndContinuesMeasuringAfterLayoutChanges() = runNativeUiTest {
         val bar = UINavigationBar()
         val host = NativeBarHost(bar)
+        val parent = UIView(frame = CGRectMake(0.0, 0.0, 640.0, 44.0))
+        parent.addSubview(host)
         var callbacks = 0
         host.onMeasuredHeight = { callbacks++ }
         host.setFrame(CGRectMake(0.0, 0.0, 320.0, 44.0))
         host.layoutIfNeeded()
-        assertSame(host, bar.superview)
+        assertEquals(host, bar.superview)
         assertTrue(callbacks > 0)
         host.setFrame(CGRectMake(0.0, 0.0, 640.0, 44.0))
         host.invalidateMeasurement()
         host.layoutIfNeeded()
-        assertSame(host, bar.superview)
+        assertEquals(host, bar.superview)
         // This asserts persistent ownership/layout only, not a physical orientation/trait change.
+    }
+
+    @Test
+    fun realNativeBarsRemainChildrenOfTheirHostAcrossLayoutAndReattachment() = runNativeUiTest {
+        val navBar = UINavigationBar()
+        val navContainer = UIView(frame = CGRectMake(0.0, 0.0, 320.0, 44.0))
+        val navHost = NativeBarHost(navBar)
+        val navHeights = mutableListOf<Double>()
+        navHost.onMeasuredHeight = { navHeights += it }
+        navHost.setFrame(CGRectMake(0.0, 0.0, 320.0, 44.0))
+        navContainer.addSubview(navHost)
+        navHost.layoutIfNeeded()
+
+        assertEquals(navHost, navBar.superview)
+        assertTrue(navHeights.isNotEmpty(), "the real navigation bar must report a positive height")
+        assertTrue(navHeights.all { it.isFinite() && it > 0.0 })
+
+        repeat(40) { navHost.layoutIfNeeded() }
+        navHost.setFrame(CGRectMake(0.0, 0.0, 640.0, 44.0))
+        navHost.layoutIfNeeded()
+        assertEquals(navHost, navBar.superview)
+
+        navHost.removeFromSuperview()
+        assertEquals(navHost, navBar.superview, "detaching the host must not reparent the bar")
+        navContainer.addSubview(navHost)
+        navHost.layoutIfNeeded()
+        assertEquals(navHost, navBar.superview)
+        assertTrue(navHeights.all { it.isFinite() && it > 0.0 })
+
+        val tabBar = UITabBar()
+        val tabContainer = UIView(frame = CGRectMake(0.0, 0.0, 320.0, 49.0))
+        val tabHost = NativeBarHost(tabBar)
+        tabHost.setFrame(CGRectMake(0.0, 0.0, 320.0, 49.0))
+        tabContainer.addSubview(tabHost)
+        tabHost.layoutIfNeeded()
+        assertEquals(tabHost, tabBar.superview)
+        tabHost.setFrame(CGRectMake(0.0, 0.0, 640.0, 49.0))
+        tabHost.layoutIfNeeded()
+        assertEquals(tabHost, tabBar.superview)
+        tabHost.removeFromSuperview()
+        assertEquals(tabHost, tabBar.superview)
+        tabContainer.addSubview(tabHost)
+        tabHost.layoutIfNeeded()
+        assertEquals(tabHost, tabBar.superview)
+    }
+
+    @Test
+    fun stableLayoutsDoNotSpinButLaterGeometryAndTraitInvalidationStillMeasure() = runNativeUiTest {
+        val bar = ControlledBarView()
+        bar.preferredHeight = 44.0
+        val container = UIView(frame = CGRectMake(0.0, 0.0, 320.0, 44.0))
+        val host = NativeBarHost(bar)
+        val heights = mutableListOf<Double>()
+        host.onMeasuredHeight = { heights += it }
+        host.setFrame(CGRectMake(0.0, 0.0, 320.0, 44.0))
+        container.addSubview(host)
+        host.layoutIfNeeded()
+
+        assertEquals(listOf(44.0), heights)
+
+        repeat(64) { host.layoutIfNeeded() }
+        assertEquals(1, heights.size, "stable layout must not restart a frame loop")
+
+        bar.preferredHeight = 88.0
+        host.invalidateMeasurement()
+        host.layoutIfNeeded()
+        assertEquals(88.0, heights.last())
+
+        bar.preferredHeight = 66.0
+        host.setFrame(CGRectMake(0.0, 0.0, 640.0, 44.0))
+        host.layoutIfNeeded()
+        assertEquals(66.0, heights.last())
+
+        bar.preferredHeight = 55.0
+        host.safeAreaInsetsDidChange()
+        host.layoutIfNeeded()
+        assertEquals(55.0, heights.last())
+
+        bar.preferredHeight = 77.0
+        host.traitCollectionDidChange(host.traitCollection)
+        host.layoutIfNeeded()
+        assertEquals(77.0, heights.last())
+
+        val beforeDetach = heights.size
+        host.removeFromSuperview()
+        bar.preferredHeight = 33.0
+        host.invalidateMeasurement()
+        host.layoutIfNeeded()
+        assertEquals(beforeDetach, heights.size, "a detached host must not deliver a late measurement")
+
+        container.addSubview(host)
+        host.layoutIfNeeded()
+        assertEquals(33.0, heights.last())
+        val attachedCount = heights.size
+
+        host.onMeasuredHeight = null
+        bar.preferredHeight = 22.0
+        host.invalidateMeasurement()
+        host.layoutIfNeeded()
+        assertEquals(attachedCount, heights.size, "a disposed callback must stay silent")
+    }
+
+    @Test
+    fun callbackInstalledAfterEarlyLayoutReceivesTheCurrentHeight() = runNativeUiTest {
+        val bar = ControlledBarView()
+        bar.preferredHeight = 44.0
+        val container = UIView(frame = CGRectMake(0.0, 0.0, 320.0, 44.0))
+        val host = NativeBarHost(bar)
+        host.setFrame(CGRectMake(0.0, 0.0, 320.0, 44.0))
+        container.addSubview(host)
+        host.layoutIfNeeded()
+
+        val heights = mutableListOf<Double>()
+        host.onMeasuredHeight = { heights += it }
+        host.layoutIfNeeded()
+        assertEquals(listOf(44.0), heights)
+    }
+
+    /** Deterministic sizing for exercising the host's layout contract; it is a real UIView. */
+    private class ControlledBarView : UIView(frame = CGRectMake(0.0, 0.0, 0.0, 0.0)) {
+        var preferredHeight: Double = 0.0
+
+        override fun sizeThatFits(size: CValue<CGSize>): CValue<CGSize> =
+            size.useContents { CGSizeMake(width, preferredHeight) }
     }
 }

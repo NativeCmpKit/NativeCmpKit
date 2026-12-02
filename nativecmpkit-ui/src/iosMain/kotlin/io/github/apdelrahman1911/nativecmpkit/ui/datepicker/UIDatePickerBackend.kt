@@ -12,6 +12,7 @@ import kotlinx.cinterop.ObjCAction
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toNSTimeZone
 import platform.Foundation.NSDate
+import platform.Foundation.NSLocale
 import platform.UIKit.UIColor
 import platform.UIKit.UIControlEventValueChanged
 import platform.UIKit.UIDatePicker
@@ -31,8 +32,12 @@ internal class UIDatePickerBackend(
     style: UIDatePickerStyle,
     private val onSelectionChanged: (utcTimeMillis: Long?) -> Unit,
     private val resolveSelection: (pickedUtcTimeMillis: Long) -> Long?,
+    private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    pickerLocale: NSLocale = getCalendarLocalDefault(),
 ) : IosDatePickerBackend {
 
+    private val nativeTimeZone = timeZone.toNSTimeZone()
+    private val dayCalendar = gregorianCalendar(nativeTimeZone)
     private val datePicker = UIDatePicker()
     private val compactContainer: CompactDatePickerContainer?
     private var requestedEnabled = true
@@ -42,10 +47,10 @@ internal class UIDatePickerBackend(
         @Suppress("unused")
         @ObjCAction
         fun onDateChanged(sender: UIDatePicker) {
-            val picked = sender.date.toUtcDayMillis()
+            val picked = sender.date.toUtcDayMillisOrNull(dayCalendar) ?: return
             val resolved = resolveSelection(picked)
             if (resolved != null && resolved != picked) {
-                sender.setDate(localStartOfDay(resolved), animated = true)
+                sender.setDate(localStartOfDay(resolved, timeZone), animated = true)
             }
             onSelectionChanged(resolved)
         }
@@ -55,12 +60,12 @@ internal class UIDatePickerBackend(
         get() = compactContainer ?: datePicker
 
     init {
-        datePicker.setDate(initialSelectedDateMillis?.let(::localStartOfDay) ?: NSDate(), animated = false)
-        datePicker.locale = getCalendarLocalDefault()
-        datePicker.calendar = gregorianCalendar()
-        datePicker.timeZone = TimeZone.currentSystemDefault().toNSTimeZone()
+        datePicker.locale = pickerLocale
+        datePicker.calendar = dayCalendar
+        datePicker.timeZone = nativeTimeZone
         datePicker.datePickerMode = UIDatePickerMode.UIDatePickerModeDate
         datePicker.preferredDatePickerStyle = style
+        datePicker.setDate(initialSelectedDateMillis?.let { localStartOfDay(it, timeZone) } ?: NSDate(), animated = false)
         datePicker.sizeToFit()
         datePicker.addTarget(
             target = valueChangedTarget,
@@ -75,8 +80,8 @@ internal class UIDatePickerBackend(
     override fun setSelectedDate(utcTimeMillis: Long?) {
         // The wheels always show a date, so a cleared selection leaves them where they are.
         val target = utcTimeMillis ?: return
-        if (datePicker.date.toUtcDayMillis() == target) return
-        datePicker.setDate(localStartOfDay(target), animated = true)
+        if (datePicker.date.toUtcDayMillisOrNull(dayCalendar) == target) return
+        datePicker.setDate(localStartOfDay(target, timeZone), animated = true)
     }
 
     override fun applyDateBounds(minDateMillis: Long?, maxDateMillis: Long?) {
@@ -86,8 +91,8 @@ internal class UIDatePickerBackend(
         datePicker.minimumDate = null
         datePicker.maximumDate = null
         if (!emptyBounds) {
-            datePicker.maximumDate = maxDateMillis?.let(::localEndOfDay)
-            datePicker.minimumDate = minDateMillis?.let(::localStartOfDay)
+            datePicker.maximumDate = maxDateMillis?.let { localEndOfDay(it, timeZone) }
+            datePicker.minimumDate = minDateMillis?.let { localStartOfDay(it, timeZone) }
         }
         datePicker.enabled = requestedEnabled && !emptyBounds
         compactContainer?.userInteractionEnabled = datePicker.enabled

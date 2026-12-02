@@ -13,9 +13,10 @@ import io.github.apdelrahman1911.nativecmpkit.ui.ExperimentalNativeCmpKitUiApi
  * When [expanded] is false, a single main FAB is displayed. When [expanded] is true, the FAB
  * expands to reveal additional action items.
  *
- * On iOS 26+, the items are rendered as [UIButton] instances inside a [UIGlassEffectContainerView],
- * creating the "liquid expanding" glass effect. On older iOS versions and other platforms, a
- * Material-style expanding FAB with animated item entries is used.
+ * On iOS 26+, nonempty [iosItems] are rendered as native buttons inside a Compose-sized
+ * interop host. The caller positions the host and supplies any scaffold or safe-area insets
+ * through [modifier]. Empty native items and older iOS versions use the Material-style FAB.
+ * This experiment remains internal pending native interaction and accessibility qualification.
  *
  * @param expanded Whether the FAB menu is currently expanded.
  * @param onExpandedChange Callback invoked when the expanded state should change.

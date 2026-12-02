@@ -36,7 +36,7 @@ actual fun AdaptiveTimePicker(
     colors: TimePickerColors,
     layoutType: TimePickerLayoutType,
 ) {
-    val datePicker = remember(state) {
+    val datePicker = remember(state, state.is24hour) {
         UIDatePicker()
     }
     val datePickerManager = remember(state, datePicker) {
@@ -83,27 +83,27 @@ actual fun AdaptiveTimePicker(
     }
 
     key(datePickerManager) {
-    UIKitView(
-        factory = {
-            datePicker
-        },
-        properties = UIKitInteropProperties(
-            interactionMode = UIKitInteropInteractionMode.NonCooperative,
-        ),
-        modifier = modifier
-            .background(colors.containerColor)
-            .then(
-                if (datePickerManager.datePickerWidth.value > 0f)
-                    Modifier.width(datePickerManager.datePickerWidth.value.dp)
-                else
-                    Modifier
-            )
-            .then(
-                if (datePickerManager.datePickerHeight.value > 0f)
-                    Modifier.height(datePickerManager.datePickerHeight.value.dp)
-                else
-                    Modifier
-            )
-    )
+        UIKitView(
+            factory = {
+                datePicker
+            },
+            properties = UIKitInteropProperties(
+                interactionMode = UIKitInteropInteractionMode.NonCooperative,
+            ),
+            modifier = modifier
+                .background(colors.containerColor)
+                .then(
+                    if (datePickerManager.datePickerWidth.value > 0f)
+                        Modifier.width(datePickerManager.datePickerWidth.value.dp)
+                    else
+                        Modifier
+                )
+                .then(
+                    if (datePickerManager.datePickerHeight.value > 0f)
+                        Modifier.height(datePickerManager.datePickerHeight.value.dp)
+                    else
+                        Modifier
+                )
+        )
     }
 }

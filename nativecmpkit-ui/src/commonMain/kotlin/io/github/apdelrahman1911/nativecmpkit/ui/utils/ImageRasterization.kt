@@ -36,6 +36,9 @@ internal fun ImageVector.rasterize(
     val viewportWidth = if (this.viewportWidth.isNaN()) defaultWidth.value * density else this.viewportWidth
     val viewportHeight = if (this.viewportHeight.isNaN()) defaultHeight.value * density else this.viewportHeight
     if (!viewportWidth.isFinite() || !viewportHeight.isFinite() || viewportWidth <= 0f || viewportHeight <= 0f) return null
+    val scaleX = width / viewportWidth
+    val scaleY = height / viewportHeight
+    if (!scaleX.isFinite() || !scaleY.isFinite()) return null
     val bitmap = ImageBitmap(width, height)
     val canvas = Canvas(bitmap)
     val size = Size(width.toFloat(), height.toFloat())
@@ -51,7 +54,7 @@ internal fun ImageVector.rasterize(
                     translate(size.width, 0f)
                     scale(-1f, 1f, Offset.Zero)
                 }
-                scale(size.width / viewportWidth, size.height / viewportHeight, Offset.Zero)
+                scale(scaleX, scaleY, Offset.Zero)
             }) {
                 drawVectorGroup(root)
             }

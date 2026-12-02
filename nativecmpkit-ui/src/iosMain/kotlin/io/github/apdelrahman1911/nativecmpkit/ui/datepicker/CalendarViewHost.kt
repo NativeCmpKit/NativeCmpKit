@@ -9,19 +9,16 @@ import io.github.apdelrahman1911.nativecmpkit.ui.utils.isDark
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.toUIColor
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCSignatureOverride
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.minus
-import kotlinx.datetime.number
-import kotlinx.datetime.plus
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toNSTimeZone
 import platform.CoreGraphics.CGRectMake
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateComponents
 import platform.Foundation.NSDateInterval
-import platform.Foundation.NSTimeZone
+import platform.Foundation.NSDateComponentUndefined
+import platform.Foundation.NSLocale
 import platform.Foundation.distantFuture
 import platform.Foundation.distantPast
-import platform.Foundation.localTimeZone
 import platform.UIKit.UICalendarView
 import platform.UIKit.UICalendarViewDecoration
 import platform.UIKit.UICalendarViewDelegateProtocol
@@ -31,7 +28,14 @@ private const val MAX_SUPPORTED_YEAR = 9999L
 private const val MAX_MONTH = 12L
 
 /** A Gregorian `UICalendarView` (iOS 16+) using the device locale and time zone. */
-internal class CalendarViewHost {
+internal class CalendarViewHost(
+    private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    pickerLocale: NSLocale = getCalendarLocalDefault(),
+) {
+    private val nativeTimeZone = timeZone.toNSTimeZone()
+
+    fun dateComponents(utcTimeMillis: Long): NSDateComponents =
+        utcDayToDateComponents(utcTimeMillis, nativeTimeZone)
 
     var onVisibleMonthChanged: (Long) -> Unit = {}
     private var lastVisibleMonth: Long? = null
@@ -47,9 +51,9 @@ internal class CalendarViewHost {
             reportVisibleMonth()
         }
     }.apply {
-        calendar = gregorianCalendar()
-        locale = getCalendarLocalDefault()
-        timeZone = NSTimeZone.localTimeZone
+        locale = pickerLocale
+        calendar = gregorianCalendar(nativeTimeZone)
+        timeZone = nativeTimeZone
     }
 
     /** Draws no decorations, but lets [refresh] ask the calendar to rebuild its day cells. */
@@ -74,16 +78,17 @@ internal class CalendarViewHost {
     }
 
     fun showMonth(utcTimeMillis: Long, animated: Boolean) {
-        if (lastVisibleMonth == utcMonthStartMillis(utcTimeMillis)) return
-        calendarView.setVisibleDateComponents(utcDayToDateComponents(utcTimeMillis), animated = animated)
+        val month = utcMonthStartMillis(utcTimeMillis)
+        if (lastVisibleMonth == month) return
+        calendarView.setVisibleDateComponents(dateComponents(month), animated = animated)
     }
 
     private fun reportVisibleMonth() {
         if (suppressVisibleMonthReporting) return
         val visible = calendarView.visibleDateComponents
+        if (visible.era != NSDateComponentUndefined && visible.era != 1L) return
         if (visible.year !in 1..MAX_SUPPORTED_YEAR || visible.month !in 1..MAX_MONTH) return
-        val month = utcYearStartMillis(visible.year) // used only to create a valid first-of-month below
-        val components = utcDayToDateComponents(month).apply { this.month = visible.month }
+        val components = dateComponents(utcYearStartMillis(visible.year)).apply { month = visible.month }
         val value = components.toUtcDayMillis()
         if (lastVisibleMonth == value) return
         lastVisibleMonth = value
@@ -109,8 +114,8 @@ internal class CalendarViewHost {
         emptyBounds = DateBounds(minDateMillis, maxDateMillis).isEmpty
         calendarView.userInteractionEnabled = requestedEnabled && !emptyBounds
         if (emptyBounds) return // Keep the last safe native interval; rules reject every day.
-        val start = minDateMillis?.let(::localStartOfDay) ?: NSDate.distantPast
-        val end = maxDateMillis?.let(::localEndOfDay) ?: NSDate.distantFuture
+        val start = minDateMillis?.let { localStartOfDay(it, timeZone) } ?: NSDate.distantPast
+        val end = maxDateMillis?.let { localEndOfDay(it, timeZone) } ?: NSDate.distantFuture
         calendarView.availableDateRange = NSDateInterval(startDate = start, endDate = end)
     }
 
@@ -144,27 +149,6 @@ internal class CalendarViewHost {
     }
 
     /** Every day of the visible month and its two neighbours, which may be partly on screen. */
-    fun daysAroundVisibleMonth(): List<NSDateComponents> {
-        val visible = calendarView.visibleDateComponents
-        val year = visible.year
-        val month = visible.month
-        if (year !in 1..MAX_SUPPORTED_YEAR || month !in 1..MAX_MONTH) return emptyList()
-
-        val firstOfMonth = LocalDate(year.toInt(), month.toInt(), 1)
-        val start = firstOfMonth.minus(1, DateTimeUnit.MONTH)
-        val end = firstOfMonth.plus(2, DateTimeUnit.MONTH)
-        return generateSequence(start) { it.plus(1, DateTimeUnit.DAY) }
-            .takeWhile { it < end }
-            .filter { it.year in 1..MAX_SUPPORTED_YEAR.toInt() }
-            .map { date ->
-                NSDateComponents().apply {
-                    calendar = gregorianCalendar()
-                    era = 1
-                    this.year = date.year.toLong()
-                    this.month = date.month.number.toLong()
-                    this.day = date.day.toLong()
-                }
-            }
-            .toList()
-    }
+    fun daysAroundVisibleMonth(): List<NSDateComponents> =
+        gregorianDecorationDays(calendarView.visibleDateComponents, nativeTimeZone)
 }

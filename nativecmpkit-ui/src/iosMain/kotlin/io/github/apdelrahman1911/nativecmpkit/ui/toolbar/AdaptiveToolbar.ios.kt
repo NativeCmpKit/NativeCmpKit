@@ -2,10 +2,8 @@
 package io.github.apdelrahman1911.nativecmpkit.ui.toolbar
 
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -17,7 +15,6 @@ import io.github.apdelrahman1911.nativecmpkit.ui.navigation.NativeBar
 import io.github.apdelrahman1911.nativecmpkit.ui.navigation.UIKitUIBarButtonItem
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.isIOS26OrAbove
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @ExperimentalNativeCmpKitUiApi
 @Composable
 actual fun AdaptiveToolbar(
@@ -28,20 +25,27 @@ actual fun AdaptiveToolbar(
     content: @Composable RowScope.() -> Unit,
     iosItems: List<UIKitUIBarButtonItem>,
 ) {
-    if (!isIOS26OrAbove() || iosItems.isEmpty()) {
-        HorizontalFloatingToolbar(expanded = expanded, modifier = modifier,
-            colors = FloatingToolbarDefaults.standardFloatingToolbarColors(),
-            leadingContent = leadingContent, trailingContent = trailingContent, content = content)
-        return
-    }
-    val density = LocalDensity.current
+    AdaptiveToolbarContent(
+        isIOS26OrAbove = isIOS26OrAbove(),
+        expanded = expanded,
+        modifier = modifier,
+        leadingContent = leadingContent,
+        trailingContent = trailingContent,
+        content = content,
+        iosItems = iosItems,
+        nativeToolbar = { nativeModifier, items -> NativeToolbar(nativeModifier, items) },
+    )
+}
+
+@Composable
+private fun NativeToolbar(modifier: Modifier, items: List<UIKitUIBarButtonItem>) {
+    val density = LocalDensity.current.density
     val direction = LocalLayoutDirection.current
     val manager = remember { ToolbarManager() }
+    DisposableEffect(manager) { onDispose { manager.release() } }
     SideEffect {
         manager.applyLayoutDirection(direction)
-        manager.update(iosItems, density.density, direction)
+        manager.update(items, density, direction)
     }
-    // Native items have no Material expanded/leading/trailing slot analogue. Placement and
-    // insets are now chosen by the caller, rather than an implicit root-bottom overlay.
     NativeBar(manager.toolbar, 44.dp, modifier)
 }

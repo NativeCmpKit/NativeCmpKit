@@ -5,6 +5,8 @@ package io.github.apdelrahman1911.nativecmpkit.ui.datepicker
 
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCSignatureOverride
+import kotlinx.datetime.TimeZone
+import platform.Foundation.NSLocale
 import platform.Foundation.NSDateComponents
 import platform.UIKit.UICalendarSelectionSingleDate
 import platform.UIKit.UICalendarSelectionSingleDateDelegateProtocol
@@ -22,9 +24,11 @@ internal class CalendarDatePickerBackend(
     onDisplayedMonthChanged: (Long) -> Unit,
     private val onSelectionChanged: (utcTimeMillis: Long?) -> Unit,
     private val isDaySelectable: (utcTimeMillis: Long) -> Boolean,
+    timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    pickerLocale: NSLocale = getCalendarLocalDefault(),
 ) : IosDatePickerBackend {
 
-    private val host = CalendarViewHost()
+    private val host = CalendarViewHost(timeZone, pickerLocale)
 
     private val selectionDelegate = object : NSObject(), UICalendarSelectionSingleDateDelegateProtocol {
         @ObjCSignatureOverride
@@ -32,7 +36,12 @@ internal class CalendarDatePickerBackend(
             selection: UICalendarSelectionSingleDate,
             didSelectDate: NSDateComponents?,
         ) {
-            onSelectionChanged(didSelectDate?.toUtcDayMillis())
+            if (didSelectDate == null) {
+                onSelectionChanged(null)
+            } else {
+                val day = didSelectDate.toUtcDayMillisOrNull(host.calendarView.calendar) ?: return
+                onSelectionChanged(day)
+            }
         }
 
         @ObjCSignatureOverride
@@ -40,7 +49,8 @@ internal class CalendarDatePickerBackend(
             selection: UICalendarSelectionSingleDate,
             canSelectDate: NSDateComponents?,
         ): Boolean {
-            val day = canSelectDate?.toUtcDayMillis() ?: return true
+            if (canSelectDate == null) return true
+            val day = canSelectDate.toUtcDayMillisOrNull(host.calendarView.calendar) ?: return false
             return isDaySelectable(day)
         }
     }
@@ -53,7 +63,7 @@ internal class CalendarDatePickerBackend(
     init {
         host.calendarView.selectionBehavior = selection
         initialSelectedDateMillis?.let { millis ->
-            selection.setSelectedDate(utcDayToDateComponents(millis), animated = false)
+            selection.setSelectedDate(host.dateComponents(millis), animated = false)
         }
         host.onVisibleMonthChanged = onDisplayedMonthChanged
         host.showMonth(initialDisplayedMonthMillis, animated = false)
@@ -61,13 +71,13 @@ internal class CalendarDatePickerBackend(
     }
 
     override fun setSelectedDate(utcTimeMillis: Long?) {
-        val current = selection.selectedDate?.toUtcDayMillis()
+        val current = selection.selectedDate?.toUtcDayMillisOrNull(host.calendarView.calendar)
         if (current == utcTimeMillis) return
 
         host.preservingVisibleMonth {
             // An animated selection can scroll later, after month restoration.
             // Programmatic owner synchronization must not navigate its month.
-            selection.setSelectedDate(utcTimeMillis?.let(::utcDayToDateComponents), animated = false)
+            selection.setSelectedDate(utcTimeMillis?.let(host::dateComponents), animated = false)
         }
     }
 

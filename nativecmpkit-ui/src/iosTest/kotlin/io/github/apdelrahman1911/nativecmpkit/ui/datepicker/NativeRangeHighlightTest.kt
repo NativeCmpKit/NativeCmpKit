@@ -2,14 +2,25 @@
 
 package io.github.apdelrahman1911.nativecmpkit.ui.datepicker
 
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toNSTimeZone
+import platform.Foundation.NSCalendarIdentifierGregorian
+import platform.Foundation.NSDateComponentUndefined
+import platform.Foundation.NSLocale
 import platform.Foundation.NSDateComponents
 import platform.Foundation.NSThread
+import platform.Foundation.secondsFromGMT
 import platform.UIKit.UICalendarSelectionMultiDate
 import platform.UIKit.UICalendarView
+import platform.UIKit.UICalendarSelectionSingleDate
+import platform.UIKit.UIDatePicker
+import platform.UIKit.UIDatePickerStyle
 import platform.darwin.dispatch_get_main_queue
 import platform.darwin.dispatch_sync
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** Controlled UIKit inputs and a queued dispatcher; no presentation or scrolling acceptance. */
@@ -119,8 +130,109 @@ class NativeRangeHighlightTest {
         }
     }
 
+    @Test
+    fun malformedNativeCallbacksDoNotChangeTheRange() = onMain {
+        val day = utcDay(20526)
+        Fixture(DateRangeSelection(day, null)).use { fixture ->
+            fixture.showMarch()
+            val selected = fixture.selectedDays()
+            val ruleCalls = fixture.totalRuleCalls
+            val delegate = assertNotNull(fixture.multiSelection.delegate)
+            for (mutate in listOf<NSDateComponents.() -> Unit>(
+                { year = NSDateComponentUndefined },
+                { era = 2 },
+                { month = 2; this.day = 30 },
+                { hour = 24 },
+                { leapMonth = true },
+            )) {
+                val components = utcDayToDateComponents(day, assertNotNull(fixture.calendar.timeZone))
+                components.mutate()
+                assertFalse(delegate.multiDateSelection(fixture.multiSelection, canSelectDate = components))
+                assertFalse(delegate.multiDateSelection(fixture.multiSelection, canDeselectDate = components))
+                delegate.multiDateSelection(fixture.multiSelection, didSelectDate = components)
+                delegate.multiDateSelection(fixture.multiSelection, didDeselectDate = components)
+            }
+            assertTrue(fixture.queued.isEmpty())
+            assertTrue(fixture.ownerSelections.isEmpty())
+            assertEquals(ruleCalls, fixture.totalRuleCalls)
+            assertEquals(selected, fixture.selectedDays())
+        }
+    }
+
+    @Test
+    fun injectedLocalesAndZonesKeepGregorianBoundedRangeIdentity() = onMain {
+        for (localeIdentifier in listOf("en_US_POSIX", "th_TH", "ja_JP", "he_IL")) {
+            for (zone in listOf(TimeZone.of("Etc/GMT+12"), TimeZone.UTC, TimeZone.of("Etc/GMT-14"))) {
+                Fixture(timeZone = zone, pickerLocale = NSLocale(localeIdentifier)).use { fixture ->
+                    assertEquals(NSCalendarIdentifierGregorian, fixture.calendar.calendar.calendarIdentifier)
+                    assertEquals(zone.toNSTimeZone().secondsFromGMT, assertNotNull(fixture.calendar.timeZone).secondsFromGMT)
+                    assertEquals(assertNotNull(fixture.calendar.timeZone).secondsFromGMT, fixture.calendar.calendar.timeZone.secondsFromGMT)
+                    fixture.showMarch()
+                    assertEquals(89, fixture.selectedDays().size)
+                    assertEquals(utcDay(20485), fixture.selectedDays().first())
+                    assertEquals(utcDay(20573), fixture.selectedDays().last())
+                    assertEquals(0, fixture.ownerCalls)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun singleAndWheelsUseCapturedGregorianSelectionAndBounds() = onMain {
+        val day = utcDay(20526)
+        val min = utcDay(20525)
+        val max = utcDay(20528)
+        for (localeIdentifier in listOf("en_US_POSIX", "th_TH", "ja_JP", "he_IL")) {
+            for (zone in listOf(TimeZone.of("Etc/GMT+12"), TimeZone.UTC, TimeZone.of("Etc/GMT-14"))) {
+                val locale = NSLocale(localeIdentifier)
+                val ownerSelections = mutableListOf<Long?>()
+                val single = CalendarDatePickerBackend(
+                    initialSelectedDateMillis = day,
+                    initialDisplayedMonthMillis = utcMonthStartMillis(day),
+                    onDisplayedMonthChanged = {},
+                    onSelectionChanged = { ownerSelections.add(it) },
+                    isDaySelectable = { true },
+                    timeZone = zone,
+                    pickerLocale = locale,
+                )
+                val calendar = single.view as UICalendarView
+                try {
+                    assertEquals(NSCalendarIdentifierGregorian, calendar.calendar.calendarIdentifier)
+                    assertEquals(zone.toNSTimeZone().secondsFromGMT, assertNotNull(calendar.timeZone).secondsFromGMT)
+                    val selection = calendar.selectionBehavior as UICalendarSelectionSingleDate
+                    assertEquals(day, assertNotNull(selection.selectedDate).toUtcDayMillis(calendar.calendar))
+                    single.applyDateBounds(min, max)
+                    assertEquals(min, calendar.availableDateRange.startDate.toUtcDayMillis(calendar.calendar))
+                    assertEquals(max, calendar.availableDateRange.endDate.toUtcDayMillis(calendar.calendar))
+                    val wheels = UIDatePickerBackend(
+                        initialSelectedDateMillis = day,
+                        style = UIDatePickerStyle.UIDatePickerStyleWheels,
+                        onSelectionChanged = { ownerSelections.add(it) },
+                        resolveSelection = { it },
+                        timeZone = zone,
+                        pickerLocale = locale,
+                    )
+                    val picker = wheels.view as UIDatePicker
+                    val pickerCalendar = assertNotNull(picker.calendar)
+                    assertEquals(NSCalendarIdentifierGregorian, pickerCalendar.calendarIdentifier)
+                    assertEquals(zone.toNSTimeZone().secondsFromGMT, assertNotNull(picker.timeZone).secondsFromGMT)
+                    assertEquals(day, picker.date.toUtcDayMillis(pickerCalendar))
+                    wheels.applyDateBounds(min, max)
+                    assertEquals(min, assertNotNull(picker.minimumDate).toUtcDayMillis(pickerCalendar))
+                    assertEquals(max, assertNotNull(picker.maximumDate).toUtcDayMillis(pickerCalendar))
+                    assertTrue(ownerSelections.isEmpty())
+                } finally {
+                    calendar.selectionBehavior = null
+                    calendar.delegate = null
+                }
+            }
+        }
+    }
+
     private class Fixture(
         selection: DateRangeSelection = DateRangeSelection(utcDay(0), utcDay(84005)),
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+        pickerLocale: NSLocale = getCalendarLocalDefault(),
     ) : AutoCloseable {
         val queued = mutableListOf<() -> Unit>()
         var rejectedDay: Long? = null
@@ -137,6 +249,8 @@ class NativeRangeHighlightTest {
                 it != rejectedDay
             },
             enqueueRefresh = { queued.add(it) },
+            timeZone = timeZone,
+            pickerLocale = pickerLocale,
         )
         val calendar = backend.view as UICalendarView
         val multiSelection = calendar.selectionBehavior as UICalendarSelectionMultiDate
@@ -152,7 +266,7 @@ class NativeRangeHighlightTest {
 
         private fun reportMonth(month: Long) {
             val previous = calendar.visibleDateComponents
-            calendar.setVisibleDateComponents(utcDayToDateComponents(month), animated = false)
+            calendar.setVisibleDateComponents(utcDayToDateComponents(month, assertNotNull(calendar.timeZone)), animated = false)
             // Deliver the public callback explicitly to exercise the queued delegate path.
             calendar.delegate!!.calendarView(calendar, didChangeVisibleDateComponentsFrom = previous)
         }

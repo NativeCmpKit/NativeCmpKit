@@ -136,6 +136,24 @@ class CupertinoSliderInteractionTest {
         assertTrue(requested.all { it in setOf(0f, .25f, .5f, .75f, 1f) })
     }
 
+    @Test fun tapNeverReplaysValuesAfterTheOwnerChangesTheControlledValue() = runComposeUiTest {
+        val value = mutableStateOf(0f)
+        val requested = mutableListOf<Float>()
+        var completions = 0
+        setContent {
+            CupertinoSlider(value.value, { requested += it }, Modifier.width(240.dp).testTag("slider"),
+                steps = 3, onValueChangeFinished = { completions++ })
+        }
+        onNodeWithTag("slider").performTouchInput { click(center) }
+        runOnIdle { value.value = 1f }
+        onNodeWithTag("slider").performTouchInput { click(Offset(width - 1f, centerY)) }
+        waitForIdle()
+
+        assertEquals(listOf(.5f), requested)
+        assertEquals(2, completions)
+        assertEquals(1f, value.value)
+    }
+
     @Test fun pointerCancellationNeverFinishesAndPairsTheInteraction() = runComposeUiTest {
         val value = mutableStateOf(0f)
         val source = MutableInteractionSource()

@@ -44,6 +44,7 @@ class AlertDialogManager internal constructor(
     private val textFieldDelegates = mutableListOf<NSObject>()
     private var outsideTap: UITapGestureRecognizer? = null
     private var ownedPopover: UIPopoverPresentationController? = null
+    private var ownedPresentationController: UIPresentationController? = null
     internal var popoverAnchor: AlertDialogIosPopoverAnchor? = null
     private var ownedAnchorView: UIView? = null
     private var ownedAnchorBarButton: UIBarButtonItem? = null
@@ -65,6 +66,11 @@ class AlertDialogManager internal constructor(
         override fun popoverPresentationControllerDidDismissPopover(
             popoverPresentationController: UIPopoverPresentationController,
         ) = dismissedNatively(popoverPresentationController)
+
+        override fun prepareForPopoverPresentation(popoverPresentationController: UIPopoverPresentationController) {
+            requireMain()
+            if (ownsPopover(popoverPresentationController)) refreshPopoverAnchor()
+        }
 
         override fun popoverPresentationController(
             popoverPresentationController: UIPopoverPresentationController,
@@ -105,16 +111,25 @@ class AlertDialogManager internal constructor(
         return native.presentedViewController.objcPtr() == current.objcPtr()
     }
 
+    private fun ownsDismissalController(native: UIPresentationController): Boolean =
+        ownsNativeController(native) &&
+            (native.objcPtr() == ownedPopover?.objcPtr() || native.objcPtr() == ownedPresentationController?.objcPtr()) &&
+            hasOwnedDelegate(native)
+
+    private fun hasOwnedDelegate(native: UIPresentationController): Boolean =
+        (native.delegate as? NSObject)?.objcPtr() == presentationDelegate.objcPtr()
+
     private fun canDismissNatively(native: UIPresentationController): Boolean {
         requireMain()
-        return ownsNativeController(native) && !presentation.disposed && properties.dismissOnClickOutside
+        return ownsDismissalController(native) && !presentation.disposed &&
+            (actionChosen || properties.dismissOnClickOutside)
     }
 
     private fun dismissedNatively(native: UIPresentationController) {
         requireMain()
         // Popover/adaptation may report the same dismissal twice; a stale
         // controller must not dismiss or release a newly rebuilt presentation.
-        if (!ownsNativeController(native) || presentation.phase == NativePresentationState.Phase.Hidden) return
+        if (!ownsDismissalController(native) || presentation.phase != NativePresentationState.Phase.Presented) return
         val notify = !presentation.disposed && !actionChosen
         presentation.dismissedInteractively()
         notifyDismiss = false
@@ -175,6 +190,7 @@ class AlertDialogManager internal constructor(
         if (presentation.disposed || actionChosen || expectedStructure != iosProperties.structure()) return
         val action = iosProperties.actions.getOrNull(index)?.takeIf { it.enabled } ?: return
         actionChosen = true
+        controller?.takeIf { it.preferredStyle == UIAlertControllerStyleActionSheet }?.modalInPresentation = false
         notifyDismiss = false
         presentation.request(false)
         pump()
@@ -193,7 +209,8 @@ class AlertDialogManager internal constructor(
         viewController.title = iosProperties.title.ifEmpty { null }
         viewController.message = iosProperties.text.ifEmpty { null }
         viewController.applyLayoutDirection(layoutDirection)
-        viewController.modalInPresentation = !properties.dismissOnClickOutside
+        viewController.modalInPresentation = !properties.dismissOnClickOutside &&
+            !(actionChosen && viewController.preferredStyle == UIAlertControllerStyleActionSheet)
         viewController.setPreferredAction(null)
         iosProperties.actions.forEachIndexed { index, descriptor ->
             (viewController.actions.getOrNull(index) as? UIAlertAction)?.let {
@@ -201,7 +218,23 @@ class AlertDialogManager internal constructor(
                 if (descriptor.isPreferred) viewController.setPreferredAction(it)
             }
         }
+        if (presentation.phase == NativePresentationState.Phase.Presented) {
+            configureActionSheetPresentation(viewController)
+        }
         refreshPopoverAnchor()
+    }
+
+    private fun configureActionSheetPresentation(viewController: UIAlertController) {
+        if (viewController.preferredStyle != UIAlertControllerStyleActionSheet) return
+        val current = viewController.presentationController ?: return
+        if (!ownsNativeController(current)) return
+        ownedPresentationController?.let { previous ->
+            if (previous.objcPtr() != current.objcPtr() &&
+                previous.objcPtr() != ownedPopover?.objcPtr() && hasOwnedDelegate(previous)
+            ) previous.delegate = null
+        }
+        ownedPresentationController = current
+        current.delegate = presentationDelegate
     }
 
     /** User/outside dismissal request, unlike [dispose]. */
@@ -266,6 +299,7 @@ class AlertDialogManager internal constructor(
                 refreshPopoverAnchor()
                 parentUIViewController.presentViewController(viewController, iosProperties.animated) {
                     if (presentation.complete(transition)) {
+                        configureActionSheetPresentation(viewController)
                         if (viewController.preferredStyle == UIAlertControllerStyleAlert) {
                             outsideTap = UITapGestureRecognizer(this, sel_registerName("onOutsideTap:")).also {
                                 it.cancelsTouchesInView = false
@@ -298,12 +332,13 @@ class AlertDialogManager internal constructor(
         outsideTap?.let { it.view?.removeGestureRecognizer(it) }
         outsideTap = null
         ownedPopover?.let { popover ->
-            val delegate = popover.delegate as? NSObject
-            if (delegate != null && delegate.objcPtr() == presentationDelegate.objcPtr()) {
+            if (hasOwnedDelegate(popover)) {
                 clearPopoverAnchor(popover)
                 popover.delegate = null
             }
         }
+        ownedPresentationController?.let { if (hasOwnedDelegate(it)) it.delegate = null }
+        ownedPresentationController = null
         ownedPopover = null
         ownedAnchorView = null
         ownedAnchorBarButton = null
@@ -314,9 +349,8 @@ class AlertDialogManager internal constructor(
 
     private fun ownsPopover(popover: UIPopoverPresentationController): Boolean {
         val owned = ownedPopover ?: return false
-        val delegate = popover.delegate as? NSObject ?: return false
         return owned.objcPtr() == popover.objcPtr() && ownsNativeController(popover) &&
-            delegate.objcPtr() == presentationDelegate.objcPtr()
+            hasOwnedDelegate(popover)
     }
 
     private fun refreshPopoverAnchor() {

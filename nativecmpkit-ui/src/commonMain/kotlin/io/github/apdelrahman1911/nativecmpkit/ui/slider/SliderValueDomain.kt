@@ -30,7 +30,9 @@ internal class SliderValueDomain(
 
     fun valueAt(fraction: Float): Float {
         require(fraction.isFinite()) { "Slider fraction must be finite" }
-        return (start + span * fraction.coerceIn(0f, 1f)).toFloat().coerceIn(range)
+        if (fraction <= 0f) return range.start
+        if (fraction >= 1f) return range.endInclusive
+        return (start + span * fraction).toFloat().coerceIn(range)
     }
 
     /** Nearest allowed value; exact ties consistently choose the greater value. No tick allocation. */
@@ -39,6 +41,8 @@ internal class SliderValueDomain(
         if (steps == 0 || isConstant) return coerced
         val intervals = steps.toDouble() + 1.0
         val index = floor((coerced.toDouble() - start) / span * intervals + 0.5)
+        if (index == 0.0) return range.start
+        if (index == intervals) return range.endInclusive
         return (start + span * (index / intervals)).toFloat().coerceIn(range)
     }
 
@@ -53,11 +57,13 @@ internal class SliderValueDomain(
     fun keyboardValue(value: Float, direction: Int, page: Boolean = false): Float {
         val intervals = if (steps == 0) 100.0 else steps.toDouble() + 1.0
         val delta = span / intervals * direction * if (page) 10 else 1
-        return snap((coerce(value).toDouble() + delta).coerceIn(start, start + span).toFloat())
+        return snap((coerce(value).toDouble() + delta).coerceIn(start, range.endInclusive.toDouble()).toFloat())
     }
 }
 
 /** Dense steps retain snapping/semantics but omit indistinguishable tick marks instead of allocating O(steps). */
-internal fun sliderTickFractions(steps: Int): FloatArray =
-    if (steps == 0 || steps > 1_000) floatArrayOf()
+internal fun sliderTickFractions(steps: Int): FloatArray {
+    require(steps >= 0) { "steps should be >= 0" }
+    return if (steps == 0 || steps > 1_000) floatArrayOf()
     else FloatArray(steps + 2) { it.toFloat() / (steps + 1) }
+}
