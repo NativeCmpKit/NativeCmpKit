@@ -106,6 +106,10 @@ jobs:
         for key in (r'\x75ses', r'\u0075ses', r'\qses'):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 module.workflow_action_references(f'- ? "{key}"\n  : actions/cache@main')
+        pin = "actions/checkout@" + "a" * 40
+        multiline = f"- uses: {pin}\n- ?\n    uses\n  : actions/cache@main\n"
+        with self.assertRaisesRegex(ValueError, "Unsupported workflow uses syntax"):
+            module.workflow_action_references(multiline)
 
     def test_block_scalar_shell_text_and_following_mapping(self):
         for indicator in ("|", "|-", "|+", ">", ">-", ">+", "|2-"):

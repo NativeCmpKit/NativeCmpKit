@@ -198,6 +198,7 @@ def _decode_yaml_double_quoted_key(raw: str) -> str | None:
     return "".join(out)
 
 
+WORKFLOW_EXPLICIT_MAPPING = re.compile(r"^[ \t]*(?:-[ \t]+)?\?(?:[ \t]+|$)")
 WORKFLOW_EXPLICIT_QUOTED_KEY = re.compile(r'^[ \t]*(?:-[ \t]+)?\?[ \t]+"(?:(?P<key>(?:[^"\\]|\\.)*)"(?:\s|$))?')
 WORKFLOW_BLOCK_HEADER = re.compile(
     r"""^(?P<prefix> *(?:- +)?)(?:[\w.-]+|'[^']*'|"[^"]*"):[ \t]+[|>]"""
@@ -228,7 +229,7 @@ def workflow_action_references(source: str) -> list[str]:
             indicator = header["options"].strip("+-")
             block_indent = block_parent + int(indicator) if indicator else None
         explicit = WORKFLOW_EXPLICIT_QUOTED_KEY.match(line)
-        if WORKFLOW_EXPLICIT_USES_KEY.match(line) or (
+        if WORKFLOW_EXPLICIT_MAPPING.match(line) or WORKFLOW_EXPLICIT_USES_KEY.match(line) or (
             explicit and (explicit["key"] is None or _decode_yaml_double_quoted_key(explicit["key"]) in ("uses", None))
         ):
             raise ValueError(f"Unsupported workflow uses syntax at line {line_number}")

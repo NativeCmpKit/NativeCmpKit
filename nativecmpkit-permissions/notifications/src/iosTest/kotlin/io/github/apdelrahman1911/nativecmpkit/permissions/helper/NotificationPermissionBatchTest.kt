@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.apdelrahman1911.nativecmpkit.permissions.MultiplePermissionsState
 import io.github.apdelrahman1911.nativecmpkit.permissions.Notification
 import io.github.apdelrahman1911.nativecmpkit.permissions.Permission
+import io.github.apdelrahman1911.nativecmpkit.permissions.PermissionRequestOutcome
 import io.github.apdelrahman1911.nativecmpkit.permissions.RemoteNotification
 import io.github.apdelrahman1911.nativecmpkit.permissions.registerNotificationPermission
 import io.github.apdelrahman1911.nativecmpkit.permissions.registerRemoteNotificationPermission
@@ -206,15 +207,39 @@ class NotificationPermissionBatchTest {
     fun settingsAndPromptStartupFailuresAllowRetry() {
         val center = ControlledNotificationCenter(NotificationAuthorization.NotDetermined)
         val owner = NotificationAuthorizationOwner(center) { it() }
-        for (stage in listOf("settings", "prompt")) {
-            center.failAt = stage
-            kotlin.test.assertFailsWith<IllegalStateException> { owner.launch({ true }) { _, _ -> error("unexpected delivery") } }
-        }
+        center.failAt = "settings"
+        kotlin.test.assertFailsWith<IllegalStateException> { owner.launch({ true }) { _, _ -> error("unexpected delivery") } }
+        center.failAt = "prompt"
+        val promptFailures = mutableListOf<Pair<Boolean, PermissionRequestOutcome?>>()
+        owner.launch({ true }) { granted, outcome -> promptFailures += granted to outcome }
+        val expectedFailure = listOf<Pair<Boolean, PermissionRequestOutcome?>>(false to PermissionRequestOutcome.Failed)
+        assertEquals(expectedFailure, promptFailures)
         center.failAt = null
         center.status = NotificationAuthorization.Authorized
         val results = mutableListOf<Boolean>()
         owner.launch({ true }) { granted, _ -> results += granted }
         assertEquals(listOf(true), results)
+    }
+
+    @Test
+    fun deferredSettingsPromptStartupFailureCompletesAllWaitersAndAllowsRetry() {
+        val center = ControlledNotificationCenter(NotificationAuthorization.NotDetermined, deferSettings = true)
+        val owner = NotificationAuthorizationOwner(center) { it() }
+        val first = mutableListOf<Pair<Boolean, PermissionRequestOutcome?>>()
+        val second = mutableListOf<Pair<Boolean, PermissionRequestOutcome?>>()
+        owner.launch({ true }) { granted, outcome -> first += granted to outcome }
+        owner.launch({ true }) { granted, outcome -> second += granted to outcome }
+        center.failAt = "prompt"
+        center.pendingSettings.single()(NotificationAuthorization.NotDetermined)
+        val expectedFailure = listOf<Pair<Boolean, PermissionRequestOutcome?>>(false to PermissionRequestOutcome.Failed)
+        assertEquals(expectedFailure, first)
+        assertEquals(expectedFailure, second)
+        center.failAt = null
+        center.status = NotificationAuthorization.Authorized
+        val retry = mutableListOf<Boolean>()
+        owner.launch({ true }) { granted, _ -> retry += granted }
+        center.pendingSettings.last()(NotificationAuthorization.Authorized)
+        assertEquals(listOf(true), retry)
     }
 
     private class NotificationFixture(status: NotificationAuthorization) {
@@ -241,13 +266,17 @@ class NotificationPermissionBatchTest {
         }
     }
 
-    private class ControlledNotificationCenter(var status: NotificationAuthorization) : RemoteNotificationCenter {
+    private class ControlledNotificationCenter(
+        var status: NotificationAuthorization,
+        private val deferSettings: Boolean = false,
+    ) : RemoteNotificationCenter {
         var failAt: String? = null
         var prompts = 0
+        val pendingSettings = mutableListOf<(NotificationAuthorization) -> Unit>()
         val pending = mutableListOf<(Boolean, Boolean) -> Unit>()
         override fun authorizationStatus(onResult: (NotificationAuthorization) -> Unit) {
             check(failAt != "settings")
-            onResult(status)
+            if (deferSettings) pendingSettings += onResult else onResult(status)
         }
         override fun requestAuthorization(onResult: (Boolean, Boolean) -> Unit) {
             check(failAt != "prompt")

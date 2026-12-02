@@ -1,6 +1,7 @@
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import tarfile
 import tempfile
@@ -151,6 +152,26 @@ class NativeLicensesTest(unittest.TestCase):
                 self.assertTrue(report["complete_material_collection"])
                 self.assertEqual([output], list(parent.iterdir()))
                 self.assertTrue((output / report["packages"][0]["files"][0]["path"]).is_file())
+
+    def test_failed_commit_rollback_preserves_original_empty_directory_permissions(self):
+        metadata = self.metadata(self.make_archive())
+        output = self.root / "restricted-output"
+        output.mkdir(mode=0o700)
+        os.chmod(output, 0o700)
+        original_rename = Path.rename
+
+        def fail_staged_install(path_self, target):
+            if path_self.name == "notices" and target == output:
+                raise OSError("simulated rename failure")
+            return original_rename(path_self, target)
+
+        with mock.patch.object(Path, "rename", autospec=True, side_effect=fail_staged_install):
+            with self.assertRaisesRegex(OSError, "simulated rename failure"):
+                licenses.collect(metadata, [self.cache], output)
+        self.assertTrue(output.is_dir())
+        self.assertEqual([], list(output.iterdir()))
+        if os.name == "posix":
+            self.assertEqual(0o700, output.stat().st_mode & 0o777)
 
     def test_output_symlinks_and_parent_traversal_rejected(self):
         metadata = self.metadata(self.make_archive())

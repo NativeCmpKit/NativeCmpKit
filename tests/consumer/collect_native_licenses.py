@@ -109,16 +109,17 @@ def collect(metadata_path: Path, cache_roots: list[Path], output: Path,
         staged = Path(temporary) / "notices"
         report = _collect_to(metadata_path, cache_roots, staged, vcs_supplements, source_root)
         if report["complete_material_collection"]:
-            removed_empty = output.exists()
-            if removed_empty:
+            backup = None
+            if output.exists():
                 if output.is_symlink():
                     raise InvalidArtifact("Output must not be a symlink")
-                output.rmdir()
+                backup = Path(temporary) / "previous-empty"
+                output.rename(backup)
             try:
                 staged.rename(output)
             except OSError:
-                if removed_empty:
-                    output.mkdir(exist_ok=True)
+                if backup is not None and backup.exists():
+                    backup.rename(output)
                 raise
         return report
 

@@ -43,7 +43,7 @@ internal class NotificationAuthorizationOwner(
                         }
                         val snapshot = notificationSnapshot(authorization)
                         if (snapshot.details.requestability == PermissionRequestability.Requestable) {
-                            start(pending) {
+                            try {
                                 center.requestAuthorization { granted, failed ->
                                     onMainThread {
                                         val outcome = when {
@@ -54,6 +54,8 @@ internal class NotificationAuthorizationOwner(
                                         finish(pending, granted && !failed, outcome)
                                     }
                                 }
+                            } catch (_: Throwable) {
+                                finish(pending, false, PermissionRequestOutcome.Failed)
                             }
                         } else finish(pending, snapshot.status.isGranted, null)
                     }
