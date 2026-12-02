@@ -52,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.apdelrahman1911.nativecmpkit.ui.ExperimentalNativeCmpKitUiApi
@@ -114,6 +115,7 @@ fun ShowcaseScreen(
     )
 
     AdaptiveScaffold(
+        modifier = Modifier.testTag("screen.showcase"),
         topBar = {
             AdaptiveTopBar(
                 title = { Text("Component Showcase") },
@@ -157,12 +159,14 @@ fun ShowcaseScreen(
                     ),
                 ),
                 iosTrailingItems = listOf(
-                    UIKitUIBarButtonItem.image(
+                    UIKitUIBarButtonItem(
                         image = UIKitImage.SystemName(SFSymbol.squareAndArrowUp),
+                        accessibilityLabel = "Share showcase",
                         onClick = { showShareDialog = true },
                     ),
-                    UIKitUIBarButtonItem.withMenu(
+                    UIKitUIBarButtonItem(
                         image = UIKitImage.SystemName(SFSymbol.ellipsisCircle),
+                        accessibilityLabel = "More options",
                         menuItems = topBarMenuItems,
                     ),
                 ),

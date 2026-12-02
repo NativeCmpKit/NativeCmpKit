@@ -8,9 +8,12 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Camera
 import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material.icons.outlined.Pages
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.PunchClock
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.SaveAlt
@@ -192,5 +195,23 @@ enum class Screen(
         description = "Floating toolbar with Liquid Glass on iOS and Material3 Expressive HorizontalFloatingToolbar",
         icon = Icons.Outlined.Menu,
         category = ScreenCategory.UIComponents,
+    ),
+    LiquidGlass(
+        title = "Liquid Glass",
+        description = "iOS 26 standalone glass button, switch and slider; fallback elsewhere",
+        icon = Icons.Outlined.Layers,
+        category = ScreenCategory.UIComponents,
+    ),
+    Geo(
+        title = "Geo Maths",
+        description = "Deterministic LatLng distance and bearing; tracker limitations",
+        icon = Icons.Outlined.Public,
+        category = ScreenCategory.PlatformAPIs,
+    ),
+    Limitations(
+        title = "Known Limitations",
+        description = "Internal, ignored and unsupported APIs at this revision",
+        icon = Icons.Outlined.Info,
+        category = ScreenCategory.PlatformAPIs,
     ),
 }

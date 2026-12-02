@@ -2,6 +2,7 @@
 package io.github.apdelrahman1911.nativecmpkit.sample.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -11,26 +12,38 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.apdelrahman1911.nativecmpkit.sample.currentPlatform
 import io.github.apdelrahman1911.nativecmpkit.ui.button.AdaptiveIconButton
+import io.github.apdelrahman1911.nativecmpkit.ui.toggle.AdaptiveSwitch
 import io.github.apdelrahman1911.nativecmpkit.ui.ExperimentalNativeCmpKitUiApi
 import io.github.apdelrahman1911.nativecmpkit.ui.navigation.UIKitUIBarButtonItem
 import io.github.apdelrahman1911.nativecmpkit.ui.toolbar.AdaptiveToolbar
 import io.github.apdelrahman1911.nativecmpkit.ui.uikit.UIKitImage
 import io.github.apdelrahman1911.nativecmpkit.sf.symbols.SFSymbol
+import io.github.apdelrahman1911.nativecmpkit.ui.web.Cookie
 import io.github.apdelrahman1911.nativecmpkit.ui.web.LoadingState
 import io.github.apdelrahman1911.nativecmpkit.ui.web.WebView
 import io.github.apdelrahman1911.nativecmpkit.ui.web.rememberWebViewNavigator
-import io.github.apdelrahman1911.nativecmpkit.ui.web.rememberWebViewState
+import io.github.apdelrahman1911.nativecmpkit.ui.web.rememberWebViewStateWithHTMLData
+import kotlinx.coroutines.launch
 
 private val INITIAL_URL =
     if (currentPlatform.isWeb)
         "https://en.wikipedia.org/wiki/Main_Page/"
     else
         "https://github.com/NativeCmpKit/NativeCmpKit"
+
+private val SECOND_HTML = """
+    <!DOCTYPE html>
+    <html>
+    <head><title>NativeCmpKit Second Page</title></head>
+    <body><h1 id="second">Second deterministic page</h1></body>
+    </html>
+""".trimIndent()
 
 private val DUMMY_HTML = """
     <!DOCTYPE html>
@@ -61,7 +74,7 @@ private val DUMMY_HTML = """
         </style>
     </head>
     <body>
-        <h1>🐄 NativeCmpKit WebView</h1>
+        <h1>NativeCmpKit WebView</h1>
         <div class="card">
             <h2>Hello from loadHtml!</h2>
             <p>This page was loaded using <strong>navigator.loadHtml()</strong> with inline HTML content.</p>
@@ -74,7 +87,7 @@ private val DUMMY_HTML = """
                 <li><strong>Reload</strong> – reload this page</li>
                 <li><strong>Stop</strong> – stop loading</li>
                 <li><strong>Load URL</strong> – load a remote URL</li>
-                <li><strong>Load HTML</strong> – load this page again</li>
+                <li><strong>Load second HTML page</strong> – load a different local page</li>
             </ul>
         </div>
         <div class="card">
@@ -89,40 +102,49 @@ private val DUMMY_HTML = """
 fun WebViewScreen(
     navigateBack: () -> Unit
 ) {
-    val state = rememberWebViewState(url = INITIAL_URL)
+    val state = rememberWebViewStateWithHTMLData(data = DUMMY_HTML)
     val navigator = rememberWebViewNavigator()
+    val scope = rememberCoroutineScope()
+    var cookieStatus by remember { mutableStateOf("No cookie operation") }
+    var javaScriptEnabled by remember { mutableStateOf(true) }
 
     val iosItems by remember(navigator.canGoBack, navigator.canGoForward) {
         mutableStateOf(
             listOf(
-                UIKitUIBarButtonItem.image(
+                UIKitUIBarButtonItem(
                     image = UIKitImage.SystemName(SFSymbol.chevronLeft),
                     enabled = navigator.canGoBack,
+                    accessibilityLabel = "Navigate Back",
                     onClick = { navigator.navigateBack() },
                 ),
-                UIKitUIBarButtonItem.image(
+                UIKitUIBarButtonItem(
                     image = UIKitImage.SystemName(SFSymbol.chevronRight),
                     enabled = navigator.canGoForward,
+                    accessibilityLabel = "Navigate Forward",
                     onClick = { navigator.navigateForward() },
                 ),
                 UIKitUIBarButtonItem.flexibleSpace(),
-                UIKitUIBarButtonItem.image(
+                UIKitUIBarButtonItem(
                     image = UIKitImage.SystemName(SFSymbol.arrowClockwise),
+                    accessibilityLabel = "Reload",
                     onClick = { navigator.reload() },
                 ),
                 UIKitUIBarButtonItem.flexibleSpace(),
-                UIKitUIBarButtonItem.image(
+                UIKitUIBarButtonItem(
                     image = UIKitImage.SystemName(SFSymbol.xmark),
+                    accessibilityLabel = "Stop Loading",
                     onClick = { navigator.stopLoading() },
                 ),
                 UIKitUIBarButtonItem.flexibleSpace(),
-                UIKitUIBarButtonItem.image(
+                UIKitUIBarButtonItem(
                     image = UIKitImage.SystemName(SFSymbol.globe),
+                    accessibilityLabel = "Load URL",
                     onClick = { navigator.loadUrl(INITIAL_URL) },
                 ),
-                UIKitUIBarButtonItem.image(
+                UIKitUIBarButtonItem(
                     image = UIKitImage.SystemName(SFSymbol.chevronLeftForwardslashChevronRight),
-                    onClick = { navigator.loadHtml(DUMMY_HTML) },
+                    accessibilityLabel = "Load second HTML page",
+                    onClick = { navigator.loadHtml(SECOND_HTML) },
                 ),
             )
         )
@@ -137,7 +159,51 @@ fun WebViewScreen(
             TopAppBar(
                 navigationIcon = {
                     AdaptiveIconButton(onClick = { navigateBack() }) {
-                        Icon(Icons.Filled.ArrowBackIosNew, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    AdaptiveIconButton(
+                        onClick = {
+                            scope.launch {
+                                state.cookieManager.setCookie(
+                                    "https://example.test/",
+                                    Cookie(name = "nativecmpkit", value = "1"),
+                                )
+                                val cookies = state.cookieManager.getCookies("https://example.test/")
+                                cookieStatus = if (cookies.isEmpty()) {
+                                    "No cookies"
+                                } else {
+                                    cookies.joinToString { "${it.name}=${it.value}" }
+                                }
+                            }
+                        },
+                    ) {
+                        Icon(Icons.Filled.Check, contentDescription = "Set and read cookie")
+                    }
+                    AdaptiveIconButton(
+                        onClick = { navigator.loadUrl("https://nonexistent.invalid/") },
+                    ) {
+                        Icon(Icons.Filled.Warning, contentDescription = "Load invalid URL")
+                    }
+                    AdaptiveIconButton(
+                        onClick = {
+                            state.evaluateJavascript("document.title") { result ->
+                                cookieStatus = "JS: ${result ?: "null"}"
+                            }
+                        },
+                    ) {
+                        Icon(Icons.Filled.Build, contentDescription = "Evaluate JavaScript title")
+                    }
+                    AdaptiveIconButton(
+                        onClick = {
+                            scope.launch {
+                                state.cookieManager.removeAllCookies()
+                                cookieStatus = "Cookies cleared"
+                            }
+                        },
+                    ) {
+                        Icon(Icons.Filled.Delete, contentDescription = "Clear cookies")
                     }
                 },
                 title = {
@@ -151,15 +217,18 @@ fun WebViewScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        state.lastLoadedUrl?.let { url ->
-                            Text(
-                                text = url,
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                        val loading = when (state.loadingState) {
+                            is LoadingState.Initializing -> "Initializing"
+                            is LoadingState.Loading -> "Loading"
+                            is LoadingState.Finished -> "Finished"
                         }
+                        Text(
+                            text = "$loading · errors ${state.errorsForCurrentRequest.size} · back ${navigator.canGoBack} · $cookieStatus",
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             )
@@ -169,6 +238,7 @@ fun WebViewScreen(
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.systemBars)
             .windowInsetsPadding(WindowInsets.ime)
+            .testTag("screen.web-view")
     ) { paddingValues ->
 
         Box(
@@ -182,6 +252,36 @@ fun WebViewScreen(
                 navigator = navigator,
                 modifier = Modifier.fillMaxSize(),
             )
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .clickable {
+                        javaScriptEnabled = !javaScriptEnabled
+                        state.settings.javaScriptEnabled = javaScriptEnabled
+                    }
+                    .padding(8.dp)
+                    .background(
+                        MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                        MaterialTheme.shapes.small,
+                    )
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+            ) {
+                Text(
+                    text = "JavaScript: ${if (javaScriptEnabled) "on" else "off"}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                AdaptiveSwitch(
+                    checked = javaScriptEnabled,
+                    onCheckedChange = {
+                        javaScriptEnabled = it
+                        state.settings.javaScriptEnabled = it
+                    },
+                )
+            }
 
             val loadingState = state.loadingState
             if (loadingState is LoadingState.Loading) {
@@ -229,8 +329,8 @@ fun WebViewScreen(
                     AdaptiveIconButton(onClick = { navigator.loadUrl(INITIAL_URL) }) {
                         Icon(Icons.Filled.Language, contentDescription = "Load URL")
                     }
-                    AdaptiveIconButton(onClick = { navigator.loadHtml(DUMMY_HTML) }) {
-                        Icon(Icons.Filled.Code, contentDescription = "Load HTML")
+                    AdaptiveIconButton(onClick = { navigator.loadHtml(SECOND_HTML) }) {
+                        Icon(Icons.Filled.Code, contentDescription = "Load second HTML page")
                     }
                 },
                 iosItems = iosItems,

@@ -48,6 +48,7 @@ kotlin {
         implementation(projects.nativecmpkitPermissions)
         implementation(projects.nativecmpkitWebview)
         implementation(projects.nativecmpkitNavigation)
+        implementation(projects.nativecmpkitGeo)
         implementation(projects.nativecmpkitCameraPicker)
         implementation(projects.nativecmpkitShare)
         implementation(projects.nativecmpkitCupertinoIcons)
@@ -61,6 +62,7 @@ kotlin {
     }
 
     sourceSets.androidMain.dependencies {
+        implementation("androidx.exifinterface:exifinterface:1.4.2")
         implementation(libs.kotlinx.coroutines.android)
         implementation(libs.ktor.client.okhttp)
     }

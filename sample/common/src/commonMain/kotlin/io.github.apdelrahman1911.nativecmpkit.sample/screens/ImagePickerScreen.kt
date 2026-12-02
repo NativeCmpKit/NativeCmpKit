@@ -21,16 +21,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import io.github.apdelrahman1911.nativecmpkit.io.KmpFile
 import io.github.apdelrahman1911.nativecmpkit.picker.FilePickerFileType
 import io.github.apdelrahman1911.nativecmpkit.picker.FilePickerSelectionMode
 import io.github.apdelrahman1911.nativecmpkit.picker.FilePickerSettings
 import io.github.apdelrahman1911.nativecmpkit.picker.ImageRepresentationMode
 import io.github.apdelrahman1911.nativecmpkit.picker.rememberFilePickerLauncher
+import io.github.apdelrahman1911.nativecmpkit.sample.components.SampleImagePreview
 import io.github.apdelrahman1911.nativecmpkit.sample.components.SampleScreenScaffold
+import io.github.apdelrahman1911.nativecmpkit.sample.utils.MAX_PICKED_IMAGES
 import io.github.apdelrahman1911.nativecmpkit.ui.button.AdaptiveButton
 import io.github.apdelrahman1911.nativecmpkit.ui.toggle.AdaptiveSwitch
 
@@ -46,17 +46,17 @@ fun ImagePickerScreen(navigateBack: () -> Unit) {
             title = "Pick an image",
             imageRepresentationMode = ImageRepresentationMode.Compatible,
         ),
-        onResult = { files = it },
+        onResult = { files = it.take(MAX_PICKED_IMAGES) },
     )
 
     val multiplePickerLauncher = rememberFilePickerLauncher(
         type = FilePickerFileType.Image,
-        selectionMode = FilePickerSelectionMode.Multiple,
+        selectionMode = FilePickerSelectionMode.Multiple(MAX_PICKED_IMAGES),
         settings = FilePickerSettings(
             title = "Pick images",
             imageRepresentationMode = ImageRepresentationMode.Compatible,
         ),
-        onResult = { files = it },
+        onResult = { files = it.take(MAX_PICKED_IMAGES) },
     )
 
     SampleScreenScaffold(
@@ -72,7 +72,7 @@ fun ImagePickerScreen(navigateBack: () -> Unit) {
             item {
                 Column {
                     Text(
-                        text = "Image selection using native photo library pickers.",
+                        text = "Select up to $MAX_PICKED_IMAGES images. Previews accept up to 8 MiB and 4 megapixels per image.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -128,10 +128,9 @@ fun ImagePickerScreen(navigateBack: () -> Unit) {
             }
 
             items(files) { file ->
-                AsyncImage(
-                    model = file,
+                SampleImagePreview(
+                    file = file,
                     contentDescription = "Picked image",
-                    contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(240.dp)

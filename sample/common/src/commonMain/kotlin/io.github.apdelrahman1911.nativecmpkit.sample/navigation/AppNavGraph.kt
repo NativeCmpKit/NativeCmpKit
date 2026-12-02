@@ -15,6 +15,9 @@ import io.github.apdelrahman1911.nativecmpkit.sample.screens.DatePickerScreen
 import io.github.apdelrahman1911.nativecmpkit.sample.screens.FilePickerScreen
 import io.github.apdelrahman1911.nativecmpkit.sample.screens.HomeScreen
 import io.github.apdelrahman1911.nativecmpkit.sample.screens.ImagePickerScreen
+import io.github.apdelrahman1911.nativecmpkit.sample.screens.GeoMathScreen
+import io.github.apdelrahman1911.nativecmpkit.sample.screens.LimitationsScreen
+import io.github.apdelrahman1911.nativecmpkit.sample.screens.LiquidGlassScreen
 import io.github.apdelrahman1911.nativecmpkit.sample.screens.FileSaverScreen
 import io.github.apdelrahman1911.nativecmpkit.sample.screens.ShowcaseScreen
 //import io.github.apdelrahman1911.nativecmpkit.sample.screens.MapScreen
@@ -32,7 +35,8 @@ import io.github.apdelrahman1911.nativecmpkit.sample.screens.WebViewScreen
 
 @Composable
 fun AppNavGraph(
-    navController: AdaptiveNavHostController
+    navController: AdaptiveNavHostController,
+    onReset: () -> Unit = {},
 ) {
     AdaptiveNavHost(
         navController = navController,
@@ -42,7 +46,8 @@ fun AppNavGraph(
             HomeScreen(
                 navigate = {
                     navController.navigate(it)
-                }
+                },
+                onReset = onReset,
             )
         }
         composable(Screen.Showcase.name) {
@@ -215,6 +220,27 @@ fun AppNavGraph(
 //        }
         composable(Screen.Toolbar.name) {
             ToolbarScreen(
+                navigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+        composable(Screen.LiquidGlass.name) {
+            LiquidGlassScreen(
+                navigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+        composable(Screen.Geo.name) {
+            GeoMathScreen(
+                navigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+        composable(Screen.Limitations.name) {
+            LimitationsScreen(
                 navigateBack = {
                     navController.popBackStack()
                 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -20,6 +21,10 @@ import io.github.apdelrahman1911.nativecmpkit.ui.button.AdaptiveIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -29,6 +34,7 @@ import io.github.apdelrahman1911.nativecmpkit.ui.navigation.AdaptiveScaffold
 import io.github.apdelrahman1911.nativecmpkit.ui.navigation.AdaptiveTopBar
 import io.github.apdelrahman1911.nativecmpkit.ui.navigation.UIKitNavigationBarConfiguration
 import io.github.apdelrahman1911.nativecmpkit.ui.navigation.UIKitUIBarButtonItem
+import io.github.apdelrahman1911.nativecmpkit.ui.navigation.UIKitUIBarButtonSystemItem
 import io.github.apdelrahman1911.nativecmpkit.ui.uikit.UIKitImage
 import io.github.apdelrahman1911.nativecmpkit.sf.symbols.SFSymbol
 
@@ -37,6 +43,7 @@ import io.github.apdelrahman1911.nativecmpkit.sf.symbols.SFSymbol
 fun TopBarDemoScreen(
     navigateBack: () -> Unit,
 ) {
+    var lastAction by remember { mutableStateOf("No top-bar action") }
     AdaptiveScaffold(
         topBar = {
             AdaptiveTopBar(
@@ -50,10 +57,10 @@ fun TopBarDemoScreen(
                     }
                 },
                 actions = {
-                    AdaptiveIconButton(onClick = { /* share */ }) {
+                    AdaptiveIconButton(onClick = { lastAction = "Share tapped" }) {
                         Icon(Icons.Filled.Share, contentDescription = "Share")
                     }
-                    AdaptiveIconButton(onClick = { /* more */ }) {
+                    AdaptiveIconButton(onClick = { lastAction = "More tapped" }) {
                         Icon(Icons.Filled.MoreVert, contentDescription = "More")
                     }
                 },
@@ -67,15 +74,27 @@ fun TopBarDemoScreen(
                 iosTrailingItems = listOf(
                     UIKitUIBarButtonItem(
                         image = UIKitImage.SystemName(SFSymbol.squareAndArrowUp),
-                        onClick = { /* share */ },
+                        accessibilityLabel = "Share",
+                        onClick = { lastAction = "Share tapped" },
                     ),
                     UIKitUIBarButtonItem(
                         image = UIKitImage.SystemName(SFSymbol.ellipsisCircle),
-                        onClick = { /* more */ },
+                        accessibilityLabel = "More",
+                        onClick = { lastAction = "More tapped" },
+                    ),
+                    UIKitUIBarButtonItem.systemItem(
+                        systemItem = UIKitUIBarButtonSystemItem.Add,
+                        onClick = { lastAction = "Add tapped" },
+                    ),
+                    UIKitUIBarButtonItem(
+                        image = UIKitImage.Vector(Icons.Outlined.Favorite),
+                        accessibilityLabel = "Favorite",
+                        onClick = { lastAction = "Favorite tapped" },
                     ),
                 ),
                 iosConfiguration = UIKitNavigationBarConfiguration(
                     prefersLargeTitles = true,
+                    tintColor = MaterialTheme.colorScheme.primary,
                 )
             )
         },
@@ -91,6 +110,12 @@ fun TopBarDemoScreen(
                 text = "Top app bar using native iOS UINavigationBar and Material3 TopAppBar on other platforms.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Last action: $lastAction",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
             )
 
             Spacer(modifier = Modifier.height(24.dp))

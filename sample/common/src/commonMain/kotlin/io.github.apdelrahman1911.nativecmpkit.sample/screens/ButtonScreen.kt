@@ -34,6 +34,8 @@ import io.github.apdelrahman1911.nativecmpkit.sample.components.SampleScreenScaf
 import io.github.apdelrahman1911.nativecmpkit.sample.isLiquidGlassAvailable
 import io.github.apdelrahman1911.nativecmpkit.ui.button.AdaptiveButton
 import io.github.apdelrahman1911.nativecmpkit.ui.button.AdaptiveIconButton
+import io.github.apdelrahman1911.nativecmpkit.ui.button.CupertinoButton
+import io.github.apdelrahman1911.nativecmpkit.ui.button.CupertinoButtonDefaults
 import io.github.apdelrahman1911.nativecmpkit.ui.button.LiquidGlassButtonColors
 
 @Composable
@@ -192,6 +194,34 @@ fun ButtonScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Share")
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            SectionCard(title = "Cupertino Buttons (all platforms)") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CupertinoButton(onClick = {}) {
+                        Text("Filled")
+                    }
+                    CupertinoButton(
+                        onClick = {},
+                        colors = CupertinoButtonDefaults.borderedButtonColors(),
+                    ) {
+                        Text("Bordered")
+                    }
+                    CupertinoButton(
+                        onClick = {},
+                        colors = CupertinoButtonDefaults.plainButtonColors(),
+                    ) {
+                        Text("Plain")
+                    }
+                    CupertinoButton(
+                        onClick = {},
+                        enabled = false,
+                    ) {
+                        Text("Disabled")
                     }
                 }
             }

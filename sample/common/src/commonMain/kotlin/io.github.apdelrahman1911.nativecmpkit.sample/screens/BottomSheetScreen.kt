@@ -1,6 +1,5 @@
 package io.github.apdelrahman1911.nativecmpkit.sample.screens
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +16,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,13 +38,23 @@ fun BottomSheetScreen(
     navigateBack: () -> Unit
 ) {
     var allowHide by remember { mutableStateOf(true) }
+    var largeOnly by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val sheetState = rememberAdaptiveSheetState(
+        skipPartiallyExpanded = largeOnly,
         confirmValueChange = {
             it != SheetValue.Hidden || allowHide
         }
     )
     var openBottomSheet by rememberSaveable { mutableStateOf(false) }
+    var dismissals by rememberSaveable { mutableIntStateOf(0) }
+
+    fun recordDismissal() {
+        if (openBottomSheet) {
+            openBottomSheet = false
+            dismissals++
+        }
+    }
 
     SampleScreenScaffold(
         title = "Adaptive Bottom Sheet",
@@ -70,47 +80,50 @@ fun BottomSheetScreen(
             ) {
                 Text("Show Bottom Sheet")
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AdaptiveSwitch(
+                    checked = largeOnly,
+                    onCheckedChange = {
+                        largeOnly = it
+                        openBottomSheet = false
+                    }
+                )
+                Text("Large detent only")
+            }
+            Text("Sheet dismissals: $dismissals")
         }
 
         if (openBottomSheet) {
             AdaptiveBottomSheet(
-                onDismissRequest = {
-                    openBottomSheet = false
-                },
+                onDismissRequest = ::recordDismissal,
                 adaptiveSheetState = sheetState,
             ) {
                 var showDialog by remember { mutableStateOf(false) }
 
                 LazyColumn(
-                    modifier = Modifier
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     item {
                         Text("Bottom Sheet")
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
+                        AdaptiveButton(
+                            onClick = { allowHide = !allowHide },
+                        ) {
+                            Text("Allow swipe to hide: ${if (allowHide) "on" else "off"}")
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
                         AdaptiveButton(
                             onClick = {
-                                scope.launch { sheetState.hide() }.invokeOnCompletion {
-                                    if (!sheetState.isVisible) {
-                                        openBottomSheet = false
-                                    }
+                                scope.launch {
+                                    sheetState.hide()
+                                    if (!sheetState.isVisible) recordDismissal()
                                 }
                             }
                         ) {
                             Text("Close")
-                        }
-                    }
-
-                    item {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            AdaptiveSwitch(
-                                checked = allowHide,
-                                onCheckedChange = {
-                                    allowHide = it
-                                }
-                            )
-                            Text("Allow swipe to hide")
                         }
                     }
 

@@ -65,6 +65,7 @@ import io.github.apdelrahman1911.nativecmpkit.ui.navigation.AdaptiveNavigationBa
 import io.github.apdelrahman1911.nativecmpkit.ui.navigation.AdaptiveScaffold
 import io.github.apdelrahman1911.nativecmpkit.ui.navigation.AdaptiveTopBar
 import io.github.apdelrahman1911.nativecmpkit.ui.navigation.UIKitUIBarButtonItem
+import io.github.apdelrahman1911.nativecmpkit.ui.navigation.UIKitTabBarConfiguration
 import io.github.apdelrahman1911.nativecmpkit.ui.navigation.UIKitUITabBarItem
 import io.github.apdelrahman1911.nativecmpkit.ui.uikit.UIKitImage
 import io.github.apdelrahman1911.nativecmpkit.sf.symbols.SFSymbol
@@ -876,6 +877,7 @@ fun NavigationBarScreen(
                 iosTrailingItems = listOf(
                     UIKitUIBarButtonItem(
                         image = UIKitImage.SystemName(SFSymbol.magnifyingglass),
+                        accessibilityLabel = "Search",
                         onClick = { /* search */ },
                     ),
                 ),
@@ -903,6 +905,10 @@ fun NavigationBarScreen(
                 ),
                 iosSelectedIndex = selectedIndex,
                 iosOnItemSelected = { selectedIndex = it },
+                iosConfiguration = UIKitTabBarConfiguration(
+                    selectedItemColor = MaterialTheme.colorScheme.primary,
+                    unselectedItemColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 items.forEachIndexed { index, item ->

@@ -33,18 +33,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import io.github.apdelrahman1911.nativecmpkit.sample.components.sampleImagePreviewRequest
+import io.github.apdelrahman1911.nativecmpkit.sample.utils.encodeSampleImage
+import io.github.apdelrahman1911.nativecmpkit.sample.utils.SampleImageException
+import io.github.apdelrahman1911.nativecmpkit.sample.utils.sampleImageWork
 import io.github.apdelrahman1911.nativecmpkit.core.ExperimentalNativeCmpKitApi
 import io.github.apdelrahman1911.nativecmpkit.io.KmpFile
 import io.github.apdelrahman1911.nativecmpkit.io.readByteArray
@@ -56,18 +53,11 @@ import io.github.apdelrahman1911.nativecmpkit.picker.ImageRepresentationMode
 import io.github.apdelrahman1911.nativecmpkit.picker.rememberFilePickerLauncher
 import io.github.apdelrahman1911.nativecmpkit.picker.rememberFileSaverEventLauncher
 import io.github.apdelrahman1911.nativecmpkit.sample.components.SampleScreenScaffold
-import io.github.apdelrahman1911.nativecmpkit.sample.utils.toByteArray
 import io.github.apdelrahman1911.nativecmpkit.sample.utils.MAX_SAMPLE_IMAGE_BYTES
-import io.github.apdelrahman1911.nativecmpkit.sample.utils.SAMPLE_AVATAR_SIZE
-import io.github.apdelrahman1911.nativecmpkit.sample.utils.decodeSampleImage
-import io.github.apdelrahman1911.nativecmpkit.sample.utils.releaseSampleBitmap
 import io.github.apdelrahman1911.nativecmpkit.ui.button.AdaptiveButton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlin.math.min
 
 @OptIn(ExperimentalNativeCmpKitApi::class)
 @Composable
@@ -109,7 +99,7 @@ fun FileSaverScreen(navigateBack: () -> Unit) {
     )
 
     // Read/decode only once per selection, before exposing even the preview to Coil.
-    // An encoded-size cap alone is insufficient: decodeSampleImage also checks
+    // An encoded-size cap alone is insufficient: the encoder also checks
     // header dimensions before allocating pixels. Browser Default is still its
     // event loop; the bounded synchronous decode is not a promise of worker offload.
     LaunchedEffect(selectedFile, selectionVersion) {
@@ -119,17 +109,23 @@ fun FileSaverScreen(navigateBack: () -> Unit) {
         isPreparing = true
         saveMessage = "Preparing preview…"
         try {
-            preparedImage = withContext(Dispatchers.Default) {
+            val image = sampleImageWork.run {
                 val bytes = file.readByteArray(maxBytes = MAX_SAMPLE_IMAGE_BYTES)
                 currentCoroutineContext().ensureActive()
                 circleCropSampleImage(bytes).also { currentCoroutineContext().ensureActive() }
             }
-            saveMessage = "Ready to export"
+            if (selectionVersion == generation) {
+                preparedImage = image
+                saveMessage = "Ready to export"
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
-            saveFailed = true
-            saveMessage = "Image could not be prepared. Choose a valid image within the demo limits."
+        } catch (failure: Exception) {
+            if (selectionVersion == generation) {
+                saveFailed = true
+                saveMessage = (failure as? SampleImageException)?.message
+                    ?: "Image could not be prepared. Choose a valid image within the demo limits."
+            }
         } finally {
             if (selectionVersion == generation) isPreparing = false
         }
@@ -148,7 +144,7 @@ fun FileSaverScreen(navigateBack: () -> Unit) {
                 .padding(16.dp),
         ) {
             Text(
-                text = "Pick an image up to 8 MiB, 8 megapixels and 4096 pixels per side. Export a circle-cropped PNG up to 512×512 pixels.",
+                text = "Pick an image up to 8 MiB, 4 megapixels and 4096 pixels per side. Export a circle-cropped PNG up to 512×512 pixels.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -163,9 +159,13 @@ fun FileSaverScreen(navigateBack: () -> Unit) {
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
-                if (preparedImage != null) {
+                val context = LocalPlatformContext.current
+                val preparedImageRequest = remember(context, preparedImage) {
+                    preparedImage?.let { sampleImagePreviewRequest(context, it) }
+                }
+                if (preparedImageRequest != null) {
                     AsyncImage(
-                        model = preparedImage,
+                        model = preparedImageRequest,
                         contentDescription = "Profile picture",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
@@ -272,36 +272,4 @@ internal fun FileSaverEvent.toSampleSaverFeedback(): SampleSaverFeedback = when 
 }
 
 /** Bounded sample transformation, not an unrestricted image editor or decoder API. */
-internal fun circleCropSampleImage(bytes: ByteArray): ByteArray {
-    val source = bytes.decodeSampleImage()
-    try {
-        val cropSize = min(source.width, source.height)
-        val outputSize = min(cropSize, SAMPLE_AVATAR_SIZE)
-        val output = ImageBitmap(outputSize, outputSize)
-        try {
-            val canvas = Canvas(output)
-            val path = Path().apply {
-                addOval(
-                    androidx.compose.ui.geometry.Rect(
-                        offset = Offset.Zero,
-                        size = Size(outputSize.toFloat(), outputSize.toFloat()),
-                    )
-                )
-            }
-            canvas.clipPath(path)
-            canvas.drawImageRect(
-                image = source,
-                srcOffset = IntOffset((source.width - cropSize) / 2, (source.height - cropSize) / 2),
-                srcSize = IntSize(cropSize, cropSize),
-                dstOffset = IntOffset.Zero,
-                dstSize = IntSize(outputSize, outputSize),
-                paint = Paint(),
-            )
-            return output.toByteArray()
-        } finally {
-            output.releaseSampleBitmap()
-        }
-    } finally {
-        source.releaseSampleBitmap()
-    }
-}
+internal fun circleCropSampleImage(bytes: ByteArray): ByteArray = encodeSampleImage(bytes, circleCrop = true)

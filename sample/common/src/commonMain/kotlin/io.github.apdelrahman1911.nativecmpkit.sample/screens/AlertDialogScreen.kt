@@ -2,6 +2,8 @@
 package io.github.apdelrahman1911.nativecmpkit.sample.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,12 +23,15 @@ import io.github.apdelrahman1911.nativecmpkit.ui.dialog.uikit.AlertDialogIosStyl
 import io.github.apdelrahman1911.nativecmpkit.ui.dialog.uikit.AlertDialogIosTextField
 import io.github.apdelrahman1911.nativecmpkit.ui.dialog.uikit.rememberAlertDialogIosProperties
 import io.github.apdelrahman1911.nativecmpkit.ui.uikit.IosKeyboardType
+import io.github.apdelrahman1911.nativecmpkit.ui.progress.AdaptiveCircularProgressIndicator
 
 @OptIn(ExperimentalNativeCmpKitUiApi::class)
 @Composable
 fun AlertDialogScreen(
     navigateBack: () -> Unit
 ) {
+    var showProgressDialog by remember { mutableStateOf(false) }
+    var dialogOutcome by remember { mutableStateOf("No dialog action") }
     var showSimpleDialog by remember { mutableStateOf(false) }
     var showSingleButtonDialog by remember { mutableStateOf(false) }
     var showTextFieldDialog by remember { mutableStateOf(false) }
@@ -43,6 +48,7 @@ fun AlertDialogScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp)
         ) {
             Text(
@@ -84,6 +90,18 @@ fun AlertDialogScreen(
             ) {
                 Text("Show Single Button Dialog")
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
+            AdaptiveButton(onClick = { showProgressDialog = true }) {
+                Text("Show Progress Dialog")
+            }
+            if (currentPlatform.isIOS) {
+                Text(
+                    "The native iOS alert shows a text message. The progress indicator uses the Material content slot.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Text(dialogOutcome, style = MaterialTheme.typography.bodyMedium)
 
             if (currentPlatform.isIOS) {
                 Spacer(modifier = Modifier.height(24.dp))
@@ -140,13 +158,40 @@ fun AlertDialogScreen(
         }
 
 
+        if (showProgressDialog) {
+            AdaptiveAlertDialog(
+                onConfirm = {
+                    showProgressDialog = false
+                    dialogOutcome = "Progress dialog dismissed"
+                },
+                onDismiss = {
+                    showProgressDialog = false
+                    dialogOutcome = "Progress dialog dismissed"
+                },
+                confirmText = "Close",
+                title = "Preparing preview",
+                text = "Please wait…",
+                materialText = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        AdaptiveCircularProgressIndicator()
+                        Text("Please wait…")
+                    }
+                },
+            )
+        }
+
         if (showSimpleDialog) {
             AdaptiveAlertDialog(
                 onConfirm = {
                     showSimpleDialog = false
+                    dialogOutcome = "Alert confirmed"
                 },
                 onDismiss = {
                     showSimpleDialog = false
+                    dialogOutcome = "Alert dismissed"
                 },
                 confirmText = "Ok",
                 dismissText = "Cancel",

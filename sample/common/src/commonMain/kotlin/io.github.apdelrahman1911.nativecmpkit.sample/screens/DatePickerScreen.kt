@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePickerColors
 import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DisplayMode
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -30,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.apdelrahman1911.nativecmpkit.sample.components.SampleScreenScaffold
 import io.github.apdelrahman1911.nativecmpkit.sample.currentPlatform
+import io.github.apdelrahman1911.nativecmpkit.ui.button.AdaptiveButton
 import io.github.apdelrahman1911.nativecmpkit.ui.datepicker.AdaptiveCompactDatePicker
 import io.github.apdelrahman1911.nativecmpkit.ui.datepicker.AdaptiveDatePicker
 import io.github.apdelrahman1911.nativecmpkit.ui.datepicker.AdaptiveDateRangePicker
@@ -106,13 +108,26 @@ fun DatePickerScreen(
     SampleScreenScaffold(
         title = "Adaptive Date Picker",
         navigateBack = navigateBack,
+        actions = {
+            AdaptiveButton(
+                onClick = {
+                    inlineState.displayMode = if (inlineState.displayMode == DisplayMode.Input) {
+                        DisplayMode.Picker
+                    } else {
+                        DisplayMode.Input
+                    }
+                },
+            ) {
+                Text("Inline display: ${if (inlineState.displayMode == DisplayMode.Input) "Input" else "Picker"}")
+            }
+        },
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+                .padding(16.dp),
         ) {
             Text(
                 text = "Inline, compact and range date pickers backed by the native iOS controls " +
@@ -144,6 +159,13 @@ fun DatePickerScreen(
                     }
                 }
             }
+
+            Text(
+                text = "Range: ${rangeOption.label}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 8.dp),
+            )
 
             Spacer(modifier = Modifier.height(8.dp))
 
