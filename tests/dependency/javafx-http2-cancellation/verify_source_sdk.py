@@ -33,6 +33,11 @@ PLATFORM_SOURCE_PATCHES = {
     "windows": ("windows_webkit_build_patch", HERE / "windows-webkit-build.patch"),
 }
 WRAPPER = "gradle/wrapper/gradle-wrapper.properties"
+WINDOWS_PREFLIGHT = "windows-brepro-preflight.json"
+WINDOWS_PREFLIGHT_HASHES = (
+    "clang_cl_dll_sha256", "clang_cl_second_sha256", "msvc_deterministic_compat_sha256",
+)
+WINDOWS_PREFLIGHT_FIELDS = {*WINDOWS_PREFLIGHT_HASHES, "clang_cl_identical", "clang_version", "flags"}
 CONSUMER_VERSION = "21.0.13.1-nativecmpkit-verification.1"
 CONSUMER_MODULES = ("base", "graphics", "controls", "media", "web", "swing")
 CLASSIFIERS = {
@@ -67,6 +72,40 @@ def write_json(path, data):
     with path.open("x", encoding="utf-8") as file:
         json.dump(data, file, indent=2, sort_keys=True)
         file.write("\n")
+
+
+def parse_windows_preflight(raw):
+    receipt = document(raw.decode("utf-8-sig"))
+    need(isinstance(receipt, dict) and receipt.keys() == WINDOWS_PREFLIGHT_FIELDS,
+         f"{WINDOWS_PREFLIGHT}: unexpected field set")
+    for key in WINDOWS_PREFLIGHT_HASHES:
+        value = receipt[key]
+        need(isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value),
+             f"{WINDOWS_PREFLIGHT}: invalid {key}")
+    need(receipt["clang_cl_identical"] is True
+         and receipt["clang_cl_dll_sha256"] == receipt["clang_cl_second_sha256"],
+         f"{WINDOWS_PREFLIGHT}: invalid clang_cl_identical or inconsistent clang hashes")
+    version = receipt["clang_version"]
+    need(isinstance(version, str) and version.strip(), f"{WINDOWS_PREFLIGHT}: invalid clang_version")
+    need(receipt["flags"] == {"webkit_compiler": "/Brepro", "webkit_linker": "/Brepro"},
+         f"{WINDOWS_PREFLIGHT}: invalid flags")
+    return receipt
+
+
+def compare_windows_preflight(reference, repeat):
+    """Compare the decoded preflights and bind the result to each original byte sequence."""
+    reference_raw = (reference / WINDOWS_PREFLIGHT).read_bytes()
+    repeat_raw = (repeat / WINDOWS_PREFLIGHT).read_bytes()
+    before = parse_windows_preflight(reference_raw)
+    after = parse_windows_preflight(repeat_raw)
+    differences = sorted(key for key in WINDOWS_PREFLIGHT_FIELDS if before[key] != after[key])
+    return {
+        "file": WINDOWS_PREFLIGHT,
+        "reference_sha256": hashlib.sha256(reference_raw).hexdigest(),
+        "repeat_sha256": hashlib.sha256(repeat_raw).hexdigest(),
+        "semantic_equal": not differences,
+        "mismatched_fields": differences,
+    }
 
 
 def git(source, *args):
@@ -703,14 +742,28 @@ def verify_sdk(source, output, lock, target, architecture):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=["prepare", "baseline", "verify", "compare-api", "check-windows-gperf"])
-    parser.add_argument("--source", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("operation", choices=["prepare", "baseline", "verify", "compare-api", "check-windows-gperf",
+                                              "compare-windows-preflight"])
+    parser.add_argument("--source", type=Path)
+    parser.add_argument("--output", type=Path, required=True,
+                        help="Evidence directory, or repeat evidence directory for compare-windows-preflight")
+    parser.add_argument("--reference", type=Path, help="Reference evidence directory for compare-windows-preflight")
     parser.add_argument("--arch", choices=["x64", "arm64"], default="x64")
     parser.add_argument("--platform", choices=["linux", "macos", "windows"], default="linux")
     parser.add_argument("--materials", type=Path, help="Verify pre-fetched copies of the pinned build materials")
     parser.add_argument("--gperf", type=Path, help="Use the verified Cygwin gperf for the Windows generator check")
     options = parser.parse_args()
+    if options.operation == "compare-windows-preflight":
+        if options.reference is None:
+            parser.error("--reference is required for compare-windows-preflight")
+        try:
+            report = compare_windows_preflight(options.reference, options.output)
+        except (OSError, ValueError) as error:
+            sys.exit(str(error))
+        print(json.dumps(report, indent=2, sort_keys=True))
+        sys.exit(0 if report["semantic_equal"] else 1)
+    if options.source is None:
+        parser.error("--source is required")
     checkout, evidence = options.source.resolve(strict=True), options.output.absolute()
     pin = json.loads(LOCK.read_text(encoding="utf-8"))
     pin["materials"] = [item for item in pin["materials"]

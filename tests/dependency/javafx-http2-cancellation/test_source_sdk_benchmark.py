@@ -1,15 +1,93 @@
-"""Regression tests for the ARM64 comparator setup without launching an SDK."""
+"""Regression tests for source SDK verification without launching an SDK."""
+import hashlib
 from pathlib import Path
 import json
 import os
 import stat
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 import verify_source_sdk as sdk
+
+
+class WindowsPreflightTest(unittest.TestCase):
+    def setUp(self):
+        scratch = Path(self.enterContext(TemporaryDirectory()))
+        self.reference = scratch / "reference"
+        self.repeat = scratch / "repeat"
+        for directory in (self.reference, self.repeat):
+            directory.mkdir()
+        self.receipt = {
+            "clang_cl_dll_sha256": "a" * 64,
+            "clang_cl_second_sha256": "a" * 64,
+            "clang_cl_identical": True,
+            "msvc_deterministic_compat_sha256": "b" * 64,
+            "flags": {"webkit_compiler": "/Brepro", "webkit_linker": "/Brepro"},
+            "clang_version": "clang version 19.1.5",
+        }
+        self.reference_raw = json.dumps(self.receipt, indent=2).encode("utf-8")
+        (self.reference / sdk.WINDOWS_PREFLIGHT).write_bytes(self.reference_raw)
+
+    def compare(self, repeat_raw):
+        (self.repeat / sdk.WINDOWS_PREFLIGHT).write_bytes(repeat_raw)
+        return subprocess.run([
+            sys.executable, "-B", sdk.__file__, "compare-windows-preflight",
+            "--reference", str(self.reference), "--output", str(self.repeat),
+        ], capture_output=True, text=True, timeout=15)
+
+    def test_reordered_keys_pass_with_distinct_raw_hashes(self):
+        reordered = dict(reversed(self.receipt.items()))
+        reordered["flags"] = dict(reversed(self.receipt["flags"].items()))
+        repeat_raw = json.dumps(reordered, indent=2).encode("utf-8")
+        result = self.compare(repeat_raw)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotEqual(self.reference_raw, repeat_raw)
+        self.assertEqual(json.loads(result.stdout), {
+            "file": sdk.WINDOWS_PREFLIGHT,
+            "reference_sha256": hashlib.sha256(self.reference_raw).hexdigest(),
+            "repeat_sha256": hashlib.sha256(repeat_raw).hexdigest(),
+            "semantic_equal": True,
+            "mismatched_fields": [],
+        })
+
+    def test_changed_valid_digest_fails(self):
+        changed_field = "msvc_deterministic_compat_sha256"
+        result = self.compare(json.dumps({**self.receipt, changed_field: "c" * 64}).encode("utf-8"))
+        self.assertEqual(result.returncode, 1)
+        report = json.loads(result.stdout)
+        self.assertIs(report["semantic_equal"], False)
+        self.assertEqual(report["mismatched_fields"], [changed_field])
+
+    def test_rejects_invalid_schema_even_when_both_receipts_match(self):
+        invalid = (
+            ("missing key", {key: value for key, value in self.receipt.items() if key != "clang_version"}),
+            ("extra key", {**self.receipt, "unexpected": None}),
+            ("boolean type", {**self.receipt, "clang_cl_identical": 1}),
+            ("false result", {**self.receipt, "clang_cl_identical": False}),
+            ("invalid digest", {**self.receipt, "msvc_deterministic_compat_sha256": "bogus"}),
+            ("inconsistent digests", {**self.receipt, "clang_cl_second_sha256": "d" * 64}),
+            ("version type", {**self.receipt, "clang_version": 19}),
+            ("missing nested key", {**self.receipt, "flags": {"webkit_linker": "/Brepro"}}),
+            ("extra nested key", {**self.receipt, "flags": {**self.receipt["flags"], "other": "/Brepro"}}),
+            ("nested value", {**self.receipt, "flags": {**self.receipt["flags"], "webkit_linker": "/Zi"}}),
+        )
+        for case, receipt in invalid:
+            with self.subTest(case=case):
+                raw = json.dumps(receipt).encode("utf-8")
+                (self.reference / sdk.WINDOWS_PREFLIGHT).write_bytes(raw)
+                (self.repeat / sdk.WINDOWS_PREFLIGHT).write_bytes(raw)
+                with self.assertRaisesRegex(ValueError, "windows-brepro-preflight.json"):
+                    sdk.compare_windows_preflight(self.reference, self.repeat)
+
+    def test_rejects_duplicate_json_keys(self):
+        raw = self.reference_raw.replace(b'"clang_cl_identical": true,',
+                                         b'"clang_cl_identical": false, "clang_cl_identical": true,')
+        with self.assertRaisesRegex(ValueError, "Duplicate JSON key"):
+            sdk.parse_windows_preflight(raw)
 
 
 class SourceBenchmarkTest(unittest.TestCase):
