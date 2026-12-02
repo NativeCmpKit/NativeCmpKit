@@ -1,6 +1,9 @@
 package io.github.apdelrahman1911.nativecmpkit.picker
 
+import android.app.Activity
+import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
@@ -70,6 +73,25 @@ class FilePickerLauncherTest {
         composeRule.waitForIdle()
 
         assertEquals(listOf(picked), result?.map { it.uri })
+        assertNull(error)
+    }
+
+    @Test
+    fun aPickedFolderPreservesTheGrantBearingTreeUri() {
+        setContent(type = FilePickerFileType.Folder, withOnError = true)
+        val tree = DocumentsContract.buildTreeDocumentUri(
+            "com.android.externalstorage.documents",
+            "primary:Documents",
+        )
+
+        composeRule.runOnIdle {
+            launcher.launch()
+            assertEquals(Intent.ACTION_OPEN_DOCUMENT_TREE, registry.lastIntent().action)
+            registry.dispatchLast(Activity.RESULT_OK, Intent().setData(tree))
+        }
+        composeRule.waitForIdle()
+
+        assertEquals(listOf(tree), result?.map { it.uri })
         assertNull(error)
     }
 

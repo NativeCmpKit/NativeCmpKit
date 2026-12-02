@@ -36,4 +36,8 @@ internal class RecordingActivityResultRegistry : ActivityResultRegistry() {
     fun dispatchLast(result: Any?) {
         dispatchResult(launches.last().requestCode, result)
     }
+
+    fun dispatchLast(resultCode: Int, data: Intent) {
+        dispatchResult(launches.last().requestCode, resultCode, data)
+    }
 }
