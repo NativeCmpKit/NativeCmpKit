@@ -531,8 +531,8 @@ def source_before_current_context620(relative, payload, root=ROOT):
 
 
 @lru_cache(maxsize=1)
-def _archive_identity():
-    inventory = _json(_ordinary(ROOT, "docs/migration/identity.json", MAX_SPEC)[0])
+def _archive_identity(raw):
+    inventory = _json(raw)
     modules = {item["new_artifact"]: item["source_directory"] for item in inventory["modules"]}
     return MappingProxyType(modules), inventory["public_kotlin_namespace"]
 
@@ -542,7 +542,8 @@ def archived_module_path(relative):
     module, separator, path = relative.partition("/")
     if not separator or not module.startswith("nativecmpkit-"):
         return relative
-    modules, namespace = _archive_identity()
+    raw, _ = _ordinary(ROOT, "docs/migration/identity.json", MAX_SPEC)
+    modules, namespace = _archive_identity(raw)
     if module not in modules:
         return relative
     path = path.replace("/kotlin/io/github/apdelrahman1911/nativecmpkit/",

@@ -7,11 +7,14 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import time
 import unittest
 from unittest.mock import patch
 
+from archived_source_controls import SHARE_COMPOSITION_SOURCE
+from macos_share_ci668_composition import archived_module_path
 import macos_share_appkit_only_route as appkit_only
 import macos_share_appkit_lifecycle as runner
 import macos_share_missing_only as recovery
@@ -344,7 +347,11 @@ class JniSourceAndPolicy(unittest.TestCase):
     def test_fixed_native_source_diagnostic_pins_are_unchanged_and_not_native_certification(self):
         self.assertEqual(recovery.CASES_SHA, hashlib.sha256(key_wait.source_before_key_wait(
             recovery.CASES_SOURCE, archived_key_wait_input(key_wait, recovery.CASES_SOURCE))).hexdigest())
-        self.assertEqual(recovery.OPERATION_SHA, hashlib.sha256((runner.ROOT / recovery.OPERATION_SOURCE).read_bytes()).hexdigest())
+        operation = subprocess.check_output(
+            ["git", "show", f"{SHARE_COMPOSITION_SOURCE}:{archived_module_path(recovery.OPERATION_SOURCE)}"],
+            cwd=runner.ROOT,
+        )
+        self.assertEqual(recovery.OPERATION_SHA, hashlib.sha256(operation).hexdigest())
         self.assertTrue(recovery.recovery_reference()["original_failures_unwaived"])
         self.assertFalse(recovery.recovery_reference()["release_readiness_certified"])
 

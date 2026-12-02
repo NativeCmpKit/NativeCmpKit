@@ -38,7 +38,7 @@ APPKIT_INPUTS = {
     "scripts/ci/test_macos_share_appkit_lifecycle_runner.py": "765a117a9a37dc50ced9231b67842b3cef026acb344902de3aad16e4bd228edb",
     "scripts/ci/test_macos_share_appkit_only_route607.py": "57e47c6c49ed89cceb914eef4a344cc1266ec2ae41e6224fb01424e2748c22ee",
     "scripts/ci/test_macos_share_key_wait_observation.py": "fd1df117cd23f6dadcab50511fa2c324860a7bdb2b7cec4939e4be12bb8d91fc",
-    "scripts/ci/test_macos_share_missing_only.py": "ad298331b00fd10c5f50de9c5702005a2b8c7ea98c6d0a1c46c8c91b9cfeab80",
+    "scripts/ci/test_macos_share_missing_only.py": "c956e229da9721702ed430a63bc08911279def3d5463bfd155d5949b1a7e6c9e",
     "scripts/ci/workflow_matrix.py": "114e19bb6f61b30495564783a678ac24f33092fbdfd00e206caea4b8caa4eb46",
     "scripts/native/artifacts.py": "5abe877adb3c61109319d9a4e9348653ef9974ac910af02052476b45b1b5a4b3",
 }
