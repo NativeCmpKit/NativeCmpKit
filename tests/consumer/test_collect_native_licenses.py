@@ -107,6 +107,40 @@ class NativeLicensesTest(unittest.TestCase):
         self.assertFalse(report["complete_material_collection"])
         self.assertEqual(1, len(report["gaps"]))
 
+    def test_failed_collection_is_retryable_for_new_and_empty_destinations(self):
+        metadata = self.metadata(self.make_archive())
+        payload = self.archive.read_bytes()
+        for existing in (False, True):
+            with self.subTest(existing=existing):
+                parent = self.root / str(existing)
+                parent.mkdir()
+                output = parent / "output"
+                if existing:
+                    output.mkdir()
+                self.archive.unlink()
+                report = licenses.collect(metadata, [self.cache], output)
+                self.assertFalse(report["complete_material_collection"])
+                self.assertEqual([output] if existing else [], list(parent.iterdir()))
+                if existing:
+                    self.assertEqual([], list(output.iterdir()))
+                self.archive.write_bytes(payload)
+                report = licenses.collect(metadata, [self.cache], output)
+                self.assertTrue(report["complete_material_collection"])
+                self.assertEqual([output], list(parent.iterdir()))
+                self.assertTrue((output / report["packages"][0]["files"][0]["path"]).is_file())
+
+    def test_output_symlinks_and_parent_traversal_rejected(self):
+        metadata = self.metadata(self.make_archive())
+        target = self.root / "target"
+        target.mkdir()
+        link = self.root / "link"
+        link.symlink_to(target, target_is_directory=True)
+        for output in (link, link / "nested", target / ".." / "escaped"):
+            with self.subTest(output=output), self.assertRaises(InvalidArtifact):
+                licenses.collect(metadata, [self.cache], output)
+        self.assertEqual([], list(target.iterdir()))
+        self.assertFalse((self.root / "escaped").exists())
+
     def test_nonempty_output_not_silently_mixed(self):
         checksum = self.make_archive()
         output = self.root / "output"

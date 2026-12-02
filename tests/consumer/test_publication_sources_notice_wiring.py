@@ -23,7 +23,9 @@ class PublicationSourcesNoticeWiringTest(unittest.TestCase):
         self.assertRegex(source, r"(?m)^import org\.gradle\.jvm\.tasks\.Jar\s*$")
         self.assertNotRegex(source, r"(?m)^import org\.gradle\.api\.tasks\.bundling\.Jar\s*$")
         self.assertRegex(source, r"(?m)^\s*tasks\.withType<Jar>\(\)\.configureEach\s*"
-            r"\{\s*from\(prepareEmbedded\)\s*\}\s*$")
+            r'\{\s*from\(prepareEmbedded\)\s+'
+            r'if\s*\(name\.endsWith\("JavadocJar",\s*ignoreCase\s*=\s*true\)\)\s+'
+            r'from\(root\.file\("README\.md"\)\)\s*\}\s*$')
 
     def test_complete_notice_layouts_and_compiler_archive_boundary_are_retained(self):
         source = self.source()

@@ -14,6 +14,7 @@ import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import tarfile
+from tempfile import TemporaryDirectory
 
 from verify_artifacts import (CHECKSUM, CRATE_NAME, CRATE_VERSION, InvalidArtifact,
                               autodiscovered_license_path, load_json_bytes, relative_notice_path, sha256,
@@ -99,6 +100,21 @@ def collect_archive(path: Path, name: str, version: str, checksum: str,
 
 def collect(metadata_path: Path, cache_roots: list[Path], output: Path,
             *, vcs_supplements: Path | None = None, source_root: Path | None = None) -> dict:
+    if ".." in output.parts or any(path.is_symlink() for path in (output, *output.parents)):
+        raise InvalidArtifact("Output path must not contain symlinks or parent traversal")
+    if not output.name or (output.exists() and (not output.is_dir() or any(output.iterdir()))):
+        raise InvalidArtifact("Output must be a new/empty directory; stale notices must not be merged silently")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".native-notices-", dir=output.parent) as temporary:
+        staged = Path(temporary) / "notices"
+        report = _collect_to(metadata_path, cache_roots, staged, vcs_supplements, source_root)
+        if report["complete_material_collection"]:
+            staged.replace(output)
+        return report
+
+
+def _collect_to(metadata_path: Path, cache_roots: list[Path], output: Path,
+                vcs_supplements: Path | None, source_root: Path | None) -> dict:
     metadata_bytes = metadata_path.read_bytes()
     data = load_json_bytes(metadata_bytes)
     module = data.get("module") if isinstance(data, dict) else None
@@ -122,9 +138,6 @@ def collect(metadata_path: Path, cache_roots: list[Path], output: Path,
         supplement_bytes = sum(map(len, held_supplement_payloads.values()))
         if len(supplements) > MAX_SUPPLEMENT_PACKAGES or supplement_bytes > MAX_ALL_SUPPLEMENT_BYTES:
             raise InvalidArtifact("Supplement catalog exceeds package/aggregate byte bounds")
-    if output.is_symlink() or (output.exists() and any(output.iterdir())):
-        raise InvalidArtifact("Output must be a new/empty directory; stale notices must not be merged silently")
-    output.mkdir(parents=True, exist_ok=True)
     report = {"schema_version": 1, "module": module, "metadata_sha256": hashlib.sha256(metadata_bytes).hexdigest(),
               "cargo_toml_sha256": data["cargo_toml_sha256"], "cargo_lock_sha256": data["cargo_lock_sha256"],
               "scope": "Exact license texts from checksum-verified crates.io archives in conservative locked target union; not legal clearance"

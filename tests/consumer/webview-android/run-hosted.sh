@@ -4,6 +4,11 @@ set -euo pipefail
 candidate_repo=$1
 version=$2
 output=$3
+android_api=${NATIVECMPKIT_ANDROID_API_LEVEL:-23}
+case "$android_api" in
+    23|35) ;;
+    *) echo "Expected Android API level 23 or 35" >&2; exit 2 ;;
+esac
 consumer="$RUNNER_TEMP/nativecmpkit-webview-android"
 test ! -e "$consumer"
 cp -R tests/consumer/webview-android "$consumer"
@@ -14,10 +19,9 @@ export PATH="$ANDROID_HOME/platform-tools:$PATH"
 mkdir "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
 avd="nativecmpkit-webview-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
 device=emulator-5574
-android_api=23
 sdk_tools="$ANDROID_HOME/cmdline-tools/latest/bin"
 test -x "$sdk_tools/avdmanager"
-printf 'no\n' | "$sdk_tools/avdmanager" create avd --name "$avd" --package 'system-images;android-23;google_apis;x86_64'
+printf 'no\n' | "$sdk_tools/avdmanager" create avd --name "$avd" --package "system-images;android-${android_api};google_apis;x86_64"
 
 command -v setfacl > /dev/null || sudo apt-get install -y acl
 test -c /dev/kvm
@@ -61,7 +65,7 @@ reports=("$consumer"/build/outputs/androidTest-results/**/TEST-*.xml)
 if [[ ${#reports[@]} == 1 ]]; then cp "${reports[0]}" "$output/TEST-PublishedAndroidWebView.xml"; fi
 test "$status" -eq 0
 
-python3 -B - "$consumer/build/outputs/androidTest-results" "$output" "$device" "$version" <<'PYTHON'
+python3 -B - "$consumer/build/outputs/androidTest-results" "$output" "$device" "$version" "$android_api" <<'PYTHON'
 from pathlib import Path
 import hashlib
 import json
@@ -78,7 +82,7 @@ if len(files) != 1 or len(cases) != 1 or cases[0].get('classname') != expected o
 if any(child.tag in ('skipped', 'failure', 'error') for child in cases[0]):
     raise SystemExit('Packaged Android WebView testcase did not pass')
 target = output / 'TEST-PublishedAndroidWebView.xml'
-receipt = {'revision': os.environ['GITHUB_SHA'], 'version': version, 'serial': serial, 'android_api': 23,
+receipt = {'revision': os.environ['GITHUB_SHA'], 'version': version, 'serial': serial, 'android_api': int(sys.argv[5]),
            'testcase': cases[0].get('name'), 'executed': 1, 'passed': 1,
            'junit_sha256': hashlib.sha256(target.read_bytes()).hexdigest()}
 (output / 'result.json').write_text(json.dumps(receipt, indent=2) + '\n', encoding='utf-8')
