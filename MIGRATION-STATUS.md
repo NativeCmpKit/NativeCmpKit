@@ -1,0 +1,31 @@
+# Naming migration
+
+The owner chose a full identity break with no backward aliases. Migration branch `814f2d7961ef2f520f72f445776144270c0d680e` is source-migrated, **unmerged**, and has failing or pending runtime gates. The older published `kira-*` preview remains immutable. The original Calf source and attribution are distinct from the interim Kira identity.
+
+- Kotlin/API and Maven group `io.github.apdelrahman1911.nativecmpkit`; opt-in `io.github.apdelrahman1911.nativecmpkit.core.ExperimentalNativeCmpKitApi`; Gradle root `NativeCmpKit`, module names and artifact roots `nativecmpkit-*`. `docs/migration/current-identity.json` is canonical. Each Android namespace is explicit in module/convention wiring, independent from Maven name selection; sample package/application IDs are verified by package receipts.
+- Generated Compose package `io.github.apdelrahman1911.nativecmpkit.nativecmpkit_cupertino_icons.generated.resources`; check font AAR and actual glyphs on the independently packaged app. Resource and sample identity changes must remain synchronized with generated catalogs, manifests, dependency examples and CI targeting.
+- File-picker Rust crate `nativecmpkit-filepicker-native`, loader `nativecmpkit_filepicker_native`, bridge `io.github.apdelrahman1911.nativecmpkit.picker.platform.NativeFilePickerBridge`; Share crate `nativecmpkit-share-native`, loader `nativecmpkit_share_native`, bridge `io.github.apdelrahman1911.nativecmpkit.share.platform.NativeShareBridge`. JNI uses exact encoded package and bridge method names; nine exports per bridge per admitted staging host. Compare bytecode declarations and actual ABI export names, plus architecture/provenance.
+- Swift module, executable and framework `NativeCmpKit`, bundle `io.github.apdelrahman1911.nativecmpkit.framework`. Preserve Xcode scheme, linkage and XCFramework/consumer module identity. Cocoa/Swift verification is separate from KLIB inspection.
+- Workflows, docs, samples, metadata, independent Gradle and POM-only consumers, library annotations and application paths belong to the migration. The tag preflight checks exact destination and 23 roots, including Geo and Navigation. Preserve the mixed-case Gradle property spelling documented in [runbook](DEVELOPMENT-RUNBOOK.md).
+- `python3 -B scripts/development/verify_namespace.py` verified **1,846 active source/configuration files, zero findings** after sparse cleanup. Earlier repository remote audit bound 630 source/remote checks to the same tip. Neither establishes runtime behavior or binary compatibility. Legacy wording legally necessary for Calf origin, notices, immutable archives, old tags, historical sample evidence and audit fixtures stays. Android's `android.webkit` test shim is a platform package, not a legacy shipping alias.
+- Installation on current main follows the already published preview and its original coordinates. For migrated development build from source or explicitly point an independent consumer at the candidate `build/verification-repo`; use the new group and artifact roots. Do not mix old implementation jars and renamed artifacts in one consumer. Change end-user installation instructions only after the matching new coordinates are independently consumed from Central.
+
+## Upstream Calf audit
+
+Original comparison baseline `d968257f`; independently reread upstream heads. No blindly imported PR.
+
+| PR | Issue and decision |
+| --- | --- |
+| [Calf #552](https://github.com/MohamedRejeb/Calf/pull/552) `d7f022d8c56afd3eaf902ec56c0d158ab23645c6` | Bitmap color/alpha and image invalidation already implemented independently with ownership and density/RTL tests. New painter/appearance scope is separate; position-based equal-count reuse risks stale tab events on reorder. |
+| [Calf #553](https://github.com/MohamedRejeb/Calf/pull/553) `53f502a7b562aa02c8a08691660eedf61daed813` | Navigation 3, foldables and new hosts are architectural changes outside migration. Local Material validation, Android icon resources, requested URL and inline HTML fixes stand on their own. Keep native bar/calendar/ownership contracts. |
+| [Calf #554](https://github.com/MohamedRejeb/Calf/pull/554) `68dbdfe57287156f42a1441d7cdd0cccce936571` | SavedStateHandle fix applies to introduced `NavEntryScope`, absent locally. Avoid inventing equivalent owners. |
+| [Calf #555](https://github.com/MohamedRejeb/Calf/pull/555) `cd14bf2e16d4117a3e9b88d4d973616300caacda` | New split-view tab equality behavior targets #553's controller. Existing UIKit tab ownership uses Objective-C pointer identity/current membership. |
+| [Calf #556](https://github.com/MohamedRejeb/Calf/pull/556) `482f517d448380f0d17a419d594a61d8c234a65b` | Detached-coordinate `onPlaced` crash does not follow from current UIKit-hosted bar/dropdown paths that own native layout. Retest actual remount if porting the old layout code. |
+
+Earlier PR #551 differential mapped upstream audit issues without importing unrelated work; its historical development evidence is in Git. For integration, re-read all main-only overlap under exact `origin/main`, keep the independently fixed behavior and ancestry of valuable patches, stage all 23 roots, and test one reviewed candidate before promotion. Showcase is a separate legacy-namespace descendant of main; selectively port sample and harness changes after migration entrypoints stabilize.
+
+## Installation examples
+
+For the historical Central release, use `google()` and `mavenCentral()` and the documented versions. A real older coordinate is `implementation("io.github.apdelrahman1911.nativecmpkit:kira-ui:0.1.0-preview.1")`. Same group does not mean same artifact identity. [Central preview catalog](https://central.sonatype.com/artifact/io.github.apdelrahman1911.nativecmpkit/kira-core/0.1.0-preview.1)
+
+For local candidate consumption, point the repository at the absolute candidate checkout's `build/verification-repo`, stage with `nativeCmpkit.version=0.1.0-preview.1` in verification mode only, and depend on `implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-ui:0.1.0-preview.1")`. This version example is for the isolated stage, not an assertion of public Central availability. Apply the same identity mapping to imports, additional artifacts and generated resource references.
