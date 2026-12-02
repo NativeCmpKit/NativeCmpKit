@@ -140,7 +140,7 @@ class RemoteNotificationPermissionHelperTest {
     }
 
     @Test
-    fun overlappingRequestsKeepTheirOwnCallbacksWhenRepliesArriveOutOfOrder() {
+    fun overlappingRequestsShareSettingsAndPromptButEachReceivesItsResult() {
         val fixture = Fixture()
         val results = mutableListOf<String>()
         fixture.helper.launchPermissionRequest {
@@ -151,23 +151,15 @@ class RemoteNotificationPermissionHelperTest {
             assertTrue(fixture.main.executing)
             results += "second:$it"
         }
-        fixture.main.drain()
-        fixture.center.completeStatus(NotificationAuthorization.NotDetermined, index = 1)
-        fixture.main.drain()
-        fixture.center.completeStatus(NotificationAuthorization.NotDetermined)
-        fixture.main.drain()
-        assertEquals(2, fixture.center.authorizationRequests)
+        fixture.deliverStatus(NotificationAuthorization.NotDetermined)
+        assertEquals(1, fixture.center.authorizationRequests)
         assertTrue(results.isEmpty())
 
-        // Authorization completions are queued second-request first. Deliver first-request first.
-        fixture.center.completeAuthorization(true, index = 1)
+        fixture.center.completeAuthorization(true)
         assertTrue(results.isEmpty())
         fixture.main.drain()
-        assertEquals(listOf("first:true"), results)
-        fixture.center.completeAuthorization(false)
-        fixture.main.drain()
-        assertEquals(listOf("first:true", "second:false"), results)
-        assertEquals(listOf("settings", "settings", "authorize", "authorize", "register"), fixture.events)
+        assertEquals(listOf("first:true", "second:true"), results)
+        assertEquals(listOf("settings", "authorize", "register", "register"), fixture.events)
     }
 
     @Test
@@ -200,6 +192,7 @@ class RemoteNotificationPermissionHelperTest {
                 events += "register"
             },
             onMainThread = main::dispatch,
+            authorization = NotificationAuthorizationOwner(center, main::dispatch),
         )
 
         fun request() {
@@ -242,12 +235,12 @@ class RemoteNotificationPermissionHelperTest {
             else authorizationCompletions += onResult
         }
 
-        fun completeStatus(status: NotificationAuthorization, index: Int = 0) {
-            statusCompletions.removeAt(index)(status)
+        fun completeStatus(status: NotificationAuthorization) {
+            statusCompletions.removeAt(0)(status)
         }
 
-        fun completeAuthorization(granted: Boolean, index: Int = 0, deliveries: Int = 1) {
-            val callback = authorizationCompletions.removeAt(index)
+        fun completeAuthorization(granted: Boolean, deliveries: Int = 1) {
+            val callback = authorizationCompletions.removeAt(0)
             repeat(deliveries) { callback(granted, false) }
         }
     }

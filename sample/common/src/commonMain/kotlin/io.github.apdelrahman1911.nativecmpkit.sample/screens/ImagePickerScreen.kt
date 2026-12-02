@@ -14,6 +14,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,7 +23,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import io.github.apdelrahman1911.nativecmpkit.core.LocalPlatformContext
 import io.github.apdelrahman1911.nativecmpkit.io.KmpFile
+import io.github.apdelrahman1911.nativecmpkit.io.releaseTemporaryCopy
 import io.github.apdelrahman1911.nativecmpkit.picker.FilePickerFileType
 import io.github.apdelrahman1911.nativecmpkit.picker.FilePickerSelectionMode
 import io.github.apdelrahman1911.nativecmpkit.picker.FilePickerSettings
@@ -31,12 +34,16 @@ import io.github.apdelrahman1911.nativecmpkit.picker.rememberFilePickerLauncher
 import io.github.apdelrahman1911.nativecmpkit.sample.components.SampleImagePreview
 import io.github.apdelrahman1911.nativecmpkit.sample.components.SampleScreenScaffold
 import io.github.apdelrahman1911.nativecmpkit.sample.utils.MAX_PICKED_IMAGES
+import io.github.apdelrahman1911.nativecmpkit.sample.utils.prepareSampleImage
 import io.github.apdelrahman1911.nativecmpkit.ui.button.AdaptiveButton
 import io.github.apdelrahman1911.nativecmpkit.ui.toggle.AdaptiveSwitch
 
 @Composable
 fun ImagePickerScreen(navigateBack: () -> Unit) {
-    var files by remember { mutableStateOf<List<KmpFile>>(emptyList()) }
+    val context = LocalPlatformContext.current
+    val selection = remember(context) { PickedImageSelection { it.releaseTemporaryCopy(context) } }
+    DisposableEffect(selection) { onDispose { selection.dispose() } }
+    val files = selection.files
     var isMultiple by remember { mutableStateOf(false) }
 
     val singlePickerLauncher = rememberFilePickerLauncher(
@@ -46,7 +53,7 @@ fun ImagePickerScreen(navigateBack: () -> Unit) {
             title = "Pick an image",
             imageRepresentationMode = ImageRepresentationMode.Compatible,
         ),
-        onResult = { files = it.take(MAX_PICKED_IMAGES) },
+        onResult = selection::replace,
     )
 
     val multiplePickerLauncher = rememberFilePickerLauncher(
@@ -56,7 +63,7 @@ fun ImagePickerScreen(navigateBack: () -> Unit) {
             title = "Pick images",
             imageRepresentationMode = ImageRepresentationMode.Compatible,
         ),
-        onResult = { files = it.take(MAX_PICKED_IMAGES) },
+        onResult = selection::replace,
     )
 
     SampleScreenScaffold(
@@ -130,6 +137,7 @@ fun ImagePickerScreen(navigateBack: () -> Unit) {
             items(files) { file ->
                 SampleImagePreview(
                     file = file,
+                    load = { selection.read(file) { prepareSampleImage(file, circleCrop = false) } },
                     contentDescription = "Picked image",
                     modifier = Modifier
                         .fillMaxWidth()
@@ -139,5 +147,39 @@ fun ImagePickerScreen(navigateBack: () -> Unit) {
                 )
             }
         }
+    }
+}
+
+/** All bookkeeping stays on the UI thread; a reader retains its file across suspension. */
+internal class PickedImageSelection(private val release: (KmpFile) -> Unit) {
+    var files by mutableStateOf<List<KmpFile>>(emptyList())
+        private set
+    private val readers = mutableMapOf<KmpFile, Int>()
+    private var disposed = false
+
+    fun replace(picked: List<KmpFile>) {
+        val retained = if (disposed) emptyList() else picked.take(MAX_PICKED_IMAGES)
+        val discarded = (files + picked).toSet() - retained.toSet()
+        files = retained
+        discarded.filterNot(readers::containsKey).forEach(release)
+    }
+
+    suspend fun <T> read(file: KmpFile, block: suspend () -> T): T {
+        check(file in files) { "The image selection has changed." }
+        readers[file] = (readers[file] ?: 0) + 1
+        try {
+            return block()
+        } finally {
+            val remaining = readers.getValue(file) - 1
+            if (remaining == 0) {
+                readers.remove(file)
+                if (file !in files) release(file)
+            } else readers[file] = remaining
+        }
+    }
+
+    fun dispose() {
+        disposed = true
+        replace(emptyList())
     }
 }

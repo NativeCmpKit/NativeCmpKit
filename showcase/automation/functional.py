@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 import time
 from datetime import datetime, timezone
@@ -20,45 +21,114 @@ class BlockedFlow(Exception):
     """A flow that the pinned harness/OS cannot drive reliably."""
 
 
+def usable_bounds(bounds):
+    return (isinstance(bounds, dict)
+            and all(type(bounds.get(field)) in (int, float) and math.isfinite(bounds[field])
+                    for field in ("x", "y", "width", "height"))
+            and bounds["width"] > 0 and bounds["height"] > 0)
+
+
+def dismiss_from_outside(ui, surface, is_same_surface):
+    width, height = tour.screen_size(ui)
+    tried = set()
+    for _ in range(4):
+        bounds = surface.get("bounds")
+        if not usable_bounds(bounds):
+            raise BlockedFlow("iOS modal has no usable bounds for an outside tap")
+        protected = [bounds, *(
+            button["bounds"] for button in surface.get("buttons", []) if usable_bounds(button.get("bounds"))
+        )]
+        suggested = surface.get("outside_tap_point") or {}
+        candidates = [(suggested.get("x"), suggested.get("y")), (16, height - 90),
+                      (width - 16, height - 90), (width // 2, 80)]
+        for x, y in candidates:
+            if not (type(x) is int and type(y) is int and 8 <= x < width - 8 and 8 <= y < height - 8):
+                continue
+            inside = any(
+                rect["x"] - 12 <= x <= rect["x"] + rect["width"] + 12
+                and rect["y"] - 12 <= y <= rect["y"] + rect["height"] + 12
+                for rect in protected
+            )
+            if not inside and (x, y) not in tried:
+                break
+        else:
+            raise BlockedFlow("verified outside taps could not dismiss the iOS modal")
+        tried.add((x, y))
+        ui.action("pointer.click", {"x": x, "y": y})
+        time.sleep(0.6)
+        surface = ui.action("alert.present")["result"]
+        if not surface.get("present"):
+            return
+        if not is_same_surface(surface):
+            raise BlockedFlow("an outside tap opened a different iOS modal")
+    raise BlockedFlow("verified outside taps could not dismiss the iOS modal")
+
+
 def dismiss_modal(ui):
     present = ui.action("alert.present")["result"]
     if not present.get("present"):
         return
-    # `alert.dismiss` on a UIActivityViewController popover taps the harness
-    # outside point, which lands on an activity (Save to Files) in this app.
-    # Dismiss popovers on a chosen empty app point instead.
     if present.get("type") == "popover":
-        bounds = present.get("bounds") or {}
-        if (not all(isinstance(bounds.get(field), (int, float)) for field in ("x", "y", "width", "height"))
-                or bounds["width"] <= 0 or bounds["height"] <= 0):
-            raise BlockedFlow("iOS popover has no usable bounds for an outside tap")
-        width, height = tour.screen_size(ui)
-        candidates = [(6, height - 90), (width - 6, height - 90), (width // 2, 80)]
-        for x, y in candidates:
-            inside = (bounds["x"] - 12 <= x <= bounds["x"] + bounds["width"] + 12
-                      and bounds["y"] - 12 <= y <= bounds["y"] + bounds["height"] + 12)
-            if inside:
-                continue
-            ui.action("pointer.click", {"x": x, "y": y})
-            time.sleep(0.6)
-            if not ui.action("alert.present")["result"].get("present"):
-                break
-    else:
-        try:
-            ui.action("alert.dismiss", {"timeout_ms": 3000})
-        except Exception:
-            pass
-    # If a dismissal opened a secondary surface (e.g. the Files sheet), decline it.
+        dismiss_from_outside(ui, present, lambda surface: (
+            surface.get("type") == "popover" and surface.get("window_id") == present.get("window_id")
+        ))
+        return
+    try:
+        ui.action("alert.dismiss", {"timeout_ms": 3000})
+    except Exception:
+        pass
     for _ in range(3):
         present = ui.action("alert.present")["result"]
-        if not present.get("present"):
+        if not present.get("present") or not present.get("has_cancel"):
             return
-        if not present.get("has_cancel"):
-            break
         try:
             ui.action("alert.deny", {"timeout_ms": 3000})
         except Exception:
             break
+
+
+def is_ios_share_surface(surface):
+    return (surface.get("present")
+            and surface.get("type") in ("popover", "sheet", "dialog")
+            and (
+                surface.get("owner_app") in ("com.apple.SharingViewService", "com.apple.UIKit.ShareUI")
+                or any(button.get("label") in ("Copy", "Save to Files") for button in surface.get("buttons", []))
+            ))
+
+
+def check_share_sheet(ui, platform):
+    if platform == "android":
+        tour.click_text(ui, "Share Text")
+        assert_text(ui, "Sharing text", timeout_ms=10000)
+        assert_text(ui, "Copy")
+        ui.action("keyboard.press", {"keys": ["BACK"]})
+        assert_absent(ui, "Sharing text", timeout_ms=8000)
+        return
+
+    assert_no_alert(ui)
+    assert_absent(ui, "Last result: Dismissed", timeout_ms=2000)
+    tour.click_text(ui, "Share Text")
+    deadline = time.monotonic() + 12
+    while True:
+        surface = ui.action("alert.present")["result"]
+        if is_ios_share_surface(surface):
+            break
+        if time.monotonic() >= deadline:
+            raise AssertionError("the iOS share surface did not appear")
+        time.sleep(0.25)
+
+    close = next((button["label"] for button in surface.get("buttons", [])
+                  if button.get("label") in ("Close", "Cancel") and button.get("enabled", True)), None)
+    if surface.get("type") != "popover" and close is not None:
+        ui.action("alert.dismiss", {"label": close, "timeout_ms": 3000})
+    else:
+        dismiss_from_outside(ui, surface, lambda remaining: (
+            is_ios_share_surface(remaining)
+            and remaining.get("type") == surface.get("type")
+            and remaining.get("window_id") == surface.get("window_id")
+        ))
+    assert_no_alert(ui)
+    assert_text_scroll(ui, "Last result: Dismissed")
 
 
 def assert_no_alert(ui, timeout_ms=6000):
@@ -499,16 +569,7 @@ FLOWS = [
         assert_text(ui, "Name:", timeout_ms=20000),
     )),
     ("image-picker", "Image Picker", lambda ui, p: pick_image(ui, p, CURRENT_DEVICE)),
-    ("share-sheet", "Content Sharing", lambda ui, p: (
-        tour.click_text(ui, "Share Text"),
-        (assert_text(ui, "Sharing text", timeout_ms=10000) if p == "android"
-         else assert_text(ui, "Hello from NativeCmpKit!", timeout_ms=12000)),
-        (assert_text(ui, "Copy") if p == "android" else None),
-        (ui.action("keyboard.press", {"keys": ["BACK"]}) if p == "android"
-         else dismiss_modal(ui)),
-        (assert_absent(ui, "Sharing text", timeout_ms=8000) if p == "android"
-         else (assert_no_alert(ui), assert_text_scroll(ui, "Last result: Dismissed"))),
-    )),
+    ("share-sheet", "Content Sharing", check_share_sheet),
     ("file-picker", "File Picker", lambda ui, p: (
         tour.click_text(ui, "Pick Files"),
         tour.find(ui, {"text_contains": "nativecmpkit-fixture.txt"}, timeout_ms=10000),
@@ -630,7 +691,8 @@ BLOCKED = [
 
 
 def save_result(result, args, device):
-    out = args.output_root / args.platform / f"functional-{device}.json"
+    tour.device_identifier(device)
+    out = tour.output_path(args.output_root, args.platform, f"functional-{device}.json")
     out.parent.mkdir(parents=True, exist_ok=True)
     if out.exists() and not args.no_merge:
         previous = json.loads(out.read_text(encoding="utf-8"))
@@ -655,7 +717,7 @@ def main() -> None:
     parser.add_argument("--access-file", type=Path, help="Private access file if required by the session")
     parser.add_argument("--platform", choices=("android", "ios"), required=True)
     parser.add_argument("--output-root", type=Path, default=Path("screenshots"))
-    parser.add_argument("--device", default="")
+    parser.add_argument("--device", type=tour.device_identifier)
     parser.add_argument("--only", default="")
     parser.add_argument("--no-merge", action="store_true", help="Replace results from this session")
     parser.add_argument("--no-restart", action="store_true",
@@ -706,9 +768,8 @@ def main() -> None:
             return ui.screenshot()
 
     def save(flow: str, phase: str, png: bytes):
-        directory = args.output_root / args.platform / "functional" / flow
-        directory.mkdir(parents=True, exist_ok=True)
-        path = directory / f"{device}-{phase}.png"
+        path = tour.output_path(args.output_root, args.platform, "functional", flow, f"{device}-{phase}.png")
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(png)
         return path.as_posix()
 
@@ -750,10 +811,11 @@ def main() -> None:
                 entry["after"] = save(flow_id, "failed-after", screenshot(ui))
             except Exception:
                 pass
-            try:
-                ui.action("alert.dismiss", {"timeout_ms": 2000})
-            except Exception:
-                pass
+            if (args.platform, flow_id) != ("ios", "share-sheet"):
+                try:
+                    ui.action("alert.dismiss", {"timeout_ms": 2000})
+                except Exception:
+                    pass
             try:
                 tour.ensure_home(ui)
             except Exception:

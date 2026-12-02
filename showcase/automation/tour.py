@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -399,6 +400,21 @@ def back(ui, platform: str):
         find(ui, {"text_contains": "component screens"}, timeout_ms=10000)
 
 
+def device_identifier(value: str) -> str:
+    if value in (".", "..") or re.fullmatch(r"[A-Za-z0-9._-]+", value) is None:
+        raise argparse.ArgumentTypeError("device must be a single filename-safe identifier")
+    return value
+
+
+def output_path(root: Path, *parts: str) -> Path:
+    path = root.joinpath(*parts)
+    resolved_root = root.resolve()
+    resolved_path = path.resolve()
+    if resolved_path == resolved_root or not resolved_path.is_relative_to(resolved_root):
+        raise ValueError(f"output path escapes --output-root: {path}")
+    return path
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--client-dir", type=Path, required=True)
@@ -407,7 +423,7 @@ def main() -> None:
     parser.add_argument("--access-file", type=Path, help="Private access file if required by the session")
     parser.add_argument("--platform", choices=("android", "ios"), required=True)
     parser.add_argument("--output-root", type=Path, default=Path("screenshots"))
-    parser.add_argument("--device", default=None)
+    parser.add_argument("--device", type=device_identifier)
     parser.add_argument("--continue-on-error", action="store_true")
     args = parser.parse_args()
 
@@ -428,9 +444,6 @@ def main() -> None:
     }
 
     def shot(component: str, scenario: str) -> str:
-        directory = args.output_root / args.platform / component / scenario
-        directory.mkdir(parents=True, exist_ok=True)
-        path = directory / f"{device}.png"
         try:
             result = ui.screenshot(wait_stable_ms=250, bind_snapshot=True)
             png = result["png"] if isinstance(result, dict) else result
@@ -438,13 +451,15 @@ def main() -> None:
             png = ui.screenshot()
         except Exception:
             png = ui.screenshot()
+        path = output_path(args.output_root, args.platform, component, scenario, f"{device}.png")
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(png)
         record["captures"].append(
             {"component": component, "scenario": scenario, "path": path.as_posix(),
              "bytes": path.stat().st_size}
         )
         record["ok"] = not record["errors"]
-        out = args.output_root / args.platform / "tour.json"
+        out = output_path(args.output_root, args.platform, "tour.json")
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
         print(f"captured {path}")
@@ -550,7 +565,7 @@ def main() -> None:
             print(f"retry failed {title}: {error}", file=sys.stderr)
 
     record["ok"] = not record["errors"]
-    out = args.output_root / args.platform / "tour.json"
+    out = output_path(args.output_root, args.platform, "tour.json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"ok": record["ok"], "captures": len(record["captures"]), "errors": len(record["errors"])}))

@@ -43,8 +43,10 @@ import io.github.apdelrahman1911.nativecmpkit.sample.utils.encodeSampleImage
 import io.github.apdelrahman1911.nativecmpkit.sample.utils.SampleImageException
 import io.github.apdelrahman1911.nativecmpkit.sample.utils.sampleImageWork
 import io.github.apdelrahman1911.nativecmpkit.core.ExperimentalNativeCmpKitApi
+import io.github.apdelrahman1911.nativecmpkit.core.LocalPlatformContext as LocalFileContext
 import io.github.apdelrahman1911.nativecmpkit.io.KmpFile
 import io.github.apdelrahman1911.nativecmpkit.io.readByteArray
+import io.github.apdelrahman1911.nativecmpkit.io.releaseTemporaryCopy
 import io.github.apdelrahman1911.nativecmpkit.picker.FilePickerFileType
 import io.github.apdelrahman1911.nativecmpkit.picker.FilePickerSelectionMode
 import io.github.apdelrahman1911.nativecmpkit.picker.FilePickerSettings
@@ -89,12 +91,14 @@ fun FileSaverScreen(navigateBack: () -> Unit) {
         },
     )
 
+    val fileContext = LocalFileContext.current
     val saverLauncher = rememberFileSaverEventLauncher(
         onEvent = { event ->
             val feedback = event.toSampleSaverFeedback()
             isSaving = feedback.isSaving
             saveFailed = feedback.failed
             saveMessage = feedback.message
+            if (event is FileSaverEvent.Saved) event.file.releaseTemporaryCopy(fileContext)
         },
     )
 

@@ -17,7 +17,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.apdelrahman1911.nativecmpkit.permissions.MultiplePermissionsState
 import io.github.apdelrahman1911.nativecmpkit.permissions.Notification
 import io.github.apdelrahman1911.nativecmpkit.permissions.Permission
-import io.github.apdelrahman1911.nativecmpkit.permissions.PermissionStatus
 import io.github.apdelrahman1911.nativecmpkit.permissions.RemoteNotification
 import io.github.apdelrahman1911.nativecmpkit.permissions.registerNotificationPermission
 import io.github.apdelrahman1911.nativecmpkit.permissions.registerRemoteNotificationPermission
@@ -96,6 +95,73 @@ class NotificationPermissionBatchTest {
     }
 
     @Test
+    fun directLocalRequestAndBatchShareOneNativeAuthorizationInEitherOrder() = runBlocking {
+        for (localFirst in listOf(true, false)) {
+            val fixture = NotificationFixture(NotificationAuthorization.NotDetermined)
+            val composition = BatchComposition(this)
+            val results = mutableListOf<Map<Permission, Boolean>>()
+            lateinit var state: MultiplePermissionsState
+            try {
+                fixture.install()
+                composition.setContent {
+                    state = rememberMultiplePermissionsState(listOf(Permission.Notification, Permission.RemoteNotification)) {
+                        results += it
+                    }
+                }
+                val local = state.permissions.first()
+                if (localFirst) {
+                    local.launchPermissionRequest()
+                    state.launchMultiplePermissionRequest()
+                } else {
+                    state.launchMultiplePermissionRequest()
+                    local.launchPermissionRequest()
+                }
+                assertEquals(1, fixture.center.prompts)
+                assertTrue(fixture.events.isEmpty())
+                assertTrue(results.isEmpty())
+
+                fixture.center.status = NotificationAuthorization.Authorized
+                fixture.center.pending.single()(true, false)
+
+                assertEquals(1, fixture.center.prompts)
+                assertEquals(listOf("register"), fixture.events)
+                assertEquals(2, results.size)
+                assertEquals(
+                    setOf(mapOf(Permission.Notification to true),
+                        mapOf(Permission.Notification to true, Permission.RemoteNotification to true)),
+                    results.toSet(),
+                )
+            } finally {
+                try { composition.close() } finally { fixture.restore() }
+            }
+        }
+    }
+
+    @Test
+    fun directLocalRequestAloneDoesNotRegisterForRemoteNotifications() = runBlocking {
+        val fixture = NotificationFixture(NotificationAuthorization.NotDetermined)
+        val composition = BatchComposition(this)
+        val results = mutableListOf<Map<Permission, Boolean>>()
+        lateinit var state: MultiplePermissionsState
+        try {
+            fixture.install()
+            composition.setContent {
+                state = rememberMultiplePermissionsState(listOf(Permission.Notification, Permission.RemoteNotification)) {
+                    results += it
+                }
+            }
+            state.permissions.first().launchPermissionRequest()
+            fixture.center.status = NotificationAuthorization.Authorized
+            fixture.center.pending.single()(true, false)
+            assertEquals(1, fixture.center.prompts)
+            assertTrue(fixture.events.isEmpty())
+            assertEquals(listOf(mapOf(Permission.Notification to true)), results)
+        } finally {
+            try { composition.close() } finally { fixture.restore() }
+        }
+    }
+
+    @Test
     fun disposingTheCompositionSuppressesLateRegistrationAndBatchResults() = runBlocking {
         val fixture = NotificationFixture(NotificationAuthorization.NotDetermined)
         val composition = BatchComposition(this)
@@ -122,17 +188,19 @@ class NotificationPermissionBatchTest {
     private class NotificationFixture(status: NotificationAuthorization) {
         val center = ControlledNotificationCenter(status)
         val events = mutableListOf<String>()
+        private val onMainThread: (() -> Unit) -> Unit = { it() }
+        private val authorization = NotificationAuthorizationOwner(center, onMainThread)
+
         fun install() {
             PermissionDelegateRegistry.register(Permission.Notification, "nativecmpkit.notifications.authorization") {
-                object : PermissionHelper {
-                    override fun launchPermissionRequest(onPermissionResult: (Boolean) -> Unit) = error("local alias must not request")
-                    override fun getPermissionStatus(onPermissionResult: (PermissionStatus) -> Unit) {
-                        onPermissionResult(if (center.status == NotificationAuthorization.Authorized) PermissionStatus.Granted else PermissionStatus.Denied(false))
-                    }
-                }
+                LocalNotificationPermissionHelper(
+                    notificationCenter = center, onMainThread = onMainThread, authorization = authorization,
+                )
             }
             PermissionDelegateRegistry.register(Permission.RemoteNotification, "nativecmpkit.notifications.authorization", priority = 1) {
-                RemoteNotificationPermissionHelper(center, register = { events += "register" }, onMainThread = { it() })
+                RemoteNotificationPermissionHelper(
+                    center, register = { events += "register" }, onMainThread = onMainThread, authorization = authorization,
+                )
             }
         }
         fun restore() {

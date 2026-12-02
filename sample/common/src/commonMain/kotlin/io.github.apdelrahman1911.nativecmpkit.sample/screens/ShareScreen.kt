@@ -157,6 +157,7 @@ fun ShareScreen(
             Spacer(modifier = Modifier.height(8.dp))
             Button(
                 onClick = {
+                    lastResult = null
                     shareLauncher.launch(ShareContent.Text(text = text))
                 },
                 modifier = Modifier.fillMaxWidth(),

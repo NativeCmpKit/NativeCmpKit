@@ -18,7 +18,6 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import io.github.apdelrahman1911.nativecmpkit.io.KmpFile
 import io.github.apdelrahman1911.nativecmpkit.sample.utils.SampleImageException
-import io.github.apdelrahman1911.nativecmpkit.sample.utils.prepareSampleImage
 import kotlinx.coroutines.CancellationException
 
 private sealed interface Preview {
@@ -31,6 +30,7 @@ private sealed interface Preview {
 @Composable
 internal fun SampleImagePreview(
     file: KmpFile,
+    load: suspend () -> ByteArray,
     contentDescription: String,
     modifier: Modifier = Modifier,
 ) {
@@ -38,7 +38,7 @@ internal fun SampleImagePreview(
         val preview by produceState<Preview>(Preview.Loading, file) {
             value = Preview.Loading
             value = try {
-                Preview.Ready(prepareSampleImage(file, circleCrop = false))
+                Preview.Ready(load())
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {

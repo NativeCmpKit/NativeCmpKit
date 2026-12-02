@@ -10,38 +10,19 @@ internal open class LocalNotificationPermissionHelper(
     private val notificationCenter: RemoteNotificationCenter = SystemRemoteNotificationCenter,
     private val register: () -> Unit = {},
     private val onMainThread: (() -> Unit) -> Unit = ::runOnPermissionMainThread,
+    private val authorization: NotificationAuthorizationOwner = SystemNotificationAuthorizationOwner,
 ) : PermissionSnapshotHelper, PermissionLifecycleHelper {
     private var disposed = false
     private var outcome: PermissionRequestOutcome? = null
 
     override fun launchPermissionRequest(onPermissionResult: (Boolean) -> Unit) {
-        onMainThread launch@ {
-            if (disposed) return@launch
-            outcome = null
-            getPermissionSnapshot { snapshot ->
-                if (snapshot.status.isGranted) finish(true, onPermissionResult)
-                else if (snapshot.details.requestability == PermissionRequestability.Requestable) {
-                    var answered = false
-                    notificationCenter.requestAuthorization { granted, failed ->
-                        onMainThread complete@ {
-                            if (disposed || answered) return@complete
-                            answered = true
-                            outcome = when {
-                                failed -> PermissionRequestOutcome.Failed
-                                granted -> PermissionRequestOutcome.Granted
-                                else -> PermissionRequestOutcome.Denied
-                            }
-                            finish(granted && !failed, onPermissionResult)
-                        }
-                    }
-                } else finish(false, onPermissionResult)
+        authorization.launch(isActive = { !disposed }) { granted, requestOutcome ->
+            if (!disposed) {
+                outcome = requestOutcome
+                finishNotificationRequest(granted, remote, register) {
+                    if (!disposed) onPermissionResult(it)
+                }
             }
-        }
-    }
-
-    private fun finish(granted: Boolean, callback: (Boolean) -> Unit) {
-        finishNotificationRequest(granted, remote, register) {
-            if (!disposed) callback(it)
         }
     }
 

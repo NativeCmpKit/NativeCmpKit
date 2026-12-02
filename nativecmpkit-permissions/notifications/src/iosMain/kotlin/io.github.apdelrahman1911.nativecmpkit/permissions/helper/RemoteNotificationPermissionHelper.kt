@@ -9,4 +9,5 @@ internal class RemoteNotificationPermissionHelper(
     notificationCenter: RemoteNotificationCenter = SystemRemoteNotificationCenter,
     register: () -> Unit = { UIApplication.sharedApplication.registerForRemoteNotifications() },
     onMainThread: (() -> Unit) -> Unit = ::runOnPermissionMainThread,
-) : LocalNotificationPermissionHelper(true, notificationCenter, register, onMainThread)
+    authorization: NotificationAuthorizationOwner = SystemNotificationAuthorizationOwner,
+) : LocalNotificationPermissionHelper(true, notificationCenter, register, onMainThread, authorization)

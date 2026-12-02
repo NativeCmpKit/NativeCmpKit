@@ -1,17 +1,21 @@
 """Offline checks for migrated routes and evidence handling."""
 
 import argparse
+from contextlib import redirect_stderr
+from io import StringIO
 import json
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, call, patch
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "automation"))
 
-from functional import BlockedFlow, dismiss_modal, save_result
+import functional
+import tour
+from functional import BlockedFlow, check_share_sheet, dismiss_modal, save_result
 from record_functional import validate_device
 from tour import _entry_node, find
 
@@ -43,10 +47,116 @@ class ShowcaseContractTest(unittest.TestCase):
 
     def test_popover_dismissal_requires_bounds_for_an_outside_tap(self):
         ui = Mock()
+        ui.capabilities.return_value = {"screen": {"width": 800, "height": 1000}}
         ui.action.return_value = {"result": {"present": True, "type": "popover", "bounds": None}}
         with self.assertRaisesRegex(BlockedFlow, "no usable bounds"):
             dismiss_modal(ui)
         ui.action.assert_called_once_with("alert.present")
+
+    def test_device_is_validated_before_either_runner_loads_ui(self):
+        for main in (tour.main, functional.main):
+            for device in ("", ".", "..", "nested/name", r"nested\name", "bad name", "bogusé"):
+                with self.subTest(runner=main.__module__, device=device), patch.object(
+                    sys, "argv", [
+                        main.__module__, "--client-dir", "client", "--connection", "connection",
+                        "--token-file", "token", "--platform", "ios", "--device", device,
+                    ]
+                ), patch.object(tour, "load_client") as load, redirect_stderr(StringIO()) as stderr:
+                    with self.assertRaises(SystemExit) as error:
+                        main()
+                    self.assertEqual(2, error.exception.code)
+                    self.assertIn("single filename-safe identifier", stderr.getvalue())
+                    load.assert_not_called()
+        self.assertEqual("iPad_OS-26.1", tour.device_identifier("iPad_OS-26.1"))
+
+    def test_output_containment_blocks_escaped_directories_and_files(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "evidence"
+            root.mkdir()
+            outside = Path(temp) / "outside"
+            outside.mkdir()
+            (root / "ios").symlink_to(outside, target_is_directory=True)
+            with self.assertRaisesRegex(ValueError, "escapes --output-root"):
+                tour.output_path(root, "ios", "share", "ipad.png")
+            (root / "android").mkdir()
+            report = root / "android/functional-phone.json"
+            external_report = outside / "report.json"
+            external_report.write_text("existing report")
+            report.symlink_to(external_report)
+            args = argparse.Namespace(output_root=root, platform="android", no_merge=True)
+            with self.assertRaisesRegex(ValueError, "escapes --output-root"):
+                save_result({"flows": []}, args, "phone")
+            self.assertEqual("existing report", external_report.read_text())
+            self.assertEqual(root / "android/phone.png", tour.output_path(root, "android", "phone.png"))
+
+    def test_ios_share_requires_native_modal_even_when_the_editable_text_is_visible(self):
+        ui = Mock()
+        ui.action.return_value = {"result": {"present": False}}
+        with patch.object(tour, "click_text"), patch.object(functional, "assert_absent"), patch.object(
+            functional, "assert_text_scroll"
+        ) as result, patch.object(functional.time, "monotonic", side_effect=[0, 0, 13]):
+            with self.assertRaisesRegex(AssertionError, "share surface did not appear"):
+                check_share_sheet(ui, "ios")
+        self.assertEqual([call("alert.present"), call("alert.present")], ui.action.call_args_list)
+        result.assert_not_called()
+
+    def test_ios_share_rejects_stale_dismissal_before_launching(self):
+        ui = Mock()
+        ui.action.return_value = {"result": {"present": False}}
+        with patch.object(tour, "click_text") as click, patch.object(
+            functional, "assert_absent", side_effect=AssertionError("stale result")
+        ) as absent:
+            with self.assertRaisesRegex(AssertionError, "stale result"):
+                check_share_sheet(ui, "ios")
+        absent.assert_called_once_with(ui, "Last result: Dismissed", timeout_ms=2000)
+        click.assert_not_called()
+
+    def test_ios_share_checks_fresh_result_after_native_popover_disappears(self):
+        ui = Mock()
+        closed = {"present": False}
+        popover = {
+            "present": True, "type": "popover", "window_id": "sharing",
+            "buttons": [
+                {"label": "Save to Files", "bounds": {"x": 10, "y": 900, "width": 90, "height": 30}},
+                {"label": "Cancel"},
+            ],
+            "bounds": {"x": 100, "y": 250, "width": 500, "height": 500},
+            "outside_tap_point": {"x": 120, "y": 300},  # Inside: must be ignored.
+        }
+        ui.action.side_effect = [{"result": item} for item in (closed, popover, {}, closed, closed)]
+        with patch.object(tour, "click_text") as launch, patch.object(functional, "assert_absent") as absent, patch.object(
+            functional, "assert_text_scroll"
+        ) as result, patch.object(tour, "screen_size", return_value=(800, 1000)), patch.object(functional.time, "sleep"):
+            check_share_sheet(ui, "ios")
+        launch.assert_called_once_with(ui, "Share Text")
+        absent.assert_called_once_with(ui, "Last result: Dismissed", timeout_ms=2000)
+        result.assert_called_once_with(ui, "Last result: Dismissed")
+        self.assertEqual([
+            call("alert.present"), call("alert.present"), call("pointer.click", {"x": 784, "y": 910}),
+            call("alert.present"), call("alert.present"),
+        ], ui.action.call_args_list)
+
+    def test_ios_share_has_no_generic_dismiss_fallback_after_outside_taps(self):
+        ui = Mock()
+        popover = {
+            "present": True, "type": "popover", "window_id": "sharing",
+            "buttons": [{"label": "Copy"}, {"label": "Cancel"}],
+            "bounds": {"x": 100, "y": 250, "width": 500, "height": 500},
+        }
+        ui.action.side_effect = [
+            {"result": {"present": False}}, {"result": popover},
+            *[{"result": item} for _ in range(3) for item in ({}, popover)],
+        ]
+        with patch.object(tour, "click_text"), patch.object(functional, "assert_absent"), patch.object(
+            functional, "assert_text_scroll"
+        ) as result, patch.object(tour, "screen_size", return_value=(800, 1000)), patch.object(functional.time, "sleep"):
+            with self.assertRaisesRegex(BlockedFlow, "outside taps could not dismiss"):
+                check_share_sheet(ui, "ios")
+        self.assertEqual(
+            ["alert.present", "alert.present"] + ["pointer.click", "alert.present"] * 3,
+            [entry.args[0] for entry in ui.action.call_args_list],
+        )
+        result.assert_not_called()
 
     def test_recorder_requires_matching_platform_and_window_class(self):
         result = {"platform": "ios", "device": "ipad-simulator"}

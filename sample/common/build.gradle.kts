@@ -78,6 +78,10 @@ kotlin {
         implementation(libs.ktor.client.darwin)
     }
 
+    sourceSets.webMain.dependencies {
+        implementation(libs.kotlinx.browser)
+    }
+
     sourceSets.jsMain.dependencies {
         implementation(libs.ktor.client.js)
     }

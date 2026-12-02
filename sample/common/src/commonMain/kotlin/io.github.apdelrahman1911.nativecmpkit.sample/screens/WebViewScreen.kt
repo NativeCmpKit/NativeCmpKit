@@ -25,11 +25,20 @@ import io.github.apdelrahman1911.nativecmpkit.ui.toolbar.AdaptiveToolbar
 import io.github.apdelrahman1911.nativecmpkit.ui.uikit.UIKitImage
 import io.github.apdelrahman1911.nativecmpkit.sf.symbols.SFSymbol
 import io.github.apdelrahman1911.nativecmpkit.ui.web.Cookie
+import io.github.apdelrahman1911.nativecmpkit.ui.web.CookieManager
 import io.github.apdelrahman1911.nativecmpkit.ui.web.LoadingState
 import io.github.apdelrahman1911.nativecmpkit.ui.web.WebView
 import io.github.apdelrahman1911.nativecmpkit.ui.web.rememberWebViewNavigator
 import io.github.apdelrahman1911.nativecmpkit.ui.web.rememberWebViewStateWithHTMLData
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+
+private const val DEMO_COOKIE = "nativecmpkit"
+private const val NATIVE_COOKIE_URL = "https://example.test/"
+
+internal class BrowserCookieScope(val url: String, val clear: suspend () -> Unit)
+
+internal expect fun CookieManager.browserCookieScope(): BrowserCookieScope?
 
 private val INITIAL_URL =
     if (currentPlatform.isWeb)
@@ -108,6 +117,18 @@ fun WebViewScreen(
     var cookieStatus by remember { mutableStateOf("No cookie operation") }
     var javaScriptEnabled by remember { mutableStateOf(true) }
 
+    fun runCookieOperation(operation: suspend CookieManager.() -> String) {
+        scope.launch {
+            cookieStatus = try {
+                state.cookieManager.operation()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                "Cookie operation failed: ${error.message ?: "Unknown error"}"
+            }
+        }
+    }
+
     val iosItems by remember(navigator.canGoBack, navigator.canGoForward) {
         mutableStateOf(
             listOf(
@@ -165,17 +186,11 @@ fun WebViewScreen(
                 actions = {
                     AdaptiveIconButton(
                         onClick = {
-                            scope.launch {
-                                state.cookieManager.setCookie(
-                                    "https://example.test/",
-                                    Cookie(name = "nativecmpkit", value = "1"),
-                                )
-                                val cookies = state.cookieManager.getCookies("https://example.test/")
-                                cookieStatus = if (cookies.isEmpty()) {
-                                    "No cookies"
-                                } else {
-                                    cookies.joinToString { "${it.name}=${it.value}" }
-                                }
+                            runCookieOperation {
+                                val url = browserCookieScope()?.url ?: NATIVE_COOKIE_URL
+                                setCookie(url, Cookie(name = DEMO_COOKIE, value = "1"))
+                                val cookie = getCookies(url).firstOrNull { it.name == DEMO_COOKIE }
+                                cookie?.let { "${it.name}=${it.value}" } ?: "Demo cookie is unavailable"
                             }
                         },
                     ) {
@@ -197,13 +212,22 @@ fun WebViewScreen(
                     }
                     AdaptiveIconButton(
                         onClick = {
-                            scope.launch {
-                                state.cookieManager.removeAllCookies()
-                                cookieStatus = "Cookies cleared"
+                            runCookieOperation {
+                                val browser = browserCookieScope()
+                                if (browser == null) {
+                                    removeAllCookies()
+                                    "Cookies cleared"
+                                } else {
+                                    browser.clear()
+                                    "Cleared cookies set by this demo"
+                                }
                             }
                         },
                     ) {
-                        Icon(Icons.Filled.Delete, contentDescription = "Clear cookies")
+                        Icon(
+                            Icons.Filled.Delete,
+                            contentDescription = if (currentPlatform.isWeb) "Clear demo cookies" else "Clear cookies",
+                        )
                     }
                 },
                 title = {
