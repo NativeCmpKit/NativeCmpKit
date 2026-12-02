@@ -290,7 +290,8 @@ class DesktopWebViewLiteralMatrixTests(unittest.TestCase):
         self.assertEqual([OLD_METHOD], re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", (lt.ROOT / OLD_SOURCE).read_text()))
         preserved = {
             "nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/JavaFxWebViewTest.kt": "083361851d1c0264f4a6b1651ec346f69a0a7fce0637cc1a8ab1bfe88a15c54e",
-            "nativecmpkit-webview/src/desktopMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.desktop.kt": "26b914d5f62aceae320d9ca8df91018e70aca2f8ea3e451f2bc03e2313b85953",
+            # The reviewed 9c41ee7a8 JavaFX startup change precedes these navigation checks.
+            "nativecmpkit-webview/src/desktopMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.desktop.kt": "7a18e54b44b4065c90f3a668c82e42bb7a80760ae977da7eae45a0c0e00839c1",
             "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebViewContracts.kt": "4476eb5ee9bf590b121e29c8a95e2e3cd31d6e96260c999953da19b6c67460ca",
         }
         for relative, expected in preserved.items():

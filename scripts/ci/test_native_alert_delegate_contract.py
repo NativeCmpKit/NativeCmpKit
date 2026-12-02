@@ -54,10 +54,14 @@ class NativeAlertDelegateContractTests(unittest.TestCase):
         ownership = self.section("private fun ownsNativeController", "private fun canDismissNatively")
         self.assertIn("val current = controller ?: return false", ownership)
         self.assertIn("native.presentedViewController.objcPtr() == current.objcPtr()", ownership)
+        self.assertIn("ownsNativeController(native) &&", ownership)
+        self.assertIn("native.objcPtr() == ownedPopover?.objcPtr() || native.objcPtr() == ownedPresentationController?.objcPtr()", ownership)
+        self.assertIn("hasOwnedDelegate(native)", ownership)
+        self.assertIn("(native.delegate as? NSObject)?.objcPtr() == presentationDelegate.objcPtr()", ownership)
         callback = self.section("private fun dismissedNatively", "private fun getController")
         self.assertIn("requireMain()", callback)
-        self.assertIn("!ownsNativeController(native)", callback)
-        self.assertIn("presentation.phase == NativePresentationState.Phase.Hidden", callback)
+        self.assertIn("!ownsDismissalController(native)", callback)
+        self.assertIn("presentation.phase != NativePresentationState.Phase.Presented", callback)
         self.assertLess(callback.index("presentation.dismissedInteractively()"), callback.index("clearController()"))
         self.assertLess(callback.index("clearController()"), callback.index("NativePresentationQueue.release"))
         self.assertLess(callback.index("NativePresentationQueue.release"), callback.index("if (notify) onDismissRequest()"))
@@ -65,13 +69,18 @@ class NativeAlertDelegateContractTests(unittest.TestCase):
     def test_native_policy_and_cleanup_do_not_mutate_a_foreign_delegate(self):
         policy = self.section("private fun canDismissNatively", "private fun dismissedNatively")
         self.assertIn("requireMain()", policy)
-        self.assertIn("ownsNativeController(native) && !presentation.disposed && properties.dismissOnClickOutside", policy)
+        self.assertRegex(policy, r"ownsDismissalController\(native\) && !presentation\.disposed &&\s+\(actionChosen \|\| properties\.dismissOnClickOutside\)")
         cleanup = self.section("private fun clearController()", "companion object")
         self.assertIn("ownedPopover?.let", cleanup)
-        self.assertIn("delegate.objcPtr() == presentationDelegate.objcPtr()", cleanup)
+        self.assertIn("if (hasOwnedDelegate(popover))", cleanup)
         self.assertIn("popover.delegate = null", cleanup)
         self.assertIn("ownedPopover = null", cleanup)
-        self.assertNotIn("presentationController", cleanup)
+        self.assertIn("ownedPresentationController?.let { if (hasOwnedDelegate(it)) it.delegate = null }", cleanup)
+        setup = self.section("private fun configureActionSheetPresentation", "/** User/outside dismissal")
+        self.assertLess(setup.index("if (viewController.preferredStyle != UIAlertControllerStyleActionSheet) return"),
+                        setup.index("current.delegate = presentationDelegate"))
+        self.assertLess(setup.index("if (!ownsNativeController(current)) return"),
+                        setup.index("current.delegate = presentationDelegate"))
 
     def test_alert_outside_gesture_retains_its_main_hit_test_and_no_action_sheet_competitor(self):
         gesture = self.section("fun onOutsideTap", "fun showAlertDialog")

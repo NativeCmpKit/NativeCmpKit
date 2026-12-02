@@ -36,7 +36,8 @@ UNCHANGED_INPUTS = {
     "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebViewContracts.kt": "4476eb5ee9bf590b121e29c8a95e2e3cd31d6e96260c999953da19b6c67460ca",
     "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.kt": "f690e412f95a3b9a08eec97b7d6f751cd8f6da20befbc1c31e6bfc5c8b5e951e",
     "nativecmpkit-webview/src/iosMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.ios.kt": "940585ae412eaeebeedf55ba927ad5e9a6422d9a2b8695608f2dceaadb4bcbef",
-    "nativecmpkit-webview/src/desktopMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.desktop.kt": "26b914d5f62aceae320d9ca8df91018e70aca2f8ea3e451f2bc03e2313b85953",
+    # The reviewed 9c41ee7a8 JavaFX startup change precedes these navigation checks.
+    "nativecmpkit-webview/src/desktopMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.desktop.kt": "7a18e54b44b4065c90f3a668c82e42bb7a80760ae977da7eae45a0c0e00839c1",
     "nativecmpkit-webview/src/webMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.web.kt": "7f84bda8a1f50b96b4a8c498f4e377d009664036fcfa203707b73180064b95b8",
     "scripts/ci/ios_webview_request_fixture.py": "caa5842043e012622d8ab05ffdfc61e4382238c5760a3b18db81639908dd4649",
     "nativecmpkit-webview/build.gradle.kts": "e49deed63c5482e257a08909c3b296c21ac341403596a1d5ca14c6b2b8ed64a7",

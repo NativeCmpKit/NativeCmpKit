@@ -47,18 +47,26 @@ class IOSCalendarConfigurationControls(unittest.TestCase):
         self.assertIn("value is String && value.isNotBlank()", policy)
 
     def test_missing_key_returns_configuration_failure_before_any_native_request(self):
-        launch = body(HELPER.read_text(), "override fun launchPermissionRequest(")
-        failure = body(launch, "if (!calendarUsageDescriptionConfigured(kind))")
+        source = HELPER.read_text()
+        launch = body(source, "override fun launchPermissionRequest(")
+        condition = "if (kind == null || !configured(kind))"
+        failure = body(launch, condition)
+        self.assertIn("configured: (CalendarRequestKind) -> Boolean = { calendarUsageDescriptionConfigured(it) }", source)
         self.assertIn("outcome = PermissionRequestOutcome.ConfigurationError", failure)
         self.assertIn("onPermissionResult(false)", failure)
         self.assertIn("return@handleLaunchPermissionRequest", failure)
-        self.assertNotIn("store.request", failure)
-        guard = launch.index("if (!calendarUsageDescriptionConfigured(kind))")
-        for request in ("store.requestAccessToEntityType(", "store.requestFullAccessToEventsWithCompletion(",
-                        "store.requestWriteOnlyAccessToEventsWithCompletion("):
-            self.assertGreater(launch.index(request), guard)
-            self.assertEqual(1, launch.count(request))
-        self.assertIn("when (kind)", launch)
+        self.assertNotIn("native.request", failure)
+        self.assertEqual(1, launch.count("native.request("))
+        self.assertLess(launch.index(condition), launch.index("native.request(kind)"))
+        bridge = body(source, "override fun request(kind:")
+        self.assertIn("RetainedEventKitRequest(store, completion).start(kind)", bridge)
+        dispatch = body(source, "fun start(kind: CalendarRequestKind)")
+        for kind, request in (("Legacy", "requestAccessToEntityType"),
+                              ("FullAccess", "requestFullAccessToEventsWithCompletion"),
+                              ("WriteOnly", "requestWriteOnlyAccessToEventsWithCompletion")):
+            self.assertIn(f"CalendarRequestKind.{kind} -> requestStore.{request}(", dispatch)
+            self.assertEqual(1, source.count(f"requestStore.{request}("))
+        self.assertIn("when (kind)", dispatch)
 
     def test_requests_snapshots_and_native_completions_are_main_confined(self):
         source = HELPER.read_text()
@@ -67,8 +75,12 @@ class IOSCalendarConfigurationControls(unittest.TestCase):
         self.assertTrue(launch.startswith("// Direct helper callers"))
         self.assertLess(launch.index("runOnPermissionMainThread {"), launch.index("outcome = null"))
         self.assertTrue(observe.startswith("runOnPermissionMainThread {"))
-        completion = body(launch, "val completion:")
-        self.assertLess(completion.index("runOnPermissionMainThread {"), completion.index("outcome ="))
+        completion = body(launch, "native.request(kind)")
+        main = body(completion, "runOnPermissionMainThread complete@")
+        self.assertLess(main.index("if (disposed || answered) return@complete"), main.index("answered = true"))
+        self.assertLess(main.index("answered = true"), main.index("outcome ="))
+        self.assertLess(main.index("outcome ="), main.index("onPermissionResult(granted && !failed)"))
+        self.assertIn("runOnPermissionMainThread { finish(granted, error != null) }", source)
 
     def test_localized_bundle_lookup_is_not_replaced_with_raw_dictionary_or_fallback(self):
         source = HELPER.read_text()

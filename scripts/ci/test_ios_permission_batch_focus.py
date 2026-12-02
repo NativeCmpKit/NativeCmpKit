@@ -124,7 +124,10 @@ class IOSPermissionBatchFocusTests(unittest.TestCase):
         self.assertNotIn("PermissionDelegateRegistry.register", source)
         owning = (r.ROOT / "nativecmpkit-permissions/core/src/iosMain/kotlin/io.github.apdelrahman1911.nativecmpkit/permissions/MutableMultiplePermissionsState.ios.kt").read_text()
         self.assertIn("SupervisorJob(scope.coroutineContext[Job])", owning)
-        self.assertIn("try { batch.dispose() } finally { operationJob.cancel() }", owning)
+        disposal = owning.split("fun dispose() {", 1)[1]
+        self.assertLess(disposal.index("batch.dispose()"), disposal.index("retirePermissionOwners("))
+        self.assertIn("authorizationOwners.values.map { it::dispose } + states.map { it::dispose }", disposal)
+        self.assertRegex(disposal, r"\} finally \{\s*operationJob\.cancel\(\)")
 
 
 if __name__ == "__main__":

@@ -34,8 +34,8 @@ ANCHOR = "nativecmpkit-ui/src/iosMain/kotlin/io/github/apdelrahman1911/nativecmp
 class PopoverAnchorSourceControls(unittest.TestCase):
     def test_exact_five_enabled_cases_and_each_fixed_real_host_are_selected(self):
         source = (ROOT / library.IOS_POPOVER_ANCHOR_SOURCE).read_text()
-        self.assertEqual(library.IOS_POPOVER_ANCHOR_METHODS, tuple(re.findall(r"@Test fun (\w+)\(", source)))
-        self.assertEqual(5, source.count("= runApplicationUiTest {"))
+        self.assertEqual(library.IOS_POPOVER_ANCHOR_DECLARATIONS, tuple(re.findall(r"@Test fun (\w+)\(", source)))
+        self.assertEqual(len(library.IOS_POPOVER_ANCHOR_DECLARATIONS), source.count("= runApplicationUiTest {"))
         self.assertNotRegex(source, r"@(Ignore|Disabled|IgnoredTest)\b")
         for profile, kind in (("ios-popover-anchor", "iphone"), ("ios-popover-anchor-ipad", "ipad")):
             self.assertEqual({"include": [{"slot": "ios-" + kind, "suite": "ios", "runner": "macos-26",
@@ -100,10 +100,10 @@ class PopoverAnchorSourceControls(unittest.TestCase):
                       "if (willRepositionPopoverToRect == null || inView == null) return", "inView.pointed.value = anchor.view"):
             self.assertIn(token, delegate)
         cleanup = source.split("    private fun clearController()", 1)[1].split("    private fun ownsPopover", 1)[0]
-        for token in ("delegate.objcPtr() == presentationDelegate.objcPtr()", "clearPopoverAnchor(popover)",
+        for token in ("if (hasOwnedDelegate(popover))", "clearPopoverAnchor(popover)",
                       "ownedAnchorView = null", "ownedAnchorBarButton = null"):
             self.assertIn(token, cleanup)
-        self.assertLess(cleanup.index("delegate.objcPtr() == presentationDelegate.objcPtr()"),
+        self.assertLess(cleanup.index("if (hasOwnedDelegate(popover))"),
                         cleanup.index("clearPopoverAnchor(popover)"))
         anchor_cleanup = source.split("    private fun clearPopoverAnchor(", 1)[1].split("    private fun applyPopoverAnchor(", 1)[0]
         self.assertIn("ownedAnchorView?.let { if (it.objcPtr() == popover.sourceView?.objcPtr()) popover.sourceView = null }",

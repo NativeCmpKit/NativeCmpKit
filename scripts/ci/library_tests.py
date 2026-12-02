@@ -525,6 +525,14 @@ IOS_MAIN_BAR_METHODS = (
     "mainNavigationBarCarriesCustomTintAndImageOnlyVoiceOverLabel",
 )
 IOS_MAIN_ALERT_METHOD = "emptyTextIsOmittedOnPresentationAndOnVisibleUpdates"
+IOS_MAIN_RANGE_METHODS = (
+    "fullRangeUsesOnlyTheCurrentMonthAndItsNeighbours",
+    "replacingRulesAndBoundsRebuildsHighlightsWithUnchangedEndpoints",
+    "nativeDeselectionRestoresTheOnlyDayAndNotifiesTheOwnerOnce",
+    "disposalInvalidatesAQueuedRefreshAndClearsTheNativeDelegates",
+    "queuedRefreshUsesTheLatestEndpointsRulesAndBounds",
+    "nativeSelectionDeliversTheCompleteEndpointsToTheOwner",
+)
 IOS_MAIN_RANGE_HIGHLIGHT_FOCUS = "identity-ios-main-range-highlights"
 IOS_BITMAP_RASTER_GUARD_FOCUS = "identity-ios-bitmap-raster-guard"
 IOS_DEFAULT_ACTION_SHEET_FOCUS = "identity-ios-default-action-sheet"
@@ -555,14 +563,11 @@ UI_APPLICATION_FOCUS_SPECS = {
             {
                 "classname": "io.github.apdelrahman1911.nativecmpkit.ui.datepicker.NativeRangeHighlightTest",
                 "source": "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/datepicker/NativeRangeHighlightTest.kt",
-                "methods": (
-                    "fullRangeUsesOnlyTheCurrentMonthAndItsNeighbours",
-                    "replacingRulesAndBoundsRebuildsHighlightsWithUnchangedEndpoints",
-                    "nativeDeselectionRestoresTheOnlyDayAndNotifiesTheOwnerOnce",
-                    "disposalInvalidatesAQueuedRefreshAndClearsTheNativeDelegates",
-                    "queuedRefreshUsesTheLatestEndpointsRulesAndBounds",
-                    "nativeSelectionDeliversTheCompleteEndpointsToTheOwner",
-                ),
+                "methods": IOS_MAIN_RANGE_METHODS,
+                "declared_methods": (*IOS_MAIN_RANGE_METHODS,
+                                     "malformedNativeCallbacksDoNotChangeTheRange",
+                                     "injectedLocalesAndZonesKeepGregorianBoundedRangeIdentity",
+                                     "singleAndWheelsUseCapturedGregorianSelectionAndBounds"),
             },
             {
                 "classname": "io.github.apdelrahman1911.nativecmpkit.ui.utils.SystemVersionTest",
@@ -578,7 +583,11 @@ UI_APPLICATION_FOCUS_SPECS = {
                 "classname": "io.github.apdelrahman1911.nativecmpkit.ui.navigation.NativeBarOwnershipTest",
                 "source": "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/navigation/NativeBarOwnershipTest.kt",
                 "methods": IOS_MAIN_BAR_METHODS,
-                "declared_methods": (*IOS_MAIN_BAR_METHODS, "barLivesInsideItsHostAndContinuesMeasuringAfterLayoutChanges"),
+                "declared_methods": (*IOS_MAIN_BAR_METHODS,
+                                     "barLivesInsideItsHostAndContinuesMeasuringAfterLayoutChanges",
+                                     "realNativeBarsRemainChildrenOfTheirHostAcrossLayoutAndReattachment",
+                                     "stableLayoutsDoNotSpinButLaterGeometryAndTraitInvalidationStillMeasure",
+                                     "callbackInstalledAfterEarlyLayoutReceivesTheCurrentHeight"),
             },
             {**IOS_ALERT_LIFECYCLE_GROUP, "methods": (IOS_MAIN_ALERT_METHOD,)},
         ),
@@ -713,11 +722,29 @@ IOS_SAVE_WRITE_FOCUS = "ios-native-saver-write-failure"
 IOS_SAVE_WRITE_SOURCE = "nativecmpkit-file-picker/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/FileSaverStagingTest.kt"
 IOS_SAVE_WRITE_CLASS = "io.github.apdelrahman1911.nativecmpkit.picker.FileSaverStagingTest"
 IOS_SAVE_WRITE_METHOD = "nativeWriteFalseCleansOnlyPrivateStagingAndNeverReturnsSuccess"
-IOS_SAVE_WRITE_DECLARATIONS = (
+IOS_SAVE_STAGING_METHODS = (
     "stagedFileKeepsTheRequestedName", "twoStagingsOfTheSameNameDoNotCollide",
     "stagedFileLivesUnderTheTemporaryDirectoryAndIsWritten", "stagingAnExistingFileCopiesItUnderTheRequestedName",
     "stagingAMissingFileFails", "aNonFileUrlCannotStageOrRemoveTheLocalFileWithItsPath",
-    "exportCopyRemainsUntilDismissalCompletionButNeverDeletesTheOriginal", IOS_SAVE_WRITE_METHOD,
+    "exportCopyRemainsUntilDismissalCompletionButNeverDeletesTheOriginal",
+)
+IOS_SAVE_WRITE_DECLARATIONS = (
+    *IOS_SAVE_STAGING_METHODS,
+    "cancellationBeforeStagingHandoffRemovesTheCompletedAllocation",
+    "byteStagingKeepsUnicodeAndSupportsNullAndEmptyInputs",
+    "internalStagingRejectsUnsafeLeafNamesBeforeCreatingAFile",
+    "saverNamesPreserveExactUnicodeAndRejectWhitespaceOnlyExtensions",
+    "launcherOverloadsForwardTheExactSourceNameAndDirectory",
+    "initialDirectoryPrefersTheLaunchHintAndAcceptsFileUrls",
+    "transferredPayloadAndRemovedPayloadCannotBeTransferredAgain",
+    "throwingStagingCompletionRemovesOnlyItsPrivateAllocation",
+    "cleanupLeavesAnExistingForeignDirectoryAndFileAlone",
+    "deliveredResultKeepsItsBytesWhenCallerSourceAndDestinationAreRemoved",
+    "retainedResultSurvivesCallbackReentryDisposalAndException",
+    "cancelledDeliveryLetsNativeDismissalRemoveStaging",
+    "nativeCancellationRemovesStagingBeforeReportingNull",
+    "resultSuppressedAfterNativeDismissalStillRemovesStaging",
+    IOS_SAVE_WRITE_METHOD,
 )
 
 
@@ -818,9 +845,13 @@ IOS_POPOVER_ANCHOR_METHODS = (
     "controlledNativeRepositionWritesOnlyCompleteOwnedPointerPairs",
     "invalidRectanglesAreRejectedBeforeUIKitAndAlertDelegationIsUnchanged",
 )
+IOS_POPOVER_ANCHOR_DECLARATIONS = (
+    *IOS_POPOVER_ANCHOR_METHODS,
+    "replacedAndForeignPresentationControllersCannotDismissTheCurrentActionSheet",
+)
 UI_APPLICATION_FOCUS_SPECS[IOS_POPOVER_ANCHOR_FOCUS] = {
     "groups": ({"classname": IOS_POPOVER_ANCHOR_CLASS, "source": IOS_POPOVER_ANCHOR_SOURCE,
-                "methods": IOS_POPOVER_ANCHOR_METHODS},),
+                "methods": IOS_POPOVER_ANCHOR_METHODS, "declared_methods": IOS_POPOVER_ANCHOR_DECLARATIONS},),
     "scope": "Five new genuine library UIKit anchor/ownership regressions only: public view-local input and live updates, bar-button and missing/detached fallback, queue-granted bounds refresh and terminal native-reference cleanup, controlled owned reposition pointers, finite rectangles and unchanged UIKit Alert delegation. Exact four-source compiler receipt, real ApplicationTest/Worker/native XML/runtime and owned cleanup required. Controlled bounds/delegate input is NOT actual OS portrait/landscape rotation or split view, physical, minimum-OS, consumer/API-ABI/security/release or whole UI-013 acceptance; no accepted modal-case replay.",
 }
 
@@ -828,7 +859,7 @@ IOS_POPOVER_BAR_RECOVERY_FOCUS = "ui-native-popover-bar-recovery"
 UI_APPLICATION_FOCUS_SPECS[IOS_POPOVER_BAR_RECOVERY_FOCUS] = {
     "groups": ({"classname": IOS_POPOVER_ANCHOR_CLASS, "source": IOS_POPOVER_ANCHOR_SOURCE,
                 "methods": ("nativeBarButtonAndDetachedOrMissingViewUseTheDocumentedFallback",),
-                "declared_methods": IOS_POPOVER_ANCHOR_METHODS},),
+                "declared_methods": IOS_POPOVER_ANCHOR_DECLARATIONS},),
     "scope": "Only the original failed bar-button/detached/missing-view method: documented bar identity, attached native ownership and permissible presenter-provided source, followed by all original fallback/disposal assertions. Four accepted iPhone methods are reused only on unchanged applicable bodies, not selected again; iPad evidence has its own original source. Exact four-source compiler receipt, genuine ApplicationTest/Worker/native XML/runtime and owned cleanup remain mandatory. This is NOT actual OS rotation, split view, explicit regular/compact traits, physical/minimum-platform, consumer/API-ABI/security/release or whole UI-013 acceptance.",
 }
 
@@ -1079,7 +1110,7 @@ IOS_PICKER_BOUNDARY_GROUPS = (
                  "repeatedRealCopyReadReleaseReturnsOwnedDirectoryAccountingToItsBaseline")},
     {"classname": IOS_SAVE_WRITE_CLASS, "source": IOS_SAVE_WRITE_SOURCE,
      "declared_methods": IOS_SAVE_WRITE_DECLARATIONS,
-     "methods": IOS_SAVE_WRITE_DECLARATIONS[:-1]},
+     "methods": IOS_SAVE_STAGING_METHODS},
     {"classname": "io.github.apdelrahman1911.nativecmpkit.picker.PickedCopyOwnershipTest",
      "source": "nativecmpkit-file-picker/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/PickedCopyOwnershipTest.kt",
      "methods": ("oneHundredSelectionsWithLimitOneCreateOnlyOneOwnedDirectory",

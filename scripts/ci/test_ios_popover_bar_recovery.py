@@ -52,7 +52,7 @@ class PopoverBarRecoveryControls(unittest.TestCase):
         self.assertEqual(1, command.count(INIT))
         self.assertEqual([CLASS + "." + METHOD], [command[i + 1] for i, value in enumerate(command) if value == "--tests"])
         group = library.ui_application_focus_groups(FOCUS)[0]
-        self.assertEqual(library.IOS_POPOVER_ANCHOR_METHODS, group["declared_methods"])
+        self.assertEqual(library.IOS_POPOVER_ANCHOR_DECLARATIONS, group["declared_methods"])
         self.assertEqual((METHOD,), group["methods"])
         for profile in ("ios-popover-anchor", "ios-popover-anchor-ipad"):
             self.assertEqual(old.FOCUS, workflow.matrix(profile)["include"][0]["test-focus"])

@@ -110,7 +110,8 @@ class IOSPermissionSafetyFocusTests(unittest.TestCase):
         self.assertNotIn("PermissionBackend", source)
         controller = (r.ROOT / "nativecmpkit-permissions/core/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/permissions/CallbackPermissionState.kt").read_text()
         self.assertIn("SupervisorJob(scope.coroutineContext[Job])", controller)
-        self.assertIn("try { owned?.dispose() } finally { operationJob.cancel() }", controller)
+        self.assertIn("try { owner.disposeNow() } finally { operationJob.cancel() }", controller)
+        self.assertRegex(controller, r"retire = \{\s*val owned = backend\s*backend = null\s*owned\?\.dispose\(\)")
 
 
 if __name__ == "__main__":

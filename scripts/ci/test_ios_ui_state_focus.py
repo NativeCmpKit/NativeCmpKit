@@ -113,10 +113,14 @@ class IOSUiStateFocusTests(unittest.TestCase):
         (f.root / r.IOS_APPLICATION_SOURCES[0]).unlink()
         with self.assertRaises(ValueError): self.plan(f.root)
 
-    def test_source_keeps_calendar_copy_picker_zone_explicit_action_cleanup_and_real_host_appearance(self):
+    def test_source_keeps_fixed_gregorian_calendar_picker_zone_explicit_action_cleanup_and_real_host_appearance(self):
         manager = (r.ROOT / "nativecmpkit-ui/src/iosMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/timepicker/TimePickerManager.kt").read_text()
-        self.assertIn("copyWithZone(null) as NSCalendar", manager)
-        self.assertIn("timeZone = picker.timeZone ?: NSTimeZone.localTimeZone", manager)
+        for value in ("private val timeZone = NSTimeZone.timeZoneForSecondsFromGMT(0)",
+                      "private val calendar = NSCalendar(NSCalendarIdentifierGregorian).apply {",
+                      "timeZone = this@TimePickerManager.timeZone",
+                      "this.calendar = this@TimePickerManager.calendar",
+                      "this.timeZone = this@TimePickerManager.timeZone"):
+            self.assertIn(value, manager)
         self.assertIn("datePicker.removeTarget(datePickerDelegate", manager)
         self.assertIn("if (disposed) return", manager)
         composition = (r.ROOT / "nativecmpkit-ui/src/iosMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/timepicker/AdaptiveTimePicker.ios.kt").read_text()
