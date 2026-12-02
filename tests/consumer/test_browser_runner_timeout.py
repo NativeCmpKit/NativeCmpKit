@@ -22,6 +22,10 @@ class BrowserRunnerTimeoutTest(unittest.TestCase):
                 )
 
         config = (CONSUMER / "karma.config.d/packaged-webview-timeout.js").read_text()
+        self.assertIn("base: 'ChromeHeadless'", config)
+        self.assertIn("'--use-angle=swiftshader'", config)
+        self.assertIn("'--enable-unsafe-swiftshader'", config)
+        self.assertIn("browser === 'ChromeHeadless' ? 'PackagedWebViewChrome' : browser", config)
         mocha = re.search(r"config\.client\.mocha\s*=\s*\{[^}]*\btimeout:\s*(\d+)\s*\}", config)
         inactivity = re.search(r"config\.browserNoActivityTimeout\s*=\s*(\d+)\s*;", config)
         self.assertIsNotNone(mocha)

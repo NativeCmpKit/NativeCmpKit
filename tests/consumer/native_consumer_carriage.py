@@ -52,7 +52,7 @@ SCOPE = "Independent full consumer source/checker carriage with inert exact orig
 # Bind the complete publication scope, public API probes, and test methods.
 PRESERVED_CONSUMER_INPUTS = MappingProxyType({
     'build.gradle.kts': '8ab2df8d5288ef3577ea0ddba7c702b2f2b03235f461c1399a735efab6518ea5',
-    'karma.config.d/packaged-webview-timeout.js': '0601a8c20726ba6b7a93563dd255ef25c74f71152be9da103a79be4a2dd639de',
+    'karma.config.d/packaged-webview-timeout.js': '6bb154525d73fb9f5a10b55505f0784b151510b56820f7bb57aabed3e62399e6',
     'src/androidMain/kotlin/nativecmpkit/consumer/PublishedAndroidBindings.kt': '0cf00b18bf3c2a4b6c3e963dd601b22cb00e987923eca2de8abfb91af4438e2a',
     'settings.gradle.kts': '0a5eb5ae6d16ab58dfae5b7d5c99b982184391169fe426c845363da00975544d',
     'gradle.properties': 'bf8bbec28b310adfdc5b6d3319217bc2cf8657f44cdba2f38214eca4035ddf3b',
@@ -62,7 +62,7 @@ PRESERVED_CONSUMER_INPUTS = MappingProxyType({
     'src/desktopTest/kotlin/nativecmpkit/consumer/PublishedNativeConsumerTest.kt': '9f7f8f42fdb3a5a1f5b0b418178f3fbf19ba6ce86e2a193338dc8c33a1d5735a',
     'src/jsTest/kotlin/nativecmpkit/consumer/PackagedWebViewRenderer.js.kt': 'f88f076d4225c21b309e3cee404a5e81013d60b13fa309c7aee2731b2d1b2e73',
     'src/wasmJsTest/kotlin/nativecmpkit/consumer/PackagedWebViewRenderer.wasmJs.kt': 'c4e2ec4c679099fd0d2745fbdc56d3858064018d647f655648fece6ec26545c4',
-    'src/webTest/kotlin/nativecmpkit/consumer/PublishedBrowserWebViewTest.kt': '7dbcbf96d2523e67e5250511ab70ca1b6b06972f4e981ea9e2da36ac646f2c8f',
+    'src/webTest/kotlin/nativecmpkit/consumer/PublishedBrowserWebViewTest.kt': '6b8ae76b3ca061fe64e7598d218f953c4971b9879d4bead83027b75d3f2fab6b',
 })
 
 # Exact663 catalog/f510 metadata originals, not a mutable producer-report waiver.
