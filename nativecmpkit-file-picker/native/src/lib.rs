@@ -2,13 +2,8 @@
 use jni::objects::{JClass, JObjectArray, JString};
 use jni::sys::{jboolean, jint, jlong, jobjectArray, jstring, JNI_TRUE};
 use jni::JNIEnv;
-use raw_window_handle::{
-    HandleError, HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle,
-};
 use rfd::FileDialog;
 use std::path::PathBuf;
-#[cfg(target_os = "macos")]
-use std::ptr::NonNull;
 use std::sync::{Arc, OnceLock};
 #[cfg(test)]
 mod jni_path_tests;
@@ -119,101 +114,19 @@ where
     }
 }
 
-// ---------------------------------------------------------------------------
-// Parent window handle wrapper
-// ---------------------------------------------------------------------------
-
-/// A wrapper that implements HasWindowHandle + HasDisplayHandle for rfd::set_parent.
-/// Constructed from a raw native window pointer passed from the JVM.
-struct ParentWindow {
-    raw_window: RawWindowHandle,
-    raw_display: RawDisplayHandle,
-}
-
-// Safety: The window handle comes from the JVM's AWT thread and is valid
-// for the duration of the dialog. rfd internally dispatches to the correct thread.
-unsafe impl Send for ParentWindow {}
-unsafe impl Sync for ParentWindow {}
-
-impl HasWindowHandle for ParentWindow {
-    fn window_handle(&self) -> Result<raw_window_handle::WindowHandle<'_>, HandleError> {
-        // Safety: The raw handle is valid for the lifetime of this struct.
-        Ok(unsafe { raw_window_handle::WindowHandle::borrow_raw(self.raw_window) })
+/// ABI 1 keeps the numeric slot. AWT-owned dialogs are created by the JVM,
+/// so JNI must reject every caller-supplied native address or X11 identifier.
+fn accepts_parent_argument(env: &mut JNIEnv, parent: jlong) -> bool {
+    if parent == 0 {
+        return true;
     }
-}
-
-impl HasDisplayHandle for ParentWindow {
-    fn display_handle(&self) -> Result<raw_window_handle::DisplayHandle<'_>, HandleError> {
-        // Safety: The raw handle is valid for the lifetime of this struct.
-        Ok(unsafe { raw_window_handle::DisplayHandle::borrow_raw(self.raw_display) })
+    if !env.exception_check().unwrap_or(true) {
+        let _ = env.throw_new(
+            "java/lang/IllegalArgumentException",
+            "Native picker requires parentWindow=0; parent lifetime is tracked on the JVM",
+        );
     }
-}
-
-impl ParentWindow {
-    /// Create a ParentWindow from a native window pointer.
-    /// Returns None if the pointer is 0 (no parent).
-    fn from_raw_ptr(ptr: jlong) -> Option<Self> {
-        if ptr == 0 {
-            return None;
-        }
-
-        #[cfg(target_os = "macos")]
-        {
-            use objc2::rc::Retained;
-            use objc2_app_kit::{NSView, NSWindow};
-            use raw_window_handle::{AppKitDisplayHandle, AppKitWindowHandle};
-
-            // ComposeWindow.windowHandle returns an NSWindow pointer.
-            // AppKitWindowHandle expects an NSView pointer.
-            // Get the contentView from the NSWindow.
-            let ns_window_ptr = ptr as *mut NSWindow;
-            let ns_window: Retained<NSWindow> = unsafe { Retained::retain(ns_window_ptr) }?;
-            let ns_view: Retained<NSView> = ns_window.contentView()?;
-            let ns_view_ptr = NonNull::new(Retained::as_ptr(&ns_view) as *mut std::ffi::c_void)?;
-
-            let raw_window = RawWindowHandle::AppKit(AppKitWindowHandle::new(ns_view_ptr));
-            // Note: ns_window and ns_view are kept alive by the NSWindow's
-            // own strong reference. We just need the pointer value here.
-            let raw_display = RawDisplayHandle::AppKit(AppKitDisplayHandle::new());
-            Some(ParentWindow {
-                raw_window,
-                raw_display,
-            })
-        }
-
-        #[cfg(target_os = "windows")]
-        {
-            use raw_window_handle::{Win32WindowHandle, WindowsDisplayHandle};
-            let mut handle =
-                Win32WindowHandle::new(unsafe { std::num::NonZero::new_unchecked(ptr as isize) });
-            let raw_window = RawWindowHandle::Win32(handle);
-            let raw_display = RawDisplayHandle::Windows(WindowsDisplayHandle::new());
-            Some(ParentWindow {
-                raw_window,
-                raw_display,
-            })
-        }
-
-        #[cfg(target_os = "linux")]
-        {
-            // On Linux, rfd uses GTK which manages its own display connection.
-            // The parent window hint is best-effort - GTK may ignore it
-            // if the display handle does not match its internal connection.
-            // The Window ID is still useful for focus/stacking behavior.
-            use raw_window_handle::{XlibDisplayHandle, XlibWindowHandle};
-            let raw_window = RawWindowHandle::Xlib(XlibWindowHandle::new(ptr as u64));
-            let raw_display = RawDisplayHandle::Xlib(XlibDisplayHandle::new(None, 0));
-            Some(ParentWindow {
-                raw_window,
-                raw_display,
-            })
-        }
-
-        #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
-        {
-            None
-        }
-    }
+    false
 }
 
 // ---------------------------------------------------------------------------
@@ -233,7 +146,6 @@ struct DialogConfig {
     title: Option<String>,
     initial_directory: Option<String>,
     extensions: Vec<String>,
-    parent: Option<ParentWindow>,
 }
 
 impl DialogConfig {
@@ -264,10 +176,6 @@ impl DialogConfig {
             dialog = dialog.set_file_name(name);
         }
 
-        if let Some(ref parent) = self.parent {
-            dialog = dialog.set_parent(parent);
-        }
-
         dialog
     }
 }
@@ -295,7 +203,7 @@ fn lease_config(env: &mut JNIEnv, handle: jlong) -> Option<Arc<DialogConfig>> {
     match configs().lease(handle) {
         Ok(config) => Some(config),
         Err(message) => {
-            throw_runtime_exception(env, message);
+            let _ = env.throw_new("java/lang/IllegalStateException", message);
             None
         }
     }
@@ -322,7 +230,7 @@ pub extern "system" fn Java_io_github_apdelrahman1911_nativecmpkit_picker_platfo
     1
 }
 
-/// Create a file picker dialog config with optional parent window handle.
+/// Create a file picker dialog config with the reserved ABI 1 parent argument (zero).
 ///
 /// Signature: (Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;ZJ)J
 #[no_mangle]
@@ -336,6 +244,9 @@ pub extern "system" fn Java_io_github_apdelrahman1911_nativecmpkit_picker_platfo
     parent_window: jlong,
 ) -> jlong {
     catch_panic_and_throw(&mut env, 0, |env| {
+        if !accepts_parent_argument(env, parent_window) {
+            return 0;
+        }
         let config = DialogConfig {
             kind: DialogKind::PickFiles {
                 multiple: multiple == JNI_TRUE,
@@ -347,13 +258,12 @@ pub extern "system" fn Java_io_github_apdelrahman1911_nativecmpkit_picker_platfo
             } else {
                 jstring_array_to_vec(env, &extensions)
             },
-            parent: ParentWindow::from_raw_ptr(parent_window),
         };
         register_config(env, config)
     })
 }
 
-/// Create a directory picker dialog config with optional parent window handle.
+/// Create a directory picker dialog config with the reserved ABI 1 parent argument (zero).
 ///
 /// Signature: (Ljava/lang/String;Ljava/lang/String;J)J
 #[no_mangle]
@@ -365,18 +275,20 @@ pub extern "system" fn Java_io_github_apdelrahman1911_nativecmpkit_picker_platfo
     parent_window: jlong,
 ) -> jlong {
     catch_panic_and_throw(&mut env, 0, |env| {
+        if !accepts_parent_argument(env, parent_window) {
+            return 0;
+        }
         let config = DialogConfig {
             kind: DialogKind::PickDirectory,
             title: jstring_to_string(env, &title),
             initial_directory: jstring_to_string(env, &initial_directory),
             extensions: Vec::new(),
-            parent: ParentWindow::from_raw_ptr(parent_window),
         };
         register_config(env, config)
     })
 }
 
-/// Create a save-file dialog config with optional parent window handle.
+/// Create a save-file dialog config with the reserved ABI 1 parent argument (zero).
 ///
 /// Signature: (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;J)J
 #[no_mangle]
@@ -390,6 +302,9 @@ pub extern "system" fn Java_io_github_apdelrahman1911_nativecmpkit_picker_platfo
     parent_window: jlong,
 ) -> jlong {
     catch_panic_and_throw(&mut env, 0, |env| {
+        if !accepts_parent_argument(env, parent_window) {
+            return 0;
+        }
         let ext = jstring_to_string(env, &extension);
         let config = DialogConfig {
             kind: DialogKind::SaveFile {
@@ -398,7 +313,6 @@ pub extern "system" fn Java_io_github_apdelrahman1911_nativecmpkit_picker_platfo
             title: jstring_to_string(env, &title),
             initial_directory: jstring_to_string(env, &initial_directory),
             extensions: ext.into_iter().filter(|e| !e.is_empty()).collect(),
-            parent: ParentWindow::from_raw_ptr(parent_window),
         };
         register_config(env, config)
     })
@@ -520,7 +434,6 @@ mod ownership_tests {
             title: Some("Résumé 研究 😀".into()),
             initial_directory: Some("/not-opened/nativecmpkit".into()),
             extensions: vec!["png".into(), "heic".into(), "txt".into()],
-            parent: None,
         }
     }
 

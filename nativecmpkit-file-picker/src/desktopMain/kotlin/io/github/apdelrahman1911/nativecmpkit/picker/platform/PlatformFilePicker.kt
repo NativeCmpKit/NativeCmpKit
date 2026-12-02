@@ -7,7 +7,6 @@ import io.github.apdelrahman1911.nativecmpkit.picker.FilePickerSelectionMode
 import io.github.apdelrahman1911.nativecmpkit.picker.suggestedFileName
 import io.github.apdelrahman1911.nativecmpkit.picker.internal.jodd.net.MimeTypes
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -17,11 +16,12 @@ internal object PlatformFilePicker {
         initialDirectory: String?, type: FilePickerFileType, selectionMode: FilePickerSelectionMode,
         title: String?, parentWindow: ComposeWindow?,
     ): List<File> = withContext(Dispatchers.IO) {
-        withActiveDialogHandle(
-            context = currentCoroutineContext(),
+        withPickerDialog(
+            owner = parentWindow,
+            cancelled = emptyList(),
             create = {
-                if (type == FilePickerFileType.Folder) createDirectoryPickerHandle(initialDirectory, title, parentWindow)
-                else createFilePickerHandle(initialDirectory, type, selectionMode, title, parentWindow)
+                if (type == FilePickerFileType.Folder) createDirectoryPickerHandle(initialDirectory, title)
+                else createFilePickerHandle(initialDirectory, type, selectionMode, title)
             },
             destroy = ::destroyDialog,
         ) { handle ->
@@ -34,13 +34,14 @@ internal object PlatformFilePicker {
         initialDirectory: String?, baseName: String, extension: String, title: String?,
         parentWindow: ComposeWindow?, source: File?, bytes: ByteArray?,
     ): File? = withContext(Dispatchers.IO) {
-        withActiveDialogHandle(
-            context = currentCoroutineContext(),
-            create = { createSaveDialogHandle(initialDirectory, baseName, extension, title, parentWindow) },
+        val selected = withPickerDialog(
+            owner = parentWindow,
+            cancelled = null,
+            create = { createSaveDialogHandle(initialDirectory, baseName, extension, title) },
             destroy = ::destroyDialog,
-        ) { handle ->
-            saveSelectedDesktopFile(NativeFilePickerBridge.showSaveDialog(handle), source, bytes)
-        }
+            show = NativeFilePickerBridge::showSaveDialog,
+        )
+        saveSelectedDesktopFile(selected, source, bytes)
     }
 
     fun warmup() {
@@ -59,7 +60,6 @@ internal object PlatformFilePicker {
         type: FilePickerFileType,
         selectionMode: FilePickerSelectionMode,
         title: String?,
-        parentWindow: ComposeWindow? = null,
     ): Long {
         val extensions = resolveExtensions(type)
 
@@ -68,7 +68,7 @@ internal object PlatformFilePicker {
             initialDirectory = initialDirectory,
             extensions = extensions?.toTypedArray(),
             multiple = selectionMode is FilePickerSelectionMode.Multiple,
-            parentWindow = parentWindow?.windowHandle ?: 0L,
+            parentWindow = 0L,
         )
     }
 
@@ -79,12 +79,11 @@ internal object PlatformFilePicker {
     fun createDirectoryPickerHandle(
         initialDirectory: String?,
         title: String?,
-        parentWindow: ComposeWindow? = null,
     ): Long {
         return NativeFilePickerBridge.createDirectoryDialog(
             title = title,
             initialDirectory = initialDirectory,
-            parentWindow = parentWindow?.windowHandle ?: 0L,
+            parentWindow = 0L,
         )
     }
 
@@ -97,14 +96,13 @@ internal object PlatformFilePicker {
         baseName: String,
         extension: String,
         title: String? = null,
-        parentWindow: ComposeWindow? = null,
     ): Long {
         return NativeFilePickerBridge.createSaveDialog(
             title = title,
             initialDirectory = initialDirectory,
             defaultName = suggestedFileName(baseName, extension),
             extension = extension,
-            parentWindow = parentWindow?.windowHandle ?: 0L,
+            parentWindow = 0L,
         )
     }
 

@@ -413,3 +413,63 @@ mod macos_domain {
         );
     }
 }
+
+#[test]
+fn actual_jni_creates_only_unparented_configs_for_all_three_kinds() {
+    use super::{
+        Java_io_github_apdelrahman1911_nativecmpkit_picker_platform_NativeFilePickerBridge_createDirectoryDialog as create_directory,
+        Java_io_github_apdelrahman1911_nativecmpkit_picker_platform_NativeFilePickerBridge_createFileDialog as create_file,
+        Java_io_github_apdelrahman1911_nativecmpkit_picker_platform_NativeFilePickerBridge_createSaveDialog as create_save,
+    };
+    use jni::objects::JClass;
+
+    let mut env = vm().attach_current_thread().unwrap();
+    for parent in [i64::MIN, -1, 1, i64::MAX, 0] {
+        for kind in 0..3 {
+            // SAFETY: these calls synchronously borrow the attached thread's JNI frame.
+            let entry = unsafe { env.unsafe_clone() };
+            let handle = match kind {
+                0 => create_file(
+                    entry,
+                    JClass::default(),
+                    JString::default(),
+                    JString::default(),
+                    JObjectArray::default(),
+                    jni::sys::JNI_FALSE,
+                    parent,
+                ),
+                1 => create_directory(
+                    entry,
+                    JClass::default(),
+                    JString::default(),
+                    JString::default(),
+                    parent,
+                ),
+                _ => create_save(
+                    entry,
+                    JClass::default(),
+                    JString::default(),
+                    JString::default(),
+                    JString::default(),
+                    JString::default(),
+                    parent,
+                ),
+            };
+            if parent == 0 {
+                assert!(handle > 0);
+                assert!(!env.exception_check().unwrap());
+                assert!(super::configs().lease(handle).is_ok());
+                super::configs().close(handle).unwrap();
+            } else {
+                assert_eq!(0, handle);
+                let failure = env.exception_occurred().unwrap();
+                assert!(!failure.is_null());
+                env.exception_clear().unwrap();
+                assert!(env
+                    .is_instance_of(&failure, "java/lang/IllegalArgumentException")
+                    .unwrap());
+                env.delete_local_ref(failure).unwrap();
+            }
+        }
+    }
+}

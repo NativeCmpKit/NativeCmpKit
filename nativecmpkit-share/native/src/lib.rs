@@ -218,3 +218,22 @@ fn cancel_share(id: i64) {
     #[cfg(not(target_os = "macos"))]
     registry().finish(id, operation::DISMISSED);
 }
+
+#[cfg(test)]
+mod parent_tests {
+    #[test]
+    fn legacy_parent_addresses_fail_before_admission() {
+        use super::{begin_share, registry, ShareData};
+
+        for parent in [i64::MIN, -1, 1, i64::MAX] {
+            let data = ShareData {
+                text: Some("share test".into()),
+                url: None,
+                paths: Vec::new(),
+                subject: None,
+            };
+            assert_eq!(0, begin_share(data, parent));
+        }
+        assert_eq!(0, registry().len());
+    }
+}

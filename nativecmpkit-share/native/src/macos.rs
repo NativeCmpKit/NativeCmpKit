@@ -2,17 +2,23 @@
 //! this table owns every picker/delegate/service until main-thread cleanup acknowledges completion.
 use super::operation::{Completion, DISMISSED, FAILED, SUCCESS, UNAVAILABLE};
 use super::{registry, ShareData};
+use block2::RcBlock;
 use objc2::rc::{autoreleasepool, Retained};
-use objc2::runtime::{AnyClass, AnyObject, AnyProtocol, ClassBuilder, Sel};
+use objc2::runtime::{AnyClass, AnyObject, AnyProtocol, ClassBuilder, ProtocolObject, Sel};
 use objc2::{msg_send, sel, AllocAnyThread, ClassType, MainThreadMarker};
-use objc2_app_kit::{NSApplication, NSSharingService, NSSharingServicePicker, NSView, NSWindow};
+use objc2_app_kit::{
+    NSApplication, NSSharingService, NSSharingServicePicker, NSView, NSWindow,
+    NSWindowWillCloseNotification,
+};
 use objc2_foundation::{
-    NSArray, NSObject, NSObjectProtocol, NSPoint, NSRect, NSRectEdge, NSSize, NSString, NSURL,
+    NSArray, NSNotification, NSNotificationCenter, NSObject, NSObjectProtocol, NSPoint, NSRect,
+    NSRectEdge, NSSize, NSString, NSURL,
 };
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ffi::c_void;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::ptr::NonNull;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 
 // The explicit harness runs on the process Main thread; ordinary Rust #[test] workers do not.
@@ -21,14 +27,80 @@ use std::sync::{Arc, OnceLock};
 #[path = "../tests/appkit_lifecycle/cases.rs"]
 pub(crate) mod lifecycle_tests;
 
+/// A main-thread owner for the original key window and its attachment.
+struct ParentWindowLease {
+    window: Retained<NSWindow>,
+    view: Retained<NSView>,
+    closed: Arc<AtomicBool>,
+    center: Retained<NSNotificationCenter>,
+    observer: Retained<ProtocolObject<dyn NSObjectProtocol>>,
+    _main: MainThreadMarker,
+}
+
+impl ParentWindowLease {
+    fn acquire(main: MainThreadMarker, id: i64) -> Option<Self> {
+        let window = NSApplication::sharedApplication(main).keyWindow()?;
+        let view = window.contentView()?;
+        let center = NSNotificationCenter::defaultCenter();
+        let closed = Arc::new(AtomicBool::new(false));
+        let on_close = RcBlock::new({
+            let closed = closed.clone();
+            move |_: NonNull<NSNotification>| {
+                closed.store(true, Ordering::Release);
+                // Cleanup can call AppKit and must run outside the notification stack.
+                finish_later(id, DISMISSED);
+            }
+        });
+        // SAFETY: observe only this retained NSWindow. The block captures only
+        // thread-safe data and the returned token is removed before release.
+        let observer = unsafe {
+            center.addObserverForName_object_queue_usingBlock(
+                Some(NSWindowWillCloseNotification),
+                Some(&window),
+                None,
+                &on_close,
+            )
+        };
+        let lease = Self {
+            window,
+            view,
+            closed,
+            center,
+            observer,
+            _main: main,
+        };
+        lease.is_valid().then_some(lease)
+    }
+
+    fn is_valid(&self) -> bool {
+        !self.closed.load(Ordering::Acquire)
+            && self.window.isVisible()
+            && !self.window.isMiniaturized()
+            && !self.view.isHiddenOrHasHiddenAncestor()
+            && self
+                .window
+                .contentView()
+                .is_some_and(|view| Retained::as_ptr(&view) == Retained::as_ptr(&self.view))
+            && self
+                .view
+                .window()
+                .is_some_and(|window| Retained::as_ptr(&window) == Retained::as_ptr(&self.window))
+    }
+}
+
+impl Drop for ParentWindowLease {
+    fn drop(&mut self) {
+        // SAFETY: this exact token was registered with this center on AppKit Main.
+        unsafe { self.center.removeObserver((&*self.observer).as_ref()) };
+    }
+}
+
 struct UiOperation {
     picker: Retained<NSSharingServicePicker>,
     delegate: Retained<AnyObject>,
     service: Option<Retained<NSSharingService>>,
     subject: Option<Retained<NSString>>,
-    // Retain the anchor and the items even if the originating JVM window goes away.
-    _window: Retained<NSWindow>,
-    _view: Retained<NSView>,
+    parent: ParentWindowLease,
     _items: Retained<NSArray<NSObject>>,
     _completion: Arc<Completion>,
 }
@@ -82,15 +154,11 @@ fn present_on_main(id: i64, completion: Arc<Completion>, data: ShareData) {
         registry().finish(id, FAILED);
         return;
     };
-    let app = NSApplication::sharedApplication(main);
-    let Some(window) = app.keyWindow() else {
+    let Some(parent) = ParentWindowLease::acquire(main, id) else {
         registry().finish(id, UNAVAILABLE);
         return;
     };
-    let Some(view) = window.contentView() else {
-        registry().finish(id, UNAVAILABLE);
-        return;
-    };
+    let view = parent.view.clone();
 
     let mut items: Vec<Retained<NSObject>> = Vec::new();
     if let Some(text) = data.text {
@@ -132,6 +200,11 @@ fn present_on_main(id: i64, completion: Arc<Completion>, data: ShareData) {
         ),
         NSSize::new(1.0, 1.0),
     );
+    if !parent.is_valid() {
+        drop(parent);
+        registry().finish(id, DISMISSED);
+        return;
+    }
     // Store native owners before any call that can invoke a delegate. Do not hold a RefCell borrow
     // over an Objective-C call: AppKit is allowed to call back synchronously.
     UI_OPERATIONS.with(|operations| {
@@ -142,8 +215,7 @@ fn present_on_main(id: i64, completion: Arc<Completion>, data: ShareData) {
                 delegate: delegate.clone(),
                 service: None,
                 subject,
-                _window: window,
-                _view: view.clone(),
+                parent,
                 _items: items,
                 _completion: completion.clone(),
             },
@@ -165,7 +237,11 @@ fn finish_on_main(id: i64, result: i32) {
         return;
     }
     let operation = UI_OPERATIONS.with(|operations| operations.borrow_mut().remove(&id));
+    let mut result = result;
     if let Some(operation) = operation {
+        if result == SUCCESS && !operation.parent.is_valid() {
+            result = DISMISSED;
+        }
         // close() calls didChoose(nil) if a delegate is still installed, so detach first.
         operation.picker.setDelegate(None);
         if let Some(service) = &operation.service {

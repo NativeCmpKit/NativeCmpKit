@@ -202,6 +202,52 @@ fn with_window(body: impl FnOnce(&NSWindow)) {
     drain_main();
 }
 
+fn parent_attachment_and_visibility() {
+    with_window(|window| {
+        let main = MainThreadMarker::new().unwrap();
+        let parent = ParentWindowLease::acquire(main, 0).expect("Visible window must be retained");
+        assert!(parent.is_valid());
+        window.orderOut(None);
+        assert!(!parent.is_valid());
+        window.makeKeyAndOrderFront(None);
+        window.setContentView(None);
+        assert!(!parent.is_valid());
+        assert!(parent.view.window().is_none());
+    });
+}
+
+fn parent_close_racing_cancellation() {
+    for cancel in [false, true] {
+        with_window(|_| {
+            fn close_parent() {
+                let window = TEST_WINDOW.with(|window| window.borrow().as_ref().unwrap().clone());
+                window.close();
+            }
+            let id = begin();
+            let control = if cancel {
+                when_live(id, |id| {
+                    close_parent();
+                    cancel_share(id);
+                })
+            } else {
+                when_live(id, |_| close_parent())
+            };
+            if cancel {
+                // Wait for actual cleanup. A removed registry entry alone is insufficient.
+                pump_until("Parent close failed to release the AppKit anchor", || {
+                    live_count() == 0
+                        && registry().len() == 0
+                        && WITNESSES.with(|witnesses| !witnesses.borrow().is_empty())
+                });
+            } else {
+                wait_result(id, DISMISSED);
+            }
+            control.join().unwrap();
+            assert_released();
+        });
+    }
+}
+
 fn cancel_before_dispatch() {
     let id = begin();
     assert_eq!(1, registry().len());
@@ -553,6 +599,18 @@ pub(crate) fn run() {
         [] => FINITE.to_vec(),
         [selector] if selector == "--case=stress_2048" => {
             vec![("stress_2048", stress_2048 as fn())]
+        }
+        [selector] if selector == "--case=parent_attachment_and_visibility" => {
+            vec![(
+                "parent_attachment_and_visibility",
+                parent_attachment_and_visibility as fn(),
+            )]
+        }
+        [selector] if selector == "--case=parent_close_racing_cancellation" => {
+            vec![(
+                "parent_close_racing_cancellation",
+                parent_close_racing_cancellation as fn(),
+            )]
         }
         [selector] => FINITE
             .iter()

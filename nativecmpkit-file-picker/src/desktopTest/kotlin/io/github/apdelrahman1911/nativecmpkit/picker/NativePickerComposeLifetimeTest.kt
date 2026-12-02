@@ -41,7 +41,7 @@ import kotlin.test.assertTrue
  * Actual Compose/packaged JNI owners. Three portable methods intercept only per-instance
  * scheduling/result transport; real configuration allocation/build/close are retained.
  * Three Linux methods operate the actual private GTK portal, not a mock chooser.
- * No raw parent is used: native peer acquisition/thread affinity is separate IO-023.
+ * The public first-launch case supplies its Compose window as the picker lifetime owner.
  */
 class NativePickerComposeLifetimeTest {
     @Test fun composeDisposalBeforeQueuedJniEntryDoesNotAllocateOrShow() = runBlocking {
@@ -180,7 +180,7 @@ class NativePickerComposeLifetimeTest {
         requireLinuxPortal()
         val root = Files.createTempDirectory("nck-picker-native-").toFile()
         val file = File(root, "selected.txt").apply { writeBytes(byteArrayOf(0, 1, 127, -128, -1)) }
-        val host = Host(immediate = true, directory = root.absolutePath)
+        val host = Host(immediate = true, directory = root.absolutePath, useWindowAsParent = true)
         var title = host.title
         try {
             host.ready()
@@ -191,7 +191,7 @@ class NativePickerComposeLifetimeTest {
                 host.launch() // Reject double launch while preserving the current actual dialog.
                 assertEquals(round + 1, host.errors.size)
                 val nextTitle = "NativeCmpKit-next-${UUID.randomUUID()}"
-                host.update(mode = FilePickerSelectionMode.Multiple(5), version = round + 1, title = nextTitle)
+                host.update(mode = FilePickerSelectionMode.Multiple(5), version = round + 1, parent = host.window, title = nextTitle)
                 assertEquals(title, dialogName(native)) // New settings cannot reconfigure the already-visible session.
                 selectFile(native, file)
                 awaitCondition { host.results.size == round + 1 }
@@ -216,18 +216,18 @@ class NativePickerComposeLifetimeTest {
             try {
                 PlatformFilePicker.pick(directory, type, mode, title, parent) // Actual owning implementation/OS modal.
             } finally { finished.countDown() }
-        }, immediate = true)
+        }, immediate = true, useWindowAsParent = true)
         try {
             host.ready()
             val native = awaitDialog(host.title)
             assertTrue(native > 0)
             host.close()
             assertTrue(host.windowClosed())
-            // Synchronous rfd cannot promise prompt OS dismissal. The actual in-flight worker
-            // keeps its lease until the user cancels; closing Compose must not free it first.
+            // Closing the Compose parent retires the ID. The in-flight native show owns
+            // its config until the portal closes the chooser and returns.
             cancelDialogIfPresent(host.title)
+            awaitLatch(finished)
             awaitCondition { visibleDialogs(host.title).isEmpty() }
-            awaitLatch(finished) // Real worker returned and native owning finally ran; not just a quiet delay.
             assertTrue(host.results.isEmpty() && host.errors.isEmpty())
             host.launch()
             delay(150)
@@ -271,6 +271,7 @@ class NativePickerComposeLifetimeTest {
         val operation: (suspend (String?, FilePickerFileType, FilePickerSelectionMode, String?, ComposeWindow?) -> List<File>)? = null,
         immediate: Boolean = false,
         directory: String? = null,
+        useWindowAsParent: Boolean = false,
     ) : AutoCloseable {
         val launcher = AtomicReference<FilePickerLauncher>()
         val results = ConcurrentLinkedQueue<Delivery>()
@@ -289,6 +290,9 @@ class NativePickerComposeLifetimeTest {
             ComposeWindow().apply {
                 title = "NativeCmpKit-owned-library-host"
                 setSize(480, 240)
+                if (useWindowAsParent) {
+                    settings = FilePickerSettings(settings.title, settings.initialDirectory, parentWindow = this)
+                }
                 setContent {
                     val currentVersion = version
                     val currentChange = changeToken

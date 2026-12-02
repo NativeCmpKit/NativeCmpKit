@@ -111,7 +111,9 @@ private suspend fun shareWithNative(content: ShareContent, options: ShareOptions
     val subject = when (content) { is ShareContent.Text -> content.subject; is ShareContent.Url -> content.subject; is ShareContent.File -> content.subject; is ShareContent.Files -> content.subject }
     // This JNI call only allocates an ID/schedules Main. It never waits for UI completion, so
     // cancellation cannot lose an operation ID across a dispatcher handoff.
-    val id = NativeShareBridge.beginShareSheet(text, url, files.map { it.absolutePath }.toTypedArray(), subject, 0L)
+    val id = NativeShareBridge.beginShareSheet(
+        text, url, files.map { it.absolutePath }.toTypedArray(), subject, NativeShareBridge.FOCUSED_WINDOW,
+    )
     if (id == NativeShareBridge.REQUEST_BUSY) return ShareOutcome.Busy
     if (id <= 0) return ShareOutcome.Unavailable("No active native window/share service")
     return try {

@@ -9,9 +9,8 @@ internal data class DesktopFilePickerSettings(
     override val initialDirectory: String? = null,
     override val imageRepresentationMode: ImageRepresentationMode = ImageRepresentationMode.Compatible,
     /**
-     * The parent window for the file picker dialog.
-     * On Windows this ensures the dialog appears in front of the app window.
-     * On macOS/Linux this is optional.
+     * The Compose window whose lifetime governs the picker request.
+     * The platform chooser is opened as a standalone dialog.
      */
     val parentWindow: ComposeWindow? = null,
 ) : FilePickerSettings

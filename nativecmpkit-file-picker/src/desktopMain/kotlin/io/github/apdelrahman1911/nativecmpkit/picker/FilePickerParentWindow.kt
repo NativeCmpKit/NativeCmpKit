@@ -10,8 +10,8 @@ import androidx.compose.ui.window.FrameWindowScope
  * CompositionLocal for providing a parent [ComposeWindow] to all file pickers
  * in the composition tree.
  *
- * When provided, all [rememberFilePickerLauncher] calls will use this window
- * as the parent for native dialogs, unless overridden via [FilePickerSettings.parentWindow].
+ * When provided, [rememberFilePickerLauncher] ties requests to this window's lifetime,
+ * unless overridden via [FilePickerSettings.parentWindow].
  *
  * Use [ProvideFilePickerParentWindow] for convenient setup.
  */
