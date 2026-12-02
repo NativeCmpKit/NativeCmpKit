@@ -15,6 +15,7 @@ from pathlib import Path
 import platform as host_platform
 import re
 import shutil
+import stat
 import struct
 import subprocess
 import tempfile
@@ -35,9 +36,45 @@ GIT_SHA = re.compile(r"[0-9a-f]{40}\Z")
 VERSION = re.compile(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?\Z")
 
 
+NATIVE_SHARED_INPUTS = (
+    "rust-toolchain.toml",
+    "scripts/native/artifacts.py",
+    "convention-plugins/src/main/kotlin/NativeLibraries.kt",
+)
+CARGO_CONFIG_INPUTS = (
+    ".cargo/config",
+    ".cargo/config.toml",
+)
+
+
+def _open_regular(path: Path):
+    """Open a regular leaf without following a symlink on supported hosts.
+
+    Parent directories must remain owner-controlled and stable during validation;
+    this helper does not provide an adversarial directory-mutation sandbox.
+    """
+    if path.is_symlink():
+        raise ValueError("Symlink is not a native input")
+    descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+                         | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NONBLOCK", 0))
+    try:
+        if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+            raise ValueError("Native input must be a regular file")
+        return os.fdopen(descriptor, "rb")
+    except BaseException:
+        os.close(descriptor)
+        raise
+
+
+def _copy_regular(source: Path, destination: Path) -> None:
+    """Copy an opened regular source into a newly owned staging leaf."""
+    with _open_regular(source) as stream, destination.open("xb") as output:
+        shutil.copyfileobj(stream, output)
+
+
 def digest(path: Path) -> str:
     result = hashlib.sha256()
-    with path.open("rb") as stream:
+    with _open_regular(path) as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             result.update(block)
     return result.hexdigest()
@@ -123,11 +160,10 @@ def expected_source_files(root: Path, module: str) -> dict[str, str]:
     for relative, path in _regular_files(root, root / module / "src/desktopMain/kotlin"):
         files[relative] = digest(path)
     required = [f"{module}/native/Cargo.toml", f"{module}/native/Cargo.lock", f"{module}/build.gradle.kts",
-                "rust-toolchain.toml", "scripts/native/artifacts.py",
-                "convention-plugins/src/main/kotlin/NativeLibraries.kt"]
+                *NATIVE_SHARED_INPUTS]
     for relative in required:
         files[relative] = digest(safe_file(root, relative))
-    for relative in [".cargo/config", ".cargo/config.toml", f"{module}/.cargo/config", f"{module}/.cargo/config.toml"]:
+    for relative in [*CARGO_CONFIG_INPUTS, f"{module}/.cargo/config", f"{module}/.cargo/config.toml"]:
         if (root / relative).exists() or (root / relative).is_symlink():
             files[relative] = digest(safe_file(root, relative))
     return dict(sorted(files.items()))
@@ -159,13 +195,23 @@ def crate_version(root: Path, module: str) -> str:
     return value
 
 
-def git_provenance(root: Path) -> tuple[str, bool]:
+def git_provenance(root: Path, module: str | None = None) -> tuple[str, bool]:
+    """Scope provenance to one module, or both modules for cross-module verification."""
+    sources = set()
+    scope = [*NATIVE_SHARED_INPUTS, *CARGO_CONFIG_INPUTS]
+    for name in (MODULE_STEMS if module is None else (module,)):
+        sources.update(expected_source_files(root, name))
+        scope.extend([f"{name}/native", f"{name}/src/desktopMain/kotlin", f"{name}/build.gradle.kts",
+                      f"{name}/.cargo/config", f"{name}/.cargo/config.toml"])
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
     if not GIT_SHA.fullmatch(revision):
         raise ValueError("Native source provenance requires a full Git commit SHA")
-    # Store a boolean only, never machine paths or status/terminal transcripts.
-    dirty = bool(subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=normal"], cwd=root))
-    return revision, dirty
+    status = subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=normal", "--", *scope],
+                                     cwd=root)
+    # Ignored native inputs (including Cargo.lock) are absent from porcelain status.
+    tracked = subprocess.check_output(["git", "ls-files", "-z", "--", *scope], cwd=root)
+    tracked_paths = {os.fsdecode(path) for path in tracked.split(b"\0") if path}
+    return revision, bool(status) or not sources.issubset(tracked_paths)
 
 
 def current_platform() -> str:
@@ -185,7 +231,7 @@ def current_platform() -> str:
 def validate_binary(path: Path, platform: str) -> None:
     """Check actual container/CPU headers in addition to hashes (not a JNI ABI test)."""
     spec = SUPPORTED_PLATFORMS[platform]
-    with path.open("rb") as stream:
+    with _open_regular(path) as stream:
         header = stream.read(64)
         if spec["format"] == "elf":
             if len(header) < 64 or header[:6] != b"\x7fELF\x02\x01" or struct.unpack_from("<H", header, 18)[0] != spec["machine"]:
@@ -309,7 +355,7 @@ def assemble(root: Path, module: str, resource_root: Path, destination: Path, pl
             for relative in [binary_relative_path(module, platform), manifest_relative_path(module, platform)]:
                 target = staged / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(safe_file(resource_root, relative), target)
+                _copy_regular(safe_file(resource_root, relative), target)
         # Recheck staged bytes to catch changed source inputs during copying.
         validate_bundle(root, module, staged, platforms, **kwargs)
         _replace_directory(staged, destination)
@@ -338,7 +384,7 @@ def build(root: Path, module: str, platform: str, destination: Path, cargo_targe
     if not VERSION.fullmatch(version):
         raise ValueError("Invalid native library version")
     sources = expected_source_files(root, module)
-    revision, dirty = git_provenance(root)
+    revision, dirty = git_provenance(root, module)
     pinned = toolchain(root)
     env = _build_environment()
     prefix = ["rustup", "run", pinned]
@@ -351,7 +397,7 @@ def build(root: Path, module: str, platform: str, destination: Path, cargo_targe
                     "--target-dir", str(cargo_target)], cwd=root / module / "native", env=env, check=True)
     binary = cargo_target / target / "release" / native_filename(module, platform)
     validate_binary(binary, platform)
-    if expected_source_files(root, module) != sources or git_provenance(root) != (revision, dirty):
+    if expected_source_files(root, module) != sources or git_provenance(root, module) != (revision, dirty):
         raise ValueError("Native build inputs/revision changed during compilation; rebuild stable inputs")
     manifest = {"schemaVersion": SCHEMA_VERSION, "module": module, "platform": platform,
                 "rustTarget": target, "filename": binary.name, "sha256": digest(binary), "size": binary.stat().st_size,
@@ -364,7 +410,7 @@ def build(root: Path, module: str, platform: str, destination: Path, cargo_targe
         staged = Path(tmp) / "resources"
         out_binary = staged / binary_relative_path(module, platform)
         out_binary.parent.mkdir(parents=True)
-        shutil.copyfile(binary, out_binary)
+        _copy_regular(binary, out_binary)
         out_manifest = staged / manifest_relative_path(module, platform)
         out_manifest.parent.mkdir(parents=True)
         out_manifest.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -455,7 +501,7 @@ def main() -> int:
         if args.platform and args.full_matrix:
             parser.error("Choose --platform OR --full-matrix, not both")
         platforms = list(SUPPORTED_PLATFORMS) if args.full_matrix else [args.platform or current_platform()]
-        revision, dirty = git_provenance(root)
+        revision, dirty = git_provenance(root, args.module)
         if args.require_clean and dirty:
             raise ValueError("Full release assembly requires the current checkout to be clean too")
         options = dict(require_clean=args.require_clean, expected_revision=revision, expected_version=args.version)

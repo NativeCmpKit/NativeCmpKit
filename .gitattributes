@@ -17,3 +17,17 @@ licenses/native-dependency-supplements/** -text
 # The pinned author's Apache text ends with an additional LF. Keep those bytes;
 # only this file's blank-at-EOF check is exempt, not other whitespace checks.
 licenses/native-dependency-supplements/jni-sys-macros-0.4.1/LICENSE-APACHE whitespace=-blank-at-eof
+
+# Native manifests bind the exact source bytes across builder platforms.
+/nativecmpkit-file-picker/native/** text eol=lf
+/nativecmpkit-file-picker/src/desktopMain/kotlin/** text eol=lf
+/nativecmpkit-file-picker/build.gradle.kts text eol=lf
+/nativecmpkit-file-picker/.cargo/* text eol=lf
+/nativecmpkit-share/native/** text eol=lf
+/nativecmpkit-share/src/desktopMain/kotlin/** text eol=lf
+/nativecmpkit-share/build.gradle.kts text eol=lf
+/nativecmpkit-share/.cargo/* text eol=lf
+/.cargo/* text eol=lf
+/rust-toolchain.toml text eol=lf
+/scripts/native/artifacts.py text eol=lf
+/convention-plugins/src/main/kotlin/NativeLibraries.kt text eol=lf

@@ -3,8 +3,10 @@
 
 ## Publication status
 
-The coordinates below describe this development branch. The repository’s published preview
-uses a separate set of coordinates documented on `main`:
+For the published preview, use the [installation instructions for v0.1.0-preview.1](https://github.com/NativeCmpKit/NativeCmpKit/blob/v0.1.0-preview.1/docs/installation.md).
+
+NativeCmpKit `0.1.0-SNAPSHOT` on `development/preview-hardening` is unpublished.
+The following coordinates describe that development version.
 
 ```kotlin
 // Future coordinates only — do not expect these to resolve from Maven Central yet.

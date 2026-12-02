@@ -17,7 +17,11 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.io.IOException
 import kotlinx.io.RawSource
-import kotlinx.io.okio.asOkioSource
+import kotlinx.io.readByteArray
+import okio.Buffer
+import okio.BufferedSource
+import okio.Source
+import okio.Timeout
 import okio.buffer
 
 expect fun coil3.PlatformContext.toNativeCmpKitPlatformContext(): PlatformContext
@@ -30,6 +34,8 @@ class KmpFileFetcher(
     private var maxInMemoryBytes: Int = DEFAULT_BROWSER_MAX_BYTES
     private var sourceOpener: suspend (PlatformContext) -> RawSource = { context -> file.source(context) }
 
+    private var wrapSource: (BufferedSource) -> ImageSource = { ImageSource(it, options.fileSystem) }
+
     /** Native/JVM sources stream. Browsers must buffer, so they have an explicit configurable cap. */
     constructor(file: KmpFile, options: Options, maxInMemoryBytes: Int) : this(file, options) {
         require(maxInMemoryBytes >= 0) { "maxInMemoryBytes must not be negative" }
@@ -41,7 +47,9 @@ class KmpFileFetcher(
         options: Options,
         maxInMemoryBytes: Int,
         sourceOpener: suspend (PlatformContext) -> RawSource,
+        wrapSource: (BufferedSource) -> ImageSource,
     ) : this(file, options, maxInMemoryBytes) {
+        this.wrapSource = wrapSource
         this.sourceOpener = sourceOpener
     }
 
@@ -54,16 +62,18 @@ class KmpFileFetcher(
                 throw IOException("Browser image exceeds the $maxInMemoryBytes byte in-memory limit")
             }
         }
-        val source = sourceOpener(context).asOkioSource().buffer()
+        var opened: RawSource? = null
         try {
+            val raw = sourceOpener(context)
+            opened = raw
             currentCoroutineContext().ensureActive()
             return SourceFetchResult(
-                source = ImageSource(source = source, fileSystem = options.fileSystem),
+                source = wrapSource(KmpFileOkioSource(raw).buffer()),
                 mimeType = file.getMimeType(context),
                 dataSource = if (browserFileBuffering) DataSource.MEMORY else DataSource.DISK,
             ) // Coil now owns/ closes the stream, including its iOS security-scope lease.
         } catch (failure: Throwable) {
-            try { source.close() } catch (cleanup: Throwable) { failure.addSuppressed(cleanup) }
+            try { opened?.close() } catch (cleanup: Throwable) { failure.addSuppressed(cleanup) }
             throw failure
         }
     }
@@ -92,7 +102,62 @@ class KmpFileFetcher(
             file: KmpFile,
             options: Options,
             maxInMemoryBytes: Int = DEFAULT_BROWSER_MAX_BYTES,
+            wrapSource: (BufferedSource) -> ImageSource = { ImageSource(it, options.fileSystem) },
             sourceOpener: suspend (PlatformContext) -> RawSource,
-        ): KmpFileFetcher = KmpFileFetcher(file, options, maxInMemoryBytes, sourceOpener)
+        ): KmpFileFetcher = KmpFileFetcher(file, options, maxInMemoryBytes, sourceOpener, wrapSource)
+    }
+}
+
+/**
+ * Adapts a [RawSource] to [okio.Source] for Coil while bounding every underlying read to
+ * [READ_BUFFER_SIZE] bytes. Closing this source closes the raw source exactly once, so the
+ * successful [SourceFetchResult] can hand ownership to Coil without retaining a second copy.
+ *
+ * A raw read that appends bytes and then throws leaves those bytes buffered here. The next
+ * read delivers them before touching the raw source again, so no successfully read bytes are
+ * lost and the returned count always matches the bytes appended to the caller's sink.
+ */
+internal class KmpFileOkioSource(
+    private val rawSource: RawSource,
+) : Source {
+
+    private val chunk = kotlinx.io.Buffer()
+    private var closed = false
+
+    override fun read(sink: Buffer, byteCount: Long): Long {
+        check(!closed) { "closed" }
+        require(byteCount >= 0L) { "byteCount < 0: $byteCount" }
+        if (byteCount == 0L) return 0L
+
+        if (chunk.size > 0L) {
+            // Deliver bytes retained by a previous raw read that appended them and then threw.
+            val retainedCount = minOf(byteCount, chunk.size, READ_BUFFER_SIZE.toLong())
+            val retained = chunk.readByteArray(retainedCount.toInt())
+            sink.write(retained)
+            return retained.size.toLong()
+        }
+
+        val requested = minOf(byteCount, READ_BUFFER_SIZE.toLong())
+        val read = rawSource.readAtMostTo(chunk, requested)
+        if (read == -1L && chunk.size == 0L) return -1L
+        if (read !in 1L..requested || chunk.size != read) {
+            val appended = chunk.size
+            chunk.clear()
+            throw IOException("RawSource returned $read for a request of $requested and appended $appended")
+        }
+        sink.write(chunk.readByteArray(read.toInt()))
+        return read
+    }
+
+    override fun timeout(): Timeout = Timeout.NONE
+
+    override fun close() {
+        if (closed) return
+        closed = true
+        rawSource.close()
+    }
+
+    internal companion object {
+        internal const val READ_BUFFER_SIZE: Int = 8 * 1024
     }
 }

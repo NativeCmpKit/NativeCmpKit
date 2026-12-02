@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import subprocess
 import struct
 import tempfile
 import unittest
@@ -75,6 +76,41 @@ class NativeArtifactsTest(unittest.TestCase):
     def validate(self, **kwargs):
         return a.validate_bundle(self.root, self.module, self.resources, [self.platform],
                                  expected_revision=self.revision, expected_version="0.1.0-preview.1", **kwargs)
+
+    def test_provenance_is_scoped_and_detects_ignored_native_inputs(self):
+        def git(*args):
+            subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True)
+
+        git("init")
+        self.write(".gitignore", "ignored.rs\nCargo.lock\n")
+        git("add", ".")
+        git("-c", "user.name=fixture", "-c", "user.email=f@example.invalid", "commit", "-m", "fixture")
+        self.assertTrue(a.git_provenance(self.root, self.module)[1])
+        git("add", "-f", f"{self.module}/native/Cargo.lock")
+        git("-c", "user.name=fixture", "-c", "user.email=f@example.invalid", "commit", "-m", "lock")
+        self.assertTrue(a.git_provenance(self.root)[1])  # The other module still has an ignored lock.
+        self.write("unrelated.txt", "unrelated change")
+        self.assertFalse(a.git_provenance(self.root, self.module)[1])
+        self.write(f"{self.module}/native/src/ignored.rs", "ignored source")
+        self.assertTrue(a.git_provenance(self.root, self.module)[1])
+
+    @unittest.skipUnless(hasattr(os, "O_NOFOLLOW"), "requires no-follow descriptor support")
+    def test_descriptor_open_refuses_leaf_swapped_after_path_check(self):
+        path = self.write("input", "original")
+        other = self.write("other", "replacement")
+        real_open = os.open
+
+        def swap(leaf, flags):
+            path.unlink()
+            path.symlink_to(other)
+            return real_open(leaf, flags)
+
+        for operation in (lambda: a.digest(path), lambda: a._copy_regular(path, self.root / "output")):
+            with patch.object(os, "open", side_effect=swap), self.assertRaises(OSError):
+                operation()
+            path.unlink()
+            self.write("input", "original")
+        self.assertFalse((self.root / "output").exists())
 
     def test_complete_host_manifest_accepted(self):
         self.bundle()
