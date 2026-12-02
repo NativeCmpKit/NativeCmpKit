@@ -60,9 +60,10 @@ class NativeConsumerCarriageTest(unittest.TestCase):
 
     def test_exact_consumer_and_inert_material_files_are_independent_byte_copies(self):
         report = self.prepare()
-        self.assertEqual(41, len(report["files"]))
-        self.assertEqual(19, report["consumer_source_count"])
+        self.assertEqual(42, len(report["files"]))
+        self.assertEqual(20, report["consumer_source_count"])
         self.assertEqual(22, report["inert_original_material_count"])
+        self.assertTrue((self.output / 'independent-consumer/karma.config.d/packaged-webview-timeout.js').is_file())
         self.assertEqual(report, carriage.verify(self.source, self.output, expected_source_revision=self.revision))
         for record in report["files"]:
             original = self.source / record["source"]
@@ -70,7 +71,7 @@ class NativeConsumerCarriageTest(unittest.TestCase):
             self.assertEqual(original.read_bytes(), copied.read_bytes())
             self.assertNotEqual(original.stat().st_ino, copied.stat().st_ino)
             self.assertEqual(1, copied.stat().st_nlink)
-        self.assertEqual(42, len([path for path in self.output.rglob('*') if path.is_file()]))
+        self.assertEqual(43, len([path for path in self.output.rglob('*') if path.is_file()]))
         self.assertEqual("7d6b6d5b43f93ae085dc66a3377b3c7967400bf7", report["preserved_native_metadata_producer_revision"])
         self.assertNotEqual(self.revision, report["preserved_native_metadata_producer_revision"])
         for field in ("inert_context_is_native_producer_source_root", "complete_current_native_material_collection",
@@ -105,6 +106,7 @@ class NativeConsumerCarriageTest(unittest.TestCase):
             next(path for path in carriage.MATERIAL_INPUTS
                  if '/metadata-current606/' in path and path.endswith('-file-picker.json')),
             'tests/consumer/src/desktopTest/kotlin/nativecmpkit/consumer/PublishedNativeConsumerTest.kt',
+            'tests/consumer/karma.config.d/packaged-webview-timeout.js',
         )
         for path in selected:
             original = (self.source / path).read_bytes()
@@ -167,7 +169,7 @@ class NativeConsumerCarriageTest(unittest.TestCase):
         with mock.patch.object(carriage, 'verify_material', side_effect=mutate), self.assertRaises(InvalidArtifact):
             self.prepare()
         self.assertTrue(self.output.exists())
-        self.assertEqual(41, len([path for path in self.output.rglob('*') if path.is_file()]))
+        self.assertEqual(42, len([path for path in self.output.rglob('*') if path.is_file()]))
         self.assertFalse((self.output / 'carriage.json').exists())
         self.assertEqual('preserve unrelated material', sentinel.read_text())
 
@@ -208,9 +210,9 @@ class NativeConsumerCarriageTest(unittest.TestCase):
         self.assertNotIn('collect', calls)
         self.assertNotIn('ArtifactVerifier', calls)
         self.assertNotIn('subprocess.run', calls)
-        self.assertEqual(19, len(set(carriage.CONSUMER_FILES)))
+        self.assertEqual(20, len(set(carriage.CONSUMER_FILES)))
         self.assertEqual(22, len(carriage.MATERIAL_INPUTS))
-        self.assertEqual(11, len(carriage.PRESERVED_CONSUMER_INPUTS))
+        self.assertEqual(12, len(carriage.PRESERVED_CONSUMER_INPUTS))
 
 
 if __name__ == '__main__':

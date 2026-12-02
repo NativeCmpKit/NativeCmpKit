@@ -26,6 +26,7 @@ from verify_artifacts import InvalidArtifact
 
 CONSUMER_FILES = (
     "README.md", "build.gradle.kts", "settings.gradle.kts", "gradle.properties",
+    "karma.config.d/packaged-webview-timeout.js",
     "verify_artifacts.py", "native_license_supplements.py", "native_license_legacy_winapi.py",
     "native_license_objc2_material.py", "native_license_material_v2.py",
     "collect_native_licenses.py", "verify_native_test_results.py",
@@ -51,6 +52,7 @@ SCOPE = "Independent full consumer source/checker carriage with inert exact orig
 # Bind the complete publication scope, public API probes, and test methods.
 PRESERVED_CONSUMER_INPUTS = MappingProxyType({
     'build.gradle.kts': '8ab2df8d5288ef3577ea0ddba7c702b2f2b03235f461c1399a735efab6518ea5',
+    'karma.config.d/packaged-webview-timeout.js': '0601a8c20726ba6b7a93563dd255ef25c74f71152be9da103a79be4a2dd639de',
     'src/androidMain/kotlin/nativecmpkit/consumer/PublishedAndroidBindings.kt': '0cf00b18bf3c2a4b6c3e963dd601b22cb00e987923eca2de8abfb91af4438e2a',
     'settings.gradle.kts': '0a5eb5ae6d16ab58dfae5b7d5c99b982184391169fe426c845363da00975544d',
     'gradle.properties': 'bf8bbec28b310adfdc5b6d3319217bc2cf8657f44cdba2f38214eca4035ddf3b',
@@ -159,7 +161,7 @@ def snapshot(root: Path, expected: str) -> tuple[Input, ...]:
         else:
             target = "inert-material-context/metadata/" + Path(relative).name
         held.append(Input(relative, target, payload))
-    require(len(held) == 41 and len({item.target for item in held}) == len(held)
+    require(len(held) == 42 and len({item.target for item in held}) == len(held)
             and sum(len(item.payload) for item in held) <= MAX_INPUT_BYTES,
             "Carriage source/material inventory differs or exceeds its bound")
     # Clean status alone must not admit ignored/untracked input or an edited
