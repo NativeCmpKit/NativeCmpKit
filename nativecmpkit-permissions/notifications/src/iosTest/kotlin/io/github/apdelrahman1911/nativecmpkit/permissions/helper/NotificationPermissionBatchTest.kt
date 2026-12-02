@@ -185,6 +185,38 @@ class NotificationPermissionBatchTest {
         }
     }
 
+    @Test
+    fun callbackFailuresPreserveDeliveryAndAllowFreshRequests() {
+        val center = ControlledNotificationCenter(NotificationAuthorization.NotDetermined)
+        val owner = NotificationAuthorizationOwner(center) { it() }
+        val first = IllegalStateException("first")
+        val second = IllegalArgumentException("second")
+        val results = mutableListOf<Boolean>()
+        owner.launch({ true }) { _, _ -> throw first }
+        owner.launch({ true }) { granted, _ -> results += granted }
+        owner.launch({ true }) { _, _ -> throw second }
+        assertSame(first, kotlin.test.assertFails { center.pending.single()(true, false) })
+        assertEquals(listOf(second), first.suppressedExceptions)
+        center.status = NotificationAuthorization.Authorized
+        owner.launch({ true }) { granted, _ -> results += granted }
+        assertEquals(listOf(true, true), results)
+    }
+
+    @Test
+    fun settingsAndPromptStartupFailuresAllowRetry() {
+        val center = ControlledNotificationCenter(NotificationAuthorization.NotDetermined)
+        val owner = NotificationAuthorizationOwner(center) { it() }
+        for (stage in listOf("settings", "prompt")) {
+            center.failAt = stage
+            kotlin.test.assertFailsWith<IllegalStateException> { owner.launch({ true }) { _, _ -> error("unexpected delivery") } }
+        }
+        center.failAt = null
+        center.status = NotificationAuthorization.Authorized
+        val results = mutableListOf<Boolean>()
+        owner.launch({ true }) { granted, _ -> results += granted }
+        assertEquals(listOf(true), results)
+    }
+
     private class NotificationFixture(status: NotificationAuthorization) {
         val center = ControlledNotificationCenter(status)
         val events = mutableListOf<String>()
@@ -210,10 +242,15 @@ class NotificationPermissionBatchTest {
     }
 
     private class ControlledNotificationCenter(var status: NotificationAuthorization) : RemoteNotificationCenter {
+        var failAt: String? = null
         var prompts = 0
         val pending = mutableListOf<(Boolean, Boolean) -> Unit>()
-        override fun authorizationStatus(onResult: (NotificationAuthorization) -> Unit) = onResult(status)
+        override fun authorizationStatus(onResult: (NotificationAuthorization) -> Unit) {
+            check(failAt != "settings")
+            onResult(status)
+        }
         override fun requestAuthorization(onResult: (Boolean, Boolean) -> Unit) {
+            check(failAt != "prompt")
             prompts++
             pending += onResult
         }

@@ -42,6 +42,29 @@ class NativeLicensesTest(unittest.TestCase):
         texts = licenses.collect_archive(self.archive, "example", "1.0.0", checksum)
         self.assertEqual(b"Copyright Example\nPermission is granted.\n", texts["LICENSE-MIT"])
 
+    def test_commit_on_windows_for_new_and_existing_empty_output(self):
+        metadata = self.metadata(self.make_archive())
+        rename = Path.rename
+        def windows_rename(source, target):
+            if target.exists():
+                raise PermissionError("destination exists")
+            return rename(source, target)
+        with mock.patch.object(Path, "replace", windows_rename), mock.patch.object(Path, "rename", windows_rename):
+            for existed in (False, True):
+                output = self.root / str(existed)
+                if existed:
+                    output.mkdir()
+                self.assertTrue(licenses.collect(metadata, [self.cache], output)["complete_material_collection"])
+                self.assertTrue(any(output.iterdir()))
+
+    def test_failed_commit_restores_empty_output(self):
+        metadata = self.metadata(self.make_archive())
+        output = self.root / "notices"
+        output.mkdir()
+        with mock.patch.object(Path, "rename", side_effect=PermissionError), self.assertRaises(PermissionError):
+            licenses.collect(metadata, [self.cache], output)
+        self.assertEqual([], list(output.iterdir()))
+
     def test_wrong_archive_checksum_rejected(self):
         self.make_archive()
         with self.assertRaises(InvalidArtifact):

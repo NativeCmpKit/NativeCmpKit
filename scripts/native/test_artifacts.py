@@ -38,6 +38,16 @@ class NativeArtifactsTest(unittest.TestCase):
         path.write_text(text, encoding="utf-8")
         return path
 
+    def test_manifest_limit_applies_to_the_open_stream(self):
+        path = self.write("manifest.json", "{}")
+        from io import BytesIO
+        stream = BytesIO(b" " * 8 + b"{}")
+        with patch.object(a, "MAX_MANIFEST_BYTES", 8), patch.object(a, "_open_regular", return_value=stream) as opened:
+            with patch.object(stream, "read", wraps=stream.read) as read, self.assertRaisesRegex(ValueError, "bounded size"):
+                a.load_manifest(path)
+            read.assert_called_once_with(9)
+        opened.assert_called_once_with(path)
+
     def header(self, platform):
         spec = a.SUPPORTED_PLATFORMS[platform]
         data = bytearray(128)

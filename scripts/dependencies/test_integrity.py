@@ -45,6 +45,11 @@ class MetadataTests(TemporaryCase):
         self.entries = fixtures.known_metadata()
         self.xml = m.metadata_bytes(self.entries)
 
+    def test_conflicting_xml_encoding_declaration(self):
+        for encoding in (b"ISO-8859-1", b"UTF-16"):
+            with self.subTest(encoding=encoding), self.assertRaisesRegex(m.IntegrityError, "UTF-8"):
+                m.parse_metadata(self.xml.replace(b"encoding='utf-8'", b'encoding="' + encoding + b'"'))
+
     def test_exact_sha_metadata_round_trip(self):
         self.assertEqual(self.entries, m.parse_metadata(self.xml))
 

@@ -55,6 +55,7 @@ class PublishedBrowserWebViewTest {
         var releaseWindow: (() -> Unit)? = null
         fun progress() = "created=$created disposed=$disposed frameConnected=${state.iframe?.isConnected} " +
             "loading=${state.loadingState} title=${state.pageTitle} errors=${state.errorsForCurrentRequest.size}"
+        var primary: Throwable? = null
         try {
             assertNotNull(document.body).appendChild(container)
             ComposeViewport(container) {
@@ -82,13 +83,23 @@ class PublishedBrowserWebViewTest {
             val frame = assertNotNull(state.iframe)
             visible.value = false
             await("real iframe disposal", ::progress) { !frame.isConnected && state.iframe == null && disposed == 1 }
+        } catch (failure: Throwable) {
+            primary = failure
+            throw failure
         } finally {
             closed = true
-            try {
-                releaseWindow?.invoke()
-            } finally {
-                container.remove()
+            var failure = primary
+            fun cleanup(action: () -> Unit) {
+                try {
+                    action()
+                } catch (error: Throwable) {
+                    val first = failure
+                    if (first == null) failure = error else first.addSuppressed(error)
+                }
             }
+            cleanup { releaseWindow?.invoke() }
+            cleanup { container.remove() }
+            if (primary == null) failure?.let { throw it }
         }
     }
 

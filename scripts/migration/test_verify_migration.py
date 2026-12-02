@@ -102,6 +102,16 @@ jobs:
             with self.subTest(source=source), self.assertRaisesRegex(ValueError, "Unsupported workflow uses syntax"):
                 module.workflow_action_references(source)
 
+    def test_explicit_escaped_keys(self):
+        for key in (r'\x75ses', r'\u0075ses', r'\qses'):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                module.workflow_action_references(f'- ? "{key}"\n  : actions/cache@main')
+
+    def test_block_scalar_shell_text_and_following_mapping(self):
+        for indicator in ("|", "|-", "|+", ">", ">-", ">+", "|2-"):
+            source = f"- run: {indicator}\n    echo uses: foo\n  uses: actions/cache@main"
+            self.assertEqual(["actions/cache@main"], module.workflow_action_references(source))
+
     def test_read_only_tag_based_workflow_is_allowed(self):
         self.assertTrue(module.read_only_verification_workflow(self.workflow))
 

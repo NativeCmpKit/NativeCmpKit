@@ -62,7 +62,7 @@ PRESERVED_CONSUMER_INPUTS = MappingProxyType({
     'src/desktopTest/kotlin/nativecmpkit/consumer/PublishedNativeConsumerTest.kt': '9f7f8f42fdb3a5a1f5b0b418178f3fbf19ba6ce86e2a193338dc8c33a1d5735a',
     'src/jsTest/kotlin/nativecmpkit/consumer/PackagedWebViewRenderer.js.kt': 'f88f076d4225c21b309e3cee404a5e81013d60b13fa309c7aee2731b2d1b2e73',
     'src/wasmJsTest/kotlin/nativecmpkit/consumer/PackagedWebViewRenderer.wasmJs.kt': 'c4e2ec4c679099fd0d2745fbdc56d3858064018d647f655648fece6ec26545c4',
-    'src/webTest/kotlin/nativecmpkit/consumer/PublishedBrowserWebViewTest.kt': '6b8ae76b3ca061fe64e7598d218f953c4971b9879d4bead83027b75d3f2fab6b',
+    'src/webTest/kotlin/nativecmpkit/consumer/PublishedBrowserWebViewTest.kt': '3d22ad4ec243fc41c46eb94e5db9843d2ce83d0c3a5bc1915b1e0ea7c737b4b1',
 })
 
 # Exact663 catalog/f510 metadata originals, not a mutable producer-report waiver.

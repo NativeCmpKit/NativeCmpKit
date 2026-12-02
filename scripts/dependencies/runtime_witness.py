@@ -35,8 +35,8 @@ from gradle_process import (
     private_values, client_prefix, daemon_entrypoint,
 )
 
-CHECKPOINT_FILENAME = "checkpoint-offline-012.json"
-CHECKPOINT_SHA256 = "83bf9c44cfb13c8900c30ecccd55c4e239b71fac3e6da0dbbe6fc2053897f225"
+CHECKPOINT_FILENAME = "checkpoint-offline-013.json"
+CHECKPOINT_SHA256 = "cac98ec2aba8129652aa70360c97038123dafd4e89d557487751916170f5dd37"
 NEGATIVE_CASES = ("missing-host-lock", "missing-configuration-lock", "added-dependency", "removed-dependency")
 CASE_NAMES = ("bootstrap", "baseline-check", *NEGATIVE_CASES)
 FORBIDDEN_ENVIRONMENT = ("JAVA_OPTS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "GRADLE_OPTS")

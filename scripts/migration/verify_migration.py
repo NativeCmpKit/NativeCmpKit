@@ -197,13 +197,39 @@ def _decode_yaml_double_quoted_key(raw: str) -> str | None:
     return "".join(out)
 
 
+WORKFLOW_EXPLICIT_QUOTED_KEY = re.compile(r'^[ \t]*(?:-[ \t]+)?\?[ \t]+"(?:(?P<key>(?:[^"\\]|\\.)*)"(?:\s|$))?')
+WORKFLOW_BLOCK_HEADER = re.compile(
+    r"""^(?P<prefix> *(?:- +)?)(?:[\w.-]+|'[^']*'|"[^"]*"):[ \t]+[|>]"""
+    r"""(?P<options>[+-]?[1-9]?|[1-9][+-])[ \t]*(?:#.*)?$"""
+)
+
+
 def workflow_action_references(source: str) -> list[str]:
     """Require single-line literal action references in the repository's workflow style."""
     references = []
+    block_parent = None
+    block_indent = None
     for line_number, line in enumerate(source.splitlines(), 1):
+        if block_parent is not None:
+            if not line.strip():
+                continue
+            indent = len(line) - len(line.lstrip(" "))
+            if indent > block_parent and (block_indent is None or indent >= block_indent):
+                if block_indent is None:
+                    block_indent = indent
+                continue
+            block_parent = None
         if line.lstrip().startswith("#"):
             continue
-        if WORKFLOW_EXPLICIT_USES_KEY.match(line):
+        header = WORKFLOW_BLOCK_HEADER.fullmatch(line)
+        if header:
+            block_parent = len(header["prefix"])
+            indicator = header["options"].strip("+-")
+            block_indent = block_parent + int(indicator) if indicator else None
+        explicit = WORKFLOW_EXPLICIT_QUOTED_KEY.match(line)
+        if WORKFLOW_EXPLICIT_USES_KEY.match(line) or (
+            explicit and (explicit["key"] is None or _decode_yaml_double_quoted_key(explicit["key"]) in ("uses", None))
+        ):
             raise ValueError(f"Unsupported workflow uses syntax at line {line_number}")
         for escaped_key in WORKFLOW_ESCAPED_QUOTED_KEY.finditer(line):
             if _decode_yaml_double_quoted_key(escaped_key.group(1)) == "uses":

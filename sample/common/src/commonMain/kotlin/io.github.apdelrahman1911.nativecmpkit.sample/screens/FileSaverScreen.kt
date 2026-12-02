@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,7 +65,10 @@ import kotlinx.coroutines.ensureActive
 @OptIn(ExperimentalNativeCmpKitApi::class)
 @Composable
 fun FileSaverScreen(navigateBack: () -> Unit) {
-    var selectedFile by remember { mutableStateOf<KmpFile?>(null) }
+    val fileContext = LocalFileContext.current
+    val selection = remember(fileContext) { PickedImageSelection(limit = 1) { it.releaseTemporaryCopy(fileContext) } }
+    DisposableEffect(selection) { onDispose { selection.dispose() } }
+    val selectedFile = selection.files.firstOrNull()
     var selectionVersion by remember { mutableStateOf(0) }
     var preparedImage by remember { mutableStateOf<ByteArray?>(null) }
     val fileNameState = remember { TextFieldState("profile_picture") }
@@ -82,8 +86,8 @@ fun FileSaverScreen(navigateBack: () -> Unit) {
             imageRepresentationMode = ImageRepresentationMode.Compatible,
         ),
         onResult = { files ->
-            selectedFile = files.firstOrNull()
-            isPreparing = selectedFile != null
+            selection.replace(files)
+            isPreparing = selection.files.isNotEmpty()
             selectionVersion++
             preparedImage = null
             saveMessage = null
@@ -91,7 +95,6 @@ fun FileSaverScreen(navigateBack: () -> Unit) {
         },
     )
 
-    val fileContext = LocalFileContext.current
     val saverLauncher = rememberFileSaverEventLauncher(
         onEvent = { event ->
             val feedback = event.toSampleSaverFeedback()
@@ -106,17 +109,19 @@ fun FileSaverScreen(navigateBack: () -> Unit) {
     // An encoded-size cap alone is insufficient: the encoder also checks
     // header dimensions before allocating pixels. Browser Default is still its
     // event loop; the bounded synchronous decode is not a promise of worker offload.
-    LaunchedEffect(selectedFile, selectionVersion) {
-        val generation = selectionVersion
+    val generation = selectionVersion
+    LaunchedEffect(selection, generation) {
         preparedImage = null
         val file = selectedFile ?: return@LaunchedEffect
         isPreparing = true
         saveMessage = "Preparing preview…"
         try {
-            val image = sampleImageWork.run {
-                val bytes = file.readByteArray(maxBytes = MAX_SAMPLE_IMAGE_BYTES)
-                currentCoroutineContext().ensureActive()
-                circleCropSampleImage(bytes).also { currentCoroutineContext().ensureActive() }
+            val image = selection.consumeSaverInput(file) {
+                sampleImageWork.run {
+                    val bytes = file.readByteArray(maxBytes = MAX_SAMPLE_IMAGE_BYTES)
+                    currentCoroutineContext().ensureActive()
+                    circleCropSampleImage(bytes).also { currentCoroutineContext().ensureActive() }
+                }
             }
             if (selectionVersion == generation) {
                 preparedImage = image
@@ -206,7 +211,7 @@ fun FileSaverScreen(navigateBack: () -> Unit) {
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(if (selectedFile == null) "Choose Photo" else "Change Photo")
+                    Text(if (selectedFile == null && preparedImage == null) "Choose Photo" else "Change Photo")
                 }
             }
 
@@ -277,3 +282,10 @@ internal fun FileSaverEvent.toSampleSaverFeedback(): SampleSaverFeedback = when 
 
 /** Bounded sample transformation, not an unrestricted image editor or decoder API. */
 internal fun circleCropSampleImage(bytes: ByteArray): ByteArray = encodeSampleImage(bytes, circleCrop = true)
+
+/** Transfer the sole selected input to its read lease before decode can suspend. */
+internal suspend fun <T> PickedImageSelection.consumeSaverInput(file: KmpFile, decode: suspend () -> T): T =
+    read(file) {
+        replace(emptyList())
+        decode()
+    }

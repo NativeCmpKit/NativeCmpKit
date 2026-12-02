@@ -251,8 +251,13 @@ def validate_binary(path: Path, platform: str) -> None:
                 raise ValueError(f"Wrong Windows PE architecture for {platform}")
 
 
+MAX_MANIFEST_BYTES = 4 * 1024 * 1024
+
+
 def load_manifest(path: Path) -> dict:
-    if path.stat().st_size > 4 * 1024 * 1024:
+    with _open_regular(path) as stream:
+        data = stream.read(MAX_MANIFEST_BYTES + 1)
+    if len(data) > MAX_MANIFEST_BYTES:
         raise ValueError("Native manifest exceeds bounded size")
     def unique_object(items):
         result = {}
@@ -261,8 +266,7 @@ def load_manifest(path: Path) -> dict:
                 raise ValueError(f"Duplicate native manifest key: {key}")
             result[key] = value
         return result
-    with path.open(encoding="utf-8") as stream:
-        value = json.load(stream, object_pairs_hook=unique_object)
+    value = json.loads(data.decode("utf-8"), object_pairs_hook=unique_object)
     if not isinstance(value, dict):
         raise ValueError("Native manifest must be an object")
     return value

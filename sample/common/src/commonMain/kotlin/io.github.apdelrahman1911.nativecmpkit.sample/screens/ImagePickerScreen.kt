@@ -151,14 +151,17 @@ fun ImagePickerScreen(navigateBack: () -> Unit) {
 }
 
 /** All bookkeeping stays on the UI thread; a reader retains its file across suspension. */
-internal class PickedImageSelection(private val release: (KmpFile) -> Unit) {
+internal class PickedImageSelection(
+    private val limit: Int = MAX_PICKED_IMAGES,
+    private val release: (KmpFile) -> Unit,
+) {
     var files by mutableStateOf<List<KmpFile>>(emptyList())
         private set
     private val readers = mutableMapOf<KmpFile, Int>()
     private var disposed = false
 
     fun replace(picked: List<KmpFile>) {
-        val retained = if (disposed) emptyList() else picked.take(MAX_PICKED_IMAGES)
+        val retained = if (disposed) emptyList() else picked.take(limit)
         val discarded = (files + picked).toSet() - retained.toSet()
         files = retained
         discarded.filterNot(readers::containsKey).forEach(release)

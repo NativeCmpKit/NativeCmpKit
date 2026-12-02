@@ -13,6 +13,25 @@ import kotlin.test.assertEquals
 
 class PickedImageSelectionTest {
     @Test
+    fun saverReleasesReplacedFailedAndUnpreparedInputs() = runBlocking {
+        val released = mutableListOf<KmpFile>()
+        val selection = PickedImageSelection(limit = 1) { released += it }
+        val (first, failed, last) = List(3) { KmpFile(File("input-$it")) }
+        selection.replace(listOf(first))
+        selection.replace(listOf(failed))
+        kotlin.test.assertFailsWith<IllegalStateException> {
+            selection.consumeSaverInput(failed) {
+                assertEquals(listOf(first), released)
+                error("decode failed")
+            }
+        }
+        assertEquals(listOf(first, failed), released)
+        selection.replace(listOf(last))
+        selection.dispose()
+        assertEquals(listOf(first, failed, last), released)
+    }
+
+    @Test
     fun replacementAndDisposalReleaseEachFileAfterItsLastReader() = runBlocking {
         val released = mutableListOf<KmpFile>()
         val selection = PickedImageSelection { released += it }

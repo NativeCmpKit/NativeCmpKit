@@ -32,35 +32,57 @@ internal class NotificationAuthorizationOwner(
             val pending = mutableListOf(request)
             requests = pending
             var checkedSettings = false
-            center.authorizationStatus { authorization ->
-                onMainThread settings@ {
-                    if (requests !== pending || checkedSettings) return@settings
-                    checkedSettings = true
-                    if (pending.none { it.isActive() }) {
-                        requests = null
-                        return@settings
-                    }
-                    val snapshot = notificationSnapshot(authorization)
-                    if (snapshot.details.requestability == PermissionRequestability.Requestable) {
-                        center.requestAuthorization { granted, failed ->
-                            onMainThread {
-                                val outcome = when {
-                                    failed -> PermissionRequestOutcome.Failed
-                                    granted -> PermissionRequestOutcome.Granted
-                                    else -> PermissionRequestOutcome.Denied
-                                }
-                                finish(pending, granted && !failed, outcome)
-                            }
+            start(pending) {
+                center.authorizationStatus { authorization ->
+                    onMainThread settings@ {
+                        if (requests !== pending || checkedSettings) return@settings
+                        checkedSettings = true
+                        if (pending.none { it.isActive() }) {
+                            requests = null
+                            return@settings
                         }
-                    } else finish(pending, snapshot.status.isGranted, null)
+                        val snapshot = notificationSnapshot(authorization)
+                        if (snapshot.details.requestability == PermissionRequestability.Requestable) {
+                            start(pending) {
+                                center.requestAuthorization { granted, failed ->
+                                    onMainThread {
+                                        val outcome = when {
+                                            failed -> PermissionRequestOutcome.Failed
+                                            granted -> PermissionRequestOutcome.Granted
+                                            else -> PermissionRequestOutcome.Denied
+                                        }
+                                        finish(pending, granted && !failed, outcome)
+                                    }
+                                }
+                            }
+                        } else finish(pending, snapshot.status.isGranted, null)
+                    }
                 }
             }
+        }
+    }
+
+    private inline fun start(pending: List<Request>, block: () -> Unit) {
+        try {
+            block()
+        } catch (failure: Throwable) {
+            if (requests === pending) requests = null
+            throw failure
         }
     }
 
     private fun finish(pending: List<Request>, granted: Boolean, outcome: PermissionRequestOutcome?) {
         if (requests !== pending) return
         requests = null
-        pending.forEach { if (it.isActive()) it.complete(granted, outcome) }
+        var firstFailure: Throwable? = null
+        for (request in pending) {
+            try {
+                if (request.isActive()) request.complete(granted, outcome)
+            } catch (failure: Throwable) {
+                val first = firstFailure
+                if (first == null) firstFailure = failure else first.addSuppressed(failure)
+            }
+        }
+        firstFailure?.let { throw it }
     }
 }

@@ -10,7 +10,7 @@ on:
         type: choice
         required: true
         default: all
-        options: [identity-linux, identity-linux-picker, identity-linux-picker-mime, identity-linux-webview, identity-linux-android, identity-linux-android-recovery, identity-linux-android-webview-device, identity-linux-android-webview-restore, identity-linux-android-consumer-webview, identity-linux-android-ownership, identity-linux-android-remote-io, identity-linux-android-remote-io-cancel, identity-linux-browser, identity-linux-browser-camera, identity-linux-package, identity-linux-arm64-package, identity-linux-consumer, identity-apple, identity-apple-app, identity-apple-ui, identity-apple-ui-pre26, identity-apple-ui-pre26-diagnostic, identity-apple-main-ui, identity-apple-ui-date-range, identity-apple-ui-bitmap-raster, identity-apple-ui-action-sheet, identity-apple-ui-ipad-popover, identity-apple-ui-ipad-rotation, identity-apple-camera, identity-apple-camera-disposal, identity-apple-ownership, identity-apple-appkit-share, identity-apple-webview, identity-apple-webview-restore, identity-apple-framework, identity-apple-sample, identity-linux-sample-automation, identity-apple-sample-automation, identity-apple-package, identity-apple-intel-package, identity-apple-consumer-package, identity-apple-consumer-desktop-package, identity-apple-consumer-wkwebview, identity-windows, identity-windows-share, identity-windows-package, openjfx-source-linux-x64, openjfx-source-linux-x64-compiler, openjfx-source-linux-arm64, openjfx-source-macos-x64, openjfx-source-macos-arm64, openjfx-source-windows-x64, webview-staging-linux-arm64, all, picker-jni-macos-domain, native-lock-reproducibility, native-lock-windows-source]
+        options: [identity-linux, identity-linux-picker, identity-linux-picker-mime, identity-linux-webview, identity-linux-android, identity-linux-android-recovery, identity-linux-android-webview-device, identity-linux-android-webview-restore, identity-linux-android-consumer-webview, identity-linux-android-consumer-webview-api35, identity-linux-android-ownership, identity-linux-android-remote-io, identity-linux-android-remote-io-cancel, identity-linux-browser, identity-linux-browser-camera, identity-linux-package, identity-linux-arm64-package, identity-linux-consumer, identity-apple, identity-apple-app, identity-apple-ui, identity-apple-ui-pre26, identity-apple-ui-pre26-diagnostic, identity-apple-main-ui, identity-apple-ui-date-range, identity-apple-ui-bitmap-raster, identity-apple-ui-action-sheet, identity-apple-ui-ipad-popover, identity-apple-ui-ipad-rotation, identity-apple-camera, identity-apple-camera-disposal, identity-apple-ownership, identity-apple-appkit-share, identity-apple-webview, identity-apple-webview-restore, identity-apple-framework, identity-apple-sample, identity-linux-sample-automation, identity-apple-sample-automation, identity-apple-package, identity-apple-intel-package, identity-apple-consumer-package, identity-apple-consumer-desktop-package, identity-apple-consumer-wkwebview, identity-windows, identity-windows-share, identity-windows-package, openjfx-source-linux-x64, openjfx-source-linux-x64-compiler, openjfx-source-linux-arm64, openjfx-source-macos-x64, openjfx-source-macos-arm64, openjfx-source-windows-x64, webview-staging-linux-arm64, all, picker-jni-macos-domain, native-lock-reproducibility, native-lock-windows-source]
       ios_automation_backend:
         description: Native iPhone backend or an explicit UI Test Actions regression retest
         type: choice
@@ -741,6 +741,8 @@ jobs:
           packages=('cmdline-tools;23.0' 'platforms;android-37.0')
           if [[ "$IDENTITY_PROFILE" == identity-linux-android-consumer-webview ]]; then
             packages+=('build-tools;36.0.0' 'emulator' 'system-images;android-23;google_apis;x86_64')
+          elif [[ "$IDENTITY_PROFILE" == identity-linux-android-consumer-webview-api35 ]]; then
+            packages+=('build-tools;36.0.0' 'emulator' 'system-images;android-35;google_apis;x86_64')
           elif [[ "$IDENTITY_PROFILE" == identity-linux-sample-automation ]]; then
             packages+=('platforms;android-35' 'build-tools;36.0.0' 'emulator' 'system-images;android-35;google_apis;x86_64')
           elif [[ "$IDENTITY_PROFILE" == identity-linux-android-webview-device || "$IDENTITY_PROFILE" == identity-linux-android-webview-restore || "$ANDROID_REMOTE_IO_ENABLED" == true ]]; then
@@ -1507,8 +1509,11 @@ jobs:
         run: |
           cargo test --locked --manifest-path nativecmpkit-file-picker/native/Cargo.toml
           cargo test --locked --manifest-path nativecmpkit-share/native/Cargo.toml
-      - name: Verify an independent packaged Android WebView on the API 23 emulator
-        if: inputs.profile == 'identity-linux-android-consumer-webview'
+      - name: Verify an independent packaged Android WebView on the selected emulator
+        if: inputs.profile == 'identity-linux-android-consumer-webview' || inputs.profile == 'identity-linux-android-consumer-webview-api35'
+        env:
+          NATIVECMPKIT_ANDROID_API_LEVEL: ${{ inputs.profile == 'identity-linux-android-consumer-webview-api35' && '35' || '23' }}
+          REPORT_DIRECTORY: ${{ inputs.profile == 'identity-linux-android-consumer-webview-api35' && 'identity-android-consumer-webview-api35' || 'identity-android-consumer-webview' }}
         run: |
           test "$RUNNER_OS/$RUNNER_ARCH" = Linux/X64
           ./gradlew :nativecmpkit-webview:publishKotlinMultiplatformPublicationToNativecmpkitVerificationRepository \
@@ -1516,7 +1521,7 @@ jobs:
             -PnativecmpkitVerification=true -PnativecmpkitVerificationTargets=all \
             -PnativeCmpkit.version="$IDENTITY_STAGING_VERSION" --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
           bash tests/consumer/webview-android/run-hosted.sh "$PWD/build/verification-repo" "$IDENTITY_STAGING_VERSION" \
-            "$PWD/build/ci-verification/identity-android-consumer-webview"
+            "$PWD/build/ci-verification/$REPORT_DIRECTORY"
       - name: Verify an independent packaged WKWebView in an actual Swift application
         if: inputs.profile == 'identity-apple-consumer-wkwebview'
         run: |
@@ -1587,6 +1592,7 @@ jobs:
             build/ci-verification/desktop-macos-arm64/receipt.json
             build/ci-verification/wk-identity/receipt.json
             build/ci-verification/identity-android-consumer-webview/
+            build/ci-verification/identity-android-consumer-webview-api35/
             build/ci-verification/identity-apple-consumer-wkwebview/
             build/ci-verification/native-mobile-alert-journey/
             build/ci-verification/identity-picker/receipt.json
