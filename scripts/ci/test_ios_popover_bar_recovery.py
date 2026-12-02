@@ -11,6 +11,7 @@ import time
 import unittest
 from unittest.mock import patch
 
+from archived_source_controls import PRE_MIGRATION_SOURCE, archived_source_controls
 import library_tests as library
 import workflow_matrix as workflow
 
@@ -23,6 +24,10 @@ INIT = "scripts/ci/ios_popover_bar_compile.init.gradle.kts"
 SIMULATOR = "726D52AF-426A-408A-974D-CA8B9BE8A479"
 
 
+@archived_source_controls(PRE_MIGRATION_SOURCE, (
+    "test_ancestor_peeling_is_nonrecursive_and_latest_partial_foreign_or_historical_refuse",
+    "test_exact_new_fragments_roundtrip_keep_all_four_accepted_method_bodies_and_old_pins",
+), timeout=120)
 class PopoverBarRecoveryControls(unittest.TestCase):
     def test_each_real_host_selects_only_the_failed_case_not_four_accepted_methods(self):
         for profile, kind in (("ios-popover-bar-recovery", "iphone"), ("ios-popover-bar-ipad-recovery", "ipad")):

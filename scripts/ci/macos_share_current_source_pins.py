@@ -4,7 +4,7 @@
 KEY_WAIT_PANIC_LINE = 67
 
 APPKIT_INPUTS = {
-    ".github/workflows/build-native-libs.yml": "eea3452e12c97be435a5bfcc5bc54a5a7350bcc18d82096594e4e1e9170406b4",
+    ".github/workflows/build-native-libs.yml": "cbf8b0e92bb603893d2511345edff97e81e85f96bd6555d5aef5bbd90d70b764",
     ".github/workflows/gradle.yml": "2403821cc83fd1b7bcb9d027ccdd61989cd8166e9953b79cd60f6ea673f387ab",
     "convention-plugins/src/main/kotlin/NativeLibraries.kt": "0c3522131465d92f949f001c4648705c27403b8e56e77bc83d9e31ecef461431",
     "docs/testing/macos-share-key-wait-observation.md": "539efcfa88bc0e4f5e5b16bae07b2ec8303b0f3c27f73ab00efec62463aa8ee1",
@@ -13,8 +13,8 @@ APPKIT_INPUTS = {
     "nativecmpkit-share/native/Cargo.lock": "0bb3bb664076dda2133870fb4f2f5abb2c6f0dc7d266437f3a097813b4fbf5e8",
     "nativecmpkit-share/native/Cargo.toml": "3715b7c4f75b1f4ca769e99f47861ea6e422814aad3216d936d90bdcf112bf64",
     "nativecmpkit-share/native/src/lib.rs": "075798661cf4ef1ba8ba00df272aa1d16819c9b16e602d6140be690f6e6a93d1",
-    "nativecmpkit-share/native/src/macos.rs": "fc892966b4fb57feac25e29433398bd74471b47892c3748e4d6830a844e74e68",
-    "nativecmpkit-share/native/src/operation.rs": "926b8c1fd41c2039e6bb8a81e9d05333165ed459aa10b9381ab28d140ed62942",
+    "nativecmpkit-share/native/src/macos.rs": "e99b8c3457b23ee307922607cc48e396e3c2f4af610ff3c6f21a34e491ae7153",
+    "nativecmpkit-share/native/src/operation.rs": "6db24a0f643170e9e7b5830555af161fda9c12ffa0dfb65a89b856d2f46d42ec",
     "nativecmpkit-share/native/tests/appkit_lifecycle/cases.rs": "9b06e0ad751410339ccf862a7599352c7d591de85b039ac0afe303f14d21eeea",
     "nativecmpkit-share/native/tests/appkit_lifecycle_main.rs": "b31cad1ca8403b8649b33f43067d778459fe5816099c90c40059465d6b6bbd79",
     "nativecmpkit-share/src/desktopMain/kotlin/io/github/apdelrahman1911/nativecmpkit/share/ShareLauncher.desktop.kt": "f962c6d235e52657b49900e55dafefb817a306e042025e1275549d9b8598575c",
@@ -40,5 +40,5 @@ APPKIT_INPUTS = {
     "scripts/ci/test_macos_share_key_wait_observation.py": "fd1df117cd23f6dadcab50511fa2c324860a7bdb2b7cec4939e4be12bb8d91fc",
     "scripts/ci/test_macos_share_missing_only.py": "ad298331b00fd10c5f50de9c5702005a2b8c7ea98c6d0a1c46c8c91b9cfeab80",
     "scripts/ci/workflow_matrix.py": "114e19bb6f61b30495564783a678ac24f33092fbdfd00e206caea4b8caa4eb46",
-    "scripts/native/artifacts.py": "52df05c2dac265a40d7437f20c987b674bec206de808f6a3c252b83fced1a75a",
+    "scripts/native/artifacts.py": "5abe877adb3c61109319d9a4e9348653ef9974ac910af02052476b45b1b5a4b3",
 }

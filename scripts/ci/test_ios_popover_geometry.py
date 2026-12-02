@@ -11,6 +11,7 @@ import time
 import unittest
 from unittest.mock import patch
 
+from archived_source_controls import PRE_MIGRATION_SOURCE, archived_source_controls
 import library_tests as library
 import workflow_matrix as workflow
 import ios_geometry_simulator_source_projection as owned_history
@@ -25,6 +26,11 @@ def simulator(kind="iphone"):
                            ("iPhone-Air" if kind == "iphone" else "iPad-Pro-13-inch-M5")}
 
 
+@archived_source_controls(PRE_MIGRATION_SOURCE, (
+    "test_ancestor_projection_reuses_old_pins_without_replaying_native",
+    "test_exact_fragment_roundtrip_preserves_every_existing_input_preimage",
+    "test_historical_partial_foreign_sources_never_admit_as_current",
+), timeout=120)
 class PopoverGeometryControls(unittest.TestCase):
     def test_nested_manifest_booleans_cannot_be_numeric_zero(self):
         import ios_popover_geometry_plan as geometry
