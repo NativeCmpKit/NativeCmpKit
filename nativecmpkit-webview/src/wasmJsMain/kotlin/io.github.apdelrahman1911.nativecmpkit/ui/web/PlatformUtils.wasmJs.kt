@@ -23,3 +23,13 @@ internal actual fun cookieHttpDate(epochMillis: Double): String = formatCookieHt
 @OptIn(ExperimentalWasmJsInterop::class)
 internal actual fun browserEventListener(handler: (Event) -> Unit): EventListener =
     js("({ handleEvent: handler })")
+
+@OptIn(ExperimentalWasmJsInterop::class)
+internal actual fun browserDocumentNavigationUrl(): String? = js(
+    """(function () {
+        var performance = window.performance;
+        var entry = performance && typeof performance.getEntriesByType === 'function'
+            ? performance.getEntriesByType('navigation')[0] : null;
+        return entry ? entry.name : null;
+    })()""",
+)

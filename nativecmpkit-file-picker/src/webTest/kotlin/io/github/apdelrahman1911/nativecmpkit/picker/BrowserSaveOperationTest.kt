@@ -10,6 +10,9 @@ import kotlin.test.assertEquals
 
 internal expect class SavePickerFixture(mode: String) {
     val aborts: Int
+    val dialogCalls: Int
+    val downloadClicks: Int
+    val revocations: Int
     fun completeWrite()
     fun close()
 }

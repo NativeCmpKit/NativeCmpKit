@@ -1,6 +1,12 @@
 package io.github.apdelrahman1911.nativecmpkit.picker
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.w3c.dom.HTMLAnchorElement
+import org.w3c.xhr.XMLHttpRequest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -84,6 +90,23 @@ class BrowserDownloadTest {
         } finally { callbacks.forEach { it() } }
     }
 
+    @Test fun nativeBlobReadsWorkAfterAnchorRemovalAndFailAfterRevocation() = runTest {
+        withContext(Dispatchers.Default) {
+            for (payload in listOf("small", "x".repeat(2 * 1024 * 1024))) {
+                var release: () -> Unit = {}
+                var url: String? = null
+                try {
+                    triggerDownload(createBlob(payload.encodeToByteArray(), "text/plain"), "file.txt",
+                        schedule = { release = it }, click = { url = it.href })
+                    val blobUrl = assertNotNull(url)
+                    assertTrue(readBlobText(blobUrl) == payload, "Retained URL must serve the original bytes")
+                    release()
+                    assertNull(readBlobText(blobUrl), "Revocation must remove the URL from the browser")
+                } finally { release() }
+            }
+        }
+    }
+
     @Test fun clickAndSchedulerFailuresCleanTheAnchorAndDoNotExhaustTheUrlBudget() {
         val callbacks = mutableListOf<() -> Unit>()
         try {
@@ -112,6 +135,18 @@ class BrowserDownloadTest {
             callbacks.clear()
             triggerDownload(blob, "next.txt", callbacks::add) {}
         } finally { callbacks.forEach { it() } }
+    }
+
+    private suspend fun readBlobText(url: String): String? {
+        val request = XMLHttpRequest()
+        val result = CompletableDeferred<String?>()
+        request.onload = { result.complete(request.responseText) }
+        request.onerror = { result.complete(null) }
+        request.open("GET", url, true)
+        request.send()
+        return try {
+            withTimeout(5_000) { result.await() }
+        } finally { request.abort() }
     }
 
     @Test fun saveOwnerRejectsDuplicateAndStaleCompletionAndSuppressesDisposedEvents() {

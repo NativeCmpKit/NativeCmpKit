@@ -23,7 +23,15 @@ public actual class CookieManager actual constructor() {
     }
 
     public actual suspend fun getCookies(url: String): List<Cookie> {
-        documentRequest(url)
+        val requested = documentRequest(url)
+        // In Chromium a same-document history update changes location.pathname but keeps the
+        // cookie URL of the original navigation. Do not report those cookies for the new path.
+        val original = browserDocumentNavigationUrl()?.let { URL(it) }
+        if (original == null || original.origin != requested.origin || original.pathname != requested.pathname) {
+            throw UnsupportedCookieOperationException(
+                "document.cookie cannot verify the request path after same-document navigation; use server-side cookie handling",
+            )
+        }
         return parseCookieHeader(document.cookie)
     }
 
@@ -53,3 +61,5 @@ private fun documentRequest(url: String): URL {
 }
 
 internal expect fun cookieHttpDate(epochMillis: Double): String
+
+internal expect fun browserDocumentNavigationUrl(): String?

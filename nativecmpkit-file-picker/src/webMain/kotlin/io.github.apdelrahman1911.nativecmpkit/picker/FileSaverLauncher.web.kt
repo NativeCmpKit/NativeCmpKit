@@ -72,7 +72,7 @@ actual fun rememberFileSaverEventLauncher(
         val token = owner.begin()
         fun complete(event: FileSaverEvent) { if (owner.complete(token)) currentOnEvent(event) }
         val prepared = try { Result.success(suggestedFileName(baseName, extension) to content()) }
-            catch (failure: Exception) { Result.failure(failure) }
+            catch (failure: Throwable) { Result.failure(failure) }
         val preparationFailure = prepared.exceptionOrNull()
         if (preparationFailure != null) {
             complete(FileSaverEvent.Failed(FilePickerException("Could not prepare the browser save", preparationFailure)))
@@ -88,10 +88,10 @@ actual fun rememberFileSaverEventLauncher(
                     onWriteFailed = { complete(FileSaverEvent.Failed(FilePickerException("Browser could not write the selected file"))) },
                 )
                 null
-            } catch (error: Exception) { error }
+            } catch (error: Throwable) { error }
             if (failure != null) complete(FileSaverEvent.Failed(FilePickerException("Could not open the browser save dialog", failure)))
         } else {
-            val failure = try { triggerDownload(blob, name); null } catch (error: Exception) { error }
+            val failure = try { triggerDownload(blob, name); null } catch (error: Throwable) { error }
             complete(if (failure == null) FileSaverEvent.DownloadStarted(name)
                 else FileSaverEvent.Failed(FilePickerException("Could not request the download", failure)))
         }
@@ -144,8 +144,11 @@ internal fun triggerDownload(
         click(anchor)
         started = true
     } finally {
-        anchor?.remove()
-        if (!started) release()
+        try {
+            anchor?.remove()
+        } finally {
+            if (!started) release()
+        }
     }
 }
 

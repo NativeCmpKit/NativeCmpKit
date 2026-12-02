@@ -72,14 +72,21 @@ actual fun WebView(
     }
 }
 
-private suspend fun createPanelOutsideComposition(): JFXPanel = suspendCancellableCoroutine { continuation ->
+internal suspend fun createPanelOutsideComposition(
+    initialize: () -> JFXPanel = { JFXPanel().also { Platform.setImplicitExit(false) } },
+): JFXPanel = suspendCancellableCoroutine { continuation ->
     SwingUtilities.invokeLater {
         if (!continuation.isActive) return@invokeLater
-        val panel = try { JFXPanel() } catch (error: Throwable) {
-            continuation.resumeWithException(IllegalStateException("Could not initialize the JavaFX WebView toolkit", error))
+        val panel = try {
+            initialize()
+        } catch (error: Throwable) {
+            continuation.resumeWithException(IllegalStateException(
+                "Could not initialize the JavaFX WebView toolkit. Check the graphical session and " +
+                    "matching JavaFX 21 runtime modules and native libraries for this host.",
+                error,
+            ))
             return@invokeLater
         }
-        Platform.setImplicitExit(false)
         // No native WebView/Scene exists yet, so cancellation here cannot retain a page.
         continuation.resume(panel)
     }
