@@ -70,6 +70,8 @@ fun CupertinoIcon(
     ) {
         Text(
             text = iconChar,
+            // The unmerged tree still sees the child of a semantics-clearing Box.
+            modifier = Modifier.clearAndSetSemantics {},
             style = TextStyle(
                 fontFamily = fontFamily,
                 fontSize = fontSize,
