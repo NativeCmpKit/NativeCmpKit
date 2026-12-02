@@ -16,6 +16,7 @@ import io.github.apdelrahman1911.nativecmpkit.core.PlatformContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.io.IOException
+import kotlinx.io.RawSource
 import kotlinx.io.okio.asOkioSource
 import okio.buffer
 
@@ -27,11 +28,21 @@ class KmpFileFetcher(
     private val options: Options,
 ) : Fetcher {
     private var maxInMemoryBytes: Int = DEFAULT_BROWSER_MAX_BYTES
+    private var sourceOpener: suspend (PlatformContext) -> RawSource = { context -> file.source(context) }
 
     /** Native/JVM sources stream. Browsers must buffer, so they have an explicit configurable cap. */
     constructor(file: KmpFile, options: Options, maxInMemoryBytes: Int) : this(file, options) {
         require(maxInMemoryBytes >= 0) { "maxInMemoryBytes must not be negative" }
         this.maxInMemoryBytes = maxInMemoryBytes
+    }
+
+    internal constructor(
+        file: KmpFile,
+        options: Options,
+        maxInMemoryBytes: Int,
+        sourceOpener: suspend (PlatformContext) -> RawSource,
+    ) : this(file, options, maxInMemoryBytes) {
+        this.sourceOpener = sourceOpener
     }
 
     override suspend fun fetch(): FetchResult {
@@ -43,7 +54,7 @@ class KmpFileFetcher(
                 throw IOException("Browser image exceeds the $maxInMemoryBytes byte in-memory limit")
             }
         }
-        val source = file.source(context).asOkioSource().buffer()
+        val source = sourceOpener(context).asOkioSource().buffer()
         try {
             currentCoroutineContext().ensureActive()
             return SourceFetchResult(

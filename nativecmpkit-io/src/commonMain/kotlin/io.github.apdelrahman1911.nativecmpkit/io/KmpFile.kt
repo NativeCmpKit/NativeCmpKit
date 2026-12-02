@@ -137,13 +137,19 @@ fun KmpFile.isFile(context: PlatformContext): Boolean = exists(context) && !isDi
 fun KmpFile.exists(): Boolean = exists(resolveContext())
 
 /**
- * Reads the content of the KmpFile as a byte array.
+ * Reads the entire content of the KmpFile into a [ByteArray].
+ *
+ * Has the same whole-file allocation, blocking-I/O scheduling, and failure-propagation contract
+ * as [readByteArray] with an explicit [PlatformContext]: call from a background dispatcher on
+ * Android, iOS, and Desktop, and prefer [source] for large content or the bounded `maxBytes`
+ * overload for untrusted/unknown sizes.
  *
  * On Android, requires that a NativeCmpKit `rememberFilePickerLauncher` composable has been used first
  * to initialize the internal context. Otherwise, use the overload that accepts a [PlatformContext].
  *
- * @param context The platform context.
  * @return The content of the file as a byte array.
+ * @see readByteArray
+ * @see source
  */
 suspend fun KmpFile.readByteArray(): ByteArray = readByteArray(resolveContext())
 
