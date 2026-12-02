@@ -5,13 +5,13 @@ import io.github.apdelrahman1911.nativecmpkit.permissions.helper.LocationPermiss
 import io.github.apdelrahman1911.nativecmpkit.permissions.helper.PermissionDelegateRegistry
 
 internal actual fun registerFineLocationPermission(permission: Permission) {
-    PermissionDelegateRegistry.register(permission) {
+    PermissionDelegateRegistry.register(permission, authorizationKey = "nativecmpkit.location.whenInUse") {
         LocationPermissionHelper(requirePrecise = true)
     }
 }
 
 internal actual fun registerCoarseLocationPermission(permission: Permission) {
-    PermissionDelegateRegistry.register(permission) {
+    PermissionDelegateRegistry.register(permission, authorizationKey = "nativecmpkit.location.whenInUse") {
         LocationPermissionHelper()
     }
 }

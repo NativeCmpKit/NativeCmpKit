@@ -9,57 +9,138 @@ import platform.CoreLocation.*
 import platform.Foundation.NSTimer
 import platform.darwin.NSObject
 
-internal class BackgroundLocationPermissionHelper : PermissionSnapshotHelper, PermissionLifecycleHelper {
-    private val manager = CLLocationManager()
-    private var pending: ((Boolean) -> Unit)? = null
-    private var initial = BackgroundLocationAuthorization.Unknown
-    private var timeout: NSTimer? = null
+internal class BackgroundLocationPermissionHelper(
+    private val createManager: () -> BackgroundLocationPermissionManager = { NativeBackgroundLocationPermissionManager() },
+    private val dispatch: (() -> Unit) -> Unit = ::runOnPermissionMainThread,
+    private val scheduleTimeout: (() -> Unit) -> (() -> Unit) = { action ->
+        val timer = NSTimer.scheduledTimerWithTimeInterval(60.0, repeats = false) { action() }
+        val cancel: () -> Unit = { timer.invalidate() }
+        cancel
+    },
+) : PermissionSnapshotHelper, PermissionLifecycleHelper {
+    private var manager: BackgroundLocationPermissionManager? = null
+    private var pendingRequest: BackgroundLocationPermissionRequest? = null
+    private var disposed = false
     private var outcome: PermissionRequestOutcome? = null
-    private val delegate = object : NSObject(), CLLocationManagerDelegateProtocol {
-        override fun locationManager(manager: CLLocationManager, didChangeAuthorizationStatus: CLAuthorizationStatus) {
-            changed(authorization(didChangeAuthorizationStatus))
-        }
-        override fun locationManagerDidChangeAuthorization(manager: CLLocationManager) {
-            changed(authorization(CLLocationManager.authorizationStatus()))
-        }
-    }
-    init { manager.delegate = delegate }
+    private val managerDelegate = BackgroundLocationManagerDelegate(
+        currentAuthorizationStatus = {
+            if (pendingRequest == null) null else manager?.authorizationStatus()
+        },
+        onAuthorizationChanged = ::authorizationChanged,
+    )
 
     override fun launchPermissionRequest(onPermissionResult: (Boolean) -> Unit) {
-        if (pending != null) { onPermissionResult(false); return }
-        outcome = null
-        // A WhenInUse grant is explicitly requestable for Always; it is NOT permanent denial.
-        handleLaunchPermissionRequest(onPermissionResult) {
-            initial = authorization(CLLocationManager.authorizationStatus())
-            pending = onPermissionResult
-            timeout = NSTimer.scheduledTimerWithTimeInterval(60.0, repeats = false) {
-                complete(false, PermissionRequestOutcome.TimedOut)
+        dispatch {
+            if (disposed) return@dispatch
+            pendingRequest?.let {
+                it.callbacks.add(onPermissionResult)
+                return@dispatch
             }
-            manager.requestAlwaysAuthorization()
+            outcome = null
+            val request = BackgroundLocationPermissionRequest(mutableListOf(onPermissionResult))
+            pendingRequest = request
+            try {
+                val currentManager = getManager()
+                if (disposed || pendingRequest !== request) return@dispatch
+                val status = currentManager.authorizationStatus()
+                request.initial = authorization(status)
+                val snapshot = snapshot(status)
+                if (!snapshot.status.isGranted && snapshot.details.requestability in setOf(
+                        PermissionRequestability.Requestable, PermissionRequestability.Unknown,
+                    )
+                ) {
+                    request.cancelTimeout = scheduleTimeout {
+                        complete(request, false, PermissionRequestOutcome.TimedOut)
+                    }
+                    if (pendingRequest === request) currentManager.requestAuthorization()
+                } else {
+                    complete(request, snapshot.status.isGranted, null)
+                }
+            } catch (failure: Throwable) {
+                if (pendingRequest === request) {
+                    pendingRequest = null
+                    request.cancelTimeout?.invoke()
+                    request.callbacks.clear()
+                }
+                throw failure
+            }
         }
     }
-    private fun changed(current: BackgroundLocationAuthorization) {
-        if (pending != null && backgroundLocationIsTerminal(initial, current)) {
-            val granted = current == BackgroundLocationAuthorization.Always
-            complete(granted, if (granted) PermissionRequestOutcome.Granted else PermissionRequestOutcome.Denied)
-        }
-    }
-    private fun complete(granted: Boolean, result: PermissionRequestOutcome) {
-        val callback = pending ?: return
-        pending = null
-        timeout?.invalidate(); timeout = null
-        outcome = result
-        callback(granted)
-    }
+
     override fun getPermissionSnapshot(onResult: (PermissionSnapshot) -> Unit) {
-        val snapshot = backgroundLocationSnapshot(authorization(CLLocationManager.authorizationStatus()))
-        onResult(snapshot.copy(details = snapshot.details.copy(lastRequest = outcome)))
+        dispatch {
+            if (disposed) return@dispatch
+            val current = getManager()
+            val snapshot = snapshot(current.authorizationStatus())
+            onResult(snapshot.copy(details = snapshot.details.copy(lastRequest = outcome)))
+        }
     }
+
+    private fun snapshot(status: CLAuthorizationStatus) =
+        backgroundLocationSnapshot(authorization(status))
+
     override fun dispose() {
-        pending = null
-        timeout?.invalidate(); timeout = null
-        manager.delegate = null
+        dispatch {
+            if (disposed) return@dispatch
+            disposed = true
+            val request = pendingRequest
+            pendingRequest = null
+            request?.cancelTimeout?.invoke()
+            request?.callbacks?.clear()
+            val currentManager = manager
+            manager = null
+            currentManager?.delegate = null
+        }
     }
+
+    private fun getManager(): BackgroundLocationPermissionManager {
+        manager?.let { return it }
+        val currentManager = createManager()
+        manager = currentManager
+        try {
+            currentManager.delegate = managerDelegate
+        } catch (failure: Throwable) {
+            manager = null
+            throw failure
+        }
+        return currentManager
+    }
+
+    private fun authorizationChanged(status: CLAuthorizationStatus) {
+        val request = pendingRequest ?: return
+        dispatch {
+            if (disposed || pendingRequest !== request || request.initial == null) return@dispatch
+            if (!backgroundLocationIsTerminal(checkNotNull(request.initial), authorization(status))) return@dispatch
+            val granted = snapshot(status).status.isGranted
+            complete(request, granted, if (granted) PermissionRequestOutcome.Granted else PermissionRequestOutcome.Denied)
+        }
+    }
+
+    private fun complete(
+        request: BackgroundLocationPermissionRequest,
+        granted: Boolean,
+        result: PermissionRequestOutcome?,
+    ) {
+        if (disposed || pendingRequest !== request) return
+        pendingRequest = null
+        request.cancelTimeout?.invoke()
+        outcome = result
+        val callbacks = request.callbacks.toList()
+        request.callbacks.clear()
+        var firstFailure: Throwable? = null
+        for (callback in callbacks) {
+            if (disposed) break
+            try {
+                callback(granted)
+            } catch (failure: Throwable) {
+                val previousFailure = firstFailure
+                if (previousFailure == null) firstFailure = failure
+                else if (previousFailure !== failure) previousFailure.addSuppressed(failure)
+            }
+        }
+        firstFailure?.let { throw it }
+    }
+
     private fun authorization(status: CLAuthorizationStatus) = when (status) {
         kCLAuthorizationStatusAuthorizedAlways -> BackgroundLocationAuthorization.Always
         kCLAuthorizationStatusAuthorizedWhenInUse -> BackgroundLocationAuthorization.WhenInUse
@@ -67,5 +148,44 @@ internal class BackgroundLocationPermissionHelper : PermissionSnapshotHelper, Pe
         kCLAuthorizationStatusDenied -> BackgroundLocationAuthorization.Denied
         kCLAuthorizationStatusRestricted -> BackgroundLocationAuthorization.Restricted
         else -> BackgroundLocationAuthorization.Unknown
+    }
+}
+
+internal interface BackgroundLocationPermissionManager {
+    var delegate: CLLocationManagerDelegateProtocol?
+    fun authorizationStatus(): CLAuthorizationStatus
+    fun requestAuthorization()
+}
+
+private class NativeBackgroundLocationPermissionManager : BackgroundLocationPermissionManager {
+    private val manager = CLLocationManager()
+
+    override var delegate: CLLocationManagerDelegateProtocol?
+        get() = manager.delegate
+        set(value) { manager.delegate = value }
+
+    override fun authorizationStatus(): CLAuthorizationStatus = CLLocationManager.authorizationStatus()
+
+    override fun requestAuthorization() = manager.requestAlwaysAuthorization()
+}
+
+private class BackgroundLocationPermissionRequest(val callbacks: MutableList<(Boolean) -> Unit>) {
+    var initial: BackgroundLocationAuthorization? = null
+    var cancelTimeout: (() -> Unit)? = null
+}
+
+private class BackgroundLocationManagerDelegate(
+    private val currentAuthorizationStatus: () -> CLAuthorizationStatus?,
+    private val onAuthorizationChanged: (CLAuthorizationStatus) -> Unit,
+) : NSObject(), CLLocationManagerDelegateProtocol {
+    override fun locationManager(
+        manager: CLLocationManager,
+        didChangeAuthorizationStatus: CLAuthorizationStatus,
+    ) {
+        onAuthorizationChanged(didChangeAuthorizationStatus)
+    }
+
+    override fun locationManagerDidChangeAuthorization(manager: CLLocationManager) {
+        currentAuthorizationStatus()?.let(onAuthorizationChanged)
     }
 }

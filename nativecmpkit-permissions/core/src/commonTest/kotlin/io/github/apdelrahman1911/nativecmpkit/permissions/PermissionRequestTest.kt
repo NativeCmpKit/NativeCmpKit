@@ -54,7 +54,7 @@ class PermissionRequestTest {
 
     @Test fun emptyBatchCompletesWithEmptyMap() {
         var result: Map<Permission, Boolean>? = null
-        PermissionBatchRequest(emptyList()) { _, _ -> fail("native launch") }.launch { result = it }
+        batchRequest(emptyList()) { _, _ -> fail("native launch") }.launch { result = it }
         assertEquals(emptyMap(), result)
     }
 
@@ -62,7 +62,7 @@ class PermissionRequestTest {
         val a = Permission("A"); val b = Permission("B")
         val native = mutableListOf<Pair<Permission, (Boolean) -> Unit>>()
         val results = mutableListOf<Map<Permission, Boolean>>()
-        val batch = PermissionBatchRequest(listOf(a, a, b)) { p, cb -> native += p to cb }
+        val batch = batchRequest(listOf(a, a, b)) { p, cb -> native += p to cb }
         batch.launch { results += it }
         assertEquals(listOf(a), native.map { it.first })
         native[0].second(true)
@@ -74,23 +74,23 @@ class PermissionRequestTest {
         assertEquals(listOf(mapOf(a to true, b to false)), results)
     }
 
-    @Test fun overlappingBatchSharesNativeWorkButCompletesEachLaunch() {
+    @Test fun overlappingBatchSharesNativeWorkAndCompletesOnce() {
         val p = Permission("A")
         var native: ((Boolean) -> Unit)? = null
         var launches = 0
         var callbacks = 0
-        val batch = PermissionBatchRequest(listOf(p)) { _, cb -> launches++; native = cb }
+        val batch = batchRequest(listOf(p)) { _, cb -> launches++; native = cb }
         batch.launch { callbacks++ }
         batch.launch { callbacks++ }
         native!!(false)
         assertEquals(1, launches)
-        assertEquals(2, callbacks)
+        assertEquals(1, callbacks)
     }
 
     @Test fun batchDisposalDoesNotStartNextPrompt() {
         var finish: ((Boolean) -> Unit)? = null
         var calls = 0
-        val batch = PermissionBatchRequest(listOf(Permission("A"), Permission("B"))) { _, cb -> calls++; finish = cb }
+        val batch = batchRequest(listOf(Permission("A"), Permission("B"))) { _, cb -> calls++; finish = cb }
         batch.launch { fail("disposed batch") }
         batch.dispose()
         finish!!(true)
@@ -100,7 +100,7 @@ class PermissionRequestTest {
     @Test fun synchronousBatchDoesNotGrowTheStack() {
         val permissions = List(10_000) { Permission("p$it") }
         var result: Map<Permission, Boolean>? = null
-        PermissionBatchRequest(permissions) { _, cb -> cb(true) }.launch { result = it }
+        batchRequest(permissions) { _, cb -> cb(true) }.launch { result = it }
         assertEquals(10_000, result!!.size)
         assertTrue(result!!.values.all { it })
     }
@@ -147,4 +147,13 @@ class PermissionRequestTest {
         assertEquals(Permission("Camera"), Permission("Camera"))
         assertNotEquals(Permission("camera"), Permission("Camera"))
     }
+
+    private fun batchRequest(
+        permissions: List<Permission>,
+        request: (Permission, (Boolean) -> Unit) -> Unit,
+    ) = PermissionBatchController(
+        PermissionBatchPlan(permissions.map { PermissionBatchEntry(it) }),
+        request = { permission, callback -> request(permission) { callback(Result.success(it)) } },
+        resolve = { _, authorization, callback -> callback(authorization) },
+    )
 }

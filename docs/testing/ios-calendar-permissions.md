@@ -115,3 +115,10 @@ iOS16/17+ fresh configured installs and documented minimum-link/availability
 criteria remain exactly as above. Both entries reference the same five-method
 subset, not ten tests. No original criteria/state, production/API/dependency or
 consumer/security/release-readiness gates change.
+
+`CalendarPermissionDispatchTest` exercises the EventKit adapter with injected
+authorization, version and key checks. It covers legacy dispatch, distinct
+iOS 17+ access requests, WriteOnly-to-Full upgrade, denial and native errors.
+Unparseable system versions fail before request dispatch. The native request
+retains its event store through completion, and callbacks after disposal
+leave the retired helper untouched.

@@ -1,0 +1,193 @@
+@file:OptIn(io.github.apdelrahman1911.nativecmpkit.permissions.ExperimentalPermissionsApi::class)
+
+package io.github.apdelrahman1911.nativecmpkit.permissions.helper
+
+import androidx.compose.runtime.AbstractApplier
+import androidx.compose.runtime.BroadcastFrameClock
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Composition
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Recomposer
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import io.github.apdelrahman1911.nativecmpkit.permissions.MultiplePermissionsState
+import io.github.apdelrahman1911.nativecmpkit.permissions.Notification
+import io.github.apdelrahman1911.nativecmpkit.permissions.Permission
+import io.github.apdelrahman1911.nativecmpkit.permissions.PermissionStatus
+import io.github.apdelrahman1911.nativecmpkit.permissions.RemoteNotification
+import io.github.apdelrahman1911.nativecmpkit.permissions.registerNotificationPermission
+import io.github.apdelrahman1911.nativecmpkit.permissions.registerRemoteNotificationPermission
+import io.github.apdelrahman1911.nativecmpkit.permissions.rememberMultiplePermissionsState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+class NotificationPermissionBatchTest {
+    @Test
+    fun alreadyAuthorizedAliasesStillRegisterBeforeOneCompleteCallbackInEitherOrder() = runBlocking {
+        for (permissions in listOf(listOf(Permission.Notification, Permission.RemoteNotification), listOf(Permission.RemoteNotification, Permission.Notification))) {
+            val fixture = NotificationFixture(NotificationAuthorization.Authorized)
+            val composition = BatchComposition(this)
+            val results = mutableListOf<Map<Permission, Boolean>>()
+            lateinit var state: MultiplePermissionsState
+            try {
+                fixture.install()
+                composition.setContent {
+                    state = rememberMultiplePermissionsState(permissions) {
+                        fixture.events += "result"
+                        results += it
+                    }
+                }
+                state.launchMultiplePermissionRequest()
+                assertEquals(listOf("register", "result"), fixture.events)
+                assertEquals(0, fixture.center.prompts)
+                assertEquals(listOf(permissions.associateWith { true }), results)
+                assertEquals(permissions, results.single().keys.toList())
+                state.launchMultiplePermissionRequest()
+                assertEquals(listOf("register", "result", "register", "result"), fixture.events)
+                assertEquals(2, results.size)
+            } finally {
+                try { composition.close() } finally { fixture.restore() }
+            }
+        }
+    }
+
+    @Test
+    fun repeatedTapsUseOnePromptAndTheLatestRememberedCompleteCallback() = runBlocking {
+        val fixture = NotificationFixture(NotificationAuthorization.NotDetermined)
+        val composition = BatchComposition(this)
+        val results = mutableListOf<String>()
+        val callback = mutableStateOf<(Map<Permission, Boolean>) -> Unit>({ results += "old" })
+        lateinit var state: MultiplePermissionsState
+        try {
+            fixture.install()
+            composition.setContent {
+                state = rememberMultiplePermissionsState(listOf(Permission.Notification, Permission.RemoteNotification), callback.value)
+            }
+            val original = state
+            state.launchMultiplePermissionRequest()
+            state.launchMultiplePermissionRequest()
+            callback.value = { result ->
+                assertEquals(mapOf(Permission.Notification to true, Permission.RemoteNotification to true), result)
+                results += "latest"
+            }
+            composition.recompose()
+            assertSame(original, state)
+            fixture.center.status = NotificationAuthorization.Authorized
+            fixture.center.pending.single()(true, false)
+            assertEquals(1, fixture.center.prompts)
+            assertEquals(listOf("latest"), results)
+            assertEquals(listOf("register"), fixture.events)
+        } finally {
+            try { composition.close() } finally { fixture.restore() }
+        }
+    }
+
+    @Test
+    fun disposingTheCompositionSuppressesLateRegistrationAndBatchResults() = runBlocking {
+        val fixture = NotificationFixture(NotificationAuthorization.NotDetermined)
+        val composition = BatchComposition(this)
+        val results = mutableListOf<Map<Permission, Boolean>>()
+        lateinit var state: MultiplePermissionsState
+        try {
+            fixture.install()
+            composition.setContent {
+                state = rememberMultiplePermissionsState(listOf(Permission.Notification, Permission.RemoteNotification)) { results += it }
+            }
+            state.launchMultiplePermissionRequest()
+            composition.disposeContent()
+            fixture.center.status = NotificationAuthorization.Authorized
+            fixture.center.pending.single()(true, false)
+            state.launchMultiplePermissionRequest()
+            assertTrue(results.isEmpty())
+            assertTrue(fixture.events.isEmpty())
+            assertEquals(1, fixture.center.prompts)
+        } finally {
+            try { composition.close() } finally { fixture.restore() }
+        }
+    }
+
+    private class NotificationFixture(status: NotificationAuthorization) {
+        val center = ControlledNotificationCenter(status)
+        val events = mutableListOf<String>()
+        fun install() {
+            PermissionDelegateRegistry.register(Permission.Notification, "nativecmpkit.notifications.authorization") {
+                object : PermissionHelper {
+                    override fun launchPermissionRequest(onPermissionResult: (Boolean) -> Unit) = error("local alias must not request")
+                    override fun getPermissionStatus(onPermissionResult: (PermissionStatus) -> Unit) {
+                        onPermissionResult(if (center.status == NotificationAuthorization.Authorized) PermissionStatus.Granted else PermissionStatus.Denied(false))
+                    }
+                }
+            }
+            PermissionDelegateRegistry.register(Permission.RemoteNotification, "nativecmpkit.notifications.authorization", priority = 1) {
+                RemoteNotificationPermissionHelper(center, register = { events += "register" }, onMainThread = { it() })
+            }
+        }
+        fun restore() {
+            registerNotificationPermission(Permission.Notification)
+            registerRemoteNotificationPermission(Permission.RemoteNotification)
+        }
+    }
+
+    private class ControlledNotificationCenter(var status: NotificationAuthorization) : RemoteNotificationCenter {
+        var prompts = 0
+        val pending = mutableListOf<(Boolean, Boolean) -> Unit>()
+        override fun authorizationStatus(onResult: (NotificationAuthorization) -> Unit) = onResult(status)
+        override fun requestAuthorization(onResult: (Boolean, Boolean) -> Unit) {
+            prompts++
+            pending += onResult
+        }
+    }
+}
+
+private class BatchComposition(scope: CoroutineScope) {
+    private val frameClock = BroadcastFrameClock()
+    private var frameTime = 0L
+    private val recomposer = Recomposer(scope.coroutineContext + frameClock)
+    private val composition = Composition(BatchApplier(), recomposer)
+    private val runner = scope.launch(frameClock, start = CoroutineStart.UNDISPATCHED) {
+        recomposer.runRecomposeAndApplyChanges()
+    }
+    private val lifecycleOwner = object : LifecycleOwner {
+        override val lifecycle = LifecycleRegistry(this).apply { currentState = Lifecycle.State.CREATED }
+    }
+    fun setContent(content: @Composable () -> Unit) {
+        composition.setContent { CompositionLocalProvider(LocalLifecycleOwner provides lifecycleOwner) { content() } }
+    }
+    suspend fun recompose() {
+        withTimeout(5_000) {
+            Snapshot.sendApplyNotifications()
+            yield()
+            frameClock.sendFrame(++frameTime)
+            yield()
+            recomposer.awaitIdle()
+        }
+    }
+    fun disposeContent() = composition.dispose()
+    suspend fun close() {
+        try { composition.dispose() } finally {
+            recomposer.close()
+            runner.cancelAndJoin()
+        }
+    }
+}
+
+private class BatchApplier : AbstractApplier<Unit>(Unit) {
+    override fun insertTopDown(index: Int, instance: Unit) = error("unexpected UI node")
+    override fun insertBottomUp(index: Int, instance: Unit) = error("unexpected UI node")
+    override fun move(from: Int, to: Int, count: Int) = error("unexpected UI node")
+    override fun remove(index: Int, count: Int) = error("unexpected UI node")
+    override fun onClear() = Unit
+}

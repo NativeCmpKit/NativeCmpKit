@@ -4,7 +4,11 @@ import io.github.apdelrahman1911.nativecmpkit.permissions.helper.BackgroundLocat
 import io.github.apdelrahman1911.nativecmpkit.permissions.helper.PermissionDelegateRegistry
 
 internal actual fun registerBackgroundLocationPermission(permission: Permission) {
-    PermissionDelegateRegistry.register(permission) {
+    PermissionDelegateRegistry.register(
+        permission,
+        authorizationKey = "nativecmpkit.location.always",
+        afterAuthorization = setOf("nativecmpkit.location.whenInUse"),
+    ) {
         BackgroundLocationPermissionHelper()
     }
 }

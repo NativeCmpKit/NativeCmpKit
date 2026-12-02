@@ -5,13 +5,13 @@ import io.github.apdelrahman1911.nativecmpkit.permissions.helper.PermissionDeleg
 import io.github.apdelrahman1911.nativecmpkit.permissions.helper.RemoteNotificationPermissionHelper
 
 internal actual fun registerNotificationPermission(permission: Permission) {
-    PermissionDelegateRegistry.register(permission) {
+    PermissionDelegateRegistry.register(permission, authorizationKey = "nativecmpkit.notifications.authorization") {
         LocalNotificationPermissionHelper()
     }
 }
 
 internal actual fun registerRemoteNotificationPermission(permission: Permission) {
-    PermissionDelegateRegistry.register(permission) {
+    PermissionDelegateRegistry.register(permission, authorizationKey = "nativecmpkit.notifications.authorization", priority = 1) {
         RemoteNotificationPermissionHelper()
     }
 }

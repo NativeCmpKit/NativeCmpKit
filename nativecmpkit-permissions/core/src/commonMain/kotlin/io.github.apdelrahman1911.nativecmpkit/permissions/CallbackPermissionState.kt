@@ -39,82 +39,77 @@ internal class CallbackPermissionState(
     private var backend: PermissionBackend? = null
     private fun backend() = backend ?: backendFactory().also { backend = it }
     private var disposed = false
-    private var observation = 0L
-    private val gate = PermissionRequestGate<Boolean>()
+    internal var requestAuthorization: (((Result<Boolean>) -> Unit) -> Unit)? = null
+    private val owner = PermissionOperationOwner(
+        dispatch = { action -> operationScope.launch(dispatcher) { action() } },
+        request = { callback ->
+            val authorize = requestAuthorization
+            if (authorize == null) backend().request { callback(Result.success(it)) }
+            else authorize(callback)
+        },
+        query = { backend().query(it) },
+        publish = ::apply,
+        isGranted = { it.status.isGranted },
+        retire = {
+            val owned = backend
+            backend = null
+            owned?.dispose()
+        },
+        refreshQuery = {
+            backend().onRefresh()
+            backend().query(it)
+        },
+        publishRequest = ::publishRequest,
+        onRefreshFailure = { failure ->
+            if (failure is Exception) recordFailure() else throw failure
+        },
+        onOperationFailure = { failure -> if (failure is Exception) recordFailure() },
+    )
 
     init { refreshPermissionStatus() }
 
-    override fun refreshPermissionStatus() {
-        operationScope.launch(dispatcher) {
-            if (disposed || gate.isActive) return@launch
-            val version = ++observation
-            try {
-                backend().onRefresh()
-                var answered = false
-                backend().query { snapshot ->
-                    operationScope.launch(dispatcher) {
-                        if (!disposed && !answered && observation == version) {
-                            answered = true
-                            apply(snapshot)
-                        }
-                    }
-                }
-            } catch (_: Exception) {
-                if (!disposed && observation == version) recordFailure()
-            }
+    override fun refreshPermissionStatus() = owner.refresh()
+
+    override fun launchPermissionRequest() = owner.launch { deliver(it, onResult) }
+
+    // Shared authorization uses the representative's backend directly and
+    // resolves each logical permission through its own state owner afterward.
+    internal fun requestNative(callback: (Boolean) -> Unit) {
+        owner.invalidateObservation()
+        backend().request { granted -> operationScope.launch(dispatcher) { callback(granted) } }
+    }
+
+    internal fun failAuthorization() {
+        owner.invalidateObservation()
+        recordFailure()
+    }
+
+    internal fun resolveAuthorization(granted: Boolean, callback: (Boolean) -> Unit) {
+        owner.resolve(granted) { deliver(it, callback) }
+    }
+
+    private fun deliver(result: Result<Boolean>, callback: (Boolean) -> Unit) {
+        if (disposed) return
+        result.fold(callback) { failure ->
+            if (failure !is Exception) throw failure
+            callback(false)
         }
     }
 
-    override fun launchPermissionRequest() = request(onResult)
-
-    internal fun request(callback: (Boolean) -> Unit) {
-        operationScope.launch(dispatcher) {
-            if (disposed) return@launch
-            val token = gate.begin(callback) ?: return@launch
-            ++observation // Older asynchronous status reads cannot overwrite the result.
-            var answered = false
-            try {
-                backend().request { granted ->
-                    operationScope.launch(dispatcher) result@ {
-                        if (!gate.isCurrent(token) || answered) return@result
-                        answered = true
-                        observeRequestResult(token, granted)
-                    }
-                }
-            } catch (error: Exception) {
-                if (!gate.isCurrent(token)) throw error // Never disguise an application callback exception.
-                recordFailure()
-                gate.complete(token, false)
-            }
-        }
-    }
-
-    private fun observeRequestResult(token: Long, granted: Boolean) {
-        try {
-            backend().query { snapshot ->
-                operationScope.launch(dispatcher) {
-                    if (gate.isCurrent(token)) {
-                        val success = granted && snapshot.status.isGranted
-                        apply(snapshot.copy(details = snapshot.details.copy(
-                            lastRequest = snapshot.details.lastRequest ?: when {
-                                snapshot.details.availability == PermissionAvailability.NotRequired -> PermissionRequestOutcome.NotRequired
-                                snapshot.details.availability == PermissionAvailability.Unsupported -> PermissionRequestOutcome.Unsupported
-                                success -> PermissionRequestOutcome.Granted
-                                snapshot.details.requestability == PermissionRequestability.Restricted -> PermissionRequestOutcome.Restricted
-                                snapshot.details.requestability == PermissionRequestability.SettingsOnly -> PermissionRequestOutcome.RequiresSettings
-                                snapshot.details.requestability == PermissionRequestability.PrerequisiteRequired -> PermissionRequestOutcome.RequiresForeground
-                                else -> PermissionRequestOutcome.Denied
-                            },
-                        )))
-                        gate.complete(token, success)
-                    }
-                }
-            }
-        } catch (error: Exception) {
-            if (!gate.isCurrent(token)) throw error
-            recordFailure()
-            gate.complete(token, false)
-        }
+    private fun publishRequest(granted: Boolean, snapshot: PermissionSnapshot): Boolean {
+        val success = granted && snapshot.status.isGranted
+        apply(snapshot.copy(details = snapshot.details.copy(
+            lastRequest = snapshot.details.lastRequest ?: when {
+                snapshot.details.availability == PermissionAvailability.NotRequired -> PermissionRequestOutcome.NotRequired
+                snapshot.details.availability == PermissionAvailability.Unsupported -> PermissionRequestOutcome.Unsupported
+                success -> PermissionRequestOutcome.Granted
+                snapshot.details.requestability == PermissionRequestability.Restricted -> PermissionRequestOutcome.Restricted
+                snapshot.details.requestability == PermissionRequestability.SettingsOnly -> PermissionRequestOutcome.RequiresSettings
+                snapshot.details.requestability == PermissionRequestability.PrerequisiteRequired -> PermissionRequestOutcome.RequiresForeground
+                else -> PermissionRequestOutcome.Denied
+            },
+        )))
+        return success
     }
 
     private fun recordFailure() {
@@ -135,10 +130,7 @@ internal class CallbackPermissionState(
     internal fun dispose() {
         if (disposed) return
         disposed = true
-        ++observation
-        gate.dispose()
-        val owned = backend
-        backend = null
-        try { owned?.dispose() } finally { operationJob.cancel() }
+        requestAuthorization = null
+        try { owner.disposeNow() } finally { operationJob.cancel() }
     }
 }
