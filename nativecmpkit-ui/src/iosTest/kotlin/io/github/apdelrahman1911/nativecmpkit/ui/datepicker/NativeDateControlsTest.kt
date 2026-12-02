@@ -46,6 +46,26 @@ class NativeDateControlsTest {
         assertTrue(host.calendarView.userInteractionEnabled)
     }
 
+    @Test fun skippedApiaDayDisablesCalendarAndWheels() = runNativeUiTest {
+        val zone = kotlinx.datetime.TimeZone.of("Pacific/Apia")
+        val skippedDay = 1_325_203_200_000L // 2011-12-30 at midnight UTC
+        val host = CalendarViewHost(zone)
+        val wheels = UIDatePickerBackend(null, UIDatePickerStyle.UIDatePickerStyleWheels, {}, { it }, zone)
+        val picker = wheels.view as UIDatePicker
+        val previous = host.calendarView.availableDateRange
+        host.applyDateBounds(skippedDay, skippedDay)
+        wheels.applyDateBounds(skippedDay, skippedDay)
+        assertFalse(host.calendarView.userInteractionEnabled)
+        assertEquals(previous, host.calendarView.availableDateRange)
+        assertFalse(picker.enabled)
+        assertNull(picker.minimumDate)
+        assertNull(picker.maximumDate)
+        host.applyDateBounds(skippedDay, skippedDay + MILLIS_PER_DAY)
+        wheels.applyDateBounds(skippedDay, skippedDay + MILLIS_PER_DAY)
+        assertTrue(host.calendarView.userInteractionEnabled)
+        assertTrue(picker.enabled)
+    }
+
     @Test fun selectedAndDisplayedMonthAreIndependent() = runNativeUiTest {
         val navigatedMonths = mutableListOf<Long>()
         val backend = CalendarDatePickerBackend(MAR_15_2026, APR_1_2026, navigatedMonths::add, {}, { true })

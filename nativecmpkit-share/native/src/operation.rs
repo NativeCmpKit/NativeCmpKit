@@ -30,6 +30,7 @@ impl Completion {
 pub(crate) struct Registry {
     next: i64,
     active: Option<i64>,
+    observed: Option<i32>,
     entries: HashMap<i64, Arc<Completion>>,
 }
 impl Registry {
@@ -43,18 +44,26 @@ impl Registry {
         self.active = Some(self.next);
         Some((self.next, state))
     }
+    /// Reserve the first terminal callback without publishing a result before UI cleanup.
+    pub(crate) fn observe(&mut self, id: i64, result: i32) {
+        if self.active == Some(id) {
+            self.observed.get_or_insert(result);
+        }
+    }
     /// Invoke only after native owners have been detached. Duplicate/late callbacks cannot replace
     /// an already-final result or clear a newer operation's active identity.
     pub(crate) fn finish(&mut self, id: i64, result: i32) {
+        if self.active != Some(id) {
+            return;
+        }
+        let result = self.observed.take().unwrap_or(result);
         if let Some(state) = self.entries.get(&id) {
             let _ =
                 state
                     .result
                     .compare_exchange(PENDING, result, Ordering::AcqRel, Ordering::Acquire);
         }
-        if self.active == Some(id) {
-            self.active = None;
-        }
+        self.active = None;
     }
     pub(crate) fn take(&mut self, id: i64) -> i32 {
         let result = self
@@ -81,6 +90,19 @@ impl Registry {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn first_terminal_callback_survives_deferred_cleanup() {
+        for (first, second) in [(SUCCESS, DISMISSED), (DISMISSED, SUCCESS)] {
+            let mut registry = Registry::default();
+            let (id, _) = registry.begin().unwrap();
+            registry.observe(id, first);
+            registry.observe(id, second);
+            assert_eq!(registry.take(id), PENDING);
+            assert!(registry.begin().is_none());
+            registry.finish(id, second);
+            assert_eq!(registry.take(id), first);
+        }
+    }
     #[test]
     fn result_is_pending_then_consumed_once() {
         let mut registry = Registry::default();

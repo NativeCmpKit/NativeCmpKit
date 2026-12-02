@@ -237,11 +237,7 @@ fn finish_on_main(id: i64, result: i32) {
         return;
     }
     let operation = UI_OPERATIONS.with(|operations| operations.borrow_mut().remove(&id));
-    let mut result = result;
     if let Some(operation) = operation {
-        if result == SUCCESS && !operation.parent.is_valid() {
-            result = DISMISSED;
-        }
         // close() calls didChoose(nil) if a delegate is still installed, so detach first.
         operation.picker.setDelegate(None);
         if let Some(service) = &operation.service {
@@ -256,6 +252,7 @@ fn finish_on_main(id: i64, result: i32) {
 }
 
 fn finish_later(id: i64, result: i32) {
+    registry().observe(id, result);
     dispatch_main(id, move || finish_on_main(id, result));
 }
 
@@ -324,7 +321,18 @@ unsafe extern "C" fn did_share(
     _items: *const AnyObject,
 ) {
     if let Some(id) = unsafe { request_id(this) } {
-        finish_later(id, SUCCESS);
+        let result = if MainThreadMarker::new().is_some()
+            && UI_OPERATIONS.with(|operations| {
+                operations
+                    .borrow()
+                    .get(&id)
+                    .is_some_and(|op| !op.parent.is_valid())
+            }) {
+            DISMISSED
+        } else {
+            SUCCESS
+        };
+        finish_later(id, result);
     }
 }
 

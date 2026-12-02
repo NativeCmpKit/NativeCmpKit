@@ -31,16 +31,8 @@ class NativeLoaderBoundaryIntegrationTest {
         assertFalse(Files.exists(home.resolve(".cache")))
     }
 
-    @Test fun explicitExternalPackagerPathLoadsTheRealHostLibraryWithoutTouchingTheHomeCache() = withRoot { root ->
-        val home = privateCacheTestDirectory("home-", root)
-        val external = privateCacheTestDirectory("external-", root)
-        val native = external.resolve(System.mapLibraryName("nativecmpkit_share_native"))
-        val bytes = boundaryHostPayload()
-        Files.write(native, bytes)
-        runBoundary(root, "trusted-external", home, external)
-        assertFalse(Files.exists(home.resolve(".cache")), "A bundled fallback must not masquerade as external loading")
-        assertContentEquals(bytes, Files.readAllBytes(native))
-    }
+    @Test fun explicitExternalPackagerPathLoadsTheRealHostLibraryWithoutTouchingTheHomeCache() =
+        verifyExternalSearchPath(trusted = true)
 
     @Test fun homePermissionPolicyFollowsActualPrivateDirectoryCreationRatherThanTheWritableHint() = withRoot { root ->
         val home = privateCacheTestDirectory("home-", root)
@@ -78,21 +70,32 @@ class NativeLoaderBoundaryIntegrationTest {
         assertEquals("preserve-external-data", Files.readString(sentinel))
         assertEquals(1L, Files.list(external).use { it.count() })
     }
+}
 
-    private fun withRoot(block: (Path) -> Unit) {
-        val root = privateCacheTestDirectory("nativecmpkit-loader-boundary-", Path.of(System.getProperty("user.home")).toRealPath())
-        var passed = false
-        try { block(root); passed = true } finally {
-            if (passed) Files.walk(root).use { entries -> entries.sorted(Comparator.reverseOrder()).forEach(Files::deleteIfExists) }
-            else println("NATIVECMPKIT_LOADER_BOUNDARY_FAILURE retained=$root")
-        }
+internal fun verifyExternalSearchPath(trusted: Boolean) = withRoot { root ->
+    val home = privateCacheTestDirectory("home-", root)
+    val external = privateCacheTestDirectory("external-", root)
+    val native = external.resolve(System.mapLibraryName("nativecmpkit_share_native"))
+    val bytes = boundaryHostPayload()
+    Files.write(native, bytes)
+    runBoundary(root, if (trusted) "trusted-external" else "bundled-default", home, external)
+    assertEquals(!trusted, Files.exists(home.resolve(".cache/nativecmpkit-share")))
+    assertContentEquals(bytes, Files.readAllBytes(native))
+}
+
+private fun withRoot(block: (Path) -> Unit) {
+    val root = privateCacheTestDirectory("nativecmpkit-loader-boundary-", Path.of(System.getProperty("user.home")).toRealPath())
+    var passed = false
+    try { block(root); passed = true } finally {
+        if (passed) Files.walk(root).use { entries -> entries.sorted(Comparator.reverseOrder()).forEach(Files::deleteIfExists) }
+        else println("NATIVECMPKIT_LOADER_BOUNDARY_FAILURE retained=$root")
     }
 }
 
 /** JVM entrypoint; the custom loader has no parent containing production/test classes. */
 internal object NativeLoaderBoundaryEntrypoint {
     @JvmStatic fun main(args: Array<String>) {
-        check(args.size == 1 && args[0] in setOf("missing-resource", "trusted-external", "read-only", "home-permissions", "blocked-directory", "redirected-cache"))
+        check(args.size == 1 && args[0] in setOf("bundled-default", "missing-resource", "trusted-external", "read-only", "home-permissions", "blocked-directory", "redirected-cache"))
         val mode = args[0]
         val result = if (mode == "missing-resource") {
             // Unlike Gradle's worker launcher, this Java process was launched
@@ -117,12 +120,12 @@ internal object NativeLoaderBoundaryEntrypoint {
 internal object NativeLoaderBoundaryWork {
     @JvmStatic fun run(mode: String): String {
         val home = Path.of(System.getProperty("user.home")).toRealPath()
-        if (mode == "trusted-external") {
+        if (mode == "trusted-external" || mode == "bundled-default") {
             check(NativeShareBridge.abiVersion() == 1)
             NativeShareBridge.init()
             check(NativeShareBridge.activeRequestCount() == 0)
             check(NativeShareBridge.liveUiOperationCount() == 0)
-            check(!Files.exists(home.resolve(".cache")))
+            check(Files.exists(home.resolve(".cache/nativecmpkit-share")) == (mode == "bundled-default"))
             return mode
         }
         if (mode == "read-only" || mode == "home-permissions") {
@@ -247,6 +250,7 @@ private fun runBoundary(root: Path, mode: String, home: Path,
     check(classpath.split(File.pathSeparatorChar).map { Path.of(it) }.filter { Files.exists(it) }.any { it.toRealPath() == own })
     val argfile = root.resolve("$mode.java-args")
     val arguments = listOf("-Xmx128m", "-Xcheck:jni", "-ea", "-Duser.home=$home", "-Djava.library.path=$external",
+    ) + (if (mode == "trusted-external") listOf("-Dnativecmpkit.share.trustSystemLibrary=true") else emptyList()) + listOf(
         "-classpath", classpath, NativeLoaderBoundaryEntrypoint::class.java.name, mode)
     fun quote(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
     Files.writeString(argfile, arguments.joinToString("\n", transform = ::quote) + "\n")

@@ -18,6 +18,7 @@ import platform.Foundation.NSDateInterval
 import platform.Foundation.NSDateComponentUndefined
 import platform.Foundation.NSLocale
 import platform.Foundation.distantFuture
+import platform.Foundation.timeIntervalSince1970
 import platform.Foundation.distantPast
 import platform.UIKit.UICalendarView
 import platform.UIKit.UICalendarViewDecoration
@@ -111,11 +112,12 @@ internal class CalendarViewHost(
     }
 
     fun applyDateBounds(minDateMillis: Long?, maxDateMillis: Long?) {
-        emptyBounds = DateBounds(minDateMillis, maxDateMillis).isEmpty
+        val bounds = DateBounds(minDateMillis, maxDateMillis).localBounds(timeZone)
+        val start = bounds?.start ?: NSDate.distantPast
+        val end = bounds?.end ?: NSDate.distantFuture
+        emptyBounds = bounds == null || end.timeIntervalSince1970 < start.timeIntervalSince1970
         calendarView.userInteractionEnabled = requestedEnabled && !emptyBounds
-        if (emptyBounds) return // Keep the last safe native interval; rules reject every day.
-        val start = minDateMillis?.let { localStartOfDay(it, timeZone) } ?: NSDate.distantPast
-        val end = maxDateMillis?.let { localEndOfDay(it, timeZone) } ?: NSDate.distantFuture
+        if (emptyBounds) return // Preserve the last valid native interval.
         calendarView.availableDateRange = NSDateInterval(startDate = start, endDate = end)
     }
 

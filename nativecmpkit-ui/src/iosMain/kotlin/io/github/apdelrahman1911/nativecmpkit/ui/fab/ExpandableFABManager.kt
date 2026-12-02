@@ -61,7 +61,6 @@ internal class ExpandableFABManager(
 
     fun createView(): UIView {
         detach()
-        detach()
         return ExpandableFABHostView().also {
             containerView = it
             it.onLayout = ::layoutButtons

@@ -6,6 +6,10 @@ import kotlin.test.assertFailsWith
 
 class NativeLibLoaderTest {
     @Test
+    fun defaultLoaderUsesTheBundleEvenWithALoadableExternalLibrary() =
+        verifyExternalSearchPath(trusted = false)
+
+    @Test
     fun windowsArm64AliasesHaveAnExplicitBundlingDiagnostic() {
         for (arch in listOf("aarch64", "ARM64")) {
             val failure = assertFailsWith<IllegalStateException> {

@@ -85,14 +85,15 @@ internal class UIDatePickerBackend(
     }
 
     override fun applyDateBounds(minDateMillis: Long?, maxDateMillis: Long?) {
-        emptyBounds = DateBounds(minDateMillis, maxDateMillis).isEmpty
+        val bounds = DateBounds(minDateMillis, maxDateMillis).localBounds(timeZone)
+        emptyBounds = bounds == null
         // Clear the old pair first: switching from a disjoint range must not temporarily
         // leave minimumDate greater than maximumDate, even for nonempty new bounds.
         datePicker.minimumDate = null
         datePicker.maximumDate = null
-        if (!emptyBounds) {
-            datePicker.maximumDate = maxDateMillis?.let { localEndOfDay(it, timeZone) }
-            datePicker.minimumDate = minDateMillis?.let { localStartOfDay(it, timeZone) }
+        if (bounds != null) {
+            datePicker.maximumDate = bounds.end
+            datePicker.minimumDate = bounds.start
         }
         datePicker.enabled = requestedEnabled && !emptyBounds
         compactContainer?.userInteractionEnabled = datePicker.enabled

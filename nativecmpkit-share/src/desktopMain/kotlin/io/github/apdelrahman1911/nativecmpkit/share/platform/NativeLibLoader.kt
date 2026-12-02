@@ -9,16 +9,18 @@ private const val LIB_NAME = "nativecmpkit_share_native"
 /**
  * Loads the native share library from JAR resources.
  *
- * The library is expected at: native/<os>-<arch>/<libFileName>
+ * Packagers may opt into a trusted java.library.path with -Dnativecmpkit.share.trustSystemLibrary=true.
+ * The bundled library is expected at: native/<os>-<arch>/<libFileName>
  * It is extracted to a user-scoped cache directory and loaded via [System.load].
  */
 internal fun loadNativeLibrary() {
-    // Try the system path first (packagers like Conveyor extract natives
-    // out of the jar), then fall back to the bundled resource.
-    try {
-        System.loadLibrary(LIB_NAME)
-        return
-    } catch (_: UnsatisfiedLinkError) {
+    if (System.getProperty("nativecmpkit.share.trustSystemLibrary", "false").toBoolean()) {
+        try {
+            System.loadLibrary(LIB_NAME)
+            return
+        } catch (_: UnsatisfiedLinkError) {
+            // Fall back to the bundled payload when the trusted library is unavailable.
+        }
     }
 
     val (resourcePath, libFileName) = bundledLibraryLocation(System.getProperty("os.name").orEmpty(), System.getProperty("os.arch").orEmpty())

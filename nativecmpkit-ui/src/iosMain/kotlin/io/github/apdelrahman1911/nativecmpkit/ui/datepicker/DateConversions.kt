@@ -70,6 +70,17 @@ internal fun localStartOfDay(
     return NSDate.dateWithTimeIntervalSince1970(startMillis / MILLIS_PER_SECOND)
 }
 
+internal class LocalDateBounds(val start: NSDate?, val end: NSDate?)
+
+internal fun DateBounds.localBounds(timeZone: TimeZone): LocalDateBounds? {
+    if (isEmpty) return null
+    val start = minDateMillis?.let { localStartOfDay(it, timeZone) }
+    val end = maxDateMillis?.let { localEndOfDay(it, timeZone) }
+    // A dateline change can skip every instant in an otherwise nonempty Gregorian range.
+    if (start != null && end != null && end.timeIntervalSince1970 < start.timeIntervalSince1970) return null
+    return LocalDateBounds(start, end)
+}
+
 /** Last millisecond of the same calendar day in [timeZone], defaulting to the device time zone. */
 internal fun localEndOfDay(
     utcTimeMillis: Long,
