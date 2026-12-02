@@ -87,16 +87,46 @@ outside tap and session lock stay with their original run.
 
 ## Verification commands
 
-Run from the repository root. The local Gradle checks use JDK 17 and Rust
+The port source revision is `bddb70c324231a55fe9d990e9f1be3a6b49df254`. Run the
+commands from the repository root. The local Gradle checks use JDK 17 and Rust
 1.98.0 on Linux x86-64.
 
 | Command | Exit | Result |
 | --- | --- | --- |
 | `python3 -B scripts/development/verify_namespace.py` | 0 | 1,860 active files, 0 findings |
 | `PYTHONPATH=scripts/development:tests/consumer python3 -B -m unittest test_current_identity test_gradle_module_identity test_nav_sample_contracts test_verify_native_test_results` | 0 | 45 tests passed |
-| `python3 -B -m unittest discover -s showcase` | 0 | 5 tests passed |
+| `python3 -B -m unittest discover -s showcase` | 0 | 6 tests passed |
 | `python3 -B showcase/generate_coverage.py` | 0 | 89 rows, 2 generated files reproduced byte-for-byte |
 | `python3 -B showcase/automation/check_coverage.py` | 0 | 89 rows, 4 tablet rows, 0 errors |
 | `python3 -B showcase/automation/check_flows.py` | 0 | 31 executable and 2 blocked flow definitions, 33 mappings |
 | `python3 -B showcase/automation/check_dispatch.py --client-dir "$UITA_CLIENT"` | 0 | 4 release SHAs, 2 workflow pins, 1 checked-out v4.4.2 SDK |
 | `python3 -B showcase/audit_public_api.py` | 0 | 1,057 candidate declarations across 11 source modules |
+| `vps-build run --profile light --label nativecmpkit-task05-android-apk -- ./gradlew :sample:android:assembleDebug --max-workers=1 --no-configuration-cache` | 0 | Android compile and debug APK packaging. Zero device tests. |
+
+The requested desktop selector `:sample:desktop:compileKotlinDesktop` is
+absent in the migrated repository. The original Gradle invocation exited 1
+at task selection. The desktop application declares a JVM target and exposes
+`:sample:desktop:compileKotlinJvm`.
+
+```sh
+vps-build run --profile light --label nativecmpkit-task05-committed-desktop -- \
+  xvfb-run -a ./gradlew :sample:common:desktopTest :sample:desktop:compileKotlinJvm \
+  --max-workers=1 --no-configuration-cache
+```
+
+Exit 0. Gradle executed both requested verification tasks with the corrected
+selector. The desktop test XML reported 39 executed tests from 12 suites,
+with zero failures, errors or skipped tests. The JVM Compose host exercised
+Home search through navigation and the progress alert through dismissal.
+The other desktop tests include bounded Skia encoding, EXIF orientation,
+preview cache policy and shared queue cancellation.
+
+The debug APK `sample/android/build/outputs/apk/debug/android-debug.apk` has
+SHA-256 `ba8543a26f5749f9473fdf60712ed3c194aaf264db2bc67fbe5b99a21c7473e4`.
+ZIP inspection matched the Cupertino font, MIT notice and provenance against
+their sources. The font is at
+`assets/composeResources/io.github.apdelrahman1911.nativecmpkit.nativecmpkit_cupertino_icons.generated.resources/font/sf_symbols.ttf`
+with SHA-256 `67c44fe9183b002e79dde7f6977e2988661c9a3e4a3c5fce968787efdbed823c`.
+The APK was built with the library project dependency and its standard resource
+packaging. Glyph rendering, published AAR consumption and live mobile and
+browser journeys remain outside this local evidence.

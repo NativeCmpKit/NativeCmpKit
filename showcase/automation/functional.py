@@ -29,11 +29,14 @@ def dismiss_modal(ui):
     # Dismiss popovers on a chosen empty app point instead.
     if present.get("type") == "popover":
         bounds = present.get("bounds") or {}
+        if (not all(isinstance(bounds.get(field), (int, float)) for field in ("x", "y", "width", "height"))
+                or bounds["width"] <= 0 or bounds["height"] <= 0):
+            raise BlockedFlow("iOS popover has no usable bounds for an outside tap")
         width, height = tour.screen_size(ui)
         candidates = [(6, height - 90), (width - 6, height - 90), (width // 2, 80)]
         for x, y in candidates:
-            inside = (bounds.get("x", -1) <= x <= bounds.get("x", -1) + bounds.get("width", 0)
-                      and bounds.get("y", -1) <= y <= bounds.get("y", -1) + bounds.get("height", 0))
+            inside = (bounds["x"] - 12 <= x <= bounds["x"] + bounds["width"] + 12
+                      and bounds["y"] - 12 <= y <= bounds["y"] + bounds["height"] + 12)
             if inside:
                 continue
             ui.action("pointer.click", {"x": x, "y": y})
@@ -254,9 +257,10 @@ def click_text_scroll(ui, text, scrolls=14):
 
 def assert_text_scroll(ui, text, scrolls=14):
     for _ in range(scrolls):
-        observation = tour.soft_find(ui, {"text_contains": text}, timeout_ms=1000)
-        if observation.get("satisfied"):
-            return observation
+        for field in ("label_contains", "text_contains"):
+            observation = tour.soft_find(ui, {field: text}, timeout_ms=1000, state="visible")
+            if observation.get("satisfied"):
+                return observation
         tour.scroll_list(ui, 30)
         time.sleep(0.3)
     raise AssertionError(f"missing visible text {text!r}")
@@ -503,7 +507,7 @@ FLOWS = [
         (ui.action("keyboard.press", {"keys": ["BACK"]}) if p == "android"
          else dismiss_modal(ui)),
         (assert_absent(ui, "Sharing text", timeout_ms=8000) if p == "android"
-         else assert_no_alert(ui)),
+         else (assert_no_alert(ui), assert_text_scroll(ui, "Last result: Dismissed"))),
     )),
     ("file-picker", "File Picker", lambda ui, p: (
         tour.click_text(ui, "Pick Files"),

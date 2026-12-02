@@ -11,7 +11,7 @@ from unittest.mock import Mock
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "automation"))
 
-from functional import save_result
+from functional import BlockedFlow, dismiss_modal, save_result
 from record_functional import validate_device
 from tour import _entry_node, find
 
@@ -40,6 +40,13 @@ class ShowcaseContractTest(unittest.TestCase):
         ui.action.return_value = {"result": {"satisfied": False, "nodes": []}}
         with self.assertRaisesRegex(RuntimeError, "did not become present"):
             find(ui, {"text": "Expected readout"})
+
+    def test_popover_dismissal_requires_bounds_for_an_outside_tap(self):
+        ui = Mock()
+        ui.action.return_value = {"result": {"present": True, "type": "popover", "bounds": None}}
+        with self.assertRaisesRegex(BlockedFlow, "no usable bounds"):
+            dismiss_modal(ui)
+        ui.action.assert_called_once_with("alert.present")
 
     def test_recorder_requires_matching_platform_and_window_class(self):
         result = {"platform": "ios", "device": "ipad-simulator"}
