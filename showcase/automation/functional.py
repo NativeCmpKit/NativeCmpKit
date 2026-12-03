@@ -7,7 +7,9 @@ import argparse
 import json
 import math
 import sys
+import tempfile
 import time
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -21,6 +23,42 @@ class BlockedFlow(Exception):
     """A flow that the pinned harness/OS cannot drive reliably."""
 
 
+class SessionInterrupted(BaseException):
+    """Escape selector and navigation retries when the session has ended."""
+
+
+def check_session_error(error):
+    if (getattr(error, "status", None) in (410, 530)
+            or getattr(error, "code", None) in ("session_ended", "session_disconnected", "session_expired")):
+        raise SessionInterrupted(str(error)) from error
+
+
+def visible_nodes(ui, **params):
+    result = ui.action("tree.snapshot", {"include_hidden": False, "limit": 600, **params})["result"]
+    return [node for node in result.get("nodes", []) if node.get("visible", True) and not node.get("occluded")]
+
+
+def node_labels(node):
+    return {node.get(field) or "" for field in ("label", "text", "name")}
+
+
+def wait_for(observe, timeout_ms):
+    deadline = time.monotonic() + timeout_ms / 1000
+    while True:
+        result = observe()
+        if result or time.monotonic() >= deadline:
+            return result
+        time.sleep(0.25)
+
+
+def tap_bounds(ui, bounds, **params):
+    ui.action("pointer.click", {
+        "x": int(bounds["x"] + bounds["width"] / 2),
+        "y": int(bounds["y"] + bounds["height"] / 2),
+        **params,
+    })
+
+
 def usable_bounds(bounds):
     return (isinstance(bounds, dict)
             and all(type(bounds.get(field)) in (int, float) and math.isfinite(bounds[field])
@@ -28,7 +66,7 @@ def usable_bounds(bounds):
             and bounds["width"] > 0 and bounds["height"] > 0)
 
 
-def dismiss_from_outside(ui, surface, is_same_surface):
+def dismiss_from_outside(ui, surface, is_same_surface, *, observe=None):
     width, height = tour.screen_size(ui)
     tried = set()
     for _ in range(4):
@@ -56,8 +94,8 @@ def dismiss_from_outside(ui, surface, is_same_surface):
         tried.add((x, y))
         ui.action("pointer.click", {"x": x, "y": y})
         time.sleep(0.6)
-        surface = ui.action("alert.present")["result"]
-        if not surface.get("present"):
+        surface = observe(ui) if observe else ui.action("alert.present")["result"]
+        if not surface or not surface.get("present"):
             return
         if not is_same_surface(surface):
             raise BlockedFlow("an outside tap opened a different iOS modal")
@@ -87,13 +125,46 @@ def dismiss_modal(ui):
             break
 
 
+IOS_SHARE_OWNERS = {"com.apple.sharingviewservice", "com.apple.uikit.shareui", "com.apple.sharesheet"}
+IOS_SHARE_ACTIONS = {"copy", "save to files"}
+IOS_MODAL_TYPES = {"popover", "sheet", "dialog", "alert"}
+
+
 def is_ios_share_surface(surface):
     return (surface.get("present")
-            and surface.get("type") in ("popover", "sheet", "dialog")
+            and surface.get("type") in IOS_MODAL_TYPES
             and (
-                surface.get("owner_app") in ("com.apple.SharingViewService", "com.apple.UIKit.ShareUI")
-                or any(button.get("label") in ("Copy", "Save to Files") for button in surface.get("buttons", []))
+                (surface.get("owner_app") or "").casefold() in IOS_SHARE_OWNERS
+                or any(button.get("label", "").casefold() in IOS_SHARE_ACTIONS
+                       for button in surface.get("buttons", []))
             ))
+
+
+def ios_share_surface(ui):
+    alert = ui.action("alert.present")["result"]
+    if is_ios_share_surface(alert):
+        return alert
+    windows = ui.action("ui.windows")["result"].get("windows", [])
+    for window in windows:
+        if (not window.get("active")
+                or (window.get("owner_app") or "").casefold() not in IOS_SHARE_OWNERS):
+            continue
+        if alert.get("present") and alert.get("window_id") == window["id"]:
+            return alert
+        nodes = visible_nodes(ui, window_id=window["id"])
+        # A live remote service window may exist before it exposes any share controls.
+        if not any(label.casefold() in IOS_SHARE_ACTIONS for node in nodes for label in node_labels(node)):
+            continue
+        return {
+            **window, "present": True, "window_id": window["id"],
+            "buttons": [
+                {"label": label, "bounds": node.get("bounds"), "enabled": node.get("enabled", True)}
+                for node in nodes for label in sorted(node_labels(node))
+                if node.get("role") == "button" and label
+            ],
+            "from_window": True,
+        }
+    return None
 
 
 def check_share_sheet(ui, platform):
@@ -108,25 +179,30 @@ def check_share_sheet(ui, platform):
     assert_no_alert(ui)
     assert_absent(ui, "Last result: Dismissed", timeout_ms=2000)
     tour.click_text(ui, "Share Text")
-    deadline = time.monotonic() + 12
-    while True:
-        surface = ui.action("alert.present")["result"]
-        if is_ios_share_surface(surface):
-            break
-        if time.monotonic() >= deadline:
-            raise AssertionError("the iOS share surface did not appear")
-        time.sleep(0.25)
+    surface = wait_for(lambda: ios_share_surface(ui), timeout_ms=12000)
+    if not surface:
+        raise AssertionError("the iOS share surface did not appear")
 
-    close = next((button["label"] for button in surface.get("buttons", [])
-                  if button.get("label") in ("Close", "Cancel") and button.get("enabled", True)), None)
+    close = next((button for button in surface.get("buttons", [])
+                  if button.get("label", "").casefold() in ("close", "cancel", "dismiss popup")
+                  and button.get("enabled", True)), None)
     if surface.get("type") != "popover" and close is not None:
-        ui.action("alert.dismiss", {"label": close, "timeout_ms": 3000})
+        if surface.get("from_window"):
+            if not usable_bounds(close.get("bounds")):
+                raise BlockedFlow("iOS share close control has no usable bounds")
+            tap_bounds(ui, close["bounds"])
+        else:
+            # v4.4.2 accepts a label on alert.deny, while alert.dismiss
+            # may fall back to an outside tap on its own.
+            ui.action("alert.deny", {"label": close["label"], "timeout_ms": 3000})
     else:
         dismiss_from_outside(ui, surface, lambda remaining: (
-            is_ios_share_surface(remaining)
+            (remaining.get("from_window") or is_ios_share_surface(remaining))
             and remaining.get("type") == surface.get("type")
             and remaining.get("window_id") == surface.get("window_id")
-        ))
+        ), observe=ios_share_surface if surface.get("from_window") else None)
+    if surface.get("from_window") and ios_share_surface(ui):
+        raise AssertionError("the remote iOS share surface is still visible")
     assert_no_alert(ui)
     assert_text_scroll(ui, "Last result: Dismissed")
 
@@ -141,23 +217,23 @@ def assert_no_alert(ui, timeout_ms=6000):
         time.sleep(0.25)
 
 
+def text_matches(ui, text, *, exact=False):
+    return [
+        node for node in visible_nodes(ui)
+        if any(text == label if exact else text in label for label in node_labels(node))
+    ]
+
+
 def assert_text(ui, text: str, timeout_ms: int = 6000):
-    for _ in range(3):
-        observation = tour.soft_find(ui, {"label_contains": text}, timeout_ms=timeout_ms, state="visible")
-        if not observation.get("satisfied"):
-            observation = tour.soft_find(ui, {"text_contains": text}, timeout_ms=timeout_ms, state="visible")
-        if observation.get("satisfied"):
-            return observation
-        time.sleep(0.4)
-    raise AssertionError(f"missing visible text {text!r}")
+    matches = wait_for(lambda: text_matches(ui, text), timeout_ms)
+    if not matches:
+        raise AssertionError(f"missing visible text {text!r}")
+    return matches
 
 
 def assert_absent(ui, text: str, timeout_ms: int = 6000):
-    for field in ("text_contains", "label_contains"):
-        try:
-            tour.find(ui, {field: text}, state="absent", timeout_ms=timeout_ms)
-        except Exception as error:
-            raise AssertionError(f"could not confirm that {text!r} disappeared") from error
+    if not wait_for(lambda: not text_matches(ui, text), timeout_ms):
+        raise AssertionError(f"could not confirm that {text!r} disappeared")
 
 
 def text_value(ui, needle: str) -> str:
@@ -274,43 +350,44 @@ def deny_permission_dialogs(ui, platform):
             return
 
 
-def click_node(ui, text, *, hold_ms=120, double=False):
-    observation = find_any(ui, text, timeout_ms=3000)
-    if not observation.get("satisfied") or not observation.get("nodes"):
-        raise AssertionError(f"no node for {text!r}")
-    node = tour.choose_clickable(observation, observation["nodes"])
-    bounds = node.get("bounds")
-    if not bounds:
-        raise AssertionError(f"no bounds for {text!r}")
-    params = {"x": bounds["x"] + bounds["width"] // 2, "y": bounds["y"] + bounds["height"] // 2}
-    if double:
-        # A requested hold bypasses the XCTest double tap on iOS.
-        response = ui.action("pointer.double_tap", params)
-        return response.get("result", response).get("method")
-    ui.action("pointer.click", {**params, "hold_ms": hold_ms})
+def tap_target(ui, label):
+    nodes = [node for node in find_any(ui, label)["nodes"] if usable_bounds(node.get("bounds"))]
+    if not nodes:
+        raise AssertionError(f"no usable bounds for {label!r}")
+    return tour.choose_clickable({"nodes": nodes}, nodes)["bounds"]
+
+
+def click_node(ui, text, *, hold_ms=120):
+    tap_bounds(ui, tap_target(ui, text), hold_ms=hold_ms)
 
 
 def assert_double_tap(ui, platform):
-    method = click_node(ui, "Tap me", double=True)
+    bounds = tap_target(ui, "Tap me")
+    point = {"x": int(bounds["x"] + bounds["width"] / 2), "y": int(bounds["y"] + bounds["height"] / 2)}
+    first = ui.action("pointer.double_tap", point)["result"]
     try:
-        assert_text(ui, "Double: 1")
+        assert_text(ui, "Double: 1", timeout_ms=2500)
+        return
+    except AssertionError:
+        if platform != "ios":
+            raise
+
+    # The v4.4.2 driver uses explicit down/up events when hold_ms is supplied.
+    # Try that alternate path only after the native/default gesture has settled.
+    second = ui.action("pointer.double_tap", {**point, "hold_ms": 40, "interval_ms": 100})["result"]
+    try:
+        assert_text(ui, "Double: 1", timeout_ms=2500)
     except AssertionError as error:
-        if platform == "ios" and method in ("axe_serve_double_tap", "axe_batch_double_tap"):
-            raise BlockedFlow(f"iOS double-tap did not reach XCTest (driver method {method})") from error
-        raise
+        state = text_value(ui, "Double:")
+        raise AssertionError(
+            f"double tap did not increment: {state!r}; driver methods: "
+            f"{first.get('method')!r}, {second.get('method')!r}"
+        ) from error
 
 
 def find_any(ui, text, timeout_ms=3000):
-    observation = tour.soft_find(ui, {"text": text}, timeout_ms=timeout_ms)
-    if observation.get("satisfied") and observation.get("nodes"):
-        return observation
-    observation = tour.soft_find(ui, {"label": text}, timeout_ms=timeout_ms)
-    if observation.get("satisfied") and observation.get("nodes"):
-        return observation
-    observation = tour.soft_find(ui, {"name": text}, timeout_ms=timeout_ms)
-    if observation.get("satisfied") and observation.get("nodes"):
-        return observation
-    return observation
+    nodes = wait_for(lambda: text_matches(ui, text, exact=True), timeout_ms) or []
+    return {"nodes": nodes, "satisfied": bool(nodes)}
 
 
 def click_text_scroll(ui, text, scrolls=14):
@@ -327,10 +404,9 @@ def click_text_scroll(ui, text, scrolls=14):
 
 def assert_text_scroll(ui, text, scrolls=14):
     for _ in range(scrolls):
-        for field in ("label_contains", "text_contains"):
-            observation = tour.soft_find(ui, {field: text}, timeout_ms=1000, state="visible")
-            if observation.get("satisfied"):
-                return observation
+        matches = wait_for(lambda: text_matches(ui, text), timeout_ms=800)
+        if matches:
+            return matches
         tour.scroll_list(ui, 30)
         time.sleep(0.3)
     raise AssertionError(f"missing visible text {text!r}")
@@ -480,6 +556,106 @@ def drag_slider(ui, needle: str):
         raise AssertionError("slider did not move")
 
 
+ANDROID_PERMISSION_OWNERS = {"com.android.permissioncontroller", "com.google.android.permissioncontroller"}
+ANDROID_DOCUMENT_OWNERS = {"com.android.documentsui", "com.google.android.documentsui"}
+
+
+def android_control(ui, owners, labels, resource_suffix=None, timeout_ms=10000):
+    def observe():
+        for node in visible_nodes(ui):
+            resource = node.get("resource_id") or ""
+            owner = {node.get("owner_app"), resource.partition(":")[0]}
+            if (owner & owners and node.get("enabled", True) and usable_bounds(node.get("bounds"))
+                    and (node_labels(node) & labels or (resource_suffix and resource.endswith(resource_suffix)))):
+                return node
+
+    node = wait_for(observe, timeout_ms)
+    if not node:
+        raise AssertionError(f"missing system control {sorted(labels)!r} from {sorted(owners)!r}")
+    return node["bounds"]
+
+
+def camera_permission_row(ui):
+    nodes = [node for node in visible_nodes(ui) if usable_bounds(node.get("bounds"))]
+    heading = next((node for node in nodes if "Camera" in node_labels(node)), None)
+    if heading is None:
+        return None
+    top = heading["bounds"]["y"]
+    requests = sorted(
+        (node for node in nodes
+         if "Request permission" in node_labels(node) and node["bounds"]["y"] > top),
+        key=lambda node: node["bounds"]["y"],
+    )
+    if not requests:
+        return None
+    request = requests[0]
+    row_labels = {label for node in nodes if top < node["bounds"]["y"] < request["bounds"]["y"]
+                  for label in node_labels(node)}
+    return request["bounds"], row_labels
+
+
+def check_camera_permission(ui, _platform):
+    row = None
+    for _ in range(5):
+        row = wait_for(lambda: camera_permission_row(ui), timeout_ms=800)
+        if row:
+            break
+        tour.scroll_list(ui, 30)
+    if not row:
+        raise AssertionError("the Camera permission row is missing")
+    request, labels = row
+    if "Is permission granted: false" not in labels:
+        raise AssertionError(f"Camera permission must start ungranted: {sorted(labels)!r}")
+    tap_bounds(ui, request)
+    tap_bounds(ui, android_control(ui, ANDROID_PERMISSION_OWNERS, {"Don't allow", "Don’t allow"},
+                                   ":id/permission_deny_button"))
+
+    def row_with(expected):
+        current = camera_permission_row(ui)
+        return current if current and expected in current[1] else None
+
+    denied = wait_for(lambda: row_with("Status: Denied(shouldShowRationale=true)"), timeout_ms=8000)
+    if not denied:
+        raise AssertionError("Camera denial did not expose the OS rationale state")
+    tap_bounds(ui, denied[0])
+    tap_bounds(ui, android_control(ui, ANDROID_PERMISSION_OWNERS, {"While using the app"},
+                                   ":id/permission_allow_foreground_only_button"))
+    if not wait_for(lambda: row_with("Is permission granted: true"), timeout_ms=8000):
+        raise AssertionError("Camera grant did not update the Showcase row")
+
+
+def check_file_saver(ui, _platform):
+    tour.click_text(ui, "Choose Photo")
+
+    def fixture():
+        nodes = visible_nodes(ui)
+        for text in ("nativecmpkit-fixture.png", "Photo taken"):
+            matches = {
+                tuple(node["bounds"][axis] for axis in ("x", "y", "width", "height")): node["bounds"]
+                for node in nodes if usable_bounds(node.get("bounds"))
+                and any(text in label for label in node_labels(node))
+            }
+            if len(matches) == 1:
+                return next(iter(matches.values()))
+        return None
+
+    photo = wait_for(fixture, timeout_ms=10000)
+    if not photo:
+        raise AssertionError("could not identify the seeded image in the Android picker")
+    tap_bounds(ui, photo)
+    assert_text(ui, "Ready to export", timeout_ms=15000)
+
+    tour.click_text(ui, "Export Photo")
+    android_control(ui, ANDROID_DOCUMENT_OWNERS, {"Save"}, ":id/button1")
+    ui.action("keyboard.press", {"keys": ["BACK"]})
+    assert_text(ui, "Save cancelled", timeout_ms=10000)
+
+    tour.click_text(ui, "Export Photo")
+    save = android_control(ui, ANDROID_DOCUMENT_OWNERS, {"Save"}, ":id/button1")
+    tap_bounds(ui, save)
+    assert_text(ui, "Saved successfully", timeout_ms=15000)
+
+
 FLOWS = [
     ("buttons", "Adaptive Buttons", lambda ui, p: (
         assert_text(ui, "Clicked 0 times"),
@@ -487,15 +663,11 @@ FLOWS = [
         assert_text(ui, "Clicked 1 times"),
     )),
     ("clickable", "Adaptive Clickable", lambda ui, p: (
-        (assert_double_tap(ui, p),
-         tap_until(ui, "Tap me", "Clicks: 1"),
-         click_node(ui, "Tap me", hold_ms=800),
-         assert_text(ui, "Long: 1")) if p == "ios"
-        else (tap_until(ui, "Tap me", "Clicks: 1"),
-              assert_text(ui, "Clicks: 1"),
-              click_node(ui, "Tap me", hold_ms=800),
-              assert_text(ui, "Long: 1"),
-              assert_double_tap(ui, p)),
+        tap_until(ui, "Tap me", "Clicks: 1"),
+        click_node(ui, "Tap me", hold_ms=800),
+        assert_text(ui, "Long: 1"),
+        assert_text(ui, "Double: 0"),
+        assert_double_tap(ui, p),
     )),
     ("switch", "Adaptive Switch", lambda ui, p: (
         assert_text(ui, "Wi-Fi: off"),
@@ -558,6 +730,8 @@ FLOWS = [
         _ios_action_sheet(ui) if p == "ios" else
         (assert_text(ui, "Confirm"), tour.click_text(ui, "Confirm")),
     )),
+    ("permission-camera", "Permissions", check_camera_permission),
+    ("file-saver", "File Saver", check_file_saver),
     ("camera", "Camera Picker", lambda ui, p: (
         tour.click_text(ui, "Open Camera"),
         (tour.click_text(ui, "While using the app")
@@ -677,6 +851,8 @@ FLOWS = [
 ]
 
 PLATFORM_ONLY = {
+    "permission-camera": "android",
+    "file-saver": "android",
     "alert-text-field": "ios",
     "action-sheet": "ios",
     "camera": "android",
@@ -684,160 +860,218 @@ PLATFORM_ONLY = {
     "date-display": "android",
 }
 
-BLOCKED = [
-    ("permission-camera", "Permissions", "OS permission dialog targeting is not enabled in the baseline"),
-    ("file-saver", "File Saver", "system export dialog; no save destination in this run"),
-]
+FLOW_GROUPS = {
+    "controls": ("buttons", "clickable", "switch", "slider", "dropdown",
+                 "date-bounds", "time-24h", "date-display"),
+    "dialogs": ("alert-cancel", "alert-text-field", "alert-confirm", "alert-progress",
+                "action-sheet", "sheet-veto", "sheet"),
+    "system": ("permission-camera", "file-saver", "camera", "image-picker", "share-sheet",
+               "file-picker", "permissions-bulk-deny"),
+    "navigation": ("scaffold-tab", "topbar", "toolbar", "navbar", "icons-category",
+                   "nav-restore", "geo-math", "limitations", "liquidglass"),
+    "webview": ("webview-js", "webview"),
+}
+
+
+def select_flows(group, requested, resume_from):
+    ids = [flow[0] for flow in FLOWS]
+    requested_ids = [item.strip() for item in requested.split(",")] if requested is not None else []
+    if requested_ids and (unknown := set(requested_ids) - set(ids)):
+        raise ValueError(f"unknown flow IDs: {', '.join(repr(item) for item in sorted(unknown))}")
+    allowed = set(FLOW_GROUPS[group] if group else ids)
+    if outside := set(requested_ids) - allowed:
+        raise ValueError(f"flow IDs outside the {group!r} group: {', '.join(sorted(outside))}")
+    selected_ids = set(requested_ids) if requested_ids else allowed
+    selected = [flow_id for flow_id in ids if flow_id in selected_ids]
+    if resume_from is not None:
+        if resume_from not in selected:
+            raise ValueError(f"resume flow {resume_from!r} is outside the selected flows")
+        selected = selected[selected.index(resume_from):]
+    return selected
+
+
+def start_flow(ui, platform, flow_id, no_restart):
+    # Clearing the disposable Showcase app restores permission prompt flags, including
+    # user-fixed denial. The shared-storage fixtures are outside the app sandbox.
+    reset_permissions = platform == "android" and flow_id in ("permission-camera", "permissions-bulk-deny")
+    if reset_permissions:
+        ui.action("app.reset", {"id": tour.APP_ID})
+    if no_restart and not reset_permissions:
+        tour.ensure_home(ui)
+        return
+    ui.action("app.restart", {"id": tour.APP_ID, "wait_ready": True, "timeout_ms": 20000})
+    tour.find(ui, {"text_contains": "component screens"}, timeout_ms=10000)
 
 
 def save_result(result, args, device):
-    tour.device_identifier(device)
     out = tour.output_path(args.output_root, args.platform, f"functional-{device}.json")
     out.parent.mkdir(parents=True, exist_ok=True)
-    if out.exists() and not args.no_merge:
+    if out.exists() and not args.no_merge and result.get("session"):
         previous = json.loads(out.read_text(encoding="utf-8"))
-        if (previous.get("device"), previous.get("session")) == (device, result.get("session")):
+        if (previous.get("device"), previous.get("session")) == (device, result["session"]):
             merged = {item["id"]: item for item in previous.get("flows", [])}
             merged.update({item["id"]: item for item in result["flows"]})
-            order = [item[0] for item in FLOWS] + [item[0] for item in BLOCKED]
-            result["flows"] = [merged[key] for key in order if key in merged]
-    passed = sum(1 for item in result["flows"] if item["status"] == "passed")
-    failed = sum(1 for item in result["flows"] if item["status"] == "failed")
-    blocked = sum(1 for item in result["flows"] if item["status"] == "blocked")
-    result["summary"] = {"passed": passed, "failed": failed, "blocked": blocked}
-    out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+            result["flows"] = [merged[flow_id] for flow_id, _, _ in FLOWS if flow_id in merged]
+    result["summary"] = {
+        status: sum(item["status"] == status for item in result["flows"])
+        for status in ("passed", "failed", "blocked", "not-applicable")
+    }
+    result["updated_at"] = datetime.now(timezone.utc).isoformat()
+    with tempfile.NamedTemporaryFile(
+        dir=out.parent, prefix=f".{out.name}.", suffix=".tmp", mode="w", encoding="utf-8", delete=False,
+    ) as stream:
+        temporary = Path(stream.name)
+        try:
+            json.dump(result, stream, indent=2)
+            stream.write("\n")
+            stream.close()
+            temporary.replace(out)
+        finally:
+            temporary.unlink(missing_ok=True)
     return out
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--client-dir", type=Path, required=True)
-    parser.add_argument("--connection", type=Path, required=True)
-    parser.add_argument("--token-file", type=Path, required=True)
-    parser.add_argument("--access-file", type=Path, help="Private access file if required by the session")
-    parser.add_argument("--platform", choices=("android", "ios"), required=True)
-    parser.add_argument("--output-root", type=Path, default=Path("screenshots"))
-    parser.add_argument("--device", type=tour.device_identifier)
-    parser.add_argument("--only", default="")
-    parser.add_argument("--no-merge", action="store_true", help="Replace results from this session")
-    parser.add_argument("--no-restart", action="store_true",
-                        help="Navigate home between flows instead of restarting the app")
-    args = parser.parse_args()
+def screenshot(ui):
+    try:
+        result = ui.screenshot(wait_stable_ms=200)
+        return result["png"] if isinstance(result, dict) else result
+    except Exception as error:
+        check_session_error(error)
+    try:
+        return ui.screenshot()
+    except Exception as error:
+        check_session_error(error)
+        raise
 
-    device = args.device or ("api35-phone" if args.platform == "android" else "iphone-simulator")
-    global CURRENT_DEVICE
-    CURRENT_DEVICE = device
-    selected = {item.strip() for item in args.only.split(",") if item.strip()}
-    unknown = selected - {flow_id for flow_id, _, _ in FLOWS + BLOCKED}
-    if unknown:
-        parser.error(f"unknown flow IDs: {', '.join(sorted(unknown))}")
-    LiveUI = tour.load_client(args.client_dir)
-    ui = LiveUI.open(args.connection, args.token_file, args.access_file)
 
-    original_action = ui.action
+def save_screenshot(args, device, flow_id, phase, ui):
+    path = tour.output_path(args.output_root, args.platform, "functional", flow_id, f"{device}-{phase}.png")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(screenshot(ui))
+    return path.as_posix()
 
-    def resilient_action(command, params=None, request_id=None, **kwargs):
-        import uuid
 
-        rid = request_id or uuid.uuid4().hex
+def run_flow(ui, args, device, flow):
+    flow_id, screen, action = flow
+    entry = {"id": flow_id, "screen": screen, "status": "failed", "before": None, "after": None}
+    if flow_id in PLATFORM_ONLY and PLATFORM_ONLY[flow_id] != args.platform:
+        entry["status"] = "not-applicable"
+        entry["reason"] = f"flow drives {PLATFORM_ONLY[flow_id]}-only UI"
+        return entry
+    try:
+        start_flow(ui, args.platform, flow_id, args.no_restart)
+        tour.open_screen(ui, screen, use_search=args.platform == "android")
+        entry["before"] = save_screenshot(args, device, flow_id, "before", ui)
+        action(ui, args.platform)
+        entry["after"] = save_screenshot(args, device, flow_id, "after", ui)
+        entry["status"] = "passed"
+    except Exception as error:
+        entry["error"] = repr(error)
+        if isinstance(error, BlockedFlow):
+            entry["status"] = "blocked"
+            entry["reason"] = str(error)
+        else:
+            entry["error_payload"] = getattr(error, "payload", None)
         try:
-            return original_action(command, params, request_id=rid, **kwargs)
-        except Exception as error:  # noqa: BLE001 - recover an unknown outcome
-            if "response was lost" in str(error).lower():
-                return ui.client.recover_action(rid)
-            raise
+            entry["after"] = save_screenshot(args, device, flow_id, "failed-after", ui)
+        except Exception:
+            pass
+    return entry
 
-    ui.action = resilient_action
+
+def run_flows(ui, args, device, selected):
     identity = ui.identify()
+    if identity.get("target") != args.platform or not identity.get("id"):
+        raise ValueError("connection identity does not match the requested platform/session")
     result = {
         "captured_at": datetime.now(timezone.utc).isoformat(),
-        "target": identity.get("target"),
-        "session": identity.get("id"),
+        "target": identity["target"],
+        "session": identity["id"],
         "device": device,
         "platform": args.platform,
         "flows": [],
     }
-
-    def screenshot(ui):
-        try:
-            result = ui.screenshot(wait_stable_ms=200, bind_snapshot=True)
-            return result["png"] if isinstance(result, dict) else result
-        except TypeError:
-            return ui.screenshot()
-        except Exception:
-            return ui.screenshot()
-
-    def save(flow: str, phase: str, png: bytes):
-        path = tour.output_path(args.output_root, args.platform, "functional", flow, f"{device}-{phase}.png")
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(png)
-        return path.as_posix()
-
-    for flow_id, screen, action in FLOWS:
-        if selected and flow_id not in selected:
+    unsuccessful = False
+    for flow in FLOWS:
+        flow_id = flow[0]
+        if flow_id not in selected:
             continue
-        if flow_id in PLATFORM_ONLY and PLATFORM_ONLY[flow_id] != args.platform:
-            result["flows"].append({
-                "id": flow_id, "screen": screen, "status": "not-applicable",
-                "reason": f"sample section is {PLATFORM_ONLY[flow_id]}-only",
-                "before": None, "after": None,
-            })
-            print(f"not-applicable: {flow_id}")
-            continue
-        entry = {"id": flow_id, "screen": screen, "status": "failed", "before": None, "after": None}
         try:
-            if args.no_restart:
-                tour.ensure_home(ui)
-            else:
-                try:
-                    ui.action("app.restart", {"id": tour.APP_ID, "wait_ready": True, "timeout_ms": 20000})
-                except Exception:
-                    ui.action("app.restart", {"id": tour.APP_ID})
-                if not tour.wait_home(ui):
-                    tour.find(ui, {"text_contains": "component screens"}, timeout_ms=10000)
-            tour.open_screen(ui, screen, use_search=args.platform == "android")
-            entry["before"] = save(flow_id, "before", screenshot(ui))
-            action(ui, args.platform)
-            entry["after"] = save(flow_id, "after", screenshot(ui))
-            entry["status"] = "passed"
-        except BlockedFlow as error:
-            entry["status"] = "blocked"
-            entry["reason"] = str(error)
-            entry["error"] = repr(error)
-        except Exception as error:  # noqa: BLE001
-            entry["error"] = repr(error)
-            entry["error_payload"] = getattr(error, "payload", None)
-            try:
-                entry["after"] = save(flow_id, "failed-after", screenshot(ui))
-            except Exception:
-                pass
-            if (args.platform, flow_id) != ("ios", "share-sheet"):
-                try:
-                    ui.action("alert.dismiss", {"timeout_ms": 2000})
-                except Exception:
-                    pass
-            try:
-                tour.ensure_home(ui)
-            except Exception:
-                pass
+            entry = run_flow(ui, args, device, flow)
+        except SessionInterrupted as error:
+            result["interruption"] = {"resume_from": flow_id, "error": str(error)}
+            path = save_result(result, args, device)
+            print(f"Session interrupted during {flow_id}. Checkpoint {path}", file=sys.stderr)
+            print(f"Continue with --resume-from {flow_id} using a fresh session.", file=sys.stderr)
+            return 2
         result["flows"].append(entry)
+        unsuccessful |= entry["status"] in ("failed", "blocked")
         print(f"{entry['status']}: {flow_id} {entry.get('error', '')}", flush=True)
         save_result(result, args, device)
 
-    for flow_id, screen, reason in BLOCKED:
-        if selected and flow_id not in selected:
-            continue
-        result["flows"].append({
-            "id": flow_id, "screen": screen, "status": "blocked", "reason": reason,
-            "before": None, "after": None,
-        })
-        print(f"blocked: {flow_id} ({reason})")
-
-    result["updated_at"] = datetime.now(timezone.utc).isoformat()
-    save_result(result, args, device)
     print(json.dumps(result["summary"]))
-    raise SystemExit(any(entry["status"] == "failed" for entry in result["flows"]))
-    raise SystemExit(0 if result["summary"].get("failed", 0) == 0 else 1)
+    return int(unsuccessful)
+
+
+def run_session(ui, args, device, selected):
+    original_action = ui.action
+
+    def resilient_action(command, params=None, request_id=None, **kwargs):
+        rid = request_id or uuid.uuid4().hex
+        try:
+            try:
+                return original_action(command, params, request_id=rid, **kwargs)
+            except Exception as error:
+                if "response was lost" in str(error).lower():
+                    return ui.recover_action(rid)
+                raise
+        except Exception as error:
+            check_session_error(error)
+            raise
+
+    ui.action = resilient_action
+    try:
+        return run_flows(ui, args, device, selected)
+    finally:
+        ui.action = original_action
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--client-dir", type=Path)
+    parser.add_argument("--connection", type=Path)
+    parser.add_argument("--token-file", type=Path)
+    parser.add_argument("--access-file", type=Path, help="Private access file if required by the session")
+    parser.add_argument("--platform", choices=("android", "ios"))
+    parser.add_argument("--output-root", type=Path, default=Path("screenshots"))
+    parser.add_argument("--device", type=tour.device_identifier)
+    parser.add_argument("--flows", "--only", metavar="CSV", help="Run the named flows in suite order")
+    parser.add_argument("--group", choices=FLOW_GROUPS, help="Run a named subset of the suite")
+    parser.add_argument("--resume-from", metavar="FLOW", help="Start at this flow, inclusive, within the selection")
+    parser.add_argument("--list-groups", action="store_true", help="List group membership and exit")
+    parser.add_argument("--no-merge", action="store_true", help="Replace previous results from this session")
+    parser.add_argument("--no-restart", action="store_true",
+                        help="Navigate home when a flow does not require repeatable app setup")
+    args = parser.parse_args()
+    if args.list_groups:
+        for group in FLOW_GROUPS:
+            print(f"{group}: {', '.join(select_flows(group, None, None))}")
+        return
+    missing = [flag for flag in ("client-dir", "connection", "token-file", "platform")
+               if getattr(args, flag.replace("-", "_")) is None]
+    if missing:
+        parser.error("required unless --list-groups is supplied: " + ", ".join("--" + flag for flag in missing))
+    try:
+        selected = select_flows(args.group, args.flows, args.resume_from)
+    except ValueError as error:
+        parser.error(str(error))
+
+    device = args.device or ("api35-phone" if args.platform == "android" else "iphone-simulator")
+    global CURRENT_DEVICE
+    CURRENT_DEVICE = device
+    LiveUI = tour.load_client(args.client_dir)
+    with LiveUI.open(args.connection, args.token_file, args.access_file) as ui:
+        raise SystemExit(run_session(ui, args, device, selected))
 
 
 if __name__ == "__main__":

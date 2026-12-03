@@ -97,8 +97,39 @@ class ShowcaseContractTest(unittest.TestCase):
         ) as result, patch.object(functional.time, "monotonic", side_effect=[0, 0, 13]):
             with self.assertRaisesRegex(AssertionError, "share surface did not appear"):
                 check_share_sheet(ui, "ios")
-        self.assertEqual([call("alert.present"), call("alert.present")], ui.action.call_args_list)
+        self.assertEqual([call("alert.present"), call("alert.present"), call("ui.windows")], ui.action.call_args_list)
         result.assert_not_called()
+
+    def test_ios_share_detects_the_active_remote_window_when_alert_is_absent(self):
+        ui = Mock()
+        window = {"id": "window", "owner_app": "com.apple.ShareSheet", "type": "sheet", "active": True}
+        ui.action.side_effect = [
+            {"result": {"present": False}},
+            {"result": {"windows": [{**window, "active": False}, window]}},
+            {"result": {"nodes": [{"label": "Copy", "role": "button"}]}},
+        ]
+        surface = functional.ios_share_surface(ui)
+        self.assertEqual("window", surface["window_id"])
+        self.assertEqual("Copy", surface["buttons"][0]["label"])
+        self.assertTrue(surface["from_window"])
+        ui.action.assert_called_with("tree.snapshot", {"include_hidden": False, "limit": 600, "window_id": "window"})
+
+    def test_ios_double_tap_retries_with_explicit_touch_events_after_a_miss(self):
+        ui = Mock()
+        ui.action.side_effect = [
+            {"result": {"method": "xctest_double_tap"}},
+            {"result": {"method": "axe_serve_double_tap"}},
+        ]
+        bounds = {"x": 10, "y": 20, "width": 100, "height": 40}
+        with patch.object(functional, "tap_target", return_value=bounds), patch.object(
+            functional, "assert_text", side_effect=[AssertionError("no double tap"), []]
+        ) as asserted:
+            functional.assert_double_tap(ui, "ios")
+        self.assertEqual(2, asserted.call_count)
+        self.assertEqual([
+            call("pointer.double_tap", {"x": 60, "y": 40}),
+            call("pointer.double_tap", {"x": 60, "y": 40, "hold_ms": 40, "interval_ms": 100}),
+        ], ui.action.call_args_list)
 
     def test_ios_share_rejects_stale_dismissal_before_launching(self):
         ui = Mock()
@@ -135,6 +166,21 @@ class ShowcaseContractTest(unittest.TestCase):
             call("alert.present"), call("alert.present"), call("pointer.click", {"x": 784, "y": 910}),
             call("alert.present"), call("alert.present"),
         ], ui.action.call_args_list)
+
+    def test_ios_share_targets_the_named_close_button_on_a_sheet(self):
+        ui = Mock()
+        closed = {"present": False}
+        sheet = {
+            "present": True, "type": "sheet", "owner_app": "com.apple.ShareSheet",
+            "buttons": [{"label": "Close"}],
+        }
+        ui.action.side_effect = [{"result": item} for item in (closed, sheet, {}, closed)]
+        with patch.object(tour, "click_text"), patch.object(functional, "assert_absent"), patch.object(
+            functional, "assert_text_scroll"
+        ) as result:
+            check_share_sheet(ui, "ios")
+        self.assertEqual(call("alert.deny", {"label": "Close", "timeout_ms": 3000}), ui.action.call_args_list[2])
+        result.assert_called_once_with(ui, "Last result: Dismissed")
 
     def test_ios_share_has_no_generic_dismiss_fallback_after_outside_taps(self):
         ui = Mock()
@@ -183,6 +229,40 @@ class ShowcaseContractTest(unittest.TestCase):
             ]}
             save_result(new, args, device)
             self.assertEqual(["slider"], [flow["id"] for flow in new["flows"]])
+
+    def test_flow_selection_can_resume_inclusively_within_a_subset(self):
+        chosen = functional.select_flows("system", "share-sheet, camera, file-saver", "camera")
+        self.assertEqual(["camera", "share-sheet"], chosen)
+        with self.assertRaisesRegex(ValueError, "outside the selected"):
+            functional.select_flows("system", None, "buttons")
+        with self.assertRaisesRegex(ValueError, "outside the 'system' group"):
+            functional.select_flows("system", "buttons", None)
+        with self.assertRaisesRegex(ValueError, "unknown flow"):
+            functional.select_flows(None, "camera,", None)
+
+    def test_session_disconnect_escapes_soft_lookup_and_checkpoints_completed_flows(self):
+        ui = Mock()
+        ui.identify.return_value = {"id": "session", "target": "ios"}
+        error = RuntimeError("HTTP 530")
+        error.status = 530
+        ui.action.side_effect = error
+
+        def perform(live, args, device, flow):
+            if flow[0] == "buttons":
+                return {"id": "buttons", "status": "passed"}
+            tour.soft_find(live, {"label": "Tap me"})
+            self.fail("a lost session must escape soft lookup")
+
+        with tempfile.TemporaryDirectory() as temp, patch.object(
+            functional, "run_flow", side_effect=perform
+        ) as executed, redirect_stderr(StringIO()), patch("builtins.print"):
+            args = argparse.Namespace(output_root=Path(temp), platform="ios", no_merge=False)
+            status = functional.run_session(ui, args, "iphone-simulator", ["buttons", "clickable", "switch"])
+            self.assertEqual(2, status)
+            self.assertEqual(2, executed.call_count)
+            checkpoint = json.loads((Path(temp) / "ios/functional-iphone-simulator.json").read_text())
+            self.assertEqual([{"id": "buttons", "status": "passed"}], checkpoint["flows"])
+            self.assertEqual("clickable", checkpoint["interruption"]["resume_from"])
 
 
 if __name__ == "__main__":

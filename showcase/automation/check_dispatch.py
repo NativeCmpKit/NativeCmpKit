@@ -34,6 +34,9 @@ def main() -> None:
     ref = next((line for line in checkout[1].splitlines() if line.strip().startswith("ref:")), "")
     if set(re.findall(r"\b[0-9a-f]{40}\b", ref)) != {PINS["v4.2.4"], PINS["v4.4.0"]}:
         parser.error("verification workflow pins differ from the port record")
+    showcase = (ROOT / ".github/workflows/showcase-ui.yml").read_text(encoding="utf-8")
+    if re.findall(r"^  UI_TEST_ACTIONS_REF: (\S+)$", showcase, re.M) != [CLIENT_PIN]:
+        parser.error(f"expected the Showcase workflow SDK pin at {CLIENT_PIN}")
     if args.client_dir:
         client = subprocess.run(
             ["git", "-C", str(args.client_dir), "rev-parse", "--verify", "HEAD"],
@@ -42,7 +45,7 @@ def main() -> None:
         if client.stdout.strip() != CLIENT_PIN or not (args.client_dir / "ui_sdk.py").is_file():
             parser.error(f"expected the Showcase SDK checkout at {CLIENT_PIN}")
 
-    print(f"{len(PINS)} documented releases, 2 existing workflow pins, "
+    print(f"{len(PINS)} documented releases, 3 workflow pins, "
           f"{int(args.client_dir is not None)} Showcase client checkouts verified")
 
 

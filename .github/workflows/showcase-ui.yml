@@ -19,7 +19,7 @@ on:
         options: [phone, tablet]
         default: phone
       duration_minutes:
-        description: Live session minutes after readiness
+        description: Live session minutes after readiness (1 to 60)
         type: string
         default: '60'
       android_token_sha256:
@@ -158,14 +158,22 @@ jobs:
             adb -s emulator-5554 shell wm density 420
           fi
           adb -s emulator-5554 shell settings put system font_scale 1.0
-          adb -s emulator-5554 shell mkdir -p /sdcard/Download || true
-          sleep 2
-          adb -s emulator-5554 push "$GITHUB_WORKSPACE/showcase/fixtures/nativecmpkit-fixture.txt" /sdcard/Download/nativecmpkit-fixture.txt || \
-            adb -s emulator-5554 push "$GITHUB_WORKSPACE/showcase/fixtures/nativecmpkit-fixture.txt" /data/local/tmp/nativecmpkit-fixture.txt || true
-          adb -s emulator-5554 push "$GITHUB_WORKSPACE/showcase/fixtures/nativecmpkit-fixture.png" /sdcard/Download/nativecmpkit-fixture.png || \
-            adb -s emulator-5554 push "$GITHUB_WORKSPACE/showcase/fixtures/nativecmpkit-fixture.png" /data/local/tmp/nativecmpkit-fixture.png || true
-          adb -s emulator-5554 shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/nativecmpkit-fixture.png || true
-          adb -s emulator-5554 shell ls -l /sdcard/Download/nativecmpkit-fixture.txt /data/local/tmp/nativecmpkit-fixture.txt 2>/dev/null || true
+          adb -s emulator-5554 shell mkdir -p /sdcard/Download
+          adb -s emulator-5554 push "$GITHUB_WORKSPACE/showcase/fixtures/nativecmpkit-fixture.txt" /sdcard/Download/
+          adb -s emulator-5554 push "$GITHUB_WORKSPACE/showcase/fixtures/nativecmpkit-fixture.png" /sdcard/Download/
+          timeout 30 bash -c '
+            until adb -s emulator-5554 shell cmd package resolve-activity --brief \
+              -a android.intent.action.CREATE_DOCUMENT -c android.intent.category.OPENABLE -t image/png |
+              grep -Eq "com\.(android|google\.android)\.documentsui/"; do
+              sleep 1
+            done'
+          adb -s emulator-5554 shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/nativecmpkit-fixture.png
+          timeout 45 bash -c '
+            until adb -s emulator-5554 shell content query \
+              --uri content://media/external/images/media --projection _display_name |
+              grep -Fq "nativecmpkit-fixture.png"; do
+              sleep 2
+            done'
           adb -s emulator-5554 shell settings put global window_animation_scale 0
           adb -s emulator-5554 shell settings put global transition_animation_scale 0
           adb -s emulator-5554 shell settings put global animator_duration_scale 0
