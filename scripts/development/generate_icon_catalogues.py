@@ -215,17 +215,43 @@ def reject_bundle_links(*paths: Path) -> None:
             raise ValueError(f"Symlinked CoreGlyphs path: {path}")
 
 
-def extract_sf_availability(bundle: Path, symbols: list[dict]) -> tuple[list[dict], dict]:
+def resolve_confined_apple_path(path: Path, trusted_root: Path) -> Path:
+    try:
+        resolved = path.resolve(strict=True)
+    except OSError as error:
+        raise ValueError(f"Unresolvable CoreGlyphs path: {path}") from error
+    if not resolved.is_relative_to(trusted_root):
+        raise ValueError(f"Symlinked CoreGlyphs path escapes {trusted_root}: {path} -> {resolved}")
+    return resolved
+
+
+def extract_sf_availability(bundle: Path, symbols: list[dict], *,
+                            trusted_root: Path | None = None) -> tuple[list[dict], dict]:
     if bundle.name != SYSTEM_COREGLYPHS.name or ".." in bundle.parts:
         raise ValueError("Provide the CoreGlyphs.bundle directory")
-    reject_bundle_links(bundle, *bundle.parents)
+    if trusted_root is None:
+        reject_bundle_links(bundle, *bundle.parents)
+        resolved_bundle = bundle
+    else:
+        reject_bundle_links(trusted_root, *trusted_root.parents)
+        resolved_bundle = resolve_confined_apple_path(bundle, trusted_root)
     # macOS uses Contents/Resources. iOS simulator runtimes may use a flat bundle.
-    resources = bundle / "Contents" / "Resources"
-    reject_bundle_links(resources.parent, resources)
-    if not resources.is_dir():
-        resources = bundle
-    info = resources.parent / "Info.plist" if resources != bundle else bundle / "Info.plist"
-    reject_bundle_links(info, resources / AVAILABILITY_FILE, *(resources / name for name in ALIAS_FILES))
+    resources = resolved_bundle / "Contents" / "Resources"
+    if trusted_root is None:
+        reject_bundle_links(resources.parent, resources)
+        if not resources.is_dir():
+            resources = resolved_bundle
+        info = resources.parent / "Info.plist" if resources != resolved_bundle else resolved_bundle / "Info.plist"
+        reject_bundle_links(info, resources / AVAILABILITY_FILE, *(resources / name for name in ALIAS_FILES))
+        availability_file = resources / AVAILABILITY_FILE
+    else:
+        if resources.exists() or resources.is_symlink():
+            resources = resolve_confined_apple_path(resources, trusted_root)
+            info = resolve_confined_apple_path(resolved_bundle / "Contents" / "Info.plist", trusted_root)
+        else:
+            resources = resolved_bundle
+            info = resolve_confined_apple_path(resolved_bundle / "Info.plist", trusted_root)
+        availability_file = resolve_confined_apple_path(resources / AVAILABILITY_FILE, trusted_root)
     raw_info = info.read_bytes()
     bundle_info = load_plist(raw_info)
     if (not isinstance(bundle_info, dict)
@@ -235,11 +261,14 @@ def extract_sf_availability(bundle: Path, symbols: list[dict]) -> tuple[list[dic
             or ("CFBundleShortVersionString" in bundle_info
                 and not isinstance(bundle_info["CFBundleShortVersionString"], str))):
         raise ValueError("Invalid CoreGlyphs bundle information")
-    sources = {AVAILABILITY_FILE: (resources / AVAILABILITY_FILE).read_bytes()}
+    sources = {AVAILABILITY_FILE: availability_file.read_bytes()}
     for filename in ALIAS_FILES:
         path = resources / filename
-        if path.is_file():
-            sources[filename] = path.read_bytes()
+        if path.is_symlink() or path.exists():
+            if trusted_root is not None:
+                path = resolve_confined_apple_path(path, trusted_root)
+            if path.is_file():
+                sources[filename] = path.read_bytes()
     availability, releases = parse_availability(sources[AVAILABILITY_FILE])
     enriched = enrich_symbols(symbols, availability, [
         parse_aliases(sources[filename]) for filename in ALIAS_FILES if filename in sources
@@ -255,20 +284,28 @@ def extract_sf_availability(bundle: Path, symbols: list[dict]) -> tuple[list[dic
         "release_to_ios_version": releases,
         "derived_sha256": sha256(json_bytes(enriched, sort_keys=True)),
     }
+    if resolved_bundle != bundle:
+        receipt["resolved_bundle_path"] = str(resolved_bundle)
     return enriched, receipt
 
 
 def observe_sf_source(bundle: Path, symbols: list[dict], allow_fixture: bool) -> tuple[list[dict], dict]:
     bundle = bundle.absolute()
     runtime_root = None
+    trusted_root = None
     if not allow_fixture:
         if sys.platform != "darwin":
             raise ValueError("CoreGlyphs provenance requires an Apple macOS/Xcode host")
-        if bundle != SYSTEM_COREGLYPHS:
+        if bundle == SYSTEM_COREGLYPHS:
+            system_library = Path("/System/Library")
+            if bundle.is_relative_to(system_library):
+                trusted_root = system_library
+        else:
             runtime_root = installed_simulator_root(bundle)
             if runtime_root is None:
                 raise ValueError(f"CoreGlyphs bundle is outside an Apple installation: {bundle}")
-    enriched, receipt = extract_sf_availability(bundle, symbols)
+            trusted_root = runtime_root / "System" / "Library"
+    enriched, receipt = extract_sf_availability(bundle, symbols, trusted_root=trusted_root)
     host = {} if allow_fixture else {
         key: subprocess.check_output(command, text=True).strip()
         for key, command in HOST_COMMANDS.items()
