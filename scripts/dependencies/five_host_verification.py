@@ -188,6 +188,8 @@ def gradle_graphs(workspace: Path, scratch: Path, graphs: Path, host: str, phase
                    "-p", str(workspace / entry), ":nativeCmpkitVerificationGraphs", "--init-script", str(init),
                    "--dependency-verification=strict", "--no-daemon", "--no-configuration-cache",
                    "--no-configure-on-demand", "--no-build-cache", "--max-workers=1", "--console=plain",
+                   "-Dorg.gradle.internal.repository.max.retries=10",
+                   "-Dorg.gradle.internal.repository.initial.backoff=5000",
                    "-Pkotlin.compiler.execution.strategy=in-process",
                    f"-Dnativecmpkit.verification.workspace={workspace}",
                    f"-Dnativecmpkit.verification.graphs={graphs / name}",
@@ -372,7 +374,7 @@ def main() -> int:
         else:
             cli.add_argument("--scratch", type=Path, required=True)
             cli.add_argument("--host", choices=m.HOSTS, required=True)
-            cli.add_argument("--timeout", type=int, default=900, help="Per-Gradle-invocation limit in seconds")
+            cli.add_argument("--timeout", type=int, default=1500, help="Per-Gradle-invocation limit in seconds")
     args = parser.parse_args()
     try:
         if args.mode == "merge":

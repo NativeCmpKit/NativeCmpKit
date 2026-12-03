@@ -309,6 +309,27 @@ class SFSymbolCatalogueTest(unittest.TestCase):
             generator.load_inputs(self.root, availability_directory=out)
         self.assertEqual(before, {name: (production / name).read_bytes() for name in before})
 
+    def test_confined_apple_system_symlink_succeeds_and_escape_fails(self):
+        trusted = self.root / "System" / "Library"
+        real_bundle = trusted / "PrivateFrameworks" / "CoreGlyphs.framework" / "Resources" / "CoreGlyphs.bundle"
+        real_bundle.parent.mkdir(parents=True)
+        shutil.copytree(self.bundle, real_bundle)
+        linked = trusted / "CoreServices" / "CoreGlyphs.bundle"
+        linked.parent.mkdir(parents=True)
+        linked.symlink_to(real_bundle, target_is_directory=True)
+        entries, receipt = generator.extract_sf_availability(linked, self.symbols, trusted_root=trusted)
+        self.assertEqual("14.0", entries[2]["introduced_ios"])
+        self.assertEqual(str(real_bundle.resolve()), receipt["resolved_bundle_path"])
+
+        outside = self.root / "outside" / "CoreGlyphs.bundle"
+        outside.parent.mkdir(parents=True)
+        shutil.copytree(self.bundle, outside)
+        escaped = trusted / "CoreServices" / "Escaped" / "CoreGlyphs.bundle"
+        escaped.parent.mkdir(parents=True)
+        escaped.symlink_to(outside, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "escapes"):
+            generator.extract_sf_availability(escaped, self.symbols, trusted_root=trusted)
+
 
 if __name__ == "__main__":
     unittest.main()
