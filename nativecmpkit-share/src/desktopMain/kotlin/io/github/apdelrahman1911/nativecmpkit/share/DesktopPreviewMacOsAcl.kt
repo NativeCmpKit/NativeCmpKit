@@ -2,7 +2,6 @@ package io.github.apdelrahman1911.nativecmpkit.share
 
 import java.nio.file.Path
 
-private val directoryMode = Regex("d[r-][w-][xsS-][r-][w-][xsS-][r-][w-][xtT-][+@]?")
 private const val ACL_UUID = "[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}"
 private val denyAce = Regex(
     """[ \t]*(\d+):[ \t]+(?:user:\S+|group:\S+|$ACL_UUID)(?: inherited)?[ \t]+deny(?:[ \t]+([a-z_,]+))?[ \t]*""",
@@ -30,10 +29,14 @@ private fun readMacOsPreviewAcl(path: Path): String? {
     return readPreviewAclCommand(builder, timeoutSeconds = 5)
 }
 
+private val directoryListingHeader = Regex(
+    """^(d[r-][w-][xsS-][r-][w-][xsS-][r-][w-][xtT-][+@]?)\s+\d+\s+\S+\s+\S+\s+\d+\s+\S+\s+\d+\s+\S+\s+.+$""",
+)
+
 private fun isProtectedMacOsPreviewAcl(listing: String?): Boolean {
     val lines = listing?.lines() ?: return false
-    val mode = lines.first().takeWhile { !it.isWhitespace() }
-    if (!directoryMode.matches(mode)) return false
+    val header = directoryListingHeader.matchEntire(lines.first()) ?: return false
+    val mode = header.groupValues[1]
     val entries = lines.drop(1).filterNot(String::isBlank)
     if (entries.isEmpty()) return mode.getOrNull(10) != '+'
     return entries.withIndex().all { (index, line) ->

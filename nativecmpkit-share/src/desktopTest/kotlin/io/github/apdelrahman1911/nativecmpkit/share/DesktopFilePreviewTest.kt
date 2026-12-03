@@ -353,6 +353,8 @@ class DesktopFilePreviewTest {
             "$header\n 1: group:everyone deny delete",
             "$header\n",
             header.replaceFirst('d', '-'),
+            "drwx------",
+            "drwx------  2 owner staff",
             "",
             null,
         )) {

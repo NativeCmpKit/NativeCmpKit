@@ -260,6 +260,10 @@ window.__runCookieCheck = async function() {
   const serverSawHttpOnly = String(echoJson.cookieHeader || '').includes('srv_httponly=opaque');
   const jsSawHttpOnly = afterDelete.includes('srv_httponly');
 
+  document.cookie = 'nc_session=; Max-Age=0; Path=/';
+  document.cookie = 'nc_future=; Max-Age=0; Path=/';
+  document.cookie = 'nc_sub=; Max-Age=0; Path=/sub';
+
   return {
     hasSession: afterDelete.includes('nc_session=val1'),
     hasFuture: afterDelete.includes('nc_future=val2'),
