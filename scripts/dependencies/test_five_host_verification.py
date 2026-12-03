@@ -68,7 +68,7 @@ class ReconciliationTests(unittest.TestCase):
                                                          "artifacts": [{"component": list(GAV), "file": checked[-1], "variant": "runtime"}]},
                             }},
                         }))
-            record[key] = flow.graph_summary(graphs, PROJECTS, entries, host, phase)
+            record[key], _ = flow.graph_summary(graphs, PROJECTS, entries, host, phase)
         m.write_new(bundle / "receipt.json", m.json_bytes(record))
         return bundle
 
@@ -118,6 +118,70 @@ class ReconciliationTests(unittest.TestCase):
         path.unlink()
         with self.assertRaisesRegex(m.IntegrityError, "Required integrity path"):
             self.merge()
+
+    def test_merge_rejects_same_host_graph_drift_even_with_matching_receipt(self):
+        self.write_five()
+        host = "linux-x64"
+        bundle = self.inputs / host
+        graphs = bundle / "graphs" / "verify"
+        path = graphs / "composite/composite/root.json"
+        data = m.read_json(path)
+        data["configurations"]["project"]["testRuntimeClasspath"]["artifacts"][0]["variant"] = "different"
+        path.write_bytes(m.json_bytes(data))
+        receipt_path = bundle / "receipt.json"
+        receipt = m.read_json(receipt_path)
+        receipt["strict_replay"], _ = flow.graph_summary(
+            graphs, PROJECTS, flow.policy_files(bundle, required=True), host, "verify",
+        )
+        receipt_path.write_bytes(m.json_bytes(receipt))
+
+        with self.assertRaisesRegex(m.IntegrityError, "strict replay graphs differ for linux-x64: composite/composite/root.json"):
+            self.merge()
+        self.assertFalse(self.output.exists())
+
+    def test_graph_fingerprints_ignore_resolution_order(self):
+        host = "linux-x64"
+        bundle = self.write_host(host)
+        graphs = bundle / "graphs" / "verify"
+        path = graphs / "composite/composite/root.json"
+        data = m.read_json(path)
+        config = data["configurations"]["project"]["testRuntimeClasspath"]
+        config["edges"] = [
+            {"from": "project :", "requested": requested, "selected": "example:runtime:1.0", "constraint": False}
+            for requested in ("example:runtime:1.0", "example:runtime:1.+")
+        ]
+        policies = flow.policy_files(bundle, required=True)
+        path.write_bytes(m.json_bytes(data))
+        original_summary, original_fingerprints = flow.graph_summary(graphs, PROJECTS, policies, host, "verify")
+        config["edges"].reverse()
+        path.write_bytes(m.json_bytes(data))
+        reordered_summary, reordered_fingerprints = flow.graph_summary(graphs, PROJECTS, policies, host, "verify")
+
+        self.assertNotEqual(original_summary, reordered_summary)
+        self.assertEqual(original_fingerprints, reordered_fingerprints)
+
+    def test_acquire_rejects_graph_drift_before_export(self):
+        host = m.HOSTS[0]
+        bundle = self.write_host(host)
+
+        def capture(workspace, scratch, graphs, host, phase, timeout):
+            shutil.copytree(bundle / "graphs" / phase, graphs)
+            if phase == "acquire":
+                shutil.copytree(bundle / "observed", workspace, dirs_exist_ok=True)
+            else:
+                path = graphs / "composite/composite/root.json"
+                data = m.read_json(path)
+                data["configurations"]["buildscript"]["extra"] = {
+                    "resolvable": False, "modules": [], "edges": [], "artifacts": [],
+                }
+                path.write_bytes(m.json_bytes(data))
+
+        with (patch.object(m, "host_key", return_value=host),
+              patch.object(flow, "assert_snapshot"),
+              patch.object(flow, "gradle_graphs", side_effect=capture)):
+            with self.assertRaisesRegex(m.IntegrityError, "strict replay graphs differ"):
+                flow.acquire_or_verify(self.base / "source", self.base / "work", self.output, host, "acquire", 1)
+        self.assertFalse(self.output.exists())
 
     def test_raw_metadata_must_match_validated_bytes(self):
         self.write_five()
@@ -205,6 +269,20 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertIn('gh run download "$GITHUB_RUN_ID"', source)
         self.assertIn('"dependency-acquire-$GITHUB_RUN_ATTEMPT-$host"', source)
         self.assertEqual(source.count("steps: *resolve"), 4)
+
+    def test_sf_export_is_independent_and_uses_runner_temp(self):
+        source = WORKFLOW.read_text()
+        before, export_and_merge = source.split("\n  sf-symbols-export:\n")
+        export, merge = export_and_merge.split("\n  merge:\n")
+        self.assertNotIn("--import-sf-availability", before + merge)
+        self.assertIn("    needs: windows-x64\n", export)
+        self.assertIn("    runs-on: macos-26\n", export)
+        self.assertIn("    if: inputs.mode == 'acquire'\n", export)
+        self.assertIn("    continue-on-error: true\n", export)
+        self.assertIn('sf_directory="$RUNNER_TEMP/sf-symbols-availability"', export)
+        self.assertEqual(export.count('--sf-availability-directory "$sf_directory"'), 2)
+        self.assertIn("name: sf-symbols-availability-${{ github.run_attempt }}", export)
+        self.assertNotIn("sf-symbols-export", merge)
 
 
 if __name__ == "__main__":

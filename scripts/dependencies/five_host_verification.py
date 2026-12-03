@@ -62,8 +62,9 @@ def graph_coordinate(coordinate: object) -> tuple[str, str, str]:
     return m.gav(*coordinate)
 
 
-def graph_summary(directory: Path, projects: dict, policies: dict, host: str, phase: str) -> dict:
+def graph_summary(directory: Path, projects: dict, policies: dict, host: str, phase: str) -> tuple[dict, dict[str, str]]:
     summaries = {}
+    fingerprints = {}
     for entry, name in ENTRIES.items():
         expected = projects if entry == "." else {entry: projects[entry]}
         trusted = {key[:3] for key in policies[entry]}
@@ -82,36 +83,55 @@ def graph_summary(directory: Path, projects: dict, policies: dict, host: str, ph
                 m.require(actual == wanted, f"Foreign or misrouted graph receipt: {relative}")
                 scopes = data.get("configurations")
                 m.require(isinstance(scopes, dict) and set(scopes) == {"project", "buildscript"}, "Missing configuration scopes")
-                for configurations in scopes.values():
+                normalized = {}
+                for scope, configurations in scopes.items():
                     m.require(isinstance(configurations, dict), "Invalid configuration map")
+                    normalized[scope] = {}
                     for config_name, config in configurations.items():
                         m.require(m.CONFIGURATION.fullmatch(config_name) and isinstance(config, dict) and type(config.get("resolvable")) is bool and
                                   all(isinstance(config.get(field), list) for field in ("modules", "edges", "artifacts")),
                                   "Malformed configuration graph")
                         configs += 1
+                        selected = []
+                        artifact_ids = []
+                        edge_ids = []
                         if config["resolvable"]:
                             resolved += 1
                             artifacts += len(config["artifacts"])
-                            selected = {graph_coordinate(coordinate) for coordinate in config["modules"]}
-                            modules.update(selected)
+                            selected = [graph_coordinate(coordinate) for coordinate in config["modules"]]
+                            selected_modules = set(selected)
+                            modules.update(selected_modules)
                             for artifact in config["artifacts"]:
-                                m.require(isinstance(artifact, dict) and graph_coordinate(artifact.get("component")) in selected and
+                                m.require(isinstance(artifact, dict) and
                                           isinstance(artifact.get("variant"), str), "Malformed or foreign graph artifact")
+                                component = graph_coordinate(artifact.get("component"))
+                                m.require(component in selected_modules, "Malformed or foreign graph artifact")
                                 filename = m.relative_path(artifact.get("file"))
                                 m.require("/" not in filename, "Graph artifact must use a filename")
+                                artifact_ids.append((component, filename, artifact["variant"]))
                             for edge in config["edges"]:
                                 m.require(isinstance(edge, dict) and set(edge) == {"from", "requested", "selected", "constraint"} and
                                           all(isinstance(edge[key], str) for key in ("from", "requested", "selected")) and
                                           type(edge["constraint"]) is bool, "Malformed dependency edge")
+                                edge_ids.append((edge["from"], edge["requested"], edge["selected"], edge["constraint"]))
                         else:
                             m.require(not any(config[field] for field in ("modules", "edges", "artifacts")),
                                       "Non-resolvable configuration has a graph")
+                        normalized[scope][config_name] = (config["resolvable"], sorted(selected),
+                                                          sorted(edge_ids), sorted(artifact_ids))
+                fingerprints[relative] = m.sha256_bytes(m.json_bytes(normalized))
                 files[relative] = m.file_sha256(path)
         m.require(resolved > 0 and modules and artifacts > 0, f"Empty resolution evidence for {entry}")
         m.require(modules <= trusted, f"{len(modules - trusted)} selected components have no metadata entry in {entry}")
         summaries[entry] = {"projects": len(files), "configurations": configs, "resolved_configurations": resolved,
                             "selected_modules": len(modules), "artifact_view_outputs": artifacts, "files": files}
-    return summaries
+    return summaries, fingerprints
+
+
+def require_matching_graphs(host: str, acquired: dict[str, str], replayed: dict[str, str]) -> None:
+    for project in sorted(acquired.keys() | replayed.keys()):
+        m.require(acquired.get(project) == replayed.get(project),
+                  f"Acquisition and strict replay graphs differ for {host}: {project}")
 
 
 def checkout_inputs(source: Path) -> tuple[str, str, dict[str, str], dict[str, str], list[str]]:
@@ -247,7 +267,7 @@ def acquire_or_verify(source: Path, scratch: Path, output: Path, host: str, mode
         observed_state = {**state, **{m.metadata_path(root): m.file_sha256(evidence / "observed" / m.metadata_path(root))
                                      for root in ROOTS}}
         assert_snapshot(workspace, files, observed_state, topology)
-        acquired = graph_summary(graphs / "acquire", projects, observed, host, "acquire")
+        acquired, acquired_graphs = graph_summary(graphs / "acquire", projects, observed, host, "acquire")
         write_policies(evidence, reconcile(baseline, observed))
         for root in ROOTS:
             relative = m.metadata_path(root)
@@ -262,7 +282,9 @@ def acquire_or_verify(source: Path, scratch: Path, output: Path, host: str, mode
         check_javafx(workspace, policies["."], host)
     gradle_graphs(workspace, scratch, graphs / "verify", host, "verify", timeout)
     assert_snapshot(workspace, files, state, topology)
-    verified = graph_summary(graphs / "verify", projects, policies, host, "verify")
+    verified, replayed_graphs = graph_summary(graphs / "verify", projects, policies, host, "verify")
+    if mode == "acquire":
+        require_matching_graphs(host, acquired_graphs, replayed_graphs)
     m.require(checkout_inputs(source) == (revision, digest, files, initial_state, topology),
               "Checkout inputs changed during capture")
     receipt = {"schema": 1, "operation": mode, "host": host, "source_revision": revision,
@@ -310,9 +332,13 @@ def merge(source: Path, inputs: Path, output: Path) -> dict:
         m.require(raw_hashes == receipt.get("observed_metadata_sha256") and policies == reconcile(baseline, observed),
                   f"Raw acquisition hashes or reconciliation mismatch for {host}")
         graphs = m.confined(directory, "graphs", must_exist=True)
+        phase_graphs = {}
         for key, phase, entries in (("acquisition", "acquire", observed), ("strict_replay", "verify", policies)):
-            expected = graph_summary(m.confined(graphs, phase, must_exist=True), projects, entries, host, phase)
+            expected, phase_graphs[phase] = graph_summary(
+                m.confined(graphs, phase, must_exist=True), projects, entries, host, phase,
+            )
             m.require(receipt.get(key) == expected, f"Graph receipt/hash mismatch for {host}/{phase}")
+        require_matching_graphs(host, phase_graphs["acquire"], phase_graphs["verify"])
         for root in ROOTS:
             all_policies[root].append(policies[root])
         hosts[host] = m.file_sha256(manifest)

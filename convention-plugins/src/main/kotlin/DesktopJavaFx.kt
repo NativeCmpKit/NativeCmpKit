@@ -1,13 +1,15 @@
 import org.gradle.accessors.dm.LibrariesForLibs
 import org.gradle.api.GradleException
 import org.gradle.api.Project
-import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.ValueSource
 import org.gradle.api.provider.ValueSourceParameters
 import org.gradle.kotlin.dsl.the
+import java.io.File
+import java.net.URI
 import java.nio.file.Files
+import java.nio.file.Path
 import java.security.MessageDigest
 
 private const val officialJavaFxGroup = "org.openjfx"
@@ -43,13 +45,15 @@ fun Project.javaFxDependencies(): List<String> {
     check(!providers.gradleProperty("nativecmpkitJavaFxCandidateRoot").isPresent) {
         "Choose either the OpenJFX Maven fallback or the historical one-JAR runtime probe."
     }
-    val repository = rootProject.file(fallback)
+    // Preserve the input path components until symlink validation has checked them.
+    val repository = if (fallback.startsWith("file:")) Path.of(URI(fallback))
+        else rootProject.projectDir.toPath().resolve(fallback)
     val verified = providers.of(VerifyJavaFxFallback::class.java) {
-        parameters.repository.fileValue(repository)
+        parameters.repository.set(repository.toString())
         parameters.pins.fileValue(rootProject.file("tests/dependency/javafx-http2-cancellation/fallback-sha256.tsv"))
         parameters.classifier.set(classifier)
     }
-    verified.get()
+    val canonicalDir = File(verified.get())
 
     // Project repositories take precedence over the settings repositories in
     // this build. Keep Google and Maven Central for all regular dependencies.
@@ -58,7 +62,7 @@ fun Project.javaFxDependencies(): List<String> {
             forRepository {
                 maven {
                     name = "nativeCmpKitPrivateJavaFx"
-                    url = repository.toURI()
+                    url = canonicalDir.toURI()
                     metadataSources {
                         mavenPom()
                         ignoreGradleMetadataRedirection()
@@ -89,16 +93,25 @@ fun Project.javaFxDependencies(): List<String> {
 }
 
 /** A tracked configuration input so a reused configuration also rechecks the local repository. */
-abstract class VerifyJavaFxFallback : ValueSource<Boolean, VerifyJavaFxFallback.Parameters> {
+abstract class VerifyJavaFxFallback : ValueSource<String, VerifyJavaFxFallback.Parameters> {
     interface Parameters : ValueSourceParameters {
-        val repository: DirectoryProperty
+        val repository: Property<String>
         val pins: RegularFileProperty
         val classifier: Property<String>
     }
 
-    override fun obtain(): Boolean {
-        val root = parameters.repository.get().asFile.toPath().toAbsolutePath().normalize()
+    override fun obtain(): String {
+        val root = Path.of(parameters.repository.get()).toAbsolutePath()
+        for (ancestor in generateSequence(root) { it.parent }) {
+            check(!Files.isSymbolicLink(ancestor)) { "Linked JavaFX fallback repository path: $ancestor" }
+        }
         check(Files.isDirectory(root)) { "JavaFX fallback repository is missing: $root" }
+        val canonicalRoot = root.toRealPath()
+        Files.walk(canonicalRoot).use { paths ->
+            paths.forEach { path ->
+                check(!Files.isSymbolicLink(path)) { "Linked JavaFX fallback repository entry: $path" }
+            }
+        }
         val classifier = parameters.classifier.get()
         val expected = mutableMapOf<String, String>()
         for (line in parameters.pins.get().asFile.readLines()) {
@@ -111,7 +124,6 @@ abstract class VerifyJavaFxFallback : ValueSource<Boolean, VerifyJavaFxFallback.
             check(expected.put(relative, digest) == null) { "Duplicate JavaFX fallback pin: $relative" }
         }
 
-        val canonicalRoot = root.toRealPath()
         for (module in javaFxModules) {
             val directory = "${fallbackJavaFxGroup.replace('.', '/')}/$module/$fallbackJavaFxVersion"
             val basename = "$module-$fallbackJavaFxVersion"
@@ -142,6 +154,6 @@ abstract class VerifyJavaFxFallback : ValueSource<Boolean, VerifyJavaFxFallback.
                 "JavaFX fallback SHA-256 mismatch: $relative"
             }
         }
-        return true
+        return canonicalRoot.toString()
     }
 }

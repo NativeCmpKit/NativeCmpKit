@@ -50,7 +50,8 @@ import platform.CoreGraphics.CGRectMake
  * @param navigator An optional navigator object that can be used to control the WebView's
  * navigation from outside the composable.
  * @param onCreated Called when the WebView is first created. The underlying WKWebView can be
- * accessed via [WebViewState.webView] for additional configuration.
+ * accessed via [WebViewState.webView] for additional configuration. Replacing its
+ * `UIDelegate` directly bypasses the library's `mediaCapturePermissionPolicy` enforcement.
  * @param onDispose Called when the WebView is destroyed.
  */
 @OptIn(ExperimentalForeignApi::class, ExperimentalComposeUiApi::class)
@@ -130,12 +131,18 @@ actual fun WebView(
 }
 
 private fun releaseIosWebView(state: WebViewState, view: WKWebView, onDispose: () -> Unit) {
-    val observer = state.nativeObserver?.takeIf { hasSameNativeWebView(state.webView, view) }
+    val owned = hasSameNativeWebView(state.webView, view)
+    val observer = state.nativeObserver?.takeIf { owned }
+    val installedUiDelegate = state.nativeUiDelegate?.takeIf { owned }
     runWebViewCleanup(null,
         onDispose,
         { observer?.stopObserving(view) },
         { view.navigationDelegate = null },
-        { view.UIDelegate = null },
+        {
+            if (installedUiDelegate != null && view.UIDelegate === installedUiDelegate) {
+                view.UIDelegate = null
+            }
+        },
         { view.stopLoading() },
         // UIKitView removes its grouping wrapper, not this child. A caller retaining
         // the native view or wrapper must not keep the released child attached until GC.

@@ -29,6 +29,15 @@ RELEASE = re.compile(r"[0-9]{4}(?:\.[0-9]+)?")
 DIGEST = re.compile(r"[0-9a-f]{64}")
 AVAILABILITY_FILE = "name_availability.plist"
 ALIAS_FILES = ("name_aliases.strings", "legacy_aliases.strings")
+SYSTEM_COREGLYPHS = Path("/System/Library/CoreServices/CoreGlyphs.bundle")
+SIMULATOR_INSTALLATION = Path("/Library/Developer/CoreSimulator")
+HOST_COMMANDS = {
+    "macos_version": ["sw_vers", "-productVersion"],
+    "macos_build": ["sw_vers", "-buildVersion"],
+    "xcode": ["xcodebuild", "-version"],
+    "macos_sdk": ["xcrun", "--sdk", "macosx", "--show-sdk-version"],
+    "ios_simulator_sdk": ["xcrun", "--sdk", "iphonesimulator", "--show-sdk-version"],
+}
 SF_METADATA_FIELDS = ("introduced_ios", "aliases", "deprecated_aliases", "fallback_name")
 # Preserve the reviewed historical notice; regeneration must not replace its date.
 MODIFICATION_NOTICE = (
@@ -52,10 +61,37 @@ def ios_version(value: str) -> tuple[int, ...]:
     return tuple(map(int, value.split(".")))
 
 
+class DuplicatePlistKey(ValueError):
+    pass
+
+
+class UniquePlistDict(dict):
+    def __setitem__(self, key, value):
+        if key in self:
+            raise DuplicatePlistKey(f"Duplicate CoreGlyphs plist key: {key!r}")
+        super().__setitem__(key, value)
+
+
+def load_plist(raw: bytes):
+    try:
+        return plistlib.loads(raw, dict_type=UniquePlistDict)
+    except plistlib.InvalidFileException as error:
+        # The binary plist parser wraps ValueError subclasses.
+        if isinstance(error.__context__, DuplicatePlistKey):
+            raise error.__context__ from None
+        raise
+
+
 def parse_availability(raw: bytes) -> tuple[dict[str, str], dict[str, str]]:
-    plist = plistlib.loads(raw)
+    plist = load_plist(raw)
+    if not isinstance(plist, dict) or not all(
+        isinstance(plist.get(field), dict) for field in ("year_to_release", "symbols")
+    ):
+        raise ValueError("Invalid CoreGlyphs availability dictionary")
     releases = {}
     for release, platforms in plist["year_to_release"].items():
+        if not isinstance(platforms, dict):
+            raise ValueError(f"Invalid CoreGlyphs platform dictionary for release {release!r}")
         version = platforms.get("iOS")
         if not matches(RELEASE, release) or not matches(IOS_VERSION, version) or ios_version(version) < (13, 0):
             raise ValueError(f"Unsupported CoreGlyphs iOS release: {release!r} = {version!r}")
@@ -72,7 +108,7 @@ def parse_availability(raw: bytes) -> tuple[dict[str, str], dict[str, str]]:
 
 def parse_aliases(raw: bytes) -> dict[str, str]:
     try:
-        aliases = plistlib.loads(raw)
+        aliases = load_plist(raw)
     except plistlib.InvalidFileException:
         # OpenStep .strings uses quoted names and may include comments or a BOM.
         encoding = "utf-16" if raw.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
@@ -138,16 +174,43 @@ def enrich_symbols(symbols: list[dict], availability: dict[str, str], alias_maps
     return enriched
 
 
+def is_apple_bundle_path(bundle: Path) -> bool:
+    if bundle.name != SYSTEM_COREGLYPHS.name or ".." in bundle.parts:
+        return False
+    if bundle == SYSTEM_COREGLYPHS or bundle.is_relative_to(SIMULATOR_INSTALLATION):
+        return True
+    parts = bundle.parts
+    return (parts[:2] == ("/", "Applications") and len(parts) > 5
+            and re.fullmatch(r"Xcode[^/]*\.app", parts[2]) is not None
+            and parts[3:5] == ("Contents", "Developer"))
+
+
+def reject_bundle_links(*paths: Path) -> None:
+    for path in paths:
+        if path.is_symlink():
+            raise ValueError(f"Symlinked CoreGlyphs path: {path}")
+
+
 def extract_sf_availability(bundle: Path, symbols: list[dict]) -> tuple[list[dict], dict]:
-    if bundle.name != "CoreGlyphs.bundle":
+    if bundle.name != SYSTEM_COREGLYPHS.name or ".." in bundle.parts:
         raise ValueError("Provide the CoreGlyphs.bundle directory")
+    reject_bundle_links(bundle, *bundle.parents)
     # macOS uses Contents/Resources. iOS simulator runtimes may use a flat bundle.
     resources = bundle / "Contents" / "Resources"
+    reject_bundle_links(resources.parent, resources)
     if not resources.is_dir():
         resources = bundle
     info = resources.parent / "Info.plist" if resources != bundle else bundle / "Info.plist"
+    reject_bundle_links(info, resources / AVAILABILITY_FILE, *(resources / name for name in ALIAS_FILES))
     raw_info = info.read_bytes()
-    bundle_info = plistlib.loads(raw_info)
+    bundle_info = load_plist(raw_info)
+    if (not isinstance(bundle_info, dict)
+            or bundle_info.get("CFBundleIdentifier") != "com.apple.CoreGlyphs"
+            or not isinstance(bundle_info.get("CFBundleVersion"), str)
+            or not bundle_info["CFBundleVersion"].strip()
+            or ("CFBundleShortVersionString" in bundle_info
+                and not isinstance(bundle_info["CFBundleShortVersionString"], str))):
+        raise ValueError("Invalid CoreGlyphs bundle information")
     sources = {AVAILABILITY_FILE: (resources / AVAILABILITY_FILE).read_bytes()}
     for filename in ALIAS_FILES:
         path = resources / filename
@@ -171,40 +234,52 @@ def extract_sf_availability(bundle: Path, symbols: list[dict]) -> tuple[list[dic
     return enriched, receipt
 
 
-def import_sf_availability(bundle: Path, symbols: list[dict], manifest: dict) -> None:
-    if sys.platform != "darwin":
-        raise ValueError("Import requires an Apple macOS/Xcode host")
-    bundle = bundle.resolve(strict=True)
+def observe_sf_source(bundle: Path, symbols: list[dict], allow_fixture: bool) -> tuple[list[dict], dict]:
+    bundle = bundle.absolute()
+    if not allow_fixture and not is_apple_bundle_path(bundle):
+        raise ValueError(f"CoreGlyphs bundle is outside an Apple installation: {bundle}")
+    if not allow_fixture and sys.platform != "darwin":
+        raise ValueError("CoreGlyphs provenance requires an Apple macOS/Xcode host")
     enriched, receipt = extract_sf_availability(bundle, symbols)
-    host = {}
-    for key, command in {
-        "macos_version": ["sw_vers", "-productVersion"],
-        "macos_build": ["sw_vers", "-buildVersion"],
-        "xcode": ["xcodebuild", "-version"],
-        "macos_sdk": ["xcrun", "--sdk", "macosx", "--show-sdk-version"],
-        "ios_simulator_sdk": ["xcrun", "--sdk", "iphonesimulator", "--show-sdk-version"],
-    }.items():
-        host[key] = subprocess.check_output(command, text=True).strip()
-    source = {"schema": 1, "bundle_path": str(bundle), "host": host, **receipt}
-    manifest["sf_availability"]["status"] = "coreglyphs"
-    manifest["sf_availability"]["authoritative_source"] = source
-    validate_sf_metadata(enriched, manifest["sf_availability"])
+    host = {} if allow_fixture else {
+        key: subprocess.check_output(command, text=True).strip()
+        for key, command in HOST_COMMANDS.items()
+    }
+    return enriched, {"schema": 1, "bundle_path": str(bundle), "host": host, **receipt}
+
+
+def import_sf_availability(bundle: Path, symbols: list[dict], manifest: dict, destination: Path,
+                           *, allow_fixture: bool = False) -> None:
+    enriched, source = observe_sf_source(bundle, symbols, allow_fixture)
+    provenance = manifest["sf_availability"]
+    if allow_fixture:
+        provenance.update(status="coreglyphs-fixture", authoritative_source=None, fixture_source=source)
+    else:
+        provenance.update(status="coreglyphs", authoritative_source=source)
+    validate_sf_metadata(enriched, provenance, allow_fixture=allow_fixture)
     data = json_bytes(enriched)
     manifest["inputs"]["sf-symbols.json"] = sha256(data)
-    (ROOT / INPUTS / "sf-symbols.json").write_bytes(data)
-    (ROOT / INPUTS / "manifest.json").write_bytes(json_bytes(manifest))
+    destination.mkdir(parents=True, exist_ok=not allow_fixture)
+    (destination / "sf-symbols.json").write_bytes(data)
+    (destination / "manifest.json").write_bytes(json_bytes(manifest))
     print(json_bytes(source).decode(), end="")
 
 
-def verify_sf_source(bundle: Path, symbols: list[dict], provenance: dict) -> None:
-    enriched, receipt = extract_sf_availability(bundle, symbols)
-    source = provenance.get("authoritative_source")
-    if not source or any(source.get(key) != value for key, value in receipt.items()) or enriched != symbols:
+def verify_sf_source(bundle: Path, symbols: list[dict], provenance: dict, *, allow_fixture: bool = False) -> None:
+    enriched, observed = observe_sf_source(bundle, symbols, allow_fixture)
+    source = provenance.get("fixture_source" if allow_fixture else "authoritative_source")
+    if not isinstance(source, dict) or any(
+        source.get(key) != observed[key] for key in ("bundle_path", "host")
+    ):
+        raise ValueError("CoreGlyphs bundle path or host differs from recorded provenance")
+    if observed != source or enriched != symbols:
         raise ValueError("CoreGlyphs source bytes or derived availability differ from recorded provenance")
 
 
-def validate_sf_metadata(symbols: list[dict], provenance: dict | None) -> None:
-    source = (provenance or {}).get("authoritative_source")
+def validate_sf_metadata(symbols: list[dict], provenance: dict | None, *, allow_fixture: bool = False) -> None:
+    provenance = provenance or {}
+    fixture = allow_fixture and provenance.get("status") == "coreglyphs-fixture"
+    source = provenance.get("fixture_source" if fixture else "authoritative_source")
     if source is None:
         if any(entry["introduced_ios"] is not None or any(key in entry for key in SF_METADATA_FIELDS[1:])
                for entry in symbols):
@@ -213,16 +288,21 @@ def validate_sf_metadata(symbols: list[dict], provenance: dict | None) -> None:
             raise ValueError("Invalid unverified SF availability status")
         return
 
+    if not isinstance(source, dict):
+        raise ValueError("Invalid CoreGlyphs provenance")
     files = source.get("files_sha256", {})
     releases = source.get("release_to_ios_version", {})
     host = source.get("host", {})
     if (
-        provenance.get("status") != "coreglyphs" or source.get("schema") != 1
+        provenance.get("status") != ("coreglyphs-fixture" if fixture else "coreglyphs") or source.get("schema") != 1
         or source.get("bundle_identifier") != "com.apple.CoreGlyphs"
         or not all(isinstance(source.get(key), str) and source[key].strip()
                    for key in ("bundle_path", "bundle_version"))
-        or not all(isinstance(host.get(key), str) and host[key].strip()
-                   for key in ("macos_version", "macos_build", "xcode", "macos_sdk", "ios_simulator_sdk"))
+        or (fixture and (host != {} or provenance.get("authoritative_source") is not None))
+        or (not fixture and (not is_apple_bundle_path(Path(source["bundle_path"])) or not isinstance(host, dict)
+                             or set(host) != set(HOST_COMMANDS)
+                             or not all(isinstance(value, str) and value.strip() for value in host.values())))
+        or not isinstance(files, dict) or not isinstance(releases, dict)
         or AVAILABILITY_FILE not in files or set(files) - {AVAILABILITY_FILE, *ALIAS_FILES}
         or not all(matches(DIGEST, digest) for digest in files.values())
         or not matches(DIGEST, source.get("bundle_info_sha256"))
@@ -302,7 +382,7 @@ def unicode_glyphs(data: bytes) -> set[int]:
 
 
 def validate_records(cupertino: list[dict], symbols: list[dict], glyphs: set[int],
-                     sf_provenance: dict | None = None) -> None:
+                     sf_provenance: dict | None = None, *, allow_fixture: bool = False) -> None:
     for entries in (cupertino, symbols):
         identifiers = [entry["identifier"] for entry in entries]
         if len(identifiers) != len(set(identifiers)) or not all(IDENTIFIER.fullmatch(v) for v in identifiers):
@@ -321,16 +401,18 @@ def validate_records(cupertino: list[dict], symbols: list[dict], glyphs: set[int
     names = [entry["system_name"] for entry in symbols]
     if len(names) != len(set(names)) or not all(matches(SYSTEM_NAME, n) for n in names):
         raise ValueError("Duplicate or invalid SF system name")
-    validate_sf_metadata(symbols, sf_provenance)
+    validate_sf_metadata(symbols, sf_provenance, allow_fixture=allow_fixture)
 
 
-def load_inputs(root: Path = ROOT) -> tuple[dict, list[dict], list[dict]]:
-    manifest = json.loads((root / INPUTS / "manifest.json").read_text())
+def load_inputs(root: Path = ROOT, *, availability_directory: Path | None = None,
+                allow_fixture: bool = False) -> tuple[dict, list[dict], list[dict]]:
+    availability_directory = availability_directory or root / INPUTS
+    manifest = json.loads((availability_directory / "manifest.json").read_text())
     if manifest["schema"] != 1:
         raise ValueError("Unsupported catalogue manifest")
     data = {}
-    for name in ("cupertino.json", "sf-symbols.json"):
-        raw = (root / INPUTS / name).read_bytes()
+    for directory, name in ((root / INPUTS, "cupertino.json"), (availability_directory, "sf-symbols.json")):
+        raw = (directory / name).read_bytes()
         if sha256(raw) != manifest["inputs"][name]:
             raise ValueError(f"Input hash mismatch: {name}")
         data[name] = json.loads(raw)
@@ -338,7 +420,7 @@ def load_inputs(root: Path = ROOT) -> tuple[dict, list[dict], list[dict]]:
     if sha256(font) != manifest["font"]["sha256"]:
         raise ValueError("Font hash mismatch; update provenance before changing the font")
     validate_records(data["cupertino.json"], data["sf-symbols.json"], unicode_glyphs(font),
-                     manifest["sf_availability"])
+                     manifest["sf_availability"], allow_fixture=allow_fixture)
     return manifest, data["cupertino.json"], data["sf-symbols.json"]
 
 
@@ -447,13 +529,30 @@ def main() -> int:
                       help="record availability and provenance from an Apple host")
     mode.add_argument("--verify-sf-availability", type=Path, metavar="CoreGlyphs.bundle",
                       help="replay extraction and verify original source bytes")
+    parser.add_argument("--sf-availability-directory", type=Path,
+                        help="write or read the manifest and SF symbol snapshot in this directory")
+    parser.add_argument("--allow-fixture-bundle", action="store_true",
+                        help="allow offline fixture provenance in a separate SF availability directory")
     args = parser.parse_args()
-    manifest, cupertino, symbols = load_inputs(ROOT)
+    if (args.sf_availability_directory is not None or args.allow_fixture_bundle) and not (
+        args.import_sf_availability or args.verify_sf_availability
+    ):
+        parser.error("SF availability options require import or verification mode")
+    availability_directory = args.sf_availability_directory or ROOT / INPUTS
+    if args.allow_fixture_bundle and availability_directory.resolve() == (ROOT / INPUTS).resolve():
+        parser.error("--allow-fixture-bundle requires a separate --sf-availability-directory")
+    manifest, cupertino, symbols = load_inputs(
+        ROOT,
+        availability_directory=availability_directory if args.verify_sf_availability else None,
+        allow_fixture=args.allow_fixture_bundle,
+    )
     if args.import_sf_availability:
-        import_sf_availability(args.import_sf_availability, symbols, manifest)
+        import_sf_availability(args.import_sf_availability, symbols, manifest, availability_directory,
+                               allow_fixture=args.allow_fixture_bundle)
         return 0
     if args.verify_sf_availability:
-        verify_sf_source(args.verify_sf_availability, symbols, manifest["sf_availability"])
+        verify_sf_source(args.verify_sf_availability, symbols, manifest["sf_availability"],
+                         allow_fixture=args.allow_fixture_bundle)
         print("CoreGlyphs source bytes and derived SF symbol availability match the manifest")
         return 0
     outputs = render(cupertino, symbols)
