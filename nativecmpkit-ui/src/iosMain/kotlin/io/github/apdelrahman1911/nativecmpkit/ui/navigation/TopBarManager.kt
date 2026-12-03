@@ -12,10 +12,23 @@ import io.github.apdelrahman1911.nativecmpkit.ui.utils.toUIImage
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCAction
+import platform.UIKit.NSFontAttributeName
+import platform.UIKit.NSForegroundColorAttributeName
 import platform.UIKit.UIAction
 import platform.UIKit.UIBarButtonItem
 import platform.UIKit.UIBarButtonItemStyle
 import platform.UIKit.UIBarButtonSystemItem
+import platform.UIKit.UIColor
+import platform.UIKit.UIFont
+import platform.UIKit.UIFontWeightBlack
+import platform.UIKit.UIFontWeightBold
+import platform.UIKit.UIFontWeightHeavy
+import platform.UIKit.UIFontWeightLight
+import platform.UIKit.UIFontWeightMedium
+import platform.UIKit.UIFontWeightRegular
+import platform.UIKit.UIFontWeightSemibold
+import platform.UIKit.UIFontWeightThin
+import platform.UIKit.UIFontWeightUltraLight
 import platform.UIKit.UIMenu
 import platform.UIKit.UIMenuElement
 import platform.UIKit.UIMenuElementAttributesDestructive
@@ -41,11 +54,15 @@ internal class TopBarManager(
     private val navBar: UINavigationBar,
 ) {
     private val delegate = NavigationBarDelegate()
+    private val defaultStandardTitles = NavigationBarTitleAttributes(navBar.standardAppearance)
+    private val defaultScrollEdgeTitles = navBar.scrollEdgeAppearance?.let(::NavigationBarTitleAttributes)
+    private val defaultCompactTitles = navBar.compactAppearance?.let(::NavigationBarTitleAttributes)
 
     private var currentTitle: String? = null
     private var currentLeadingItems: List<UIKitUIBarButtonItem> = emptyList()
     private var currentTrailingItems: List<UIKitUIBarButtonItem> = emptyList()
     private var currentConfiguration: UIKitNavigationBarConfiguration? = null
+    private var currentLiquidGlassEnabled: Boolean? = null
     private var currentDensity = Float.NaN
     private var currentLayoutDirection = LayoutDirection.Ltr
 
@@ -98,33 +115,58 @@ internal class TopBarManager(
             currentLayoutDirection = layoutDirection
         }
 
-        if (configuration != currentConfiguration) {
+        if (configuration != currentConfiguration || isLiquidGlassEnabled != currentLiquidGlassEnabled) {
             navBar.prefersLargeTitles = configuration.prefersLargeTitles
             navBar.translucent = configuration.isTranslucent
             if (configuration.tintColor.isSpecified) navBar.tintColor = configuration.tintColor.toUIColor()
 
-            val appearance = UINavigationBarAppearance().apply {
-                if (!isLiquidGlassEnabled) {
-                    configureWithDefaultBackground()
-                }
-
-                if (configuration.titleColor.isSpecified) {
-                    val uiColor = configuration.titleColor.toUIColor()
-                    // "NSColor" is the raw key for NSForegroundColorAttributeName
-                    val textAttributes = mapOf<Any?, Any?>(
-                        "NSColor" to uiColor,
-                    )
-                    titleTextAttributes = textAttributes
-                    largeTitleTextAttributes = textAttributes
-                }
+            val titleColor = configuration.titleColor.takeIf { it.isSpecified }?.toUIColor()
+            val titleFont = configuration.titleTypography?.toUIFont()
+            val largeTitleFont = configuration.largeTitleTypography?.toUIFont()
+            fun appearance(defaults: NavigationBarTitleAttributes) = UINavigationBarAppearance().apply {
+                if (!isLiquidGlassEnabled) configureWithDefaultBackground()
+                titleTextAttributes = defaults.regular.withOverrides(titleColor, titleFont)
+                largeTitleTextAttributes = defaults.large.withOverrides(titleColor, largeTitleFont)
             }
-            navBar.standardAppearance = appearance
-            navBar.scrollEdgeAppearance = appearance
-            navBar.compactAppearance = appearance
+
+            val standardAppearance = appearance(defaultStandardTitles)
+            navBar.standardAppearance = standardAppearance
+            navBar.scrollEdgeAppearance = defaultScrollEdgeTitles?.let(::appearance) ?: standardAppearance
+            navBar.compactAppearance = defaultCompactTitles?.let(::appearance) ?: standardAppearance
 
             currentConfiguration = configuration
+            currentLiquidGlassEnabled = isLiquidGlassEnabled
         }
     }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private class NavigationBarTitleAttributes(appearance: UINavigationBarAppearance) {
+    val regular: Map<Any?, *> = appearance.titleTextAttributes.toMap()
+    val large: Map<Any?, *> = appearance.largeTitleTextAttributes.toMap()
+}
+
+private fun Map<Any?, *>.withOverrides(color: UIColor?, font: UIFont?): Map<Any?, *> {
+    if (color == null && font == null) return this
+    return toMutableMap<Any?, Any?>().apply {
+        if (color != null) put(NSForegroundColorAttributeName, color)
+        if (font != null) put(NSFontAttributeName, font)
+    }
+}
+
+private fun UIKitNavigationBarTitleTypography.toUIFont(): UIFont {
+    val nativeWeight = when (fontWeight.weight) {
+        in 1..149 -> UIFontWeightUltraLight
+        in 150..249 -> UIFontWeightThin
+        in 250..349 -> UIFontWeightLight
+        in 350..449 -> UIFontWeightRegular
+        in 450..549 -> UIFontWeightMedium
+        in 550..649 -> UIFontWeightSemibold
+        in 650..749 -> UIFontWeightBold
+        in 750..849 -> UIFontWeightHeavy
+        else -> UIFontWeightBlack
+    }
+    return UIFont.systemFontOfSize(fontSizePoints, weight = nativeWeight)
 }
 
 /**

@@ -52,7 +52,7 @@ class PreviewBoundaryBatchTests(unittest.TestCase):
                 'tests/dependency/javafx-http2-cancellation/artifacts.json',
             ),
         }
-        self.assertEqual({'gradle.yml', 'build-native-libs.yml', 'release.yml', 'showcase-ui.yml', *push_paths}, {path.name for path in workflows})
+        self.assertEqual({'gradle.yml', 'build-native-libs.yml', 'dependency-verification.yml', 'release.yml', 'showcase-ui.yml', *push_paths}, {path.name for path in workflows})
         for path in workflows:
             text = re.sub(r'(?m)^\s*#.*$', '', path.read_text())
             blocks = re.findall(r'(?ms)^on:\n(.*?)(?=^\S|\Z)', text)

@@ -18,6 +18,7 @@ import io.github.apdelrahman1911.nativecmpkit.ui.web.helper.NSKeyValueObservingP
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCSignatureOverride
+import kotlinx.cinterop.objcPtr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import platform.Foundation.NSHashTable
@@ -50,7 +51,9 @@ import platform.CoreGraphics.CGRectMake
  * @param navigator An optional navigator object that can be used to control the WebView's
  * navigation from outside the composable.
  * @param onCreated Called when the WebView is first created. The underlying WKWebView can be
- * accessed via [WebViewState.webView] for additional configuration.
+ * accessed via [WebViewState.webView] for additional configuration. On supported iOS
+ * versions, assign a custom `UIDelegate` during this callback so the library can forward
+ * its UI callbacks while retaining `mediaCapturePermissionPolicy` enforcement.
  * @param onDispose Called when the WebView is destroyed.
  */
 @OptIn(ExperimentalForeignApi::class, ExperimentalComposeUiApi::class)
@@ -98,10 +101,23 @@ actual fun WebView(
                     state.webView = view
                     state.initialAllowsInlineMediaPlayback = state.settings.iosSettings.allowsInlineMediaPlayback
                     view.navigationDelegate = state
+                    if (supportsIosMediaCapturePermissions()) {
+                        // WKWebView holds its UI delegate weakly.
+                        state.nativeUiDelegate = IosMediaCaptureUiDelegate(state)
+                        view.UIDelegate = state.nativeUiDelegate
+                    }
                     // Retain the observer before registering any key, including partial failures.
                     state.nativeObserver = WKWebViewObserver(state)
                     state.nativeObserver?.startObserving(view)
                     currentCreated()
+                    state.nativeUiDelegate?.let { installed ->
+                        val custom = view.UIDelegate
+                        if (custom?.objcPtr() != installed.objcPtr()) {
+                            val wrapper = if (custom == null) installed else IosMediaCaptureUiDelegate(state, custom)
+                            state.nativeUiDelegate = wrapper
+                            view.UIDelegate = wrapper
+                        }
+                    }
                     view
                 } catch (error: Throwable) {
                     runWebViewCleanup(error, { releaseIosWebView(state, view) {} })
@@ -125,11 +141,18 @@ actual fun WebView(
 }
 
 private fun releaseIosWebView(state: WebViewState, view: WKWebView, onDispose: () -> Unit) {
-    val observer = state.nativeObserver?.takeIf { hasSameNativeWebView(state.webView, view) }
+    val owned = hasSameNativeWebView(state.webView, view)
+    val observer = state.nativeObserver?.takeIf { owned }
+    val installedUiDelegate = state.nativeUiDelegate?.takeIf { owned }
     runWebViewCleanup(null,
         onDispose,
         { observer?.stopObserving(view) },
         { view.navigationDelegate = null },
+        {
+            if (installedUiDelegate != null && view.UIDelegate?.objcPtr() == installedUiDelegate.objcPtr()) {
+                view.UIDelegate = null
+            }
+        },
         { view.stopLoading() },
         // UIKitView removes its grouping wrapper, not this child. A caller retaining
         // the native view or wrapper must not keep the released child attached until GC.
@@ -139,6 +162,7 @@ private fun releaseIosWebView(state: WebViewState, view: WKWebView, onDispose: (
             if (hasSameNativeWebView(state.webView, view)) {
                 state.clearIosRequestMetadata()
                 state.nativeObserver = null
+                state.nativeUiDelegate = null
                 state.webView = null
                 state.navigator = null
                 state.loadingState = LoadingState.Finished
@@ -283,6 +307,7 @@ actual class WebViewState actual constructor(
     internal var captureBackPresses = true
     internal var initialAllowsInlineMediaPlayback = true
     internal var nativeObserver: WKWebViewObserver? = null
+    internal var nativeUiDelegate: IosMediaCaptureUiDelegate? = null
 
     private var iosRequest: IosWebViewRequest? = null
 

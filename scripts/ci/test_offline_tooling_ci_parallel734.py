@@ -44,6 +44,9 @@ class FixedCiParallel734Tests(unittest.TestCase):
         # diagnostics. Isolate both Python streams; keep the complete child bytes
         # in outputs[0], unchanged, for the owning assertions below.
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()), \
+                patch.object(reuse, "scope_command", return_value=[
+                    "python3", "-B", "scripts/ci/offline_tooling_ci_parallel734.py",
+                ]), \
                 patch.object(reuse, "scope_summary", side_effect=capture):
             result = reuse.execute_scope(self.root, ("scripts/ci", "test_*.py"), seconds)
         return result, outputs[0]
@@ -62,12 +65,13 @@ def record(event):
         self.assertEqual(10, len(reuse.SCOPES))
         self.assertEqual(1500, reuse.TOTAL_SCOPE_SECONDS)
         self.assertEqual(2, p.WORKERS)
+        self.assertEqual(4, reuse.CI_SCOPE_WORKERS)
         for directory, pattern in reuse.SCOPES:
-            wanted = (["python3", "-B", "scripts/ci/offline_tooling_ci_parallel734.py"]
+            wanted = (["python3", "-B", "scripts/ci/offline_tooling_reuse.py", "ci-scope"]
                       if (directory, pattern) == ("scripts/ci", "test_*.py")
                       else ["python3", "-B", "-m", "unittest", "discover", "-s", directory, "-p", pattern, "-v"])
             self.assertEqual(wanted, reuse.scope_command(directory, pattern))
-        self.assertIn("ci-whole-module-fork2-private-home-tmp-v1", reuse.ENVIRONMENT_RECIPE)
+        self.assertIn("ci-max-workers=4", reuse.ENVIRONMENT_RECIPE)
         with self.assertRaises(ValueError):
             reuse.scope_command("scripts/ci", "test_selected_only.py")
 

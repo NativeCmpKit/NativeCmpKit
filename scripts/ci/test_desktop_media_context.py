@@ -39,25 +39,38 @@ class DesktopMediaContextTests(unittest.TestCase):
                 self.assertIsNone(context.environment); self.assertIsNone(context.receipt)
                 context.close(); spawn.assert_not_called()
 
-    def test_invalid_external_delimiter_symlink_and_overlong_socket_paths_fail_before_tools(self):
+    def test_invalid_external_delimiter_and_symlink_paths_fail_before_tools(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(audio.platform, "system", return_value="Linux"), patch.object(audio.subprocess, "Popen") as spawn:
             root = Path(directory); base = root / "build/ci-verification"; base.mkdir(parents=True)
             outside = root / "outside"; outside.mkdir(); linked = base / "linked"; linked.symlink_to(outside, target_is_directory=True)
-            for output in (outside, linked, base / 'bad"path', base / "bad\npath", base / ("x" * 108)):
+            for output in (outside, linked, base / 'bad"path', base / "bad\npath"):
                 with self.assertRaises(ValueError): audio.OwnedAudio(root, output, self.plan()).start()
             spawn.assert_not_called()
 
-    def exercise(self, mutation=None, wrong_sink=False):
+    def exercise(self, mutation=None, wrong_sink=False, hosted_path=False):
         # Keep the owned worker TMPDIR and eight random characters; only omit
         # tempfile's cosmetic three-byte prefix, for a105-byte real socket.
         with tempfile.TemporaryDirectory(prefix="") as directory:
-            root = Path(directory).resolve(); output = root / "build/ci-verification/test"; output.mkdir(parents=True)
+            root = Path(directory).resolve()
+            if hosted_path:
+                root /= "home/runner/work/NativeCmpKit/NativeCmpKit"
+            output = root / "build/ci-verification" / ("identity-linux-desktop" if hosted_path else "test")
+            output.mkdir(parents=True)
+            expected_socket = output / "desktop-audio/native"
             process = FakeOwnedProcess(); unix = socket.socket(socket.AF_UNIX)
             def popen(command, **kwargs):
                 self.assertTrue(kwargs["start_new_session"])
                 self.assertIn("--daemonize=no", command); self.assertIn("-n", command)
                 self.assertNotEqual(os.environ.get("HOME"), kwargs["env"]["HOME"])
-                unix.bind(str(output / "desktop-audio/native"))
+                actual_socket = Path(kwargs["env"]["PULSE_SERVER"].removeprefix("unix:"))
+                if hosted_path:
+                    self.assertGreaterEqual(len(os.fsencode(expected_socket)), 108)
+                    self.assertLess(len(os.fsencode(actual_socket)), 108)
+                    self.assertEqual(Path("/tmp"), actual_socket.parent.parent)
+                    self.assertEqual(0o700, actual_socket.parent.stat().st_mode & 0o777)
+                else:
+                    self.assertEqual(expected_socket, actual_socket)
+                unix.bind(str(actual_socket))
                 return process
             def run(command, **kwargs):
                 if command == ["pulseaudio", "--version"]: return SimpleNamespace(stdout="pulseaudio 16.1\n", returncode=0)
@@ -82,8 +95,12 @@ class DesktopMediaContextTests(unittest.TestCase):
                     self.assertEqual(before, dict(os.environ), "Override only the child environment, never the invoking process/global service")
                     self.assertIn("PULSE_COOKIE", context.environment)
                     self.assertNotIn("auth-anonymous", (folder / "pulse.conf").read_text())
+                    socket_path = Path(context.environment["PULSE_SERVER"].removeprefix("unix:"))
                     if mutation is not None: mutation(folder, process)
                     context.close(); context.close()  # Idempotent; never signal a reaped child again.
+                    if hosted_path:
+                        self.assertFalse(socket_path.parent.exists())
+                        self.assertTrue((folder / "owned-pulse.log").is_file())
                     return context.passed(), context.receipt, [c.args for c in kill.call_args_list]
             finally:
                 unix.close()
@@ -95,6 +112,36 @@ class DesktopMediaContextTests(unittest.TestCase):
         self.assertFalse(receipt["physical_or_audible_output_verified"])
         self.assertFalse(receipt["engine_decoder_or_callback_substitution"])
         self.assertEqual([(FakeOwnedProcess.pid, signal.SIGTERM)], signals)
+
+    def test_hosted_checkout_binds_short_socket_and_keeps_owned_receipt_files(self):
+        passed, receipt, signals = self.exercise(hosted_path=True)
+        self.assertTrue(passed)
+        self.assertTrue(receipt["configuration_unchanged"])
+        self.assertEqual([(FakeOwnedProcess.pid, signal.SIGTERM)], signals)
+
+    def test_close_failure_still_removes_short_socket_directory(self):
+        context = audio.OwnedAudio(Path.cwd(), Path("unused"), self.plan())
+        with tempfile.TemporaryDirectory(prefix="nck-pulse-") as parent:
+            context.socket_directory = tempfile.TemporaryDirectory(dir=parent)
+            directory = Path(context.socket_directory.name)
+            shutdown_error = RuntimeError("controlled shutdown failure")
+            with patch.object(context, "_close", side_effect=shutdown_error):
+                with self.assertRaises(RuntimeError) as raised:
+                    context.close()
+            self.assertIs(shutdown_error, raised.exception)
+            self.assertFalse(directory.exists())
+            self.assertIsNone(context.socket_directory)
+
+    def test_close_failure_remains_primary_if_socket_cleanup_also_fails(self):
+        context = audio.OwnedAudio(Path.cwd(), Path("unused"), self.plan())
+        shutdown_error = RuntimeError("controlled shutdown failure")
+        with patch.object(context, "_close", side_effect=shutdown_error):
+            with patch.object(context, "socket_directory") as directory:
+                directory.cleanup.side_effect = OSError("controlled socket cleanup failure")
+                with self.assertRaises(RuntimeError) as raised:
+                    context.close()
+                self.assertIs(shutdown_error, raised.exception)
+                self.assertIn("controlled socket cleanup failure", shutdown_error.__notes__[0])
 
     def test_tampered_missing_or_symlinked_configuration_is_not_accepted_after_cleanup(self):
         for mutation in (lambda f, p: (f / "alsa-pulse.conf").write_text("tampered"),
@@ -149,7 +196,12 @@ class DesktopMediaContextTests(unittest.TestCase):
                     output = root / "build/ci-verification/test"
                     output.mkdir(parents=True)
                     self.assertEqual(108, len(os.fsencode(output / "desktop-audio/native")))
-                    with patch.object(audio.platform, "system", return_value="Linux"), \
+                    # Even the fallback must fail before tools if its actual
+                    # socket address cannot fit in sockaddr_un.
+                    with patch.object(audio.tempfile, "TemporaryDirectory",
+                                      return_value=SimpleNamespace(name=str(output / "desktop-audio"),
+                                                                   cleanup=lambda: None)), \
+                         patch.object(audio.platform, "system", return_value="Linux"), \
                          patch.object(audio.subprocess, "run") as run, \
                          patch.object(audio.subprocess, "Popen") as spawn:
                         with self.assertRaisesRegex(ValueError, "Unix-socket path limit"):

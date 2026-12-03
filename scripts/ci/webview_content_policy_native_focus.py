@@ -131,7 +131,7 @@ SOURCE_SHA256 = {'nativecmpkit-webview/karma.config.d/nativecmpkit-content-polic
  'nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/internal/NativeWebViewApplicationHostTest.kt': '24bdf9d5b96aaf13597e08f25be408d60b76311d3c30ad1726129e3205adc8c1',
  'nativecmpkit-webview/src/webTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/BrowserContentPolicyFixture.kt': '513d9a85877761382e7af458b1bc3eccaadb3d8f921e6472789b9dbbaae55293',
  'nativecmpkit-webview/src/webTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/BrowserWebViewContentPolicyAcceptanceTest.kt': '2acc1ff9fe88d113b6881ae80211f2046dd567ba5331b855ad3ab9f51e064b1b',
- 'scripts/ci/webview_content_policy_fixture.py': '77b73b9bca3a479ce8c16f7a4c8e596520514a3e4057ce30efc18953d10f5fe9'}
+ 'scripts/ci/webview_content_policy_fixture.py': '21ee7d086ced676f5a2d3db8111fb72bb9e589b0042fbc7dfc86bcb7459ddfe9'}
 
 
 def spec(focus: str) -> dict:

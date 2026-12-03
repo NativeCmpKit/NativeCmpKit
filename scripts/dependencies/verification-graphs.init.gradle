@@ -1,0 +1,105 @@
+// Scoped graph probe for the five-host SHA-256 workflow. It leaves project locking alone.
+import groovy.json.JsonOutput
+import org.gradle.api.GradleException
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
+import java.nio.file.Files
+import java.nio.file.StandardOpenOption
+
+def base = new File(System.getProperty("nativecmpkit.verification.workspace")).canonicalFile
+def output = new File(System.getProperty("nativecmpkit.verification.graphs")).canonicalFile
+def mode = System.getProperty("nativecmpkit.verification.phase")
+def expectedHost = System.getProperty("nativecmpkit.verification.host")
+def os = System.getProperty("os.name").toLowerCase(Locale.ROOT)
+def arch = System.getProperty("os.arch").toLowerCase(Locale.ROOT)
+def family = os == "linux" ? "linux" : os == "mac os x" ? "macos" : os.startsWith("windows") ? "windows" : null
+def bits = arch in ["aarch64", "arm64"] ? "arm64" : arch in ["x86_64", "amd64"] ? "x64" : null
+if (gradle.gradleVersion != "9.7.1" || Runtime.version().feature() != 17 ||
+        expectedHost != "${family}-${bits}" || !(mode in ["acquire", "verify"]) ||
+        gradle.startParameter.dependencyVerificationMode.toString().toLowerCase(Locale.ROOT) != "strict" ||
+        gradle.startParameter.writeDependencyVerifications != (mode == "acquire" ? ["sha256"] : []) ||
+        gradle.startParameter.writeDependencyLocks || gradle.startParameter.configurationCacheRequested ||
+        (gradle.parent == null && gradle.startParameter.taskNames != [":nativeCmpkitVerificationGraphs"])) {
+    throw new GradleException("Unexpected host, runtime or arguments for SHA-256 graph capture")
+}
+
+def buildPath = { File directory ->
+    def path = directory.canonicalFile.toPath()
+    if (path == base.toPath()) return "."
+    if (path == base.toPath().resolve("convention-plugins")) return "convention-plugins"
+    throw new GradleException("Unexpected owning build for SHA-256 graph capture")
+}
+
+def capture = { configuration ->
+    def data = [resolvable: configuration.canBeResolved, modules: [], edges: [], artifacts: []]
+    if (configuration.canBeResolved) {
+        def result = configuration.incoming.resolutionResult
+        data.modules = result.allComponents.collect { it.id }.findAll { it instanceof ModuleComponentIdentifier }
+                .collect { [it.group, it.module, it.version] }.sort { it.join(":") }
+        data.edges = result.allDependencies.collect { edge ->
+            if (!(edge instanceof ResolvedDependencyResult)) {
+                throw new GradleException("Unresolved dependency in ${configuration.name}", edge.failure)
+            }
+            [from: edge.from.id.displayName, requested: edge.requested.displayName,
+             selected: edge.selected.id.displayName, constraint: edge.constraint]
+        }.sort { [it.from, it.requested, it.selected, it.constraint].toString() }
+        // Gradle verifies repository bytes before artifact transforms. The file names
+        // below describe artifact-view outputs, which can have transformed names.
+        data.artifacts = configuration.incoming.artifactView {
+            componentFilter { it instanceof ModuleComponentIdentifier }
+        }.artifacts.artifacts.collect { artifact ->
+            def id = artifact.id.componentIdentifier
+            [component: [id.group, id.module, id.version], file: artifact.file.name, variant: artifact.variant.displayName]
+        }.sort { (it.component + [it.file, it.variant]).join(":") }
+    }
+    data
+}
+
+gradle.projectsEvaluated {
+    def root = gradle.rootProject
+    def owner = buildPath(root.projectDir)
+    def parts = root.allprojects.sort { it.path }.collect { project ->
+        project.tasks.register("nativeCmpkitVerificationGraphPart") {
+            doLast {
+                def entries = ["project": project.configurations, "buildscript": project.buildscript.configurations]
+                def identities = { configurations -> configurations.collectEntries { [(it.name): it.canBeResolved] } }
+                def configs = entries.collectEntries { scope, configurations ->
+                    def before = identities(configurations)
+                    def observed = configurations.sort { it.name }.collectEntries { configuration ->
+                        [(configuration.name): capture(configuration)]
+                    }
+                    if (before != identities(configurations)) {
+                        throw new GradleException("Configuration inventory changed during resolution for ${project.path} (${scope})")
+                    }
+                    [(scope): observed]
+                }
+                def projectDir = root.projectDir.toPath().relativize(project.projectDir.toPath()).toString().replace(File.separator, "/")
+                def key = project.path == ":" ? "root" : "project-" + project.path.substring(1).replace(":", "/") + "/owner"
+                def destination = output.toPath().resolve(owner == "." ? "composite" : owner).resolve(key + ".json")
+                Files.createDirectories(destination.parent)
+                def json = [schema: 1, host: expectedHost, phase: mode, gradle: gradle.gradleVersion,
+                            java_major: Runtime.version().feature(), verification: "strict",
+                            build: owner, project: project.path, directory: projectDir ?: ".", configurations: configs]
+                Files.writeString(destination, JsonOutput.toJson(json) + "\n", StandardOpenOption.CREATE_NEW)
+            }
+        }
+    }
+    root.tasks.register("nativeCmpkitVerificationGraphs") {
+        dependsOn(parts)
+        dependsOn(gradle.includedBuilds.collect { build ->
+            buildPath(build.projectDir)
+            build.task(":nativeCmpkitVerificationGraphs")
+        })
+    }
+}
+
+gradle.taskGraph.whenReady { graph ->
+    graph.allTasks.each { task ->
+        def owner = buildPath(task.project.rootDir)
+        def name = task.name.toLowerCase(Locale.ROOT)
+        if (name.contains("publish") || name.contains("release") || name.contains("deploy") ||
+                (owner == "." && !(task.name in ["nativeCmpkitVerificationGraphPart", "nativeCmpkitVerificationGraphs"]))) {
+            throw new GradleException("Unexpected task in SHA-256 graph capture: ${task.path}")
+        }
+    }
+}

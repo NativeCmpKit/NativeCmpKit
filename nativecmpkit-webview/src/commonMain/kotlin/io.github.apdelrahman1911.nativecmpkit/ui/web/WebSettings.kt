@@ -226,6 +226,14 @@ class WebSettings internal constructor(
             }
 
         /**
+         * Policy for new camera and microphone requests on iOS 15 and later.
+         * Defaults to WebKit's user prompt. Use [IosMediaCapturePermissionPolicy.Grant]
+         * only in a WebView restricted to trusted pages and frames, since it applies
+         * to every requesting origin. iOS app permissions still apply.
+         */
+        var mediaCapturePermissionPolicy = IosMediaCapturePermissionPolicy.Prompt
+
+        /**
          * Whether inline media playback is allowed (instead of fullscreen).
          * Creation-only on iOS: set before mounting; remount with a new state to change it.
          */
@@ -257,3 +265,6 @@ class WebSettings internal constructor(
  * it for content controlled by the host application. Changing policy affects the next navigation.
  */
 enum class BrowserSandboxPolicy { Isolated, Trusted }
+
+/** The web-origin decision for an iOS WebView camera or microphone request. */
+enum class IosMediaCapturePermissionPolicy { Prompt, Grant, Deny }
