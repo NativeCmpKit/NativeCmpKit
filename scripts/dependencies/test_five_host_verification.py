@@ -264,6 +264,8 @@ class WorkflowContractTests(unittest.TestCase):
         for host, runner in zip(m.HOSTS, runners, strict=True):
             self.assertRegex(source, rf"(?m)^  {host}:\n(?:    [^\n]+\n)*?    runs-on: {re.escape(runner)}\n")
             self.assertIn(f"      VERIFY_HOST: {host}\n", source)
+        for predecessor, host in zip(m.HOSTS[:-1], m.HOSTS[1:], strict=True):
+            self.assertIn(f"  {host}:\n    needs: {predecessor}\n    runs-on:", source)
         self.assertIn("needs: [" + ", ".join(m.HOSTS) + "]", source)
         self.assertIn("if: inputs.mode == 'acquire'", source)
         self.assertIn('gh run download "$GITHUB_RUN_ID"', source)
@@ -277,7 +279,7 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertNotIn("--import-sf-availability", before + merge)
         self.assertIn("    needs: windows-x64\n", export)
         self.assertIn("    runs-on: macos-26\n", export)
-        self.assertIn("    if: inputs.mode == 'acquire'\n", export)
+        self.assertIn("    if: ${{ inputs.mode == 'acquire' && !cancelled() }}\n", export)
         self.assertIn("    continue-on-error: true\n", export)
         self.assertIn('sf_directory="$RUNNER_TEMP/sf-symbols-availability"', export)
         self.assertEqual(export.count('--sf-availability-directory "$sf_directory"'), 2)

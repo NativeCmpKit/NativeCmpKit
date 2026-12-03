@@ -64,7 +64,6 @@ jobs:
   # Sequence the host jobs to avoid reserving a five-job matrix at once.
   linux-arm64:
     needs: linux-x64
-    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 65
     env:
@@ -74,7 +73,6 @@ jobs:
 
   macos-x64:
     needs: linux-arm64
-    if: ${{ !cancelled() }}
     runs-on: macos-26-intel
     timeout-minutes: 65
     env:
@@ -84,7 +82,6 @@ jobs:
 
   macos-arm64:
     needs: macos-x64
-    if: ${{ !cancelled() }}
     runs-on: macos-26
     timeout-minutes: 65
     env:
@@ -94,7 +91,6 @@ jobs:
 
   windows-x64:
     needs: macos-arm64
-    if: ${{ !cancelled() }}
     runs-on: windows-2025
     timeout-minutes: 65
     env:
@@ -103,7 +99,7 @@ jobs:
     steps: *resolve
 
   sf-symbols-export:
-    if: inputs.mode == 'acquire'
+    if: ${{ inputs.mode == 'acquire' && !cancelled() }}
     needs: windows-x64
     runs-on: macos-26
     continue-on-error: true

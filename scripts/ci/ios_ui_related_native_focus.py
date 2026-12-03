@@ -125,7 +125,7 @@ INIT_SHA256 = {'ui-native-adaptive-drag-shader-ios26plus': 'd1ca8aa762529030099a
  'ui-native-adaptive-pre26': 'c8ed4c647c4d44ccc72f05480d58bbf9a9e77077bd55a40560e998878f2726a4'}
 # The earlier customization image is retained in the archived inverse. The
 # runtime uses the renamed image of the reviewed screenshot/phase derivative.
-CURRENT_CUSTOM_SOURCE_SHA256 = "b9a4cd85d69ae206989118a4bc1730701cf7813f12193d03832eb25785dca490"
+CURRENT_CUSTOM_SOURCE_SHA256 = "7fed31855f7cb854c9965a54ede8b2b6c0300a025732727eef87460fda7d0caa"
 _RELATED_TEN = _SELECTIONS[FOCUSES[1]]
 _CUSTOM_SOURCE = adaptive.CUSTOM_SOURCE
 _PRE26 = _SELECTIONS[FOCUSES[0]]

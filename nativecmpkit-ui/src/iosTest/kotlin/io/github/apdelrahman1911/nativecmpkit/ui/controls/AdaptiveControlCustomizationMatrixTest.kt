@@ -145,7 +145,7 @@ class AdaptiveControlCustomizationMatrixTest {
                                             Text("T", Modifier.testTag("thumb"), color = color,
                                                 fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                         } else {
-                                            Text("T", Modifier.testTag("thumb"), fontSize = 8.sp)
+                                            Text("T", Modifier.testTag("thumb"), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                         }
                                     }
                                 })
