@@ -47,6 +47,44 @@ source remains `compileSdk = 37`. Apple builds require macOS/Xcode and the iOS S
 sample compile or an isolated JVM probe verifies a native device flow. Exact
 attempts, overrides, results and blocked checks are in [testing](testing/README.md).
 
+## Desktop WebView and JavaFX
+
+The source builds and desktop sample use OpenJFX `21.0.13` from Maven Central by
+default. A published NativeCmpKit WebView uses JavaFX as `compileOnly`. Desktop
+apps provide all six JavaFX modules (`base`, `graphics`, `controls`, `media`,
+`web`, `swing`) at one group and version for their target. Choose `linux`,
+`linux-aarch64`, `mac`, `mac-aarch64` or `win`. In the checked upstream 21u
+versions, WebView Stop can cancel the JavaFX worker while its pending network
+request remains open.
+
+To opt into the private cancellation fallback, stage the exact reviewed
+source-built JARs and their notices using the
+[fallback staging instructions](../tests/dependency/javafx-http2-cancellation/README.md).
+Select the resulting host-specific local Maven repository in the source build.
+
+```bash
+./gradlew :nativecmpkit-webview:desktopTest -PnativecmpkitJavaFxFallbackRepository=/path/to/private-javafx
+./gradlew :sample:desktop:run -PnativecmpkitJavaFxFallbackRepository=/path/to/private-javafx
+```
+
+The Gradle helper checks the SHA-256 pins and required notice files before
+configuring the fallback. The six coordinates use
+`io.github.apdelrahman1911.nativecmpkit.openjfx:javafx-<module>:21.0.13.1-nativecmpkit.1:<classifier>`.
+An independent app can run the same `fallback_repository.py verify` preflight
+against its read-only stage, then add that file-backed Maven repository with
+Gradle's `exclusiveContent` scoped to the fallback group, using POM metadata.
+Declare all six classifier artifacts explicitly and keep `org.openjfx` off the
+app's compile and runtime classpaths. Choose the app's target classifier when
+cross-packaging.
+
+Keep the GPLv2 with Classpath exception, `ADDITIONAL_LICENSE_INFO`,
+`ASSEMBLY_EXCEPTION`, `NOTICE.md`, and module-specific notices with the private
+runtime. External redistribution requires the complete matching Java and native
+corresponding source, build and installation scripts, and applicable third-party
+notices and terms. The fallback is unpublished and the retained CI provenance
+has limits. See the
+[adoption record](development/openjfx-fallback-adoption-20261203.md).
+
 ## Project names and imports
 
 Use `io.github.apdelrahman1911.nativecmpkit.*` imports and `:nativecmpkit-*`

@@ -1,10 +1,24 @@
 import org.gradle.accessors.dm.LibrariesForLibs
+import org.gradle.api.GradleException
 import org.gradle.api.Project
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.provider.ValueSource
+import org.gradle.api.provider.ValueSourceParameters
 import org.gradle.kotlin.dsl.the
+import java.nio.file.Files
+import java.security.MessageDigest
+
+private const val officialJavaFxGroup = "org.openjfx"
+private const val fallbackJavaFxGroup = "io.github.apdelrahman1911.nativecmpkit.openjfx"
+private const val fallbackJavaFxVersion = "21.0.13.1-nativecmpkit.1"
+private const val fallbackRepositoryProperty = "nativecmpkitJavaFxFallbackRepository"
+private val javaFxModules = listOf("base", "graphics", "controls", "media", "web", "swing").map { "javafx-$it" }
 
 /**
- * Build/test helper only: libraries must NOT publish this producer-host selection.
- * A desktop application selects its own six aligned JavaFX runtime artifacts.
+ * Selects a complete desktop distribution for a source build or application.
+ * Published libraries use these producer-host coordinates as compileOnly.
  */
 fun Project.javaFxDependencies(): List<String> {
     val os = System.getProperty("os.name").lowercase()
@@ -20,7 +34,114 @@ fun Project.javaFxDependencies(): List<String> {
         else -> error("JavaFX desktop runtime is not supported on $os/$arch. " +
             "Supported: Linux x64/arm64, macOS x64/arm64, Windows x64; no classifier fallback.")
     }
-    val version = the<LibrariesForLibs>().versions.javafx.get()
-    return listOf("base", "graphics", "controls", "media", "web", "swing")
-        .map { "org.openjfx:javafx-$it:$version:$classifier" }
+    val fallback = providers.gradleProperty(fallbackRepositoryProperty).orNull
+    if (fallback == null) {
+        val version = the<LibrariesForLibs>().versions.javafx.get()
+        return javaFxModules.map { "$officialJavaFxGroup:$it:$version:$classifier" }
+    }
+
+    check(!providers.gradleProperty("nativecmpkitJavaFxCandidateRoot").isPresent) {
+        "Choose either the OpenJFX Maven fallback or the historical one-JAR runtime probe."
+    }
+    val repository = rootProject.file(fallback)
+    val verified = providers.of(VerifyJavaFxFallback::class.java) {
+        parameters.repository.fileValue(repository)
+        parameters.pins.fileValue(rootProject.file("tests/dependency/javafx-http2-cancellation/fallback-sha256.tsv"))
+        parameters.classifier.set(classifier)
+    }
+    verified.get()
+
+    // Project repositories take precedence over the settings repositories in
+    // this build. Keep Google and Maven Central for all regular dependencies.
+    repositories.apply {
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = "nativeCmpKitPrivateJavaFx"
+                    url = repository.toURI()
+                    metadataSources {
+                        mavenPom()
+                        ignoreGradleMetadataRedirection()
+                    }
+                }
+            }
+            filter { includeGroup(fallbackJavaFxGroup) }
+        }
+        google()
+        mavenCentral()
+    }
+    configurations.configureEach {
+        resolutionStrategy.eachDependency {
+            val coordinate = "${requested.group}:${requested.name}:${requested.version}"
+            when (requested.group) {
+                officialJavaFxGroup -> throw GradleException(
+                    "Remove $coordinate from the JavaFX fallback classpath. " +
+                        "Use all six $fallbackJavaFxGroup modules together.",
+                )
+                fallbackJavaFxGroup -> check(
+                    requested.name in javaFxModules && requested.version == fallbackJavaFxVersion,
+                ) { "Unexpected JavaFX fallback coordinate: $coordinate" }
+                else -> Unit
+            }
+        }
+    }
+    return javaFxModules.map { "$fallbackJavaFxGroup:$it:$fallbackJavaFxVersion:$classifier" }
+}
+
+/** A tracked configuration input so a reused configuration also rechecks the local repository. */
+abstract class VerifyJavaFxFallback : ValueSource<Boolean, VerifyJavaFxFallback.Parameters> {
+    interface Parameters : ValueSourceParameters {
+        val repository: DirectoryProperty
+        val pins: RegularFileProperty
+        val classifier: Property<String>
+    }
+
+    override fun obtain(): Boolean {
+        val root = parameters.repository.get().asFile.toPath().toAbsolutePath().normalize()
+        check(Files.isDirectory(root)) { "JavaFX fallback repository is missing: $root" }
+        val classifier = parameters.classifier.get()
+        val expected = mutableMapOf<String, String>()
+        for (line in parameters.pins.get().asFile.readLines()) {
+            if (line.startsWith("#")) continue
+            val (scope, digest, relative) = line.split('\t').also { check(it.size == 3) }
+            if (scope != "all" && scope != classifier) continue
+            check(digest.matches(Regex("[a-f0-9]{64}")) &&
+                relative.split('/').all { it.matches(Regex("[A-Za-z0-9._+-]+")) && it !in listOf(".", "..") }
+            ) { "Invalid JavaFX fallback SHA-256 pin: $relative" }
+            check(expected.put(relative, digest) == null) { "Duplicate JavaFX fallback pin: $relative" }
+        }
+
+        val canonicalRoot = root.toRealPath()
+        for (module in javaFxModules) {
+            val directory = "${fallbackJavaFxGroup.replace('.', '/')}/$module/$fallbackJavaFxVersion"
+            val basename = "$module-$fallbackJavaFxVersion"
+            val names = setOf("$basename.pom", "$basename.jar", "$basename-$classifier.jar")
+            val legal = "legal/${module.replace('-', '.')}"
+            val notices = setOf("LICENSE", "ADDITIONAL_LICENSE_INFO", "ASSEMBLY_EXCEPTION", "NOTICE.md")
+            check(names.all { "$directory/$it" in expected } && notices.all { "$legal/$it" in expected }) {
+                "Incomplete JavaFX fallback pins for $module ($classifier)"
+            }
+            val actual = canonicalRoot.resolve(directory).toFile().list()?.toSet()
+            check(actual == names) { "Incomplete or unexpected JavaFX fallback artifacts: $directory ($classifier)" }
+        }
+        for ((relative, digest) in expected) {
+            val path = canonicalRoot.resolve(relative)
+            check(Files.isRegularFile(path) && path.toRealPath() == path) {
+                "Missing or linked JavaFX fallback file: $relative"
+            }
+            val sha256 = MessageDigest.getInstance("SHA-256")
+            path.toFile().inputStream().buffered().use { stream ->
+                val buffer = ByteArray(64 * 1024)
+                var count = stream.read(buffer)
+                while (count != -1) {
+                    sha256.update(buffer, 0, count)
+                    count = stream.read(buffer)
+                }
+            }
+            check(sha256.digest().joinToString("") { "%02x".format(it) } == digest) {
+                "JavaFX fallback SHA-256 mismatch: $relative"
+            }
+        }
+        return true
+    }
 }

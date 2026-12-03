@@ -12,7 +12,7 @@ plugins {
     id("module.publication")
 }
 
-val javaFx = project.javaFxDependencies()
+val desktopJavaFx = project.javaFxDependencies()
 
 kotlin {
     sourceSets.matching { it.name == "androidDeviceTest" }.configureEach {
@@ -96,13 +96,13 @@ kotlin {
 
     sourceSets.desktopMain.dependencies {
         // Do not encode the publisher's OS in the published POM/module metadata.
-        // Applications must supply their explicitly selected JavaFX 21 runtime.
-        javaFx.forEach { compileOnly(it) }
+        // Applications supply their selected JavaFX 21 runtime, including when using the private fallback.
+        desktopJavaFx.forEach { compileOnly(it) }
         implementation(libs.kotlinx.coroutines.swing)
     }
 
     sourceSets.desktopTest.dependencies {
-        javaFx.forEach { implementation(it) }
+        desktopJavaFx.forEach { implementation(it) }
         implementation(compose.desktop.currentOs)
     }
 

@@ -1,4 +1,4 @@
-# Nonactivated JavaFX dependency patch
+# OpenJFX cancellation patch notice
 
 `cancel-response-future.patch` modifies OpenJFX's
 `com/sun/webkit/network/HTTP2Loader.java`:
@@ -33,8 +33,17 @@ the WebKit generators. `source-sdk-lock.json` pins the original and modified sou
 for OpenJFX 21.0.13.1+1. The Windows source workflow runs all four generators
 with native Python and the verified Cygwin gperf before compiling WebKit.
 
-This test patch is **not activated in Gradle/library builds or publication**.
-Any future modified dependency distribution needs its own maintained artifact,
-complete corresponding-source/notice obligations, provenance/security review,
-API/ABI and consumer/platform verification. Adding these files grants no release
-or publication clearance and is not a legal certification of redistribution.
+## Private corresponding-source fallback (2026-12-03)
+
+The opt-in NativeCmpKit fallback uses OpenJFX 21u tag `21.0.13.1+1`,
+commit `5497f2f46abff58bea405b310fb6c9670686709e`. Obtain its matching full
+Java and native source from the [pinned OpenJFX commit](https://github.com/openjdk/jfx21u/tree/5497f2f46abff58bea405b310fb6c9670686709e).
+Apply `cancel-response-future.patch` for every host, `macos-media-xcode26.patch`
+for macOS and `windows-webkit-build.patch` for Windows. The source lock and the
+[SDK build instructions](../../../docs/testing/openjfx-source-qualification.md)
+identify the matching changes, toolchains and build materials. Keep this notice,
+the GPLv2 with Classpath exception, `ADDITIONAL_LICENSE_INFO`,
+`ASSEMBLY_EXCEPTION` and all module-specific notices with the private
+distribution. External redistribution requires the complete matching
+corresponding-source and notice package, including native WebKit and Media
+sources and the build and installation scripts.

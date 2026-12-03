@@ -2,8 +2,9 @@
 
 This finite, genuine JavaFX test investigates the dependency beneath #64. It is
 not a NativeCmpKit public-Stop, packaged-consumer or release acceptance substitute.
-The patch is **nonactivated**: normal Gradle dependencies and shared caches remain
-untouched. See [licensing and source provenance](NOTICE.md).
+Ordinary Gradle builds use the official runtime. Use the separate
+[opt-in corresponding-source Maven fallback](#opt-in-corresponding-source-maven-fallback)
+to select the patched distribution. See [licensing and source provenance](NOTICE.md).
 
 ## Confirmed cause and correction
 
@@ -127,3 +128,31 @@ combined queued/running/reserved hosted-heavy jobs before dispatch.
 Checkout preserves LF bytes, enables Git long paths before checkout and fetches
 only this dependency-test subtree. Archived XML and the full Kotlin build are not
 required by this diagnostic and are not checked out or claimed as verified.
+
+## Opt-in corresponding-source Maven fallback
+
+`fallback_repository.py` stages the exact six classified JARs recorded by the
+source-SDK verification into the private
+`io.github.apdelrahman1911.nativecmpkit.openjfx:javafx-*:21.0.13.1-nativecmpkit.1`
+coordinates. The source-SDK workflow continues to use its disposable test
+coordinates. Keep a separate fallback repository for each classifier. The
+checked-in SHA-256 pins bind the classified bytes, canonical same-distribution
+POMs, empty generic artifacts and per-module notices. Point stage at the
+original `javafx-maven` directory and the matching SDK's `build/sdk/legal`.
+Archived CI reports contain receipts for the JARs. Staging requires the
+actual JAR files.
+
+```bash
+tool=tests/dependency/javafx-http2-cancellation/fallback_repository.py
+python3 -B "$tool" stage --classifier linux --repository /path/to/private-javafx   --source-stage /path/to/openjfx-source-verification/javafx-maven   --sdk-legal /path/to/jfx/build/sdk/legal
+python3 -B "$tool" verify --classifier linux --repository /path/to/private-javafx
+python3 -B "$tool" probe --classifier linux --repository /path/to/private-javafx   --output /path/to/new-probe-evidence
+```
+
+The probe uses a matching host and JDK 17. Linux needs Xvfb. It uses only
+loopback network peers during the runtime checks and acquires the three pinned
+HTTP/2 fixture wheels over HTTPS. It runs four HTTP/1 cancellation cases,
+replacement and detach checks, 16 repeated peer closures, and a multiplexed
+HTTP/2 `RST_STREAM(CANCEL)` witness with sibling and recovery traffic.
+See the [adoption record](../../../docs/development/openjfx-fallback-adoption-20261203.md)
+for Gradle selection and evidence.

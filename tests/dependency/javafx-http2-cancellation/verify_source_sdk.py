@@ -709,6 +709,18 @@ def compare_packaged_api(output, target, architecture):
     need(all(result["passed"] for result in results.values()), "Staged OpenJFX removed or changed the ordinary public surface")
 
 
+def lifecycle_result(stdout, target):
+    summaries = [line for line in stdout.splitlines() if line.startswith('{"replacementNavigation":')]
+    need(len(summaries) == 1, "Expected one lifecycle summary")
+    lifecycle = document(summaries[0])
+    need(lifecycle["replacementNavigation"] is True and lifecycle["detachAfterCancel"] is True
+         and lifecycle["repeatPeerEofs"] == 16 and lifecycle["worstCancelNanos"] > 0
+         and lifecycle["resourceMetric"] == ("win32-process-handles" if target == "windows" else "unix-file-descriptors")
+         and 0 < lifecycle["openResourcesAfter"] <= lifecycle["openResourcesBefore"] + 4,
+         "Incomplete lifecycle or socket resource observations")
+    return lifecycle
+
+
 def verify_sdk(source, output, lock, target, architecture):
     source_identity(source, lock, target, patched=True)
     bind_webkit_source_clock(source, output)
@@ -749,15 +761,7 @@ def verify_sdk(source, output, lock, target, architecture):
     stdout = run_probe(module_path, classes, output, "probe", "JavaFxPublicCancellationProbe", ",".join(CASES))
     write_json(output / "case-results.json", case_results(stdout, list(CASES)))
     stdout = run_probe(module_path, classes, output, "lifecycle", "JavaFxCancellationLifecycleProbe")
-    summaries = [line for line in stdout.splitlines() if line.startswith('{"replacementNavigation":')]
-    need(len(summaries) == 1, "Expected one lifecycle summary")
-    lifecycle = document(summaries[0])
-    need(lifecycle["replacementNavigation"] is True and lifecycle["detachAfterCancel"] is True
-         and lifecycle["repeatPeerEofs"] == 16 and lifecycle["worstCancelNanos"] > 0
-         and lifecycle["resourceMetric"] == ("win32-process-handles" if target == "windows" else "unix-file-descriptors")
-         and 0 < lifecycle["openResourcesAfter"] <= lifecycle["openResourcesBefore"] + 4,
-         "Incomplete lifecycle or socket resource observations")
-    write_json(output / "lifecycle-results.json", lifecycle)
+    write_json(output / "lifecycle-results.json", lifecycle_result(stdout, target))
     verify_http2(module_path, classes, output, lock)
     compare_navigation_performance(module_path, classes, output, target, architecture)
     need(before == {path.name: sha256(path) for path in binaries}, "SDK binaries changed during execution")
