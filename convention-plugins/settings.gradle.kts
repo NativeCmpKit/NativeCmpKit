@@ -3,8 +3,8 @@ rootProject.name = "convention-plugins"
 pluginManagement {
     repositories {
         google()
-        mavenCentral()
         gradlePluginPortal()
+        mavenCentral()
     }
 }
 
