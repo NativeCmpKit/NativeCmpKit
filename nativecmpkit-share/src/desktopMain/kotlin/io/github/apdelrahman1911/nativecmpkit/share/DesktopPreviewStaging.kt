@@ -139,7 +139,10 @@ private fun ensureWindowsPreviewDirectory(parent: Path, name: String, requireOwn
         Files.createDirectory(path, privateShareCreationAttribute(parent))
     } catch (_: FileAlreadyExistsException) {
         verifyWindowsPreviewDirectories(path, requireProcessOwner = true)
-        if (requireOwnerOnlyAcl) verifyOwnerOnlyPreviewAcl(previewAclView(path))
+        if (requireOwnerOnlyAcl) {
+            verifyOwnerOnlyPreviewAcl(previewAclView(path))
+            verifyWindowsPreviewSddl(path, requireOwnerOnly = true)
+        }
         return path
     }
     try {
@@ -159,11 +162,13 @@ private fun secureFreshPath(path: Path, mode: String, directory: Boolean) {
         check(Files.getPosixFilePermissions(path, NOFOLLOW_LINKS) == PosixFilePermissions.fromString(mode)) {
             "The desktop preview staging path must have owner-only permissions"
         }
+        if (directory && isMacOsPreviewHost()) verifyMacOsPreviewDirectory(path)
     } else {
         val view = previewAclView(path)
         // Windows creation attributes may inherit ACEs. Harden the fresh entry before writing any data.
         view.acl = privateShareAcl(directory)
         verifyOwnerOnlyPreviewAcl(view)
+        verifyWindowsPreviewSddl(path, requireOwnerOnly = true)
     }
 }
 

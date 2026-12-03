@@ -6,6 +6,7 @@ import io.github.apdelrahman1911.nativecmpkit.io.KmpFile
 import io.github.apdelrahman1911.nativecmpkit.share.platform.createCacheDirectoryAlias
 import io.github.apdelrahman1911.nativecmpkit.share.platform.grantForeignCacheWrites
 import io.github.apdelrahman1911.nativecmpkit.share.platform.privateCacheTestDirectory
+import org.junit.Assume.assumeTrue
 import java.awt.GraphicsEnvironment
 import java.io.File
 import java.io.IOException
@@ -26,6 +27,7 @@ import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
@@ -321,6 +323,153 @@ class DesktopFilePreviewTest {
         assertFalse(isProtectedWindowsPreviewAcl(baseline + inheritedOnly, trusted, protectCreation = true))
         assertTrue(isProtectedWindowsPreviewAcl(baseline + inheritedOnly, trusted, protectCreation = false))
     }
+
+    @Test fun macOsAclAcceptsCleanAndDenyOnlyDirectories() {
+        val path = Path.of("preview")
+        val clean = "drwx------  2 owner staff 64 Dec 3 12:00 preview"
+        val deny = " 0: group:everyone deny delete"
+        for (listing in listOf(
+            clean,
+            clean.replace("------ ", "------@ "),
+            "${clean.replace("------ ", "------+ ")}\n$deny",
+            "${clean.replace("------ ", "------@ ")}\n 0: group:everyone inherited deny delete,writeattr",
+        )) {
+            verifyMacOsPreviewDirectory(path) {
+                assertEquals(path, it)
+                listing
+            }
+        }
+    }
+
+    @Test fun macOsAclRejectsAllowEntriesAndUnverifiableListings() {
+        val path = Path.of("preview")
+        val header = "drwx------+  2 owner staff 64 Dec 3 12:00 preview"
+        for (listing in listOf(
+            "$header\n 0: user:attacker allow add_file,delete_child",
+            "${header.replace('+', '@')}\n 0: user:attacker allow writeattr",
+            "${header.replace("+", "")}\n 0: user:attacker allow add_subdirectory",
+            "$header\n 0: group:everyone deny delete\n 1: unrecognized ACL",
+            "$header\n 0: group:everyone deny unknown_right",
+            "$header\n 1: group:everyone deny delete",
+            "$header\n",
+            header.replaceFirst('d', '-'),
+            "",
+            null,
+        )) {
+            assertFailsWith<IllegalStateException>(listing) { verifyMacOsPreviewDirectory(path) { listing } }
+        }
+    }
+
+    @Test fun macOsAclQueryRejectsNonzeroExit() {
+        assumeTrue("macOS ls integration", isMacOsPreviewHost())
+        val parent = createTempDirectory("nativecmpkit-acl-")
+        try {
+            verifyMacOsPreviewDirectory(parent)
+            assertFailsWith<IllegalStateException> { verifyMacOsPreviewDirectory(parent.resolve("absent")) }
+        } finally {
+            Files.delete(parent)
+        }
+    }
+
+    @Test fun windowsSddlAcceptsLocalAppDataAndOwnerOnlyRoots() {
+        val localData = windowsDescriptor("O:$previewUserSid" + "G:BAD:AI" +
+            "(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;$previewUserSid)")
+        assertTrue(isProtectedWindowsPreviewSddl(localData))
+        assertTrue(isProtectedWindowsPreviewSddl(localData, requireOwnerOnly = true))
+        assertTrue(isProtectedWindowsPreviewSddl(windowsDescriptor("${previewDacl}(A;OICI;FA;;;$previewUserSid)"),
+            requireOwnerOnly = true))
+    }
+
+    @Test fun windowsSddlRejectsConditionalAndOtherUnsupportedAceTypes() {
+        val baseline = "${previewDacl}(A;;FA;;;$previewUserSid)"
+        assertFalse(isProtectedWindowsPreviewSddl(windowsDescriptor(
+            "$baseline(XA;OICI;FA;;;WD;(Exists WIN://SYSAPPID))",
+        )))
+        for (type in listOf("ZA", "OA", "OD", "XD", "XU", "RA", "ZZ")) {
+            // Reject unsupported ACEs even for a trusted trustee.
+            assertFalse(isProtectedWindowsPreviewSddl(windowsDescriptor("$baseline($type;;FR;;;SY)")), type)
+        }
+    }
+
+    @Test fun windowsSddlRejectsForeignWriteAndLimitsForeignReadToOrdinaryDirectories() {
+        val baseline = "${previewDacl}(A;;FA;;;$previewUserSid)"
+        for (rights in listOf(
+            "FA", "GA", "GW", "SD", "WD", "WO", "CC", "DC", "WP", "SW", "FW", "KA", "GRGW",
+            "0x1201bf", "0x00000002", "0x00000004", "0x00000010", "0x00000040", "0x00000100",
+            "0x00010000", "0x00040000", "0x00080000", "0x10000000", "0x40000000", "0x02000000",
+        )) {
+            assertFalse(isProtectedWindowsPreviewSddl(windowsDescriptor("$baseline(A;;$rights;;;WD)")), rights)
+        }
+        for (rights in listOf("FR", "FX", "GRGXRC", "0x1200a9")) {
+            val descriptor = windowsDescriptor("$baseline(A;;$rights;;;WD)")
+            assertTrue(isProtectedWindowsPreviewSddl(descriptor), rights)
+            assertFalse(isProtectedWindowsPreviewSddl(descriptor, requireOwnerOnly = true), rights)
+        }
+        val deny = windowsDescriptor("${previewDacl}(D;;GW;;;WD)(A;;FA;;;$previewUserSid)")
+        assertTrue(isProtectedWindowsPreviewSddl(deny))
+    }
+
+    @Test fun windowsSddlRetainsPlainDefaultDriveRootGrantsOnlyOnTheAncestorRoot() {
+        val baseline = "O:BAG:SYD:(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;GRGX;;;BU)(A;OICIIO;FA;;;CO)"
+        val volume = windowsDescriptor("$baseline(A;;LC;;;AU)(A;OICIIO;0x1301bf;;;AU)")
+        assertTrue(isProtectedWindowsPreviewSddl(volume, allowDefaultVolumeGrants = true))
+        assertFalse(isProtectedWindowsPreviewSddl(volume))
+        for (ace in listOf("(A;;DC;;;AU)", "(A;;LC;;;WD)", "(A;OICI;0x1301bf;;;AU)",
+            "(XA;OICIIO;0x1301bf;;;AU;(Exists WIN://SYSAPPID))",
+        )) {
+            assertFalse(isProtectedWindowsPreviewSddl(windowsDescriptor(baseline + ace), allowDefaultVolumeGrants = true), ace)
+        }
+    }
+
+    @Test fun windowsSddlRejectsMalformedDescriptorsAndFailedQueries() {
+        for (sddl in listOf(
+            "",
+            "O:${previewUserSid}G:BA",
+            "O:${previewUserSid}D:NO_ACCESS_CONTROL",
+            "O:${previewUserSid}D:AINO_ACCESS_CONTROL(A;;FA;;;SY)",
+            previewDacl,
+            "O:D:(A;;FA;;;SY)",
+            "O:WD D:(A;;FA;;;SY)",
+            "O:WDG:BAD:(A;;FA;;;SY)",
+            "O:S-1-5-21-200-300-400-600D:(A;;FA;;;SY)",
+            "${previewDacl}(A;;FA;;;SY",
+            "${previewDacl}(A;;FA;;;SY))",
+            "${previewDacl}(A;;FA;;;SY)(XA;;FA;;;WD;(Exists WIN://SYSAPPID)",
+            "${previewDacl}(A;;FA;;SY)",
+            "${previewDacl}(A;;FA;;;SY;trailing)",
+            "${previewDacl}(A;ZZ;FA;;;SY)",
+            "${previewDacl}(A;;ZZ;;;SY)",
+            "${previewDacl}(A;;FA;;;ZZ)",
+            "${previewDacl}(A;;FA;bad-guid;;SY)",
+        )) {
+            assertFalse(isProtectedWindowsPreviewSddl(windowsDescriptor(sddl)), sddl)
+        }
+        val path = Path.of("preview")
+        val good = windowsDescriptor("${previewDacl}(A;;FA;;;$previewUserSid)")
+        verifyWindowsPreviewSddl(path, requireOwnerOnly = true) {
+            assertEquals(path, it)
+            good
+        }
+        for (descriptor in listOf(null, windowsDescriptor(""))) {
+            assertFailsWith<IllegalStateException> { verifyWindowsPreviewSddl(path) { descriptor } }
+        }
+    }
+
+    @Test fun windowsPowerShellQueriesLiteralPathAndDriveAncestors() {
+        val path = Path.of("preview")
+        assumeTrue("Windows PowerShell integration", isWindowsPreviewFileSystem(path))
+        withDirectory { directory, _ ->
+            val child = privateCacheTestDirectory("acl-[literal]'-", directory.toPath())
+            verifyWindowsPreviewDirectories(child, requireProcessOwner = true)
+            verifyWindowsPreviewSddl(child, requireOwnerOnly = true)
+            assertFailsWith<IllegalStateException> { verifyWindowsPreviewSddl(child.resolve("absent")) }
+        }
+    }
+
+    private val previewUserSid = "S-1-5-21-200-300-400-500"
+    private val previewDacl = "O:${previewUserSid}G:BAD:PAI"
+
+    private fun windowsDescriptor(sddl: String) = WindowsPreviewDescriptor(sddl, previewUserSid)
 
     private fun launchWithoutStaging(content: PreviewContent, isAvailable: () -> Boolean = { true }): PreviewResult =
         launchDesktopPreview(

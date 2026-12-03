@@ -45,8 +45,7 @@ internal fun <T> withDesktopPreviewSource(path: Path, action: (SeekableByteChann
 }
 
 internal fun resolvePreviewMacOsRootLink(path: Path): Path {
-    val isMacOs = System.getProperty("os.name").orEmpty().contains("mac", ignoreCase = true)
-    if (!isMacOs || path.nameCount == 0 || path.getName(0).toString() !in macOsRootSymlinks) return path
+    if (!isMacOsPreviewHost() || path.nameCount == 0 || path.getName(0).toString() !in macOsRootSymlinks) return path
 
     val prefix = path.root.resolve(path.getName(0))
     if (!Files.isSymbolicLink(prefix)) return path
@@ -105,6 +104,7 @@ internal fun verifyPosixPreviewEntry(
     check(attributes.isDirectory && attributes.owner() in trustedOwners) {
         "The desktop preview requires trusted directory owners"
     }
+    if (isMacOsPreviewHost()) verifyMacOsPreviewDirectory(parent)
     if (GROUP_WRITE in attributes.permissions() || OTHERS_WRITE in attributes.permissions()) {
         // Public POSIX attributes omit the sticky bit. The parent pathname has
         // already been protected by the preceding iteration of the walk.
