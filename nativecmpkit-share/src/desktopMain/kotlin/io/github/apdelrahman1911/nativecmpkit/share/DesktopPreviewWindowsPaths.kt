@@ -26,6 +26,19 @@ private val replacementPermissions = setOf(
 )
 private val creationPermissions = setOf(WRITE_DATA, APPEND_DATA)
 
+private val windowsProcessUserPrincipal: UserPrincipal? by lazy {
+    val name = readWindowsProcessUserName() ?: return@lazy null
+    try {
+        FileSystems.getDefault().userPrincipalLookupService.lookupPrincipalByName(name)
+    } catch (_: UserPrincipalNotFoundException) {
+        null
+    }
+}
+
+private val windowsProcessOwners: Set<UserPrincipal> by lazy {
+    setOfNotNull(shareProcessFileOwner, windowsProcessUserPrincipal)
+}
+
 private val trustedWindowsPreviewOwners by lazy {
     val lookup = FileSystems.getDefault().userPrincipalLookupService
     val systemAccounts = listOf("NT AUTHORITY\\SYSTEM", "BUILTIN\\Administrators", "NT SERVICE\\TrustedInstaller")
@@ -35,7 +48,7 @@ private val trustedWindowsPreviewOwners by lazy {
         } catch (_: UserPrincipalNotFoundException) {
             null
         }
-    }.toSet() + shareProcessFileOwner
+    }.toSet() + windowsProcessOwners
 }
 
 internal fun isWindowsPreviewFileSystem(path: Path): Boolean =
@@ -66,7 +79,7 @@ internal fun verifyWindowsPreviewAcl(path: Path, protectCreation: Boolean, requi
     val view = Files.getFileAttributeView(path, AclFileAttributeView::class.java, NOFOLLOW_LINKS)
         ?: throw UnsupportedOperationException("The desktop preview requires verifiable Windows ACLs")
     val owner = view.owner
-    check(owner in trustedWindowsPreviewOwners && (!requireProcessOwner || owner == shareProcessFileOwner)) {
+    check(owner in trustedWindowsPreviewOwners && (!requireProcessOwner || owner in windowsProcessOwners)) {
         "The desktop preview path belongs to an untrusted filesystem owner"
     }
     check(isProtectedWindowsPreviewAcl(view.acl, trustedWindowsPreviewOwners, protectCreation)) {
@@ -102,9 +115,29 @@ internal fun verifyWindowsPreviewSddl(
     readDescriptor: (Path) -> WindowsPreviewDescriptor? = ::readWindowsPreviewDescriptor,
 ) {
     val descriptor = readDescriptor(path)
-    check(descriptor != null && isProtectedWindowsPreviewSddl(descriptor, requireOwnerOnly, protectCreation)) {
-        "The desktop preview native DACL grants untrusted access or cannot be verified"
+    val failureReason = if (descriptor == null) {
+        "null-descriptor"
+    } else {
+        windowsPreviewSddlRejectionReason(descriptor, requireOwnerOnly, protectCreation)
     }
+    check(failureReason == null) {
+        "The desktop preview native DACL grants untrusted access or cannot be verified ($failureReason)"
+    }
+}
+
+private fun readWindowsProcessUserName(): String? {
+    val systemRoot = System.getenv("SystemRoot")?.let(Path::of) ?: return null
+    if (!systemRoot.isAbsolute) return null
+    val powershell = systemRoot.resolve("System32/WindowsPowerShell/v1.0/powershell.exe")
+    val script = "\$ErrorActionPreference = 'Stop'; " +
+        "[Console]::OutputEncoding = [Text.UTF8Encoding]::new(\$false); " +
+        "[System.Security.Principal.WindowsIdentity]::GetCurrent().Name"
+    val builder = ProcessBuilder(
+        powershell.toString(), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script,
+    )
+    return readPreviewAclCommand(builder, timeoutSeconds = 10)
+        ?.trimEnd('\r', '\n')
+        ?.takeIf { it.isNotBlank() && '\n' !in it && '\r' !in it }
 }
 
 private fun readWindowsPreviewDescriptor(path: Path): WindowsPreviewDescriptor? {
@@ -112,6 +145,7 @@ private fun readWindowsPreviewDescriptor(path: Path): WindowsPreviewDescriptor? 
     if (!systemRoot.isAbsolute) return null
     val powershell = systemRoot.resolve("System32/WindowsPowerShell/v1.0/powershell.exe")
     val script = "\$ErrorActionPreference = 'Stop'; " +
+        "[Console]::OutputEncoding = [Text.UTF8Encoding]::new(\$false); " +
         "[System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value; " +
         "(Get-Acl -LiteralPath \$env:NATIVECMPKIT_ACL_PATH).Sddl"
     val builder = ProcessBuilder(
@@ -159,20 +193,27 @@ internal fun isProtectedWindowsPreviewSddl(
     descriptor: WindowsPreviewDescriptor,
     requireOwnerOnly: Boolean = false,
     protectCreation: Boolean = true,
-): Boolean {
+): Boolean = windowsPreviewSddlRejectionReason(descriptor, requireOwnerOnly, protectCreation) == null
+
+private fun windowsPreviewSddlRejectionReason(
+    descriptor: WindowsPreviewDescriptor,
+    requireOwnerOnly: Boolean,
+    protectCreation: Boolean,
+): String? {
     val (sddl, processSid) = descriptor
-    if (!isNumericSid(processSid)) return false
+    if (!isNumericSid(processSid)) return "invalid-process-sid"
     val start = sddl.indexOf('(')
     // Get-Acl without -Audit emits owner, group and DACL. An absent,
     // empty or null DACL cannot supply this header followed by an ACE.
-    if (start !in 1..512) return false
-    val header = sddlHeader.matchEntire(sddl.substring(0, start)) ?: return false
+    if (start !in 1..512) return "missing-dacl-ace"
+    val header = sddlHeader.matchEntire(sddl.substring(0, start)) ?: return "invalid-header"
     val daclFlags = daclFlag.findAll(header.groupValues[3]).map { it.value }.toList()
-    if (daclFlags.size != daclFlags.toSet().size) return false
-    val owner = canonicalSid(header.groupValues[1]) ?: return false
+    if (daclFlags.size != daclFlags.toSet().size) return "duplicate-dacl-flag"
+    val owner = canonicalSid(header.groupValues[1]) ?: return "invalid-owner"
     val trusted = systemSids + processSid + TRUSTED_INSTALLER_SID
-    if (owner !in trusted || header.groups[2]?.let { canonicalSid(it.value) == null } == true) return false
-    val allowedWriters = if (requireOwnerOnly) systemSids + owner else trusted
+    if (owner !in trusted) return "untrusted-owner"
+    if (header.groups[2]?.let { canonicalSid(it.value) == null } == true) return "invalid-group"
+    val allowedWriters = if (requireOwnerOnly) systemSids + owner + processSid else trusted
     val allowedAncestorMask = READ_TRAVERSE_MASK or WINDOWS_CREATION_MASK
 
     var index = start
@@ -180,22 +221,22 @@ internal fun isProtectedWindowsPreviewSddl(
     var hasTrustedActiveAllow = false
     while (index < sddl.length) {
         if (sddl.startsWith("S:", index)) break
-        val end = endOfSddlAce(sddl, index) ?: return false
+        val end = endOfSddlAce(sddl, index) ?: return "unterminated-ace"
         val fields = sddl.substring(index + 1, end).split(';', limit = 7)
         if (fields.size != 6 || (fields[0] != "A" && fields[0] != "D") || !aceFlags.matches(fields[1]) ||
             fields[3].isNotEmpty() || fields[4].isNotEmpty()
-        ) return false
+        ) return "unsupported-ace"
         val flags = fields[1].chunked(2).toSet()
-        if (flags.size * 2 != fields[1].length) return false
+        if (flags.size * 2 != fields[1].length) return "duplicate-ace-flag"
         val rights = fields[2]
-        val mask = sddlRightsMask(rights) ?: return false
-        val trustee = canonicalSid(fields[5]) ?: return false
+        val mask = sddlRightsMask(rights) ?: return "invalid-rights"
+        val trustee = canonicalSid(fields[5]) ?: return "invalid-trustee"
         daclAceCount++
         if (fields[0] == "A" && mask != 0L) {
             if (trustee in allowedWriters) {
                 if ("IO" !in flags) hasTrustedActiveAllow = true
             } else {
-                if (requireOwnerOnly) return false
+                if (requireOwnerOnly) return "foreign-owner-only-ace"
                 val creatorOwnerTemplate = trustee == CREATOR_OWNER_SID && "IO" in flags && ("OI" in flags || "CI" in flags)
                 val readOnly = if (hexRights.matches(rights)) {
                     mask and READ_TRAVERSE_MASK.inv() == 0L
@@ -206,13 +247,13 @@ internal fun isProtectedWindowsPreviewSddl(
                     "IO" in flags || mask and allowedAncestorMask.inv() == 0L
                 )
                 if (!creatorOwnerTemplate && !readOnly && !allowedOnAncestor) {
-                    return false
+                    return "untrusted-write-ace"
                 }
             }
         }
         index = end + 1
     }
-    return daclAceCount > 0 && hasTrustedActiveAllow
+    return if (daclAceCount > 0 && hasTrustedActiveAllow) null else "no-trusted-allow"
 }
 
 private fun endOfSddlAce(sddl: String, start: Int): Int? {
