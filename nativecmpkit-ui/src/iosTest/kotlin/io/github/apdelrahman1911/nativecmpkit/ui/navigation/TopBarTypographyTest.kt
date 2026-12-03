@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: Apache-2.0
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
+package io.github.apdelrahman1911.nativecmpkit.ui.navigation
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.runNativeUiTest
+import io.github.apdelrahman1911.nativecmpkit.ui.utils.isIOS26OrAbove
+import io.github.apdelrahman1911.nativecmpkit.ui.utils.toUIColor
+import platform.UIKit.NSFontAttributeName
+import platform.UIKit.NSForegroundColorAttributeName
+import platform.UIKit.UIFont
+import platform.UIKit.UIFontWeightBold
+import platform.UIKit.UIFontWeightMedium
+import platform.UIKit.UINavigationBar
+import platform.UIKit.UINavigationBarAppearance
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+
+class TopBarTypographyTest {
+    @Test
+    fun typographyAndColorComposeAndRestoreEachAppearanceDefaults() = runNativeUiTest {
+        val bar = UINavigationBar()
+        val original = listOf(16.0, 17.0, 18.0).map { size ->
+            UINavigationBarAppearance().apply {
+                titleTextAttributes = mapOf(NSFontAttributeName to UIFont.systemFontOfSize(size))
+                largeTitleTextAttributes = mapOf(NSFontAttributeName to UIFont.systemFontOfSize(size + 12.0))
+            }
+        }
+        bar.standardAppearance = original[0]
+        bar.scrollEdgeAppearance = original[1]
+        bar.compactAppearance = original[2]
+        val manager = TopBarManager(bar)
+        val initial = UIKitNavigationBarConfiguration(prefersLargeTitles = true)
+        val styled = initial.copy(
+            titleColor = Color.Red,
+            titleTypography = UIKitNavigationBarTitleTypography(21.0, FontWeight.Medium),
+            largeTitleTypography = UIKitNavigationBarTitleTypography(35.0, FontWeight.Bold),
+        )
+        fun update(configuration: UIKitNavigationBarConfiguration) {
+            manager.update("Title", emptyList(), emptyList(), configuration, isIOS26OrAbove(), 1f)
+        }
+        fun appearances() = listOf(bar.standardAppearance, assertNotNull(bar.scrollEdgeAppearance),
+            assertNotNull(bar.compactAppearance))
+
+        update(styled)
+        for (appearance in appearances()) {
+            assertFont(21.0, UIFontWeightMedium, appearance.titleTextAttributes)
+            assertFont(35.0, UIFontWeightBold, appearance.largeTitleTextAttributes)
+            assertEquals(Color.Red.toUIColor(), appearance.titleTextAttributes[NSForegroundColorAttributeName])
+            assertEquals(Color.Red.toUIColor(), appearance.largeTitleTextAttributes[NSForegroundColorAttributeName])
+        }
+
+        update(styled.copy(titleTypography = null, largeTitleTypography = null))
+        for ((appearance, baseline) in appearances().zip(original)) {
+            assertEquals(baseline.titleTextAttributes[NSFontAttributeName], appearance.titleTextAttributes[NSFontAttributeName])
+            assertEquals(baseline.largeTitleTextAttributes[NSFontAttributeName], appearance.largeTitleTextAttributes[NSFontAttributeName])
+            assertEquals(Color.Red.toUIColor(), appearance.titleTextAttributes[NSForegroundColorAttributeName])
+            assertEquals(Color.Red.toUIColor(), appearance.largeTitleTextAttributes[NSForegroundColorAttributeName])
+        }
+
+        update(initial)
+        for ((appearance, baseline) in appearances().zip(original)) {
+            assertEquals(baseline.titleTextAttributes, appearance.titleTextAttributes)
+            assertEquals(baseline.largeTitleTextAttributes, appearance.largeTitleTextAttributes)
+        }
+    }
+
+    private fun assertFont(size: Double, weight: Double, attributes: Map<Any?, *>) {
+        val font = assertIs<UIFont>(attributes[NSFontAttributeName])
+        assertEquals(size, font.pointSize)
+        assertEquals(UIFont.systemFontOfSize(size, weight).fontName, font.fontName)
+    }
+}

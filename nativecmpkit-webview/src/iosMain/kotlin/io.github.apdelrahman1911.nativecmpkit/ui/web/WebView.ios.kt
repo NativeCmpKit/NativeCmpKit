@@ -98,6 +98,11 @@ actual fun WebView(
                     state.webView = view
                     state.initialAllowsInlineMediaPlayback = state.settings.iosSettings.allowsInlineMediaPlayback
                     view.navigationDelegate = state
+                    if (supportsIosMediaCapturePermissions()) {
+                        // WKWebView holds its UI delegate weakly.
+                        state.nativeUiDelegate = IosMediaCaptureUiDelegate(state)
+                        view.UIDelegate = state.nativeUiDelegate
+                    }
                     // Retain the observer before registering any key, including partial failures.
                     state.nativeObserver = WKWebViewObserver(state)
                     state.nativeObserver?.startObserving(view)
@@ -130,6 +135,7 @@ private fun releaseIosWebView(state: WebViewState, view: WKWebView, onDispose: (
         onDispose,
         { observer?.stopObserving(view) },
         { view.navigationDelegate = null },
+        { view.UIDelegate = null },
         { view.stopLoading() },
         // UIKitView removes its grouping wrapper, not this child. A caller retaining
         // the native view or wrapper must not keep the released child attached until GC.
@@ -139,6 +145,7 @@ private fun releaseIosWebView(state: WebViewState, view: WKWebView, onDispose: (
             if (hasSameNativeWebView(state.webView, view)) {
                 state.clearIosRequestMetadata()
                 state.nativeObserver = null
+                state.nativeUiDelegate = null
                 state.webView = null
                 state.navigator = null
                 state.loadingState = LoadingState.Finished
@@ -283,6 +290,7 @@ actual class WebViewState actual constructor(
     internal var captureBackPresses = true
     internal var initialAllowsInlineMediaPlayback = true
     internal var nativeObserver: WKWebViewObserver? = null
+    internal var nativeUiDelegate: IosMediaCaptureUiDelegate? = null
 
     private var iosRequest: IosWebViewRequest? = null
 
