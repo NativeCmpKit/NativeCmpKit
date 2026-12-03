@@ -13,6 +13,7 @@ from pathlib import Path
 import platform
 import signal
 import subprocess
+import tempfile
 import time
 
 MEDIA_SOURCE = "nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/DesktopWebViewLifetimeTest.kt"
@@ -30,6 +31,7 @@ class OwnedAudio:
         self.receipt = None
         self.process = None
         self.log = None
+        self.socket_directory = None
 
     def start(self) -> "OwnedAudio":
         if not self.requested:
@@ -41,12 +43,24 @@ class OwnedAudio:
             raise ValueError("Audio output must be confined to owned verification files")
         if any(character in str(folder) for character in ('"', '\\', '\r', '\n')):
             raise ValueError("Audio configuration paths must not contain command delimiters")
-        if len(os.fsencode(folder / "native")) >= 108:
-            raise ValueError("Owned PulseAudio socket exceeds Linux's Unix-socket path limit")
+        socket = folder / "native"
+        try:
+            if len(os.fsencode(socket)) >= 108:
+                # Keep configuration and logs with the receipt. Only the
+                # kernel's socket address needs a short, private path.
+                self.socket_directory = tempfile.TemporaryDirectory(prefix="nck-pulse-", dir="/tmp")
+                socket = Path(self.socket_directory.name) / "native"
+            if len(os.fsencode(socket)) >= 108:
+                raise ValueError("Owned PulseAudio socket exceeds Linux's Unix-socket path limit")
+            return self._start(folder, socket)
+        except BaseException:
+            self.close()
+            raise
+
+    def _start(self, folder: Path, socket: Path) -> "OwnedAudio":
         folder.mkdir(mode=0o700)
         for name in ("home", "runtime", "state"):
             (folder / name).mkdir(mode=0o700)
-        socket = folder / "native"
         cookie = folder / "private-cookie"
         with cookie.open("xb") as handle:
             os.chmod(cookie, 0o600)
@@ -71,31 +85,34 @@ class OwnedAudio:
                         "pulse_configuration_sha256": hashlib.sha256(config.read_bytes()).hexdigest(),
                         "ready_verified": False}
         self.log = (folder / "owned-pulse.log").open("w")
-        try:
-            self.process = subprocess.Popen(["pulseaudio", "--daemonize=no", "--use-pid-file=no", "--exit-idle-time=-1",
-                                             "--disable-shm=yes", "-n", "--file=" + str(config)],
-                                            env=pulse_env, stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True)
-            deadline = time.monotonic() + 10
-            while time.monotonic() < deadline and self.process.poll() is None:
-                if socket.exists():
-                    result = subprocess.run(["pactl", "get-default-sink"], env=env, capture_output=True, text=True, timeout=5)
-                    if result.returncode == 0 and result.stdout.strip() == SINK:
-                        sinks = subprocess.run(["pactl", "list", "short", "sinks"], env=env,
-                                               check=True, capture_output=True, text=True, timeout=5).stdout.splitlines()
-                        rows = [line.split("\t") for line in sinks]
-                        if (len(rows) != 1 or len(rows[0]) != 5 or rows[0][1:4] !=
-                                [SINK, "module-null-sink.c", "s16le 1ch 16000Hz"]):
-                            raise ValueError("Actual audio sink differs from the owned software-clock/output contract")
-                        self.receipt.update(ready_verified=True, sink=SINK, native_module=rows[0][2], format=rows[0][3])
-                        self.environment = env
-                        return self
-                time.sleep(0.1)
-            raise RuntimeError("Owned clocked audio output did not establish readiness")
-        except BaseException:
-            self.close()
-            raise
+        self.process = subprocess.Popen(
+            ["pulseaudio", "--daemonize=no", "--use-pid-file=no", "--exit-idle-time=-1",
+             "--disable-shm=yes", "-n", "--file=" + str(config)],
+            env=pulse_env, stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True)
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline and self.process.poll() is None:
+            if socket.exists():
+                result = subprocess.run(["pactl", "get-default-sink"], env=env, capture_output=True, text=True, timeout=5)
+                if result.returncode == 0 and result.stdout.strip() == SINK:
+                    sinks = subprocess.run(["pactl", "list", "short", "sinks"], env=env,
+                                           check=True, capture_output=True, text=True, timeout=5).stdout.splitlines()
+                    rows = [line.split("\t") for line in sinks]
+                    if (len(rows) != 1 or len(rows[0]) != 5 or rows[0][1:4] !=
+                            [SINK, "module-null-sink.c", "s16le 1ch 16000Hz"]):
+                        raise ValueError("Actual audio sink differs from the owned software-clock/output contract")
+                    self.receipt.update(ready_verified=True, sink=SINK, native_module=rows[0][2], format=rows[0][3])
+                    self.environment = env
+                    return self
+            time.sleep(0.1)
+        raise RuntimeError("Owned clocked audio output did not establish readiness")
 
     def close(self) -> None:
+        self._close()
+        if self.socket_directory is not None:
+            self.socket_directory.cleanup()
+            self.socket_directory = None
+
+    def _close(self) -> None:
         if self.process is None:
             if self.log is not None:
                 self.log.close()

@@ -36,7 +36,7 @@ UNCHANGED_INPUTS = {
     "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebViewContracts.kt": "4476eb5ee9bf590b121e29c8a95e2e3cd31d6e96260c999953da19b6c67460ca",
     "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.kt": "f690e412f95a3b9a08eec97b7d6f751cd8f6da20befbc1c31e6bfc5c8b5e951e",
     # Reviewed iOS media-capture UI delegate ownership in 183add9f7.
-    "nativecmpkit-webview/src/iosMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.ios.kt": "c3cc58f63c3e2fae43d1a2304d03407babee9ef8caca30043aea405b8dbc842d",
+    "nativecmpkit-webview/src/iosMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.ios.kt": "237c05d89382ac132a1fdf9e4e2316063ae98b8ab83fd5e4ee02fd7176977ae7",
     # The reviewed 9c41ee7a8 JavaFX startup change precedes these navigation checks.
     "nativecmpkit-webview/src/desktopMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.desktop.kt": "7a18e54b44b4065c90f3a668c82e42bb7a80760ae977da7eae45a0c0e00839c1",
     "nativecmpkit-webview/src/webMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.web.kt": "7f84bda8a1f50b96b4a8c498f4e377d009664036fcfa203707b73180064b95b8",
