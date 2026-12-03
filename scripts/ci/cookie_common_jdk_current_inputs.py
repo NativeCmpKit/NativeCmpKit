@@ -6,7 +6,7 @@ CURRENT_INPUTS = {
     "gradle/wrapper/gradle-wrapper.jar": "7a9ce74cff467ca1bf60a4fcd9f05185acceda4d0f382434d393e17864262c5d",
     "gradle/wrapper/gradle-wrapper.properties": "d0bebe8133babb74ab29a31ee6616c56ef8985fc801e1fd16c61b5ed2189e907",
     "gradlew": "a5a5c199ba02189ae8c46a334223371a20599d9c298ef65e7540ede4a3f72d59",
-    "nativecmpkit-webview/build.gradle.kts": "e49deed63c5482e257a08909c3b296c21ac341403596a1d5ca14c6b2b8ed64a7",
+    "nativecmpkit-webview/build.gradle.kts": "85c04271c2365500ea3ea601a7199646f9764c8878c0895cfbdba9c4a9eac371",
     "nativecmpkit-webview/karma.config.d/nativecmpkit-cookie-wire-fixture.js": "a0e557cfb2746551dcd5f5041b29071f72653dbb735442c680c511af357b69b8",
     "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/Cookie.kt": "205b2c3f20116d85e04ff862a47c030df246e26f8ab20f81135efc5a4a7c2387",
     "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/CookieRules.kt": "3c0f40571410a8c53f20ee032ba563a9ac04aa4cc13b7458d0cdd0892b2765ae",
