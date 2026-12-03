@@ -20,6 +20,7 @@ import integrity_model as m
 ROOTS = (".", "convention-plugins")
 ENTRIES = {".": "composite", "convention-plugins": "standalone"}
 MIN_FREE = 8192
+GRAPH_CONFIGURATION = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.\-:$+@()\[\] ]{0,511}\Z")
 JAVAFX_CLASSIFIERS = {
     "linux-x64": "linux", "linux-arm64": "linux-aarch64",
     "macos-x64": "mac", "macos-arm64": "mac-aarch64", "windows-x64": "win",
@@ -89,9 +90,14 @@ def graph_summary(directory: Path, projects: dict, policies: dict, host: str, ph
                     m.require(isinstance(configurations, dict), "Invalid configuration map")
                     normalized[scope] = {}
                     for config_name, config in configurations.items():
-                        m.require(m.CONFIGURATION.fullmatch(config_name) and isinstance(config, dict) and type(config.get("resolvable")) is bool and
-                                  all(isinstance(config.get(field), list) for field in ("modules", "edges", "artifacts")),
-                                  "Malformed configuration graph")
+                        m.require(
+                            isinstance(config_name, str) and GRAPH_CONFIGURATION.fullmatch(config_name)
+                            and isinstance(config, dict) and type(config.get("resolvable")) is bool
+                            and set(config) <= {"resolvable", "modules", "edges", "artifacts", "lenient_cinterop"}
+                            and config.get("lenient_cinterop") in (None, True)
+                            and all(isinstance(config.get(field), list) for field in ("modules", "edges", "artifacts")),
+                            f"Malformed configuration graph ({relative}/{scope}/{config_name!r})",
+                        )
                         configs += 1
                         selected = []
                         artifact_ids = []
