@@ -56,7 +56,7 @@ MAX_LOG_BYTES = 16 * 1024**2
 # All ten scopes share one deadline, leaving five minutes of the tooling job
 # for setup, cleanup and evidence.
 TOTAL_SCOPE_SECONDS = 1500
-CI_SCOPE_WORKERS = 4
+CI_SCOPE_WORKERS = 3
 SCOPE_HEARTBEAT_SECONDS = 60
 MAX_SCOPE_HEARTBEATS = 32
 MAX_SCOPE_EVENT_BYTES = 4096

@@ -65,13 +65,13 @@ def record(event):
         self.assertEqual(10, len(reuse.SCOPES))
         self.assertEqual(1500, reuse.TOTAL_SCOPE_SECONDS)
         self.assertEqual(2, p.WORKERS)
-        self.assertEqual(4, reuse.CI_SCOPE_WORKERS)
+        self.assertEqual(3, reuse.CI_SCOPE_WORKERS)
         for directory, pattern in reuse.SCOPES:
             wanted = (["python3", "-B", "scripts/ci/offline_tooling_reuse.py", "ci-scope"]
                       if (directory, pattern) == ("scripts/ci", "test_*.py")
                       else ["python3", "-B", "-m", "unittest", "discover", "-s", directory, "-p", pattern, "-v"])
             self.assertEqual(wanted, reuse.scope_command(directory, pattern))
-        self.assertIn("ci-max-workers=4", reuse.ENVIRONMENT_RECIPE)
+        self.assertIn("ci-max-workers=3", reuse.ENVIRONMENT_RECIPE)
         with self.assertRaises(ValueError):
             reuse.scope_command("scripts/ci", "test_selected_only.py")
 
