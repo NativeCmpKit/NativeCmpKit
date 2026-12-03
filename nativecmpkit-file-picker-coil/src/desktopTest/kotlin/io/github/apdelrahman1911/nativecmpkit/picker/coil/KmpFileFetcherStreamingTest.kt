@@ -75,6 +75,41 @@ class KmpFileFetcherStreamingTest {
     }
 
     @Test
+    fun `large image bounds encoded fetch allocation and peak stream buffering`() = runBlocking {
+        val image = Files.createTempFile("nativecmpkit-coil-large", ".bmp").toFile()
+        try {
+            val probe = EncodedImageStreamingProbe(image)
+            probe.verify(KmpFileFetcher(KmpFile(image), Options(coil3.PlatformContext.INSTANCE)))
+        } finally {
+            Files.delete(image.toPath())
+        }
+    }
+
+    @Test
+    fun `job cancellation during result wrapping closes both the image and its raw source`() = runBlocking<Unit> {
+        val raw = ByteArrayRawSource(content)
+        val image = CompletableDeferred<ImageSource>()
+        val job = launch(start = CoroutineStart.LAZY) {
+            val fetchJob = coroutineContext[Job]!!
+            assertFailsWith<CancellationException> {
+                fetcher(raw, wrap = { buffered ->
+                    ImageSource(buffered, FileSystem.SYSTEM).also {
+                        image.complete(it)
+                        fetchJob.cancel()
+                    }
+                }).fetch()
+            }
+        }
+        job.start()
+        withTimeout(5_000L) { job.join() }
+
+        assertTrue(job.isCancelled)
+        assertEquals(1, raw.closeCalls)
+        val closed = withTimeout(5_000L) { image.await() }
+        assertFailsWith<IllegalStateException> { closed.source() }
+    }
+
+    @Test
     fun `successful fetch opens once and lets ImageSource close the owned source once`() = runBlocking {
         var opens = 0
         val rawSource = ByteArrayRawSource(content)

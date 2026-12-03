@@ -31,6 +31,7 @@ import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.nio.file.attribute.BasicFileAttributes
+import java.nio.file.attribute.FileTime
 import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.UUID
@@ -102,7 +103,34 @@ class KmpFileCachePolicyAcceptanceTest {
         })
     }
 
-    private class Pipeline(private val path: Path, private val descriptors: LinuxDescriptors?) {
+    @Test fun localFileMetadataInvalidatesAnActualCoilMemoryCacheHit() = runTest {
+        val original = png(ORIGINAL_COLOR)
+        val replacement = png(REPLACEMENT_COLOR)
+        assertEquals(original.size, replacement.size)
+        val path = Files.createTempFile("nativecmpkit-coil-local-key", ".png")
+        preservingCleanup({
+            Files.write(path, original)
+            val modified = Files.getLastModifiedTime(path)
+            val pipeline = Pipeline(path, null, localFileKeys = true)
+            preservingCleanup({
+                val first = pipeline.execute(null, ORIGINAL_COLOR, DataSource.DISK)
+                val firstKey = assertNotNull(first.memoryCacheKey)
+                assertSame(first.image, pipeline.execute(null, ORIGINAL_COLOR, DataSource.MEMORY_CACHE).image)
+
+                Files.write(path, replacement)
+                Files.setLastModifiedTime(path, FileTime.fromMillis(modified.toMillis() + 60_000))
+                val second = pipeline.execute(null, REPLACEMENT_COLOR, DataSource.DISK)
+                assertNotEquals(firstKey, assertNotNull(second.memoryCacheKey))
+                assertSame(second.image, pipeline.execute(null, REPLACEMENT_COLOR, DataSource.MEMORY_CACHE).image)
+            }, { pipeline.close() })
+        }, { Files.delete(path) })
+    }
+
+    private class Pipeline(
+        private val path: Path,
+        private val descriptors: LinuxDescriptors?,
+        private val localFileKeys: Boolean = false,
+    ) {
         private val context = PlatformContext.INSTANCE
         private val contentId = "test-owned-${UUID.randomUUID()}"
         private val pending = AtomicReference<Witness?>()
@@ -110,7 +138,10 @@ class KmpFileCachePolicyAcceptanceTest {
         val requests = mutableListOf<Witness>()
         val cache = MemoryCache.Builder().maxSizeBytes(1024 * 1024L).weakReferencesEnabled(false).build()
         private val loader = ImageLoader.Builder(context)
-            .components { add(KmpFileFetcher.Factory()) } // No custom decoder, keyer, mapper or interceptor.
+            .components {
+                add(KmpFileFetcher.Factory())
+                if (localFileKeys) add(KmpFileKeyer())
+            }
             .memoryCache(cache).memoryCachePolicy(CachePolicy.ENABLED).diskCache { null }
             .mainCoroutineContext(Dispatchers.Default) // execute-only fixture, no UI target or global Main replacement.
             .eventListenerFactory { assertNotNull(pending.getAndSet(null), "One witness per sequential real request") }
@@ -129,8 +160,8 @@ class KmpFileCachePolicyAcceptanceTest {
                 .size(Size.ORIGINAL).precision(Precision.EXACT).coroutineContext(Dispatchers.IO)
                 .diskCachePolicy(CachePolicy.DISABLED)
                 .apply {
-                    if (key == null) memoryCachePolicy(CachePolicy.DISABLED)
-                    else memoryCacheKey(key).memoryCachePolicy(CachePolicy.ENABLED)
+                    if (key != null) memoryCacheKey(key).memoryCachePolicy(CachePolicy.ENABLED)
+                    else if (!localFileKeys) memoryCachePolicy(CachePolicy.DISABLED)
                 }.build()
             try {
                 val actual = loader.execute(request)
@@ -138,7 +169,7 @@ class KmpFileCachePolicyAcceptanceTest {
                     throw AssertionError("Actual Coil request returned ErrorResult instead of SuccessResult", actual.throwable)
                 } else assertIs<SuccessResult>(actual)
                 assertEquals(expectedSource, result.dataSource)
-                assertEquals(key?.let { MemoryCache.Key(it) }, result.memoryCacheKey)
+                if (!localFileKeys) assertEquals(key?.let { MemoryCache.Key(it) }, result.memoryCacheKey)
                 val image = assertIs<BitmapImage>(result.image)
                 assertFalse(image.bitmap.isClosed)
                 assertEquals(WIDTH, image.width); assertEquals(HEIGHT, image.height)

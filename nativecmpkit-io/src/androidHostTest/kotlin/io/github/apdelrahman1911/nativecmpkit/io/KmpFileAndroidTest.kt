@@ -2,12 +2,15 @@ package io.github.apdelrahman1911.nativecmpkit.io
 
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -54,6 +57,46 @@ class KmpFileAndroidTest {
         assertNull(KmpFile.fromUriString("https://example.com/Report.pdf"))
         assertNull(KmpFile.fromUriString("relative/path.pdf"))
         assertNull(KmpFile.fromUriString(""))
+    }
+
+    @Test
+    fun fileUriMetadataDistinguishesFolderFileAndMissingPath() {
+        val folder = tempFolder.newFolder("Shared documents")
+        val entry = folder.resolve("Report Final.txt").apply { writeText("report") }
+        val directory = folder.toKmpFile()
+        val file = entry.toKmpFile()
+        val missing = folder.resolve("missing.txt").toKmpFile()
+
+        assertTrue(directory.exists(context))
+        assertTrue(directory.isDirectory(context))
+        assertEquals(folder.name, directory.getName(context))
+        assertNull(directory.getSize(context))
+        assertTrue(file.exists(context))
+        assertTrue(file.isFile(context))
+        assertEquals(entry.name, file.getName(context))
+        assertEquals(entry.length(), file.getSize(context))
+        assertFalse(missing.exists(context))
+        assertFalse(missing.isDirectory(context))
+        assertNull(missing.getSize(context))
+    }
+
+    @Test
+    fun unknownProviderReturnsUnavailableMetadataForDocumentAndTree() {
+        val authority = "nativecmpkit.io.test.unregistered"
+        assertNull(context.packageManager.resolveContentProvider(authority, 0))
+        for (uri in listOf(
+            DocumentsContract.buildDocumentUri(authority, "private"),
+            DocumentsContract.buildTreeDocumentUri(authority, "root"),
+        )) {
+            val file = KmpFile(uri)
+            assertFalse(file.exists(context))
+            assertFalse(file.isDirectory(context))
+            assertFalse(file.isFile(context))
+            assertNull(file.getName(context))
+            assertNull(file.getSize(context))
+            assertNull(file.getMimeType(context))
+            assertEquals(uri.toString(), file.toUriString())
+        }
     }
 
     @Test

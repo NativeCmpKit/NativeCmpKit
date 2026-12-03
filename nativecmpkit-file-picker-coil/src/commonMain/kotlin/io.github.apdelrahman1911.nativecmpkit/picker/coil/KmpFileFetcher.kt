@@ -27,6 +27,14 @@ import okio.buffer
 expect fun coil3.PlatformContext.toNativeCmpKitPlatformContext(): PlatformContext
 internal expect val browserFileBuffering: Boolean
 
+/**
+ * Streams encoded bytes on native and JVM targets. Coil owns the returned source and closes it
+ * when the request finishes, fails or is cancelled. Direct callers must close the returned source.
+ *
+ * Opening and reading can block. Keep Coil's fetch/decode dispatchers off the main thread, and
+ * call [fetch] on a background dispatcher when using the fetcher directly. Set a request size
+ * appropriate for the display to limit decoded image memory.
+ */
 class KmpFileFetcher(
     private val file: KmpFile,
     private val options: Options,
@@ -62,18 +70,28 @@ class KmpFileFetcher(
                 throw IOException("Browser image exceeds the $maxInMemoryBytes byte in-memory limit")
             }
         }
-        var opened: RawSource? = null
+        val raw = sourceOpener(context)
+        var owned: AutoCloseable = raw
         try {
-            val raw = sourceOpener(context)
-            opened = raw
+            currentCoroutineContext().ensureActive()
+            val mimeType = file.getMimeType(context)
+            currentCoroutineContext().ensureActive()
+            val buffered = KmpFileOkioSource(raw).buffer()
+            owned = buffered
+            val image = wrapSource(buffered)
+            owned = image
             currentCoroutineContext().ensureActive()
             return SourceFetchResult(
-                source = wrapSource(KmpFileOkioSource(raw).buffer()),
-                mimeType = file.getMimeType(context),
+                source = image,
+                mimeType = mimeType,
                 dataSource = if (browserFileBuffering) DataSource.MEMORY else DataSource.DISK,
-            ) // Coil now owns/ closes the stream, including its iOS security-scope lease.
+            )
         } catch (failure: Throwable) {
-            try { opened?.close() } catch (cleanup: Throwable) { failure.addSuppressed(cleanup) }
+            try {
+                owned.close()
+            } catch (cleanup: Throwable) {
+                if (cleanup !== failure) failure.addSuppressed(cleanup)
+            }
             throw failure
         }
     }
