@@ -43,17 +43,17 @@ jobs:
         if: inputs.include_samples
         shell: bash
         run: |
-          ./gradlew :sample:web-js:jsBrowserProductionWebpack :sample:web-wasm:wasmJsBrowserProductionWebpack \
+          ./gradlew :sample:web-js:jsBrowserDevelopmentExecutableDistribution :sample:web-wasm:wasmJsBrowserDevelopmentExecutableDistribution \
             --max-workers=2 --no-configuration-cache \
             '-Dorg.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF-8'
-          ls -la sample/web-js/build/dist/js/productionExecutable sample/web-wasm/build/dist/wasmJs/productionExecutable
+          ls -la sample/web-js/build/dist/js/developmentExecutable sample/web-wasm/build/dist/wasmJs/developmentExecutable
       - name: Run real Firefox and Chromium cross-browser verification
         shell: bash
         run: |
           python3 -B -m unittest scripts/ci/test_cross_browser_verify.py
           EXTRA=()
           if [[ "${{ inputs.include_samples }}" == "true" ]]; then
-            EXTRA=(--js-dist sample/web-js/build/dist/js/productionExecutable --wasm-dist sample/web-wasm/build/dist/wasmJs/productionExecutable)
+            EXTRA=(--js-dist sample/web-js/build/dist/js/developmentExecutable --wasm-dist sample/web-wasm/build/dist/wasmJs/developmentExecutable)
           fi
           mkdir -p "$RUNNER_TEMP/browser-evidence"
           python3 -B scripts/ci/cross_browser_verify.py --browser firefox "${EXTRA[@]}" \
@@ -66,8 +66,8 @@ jobs:
           name: cross-browser-linux-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/browser-evidence
-            sample/web-js/build/dist/js/productionExecutable
-            sample/web-wasm/build/dist/wasmJs/productionExecutable
+            sample/web-js/build/dist/js/developmentExecutable
+            sample/web-wasm/build/dist/wasmJs/developmentExecutable
           if-no-files-found: error
           retention-days: 7
 
@@ -99,11 +99,12 @@ jobs:
       - name: Run real Safari (safaridriver) cross-browser verification on macOS 26
         shell: bash
         run: |
+          xcrun simctl list runtimes || true
           sudo safaridriver --enable || true
           EXTRA=()
           if [[ "${{ inputs.include_samples }}" == "true" ]]; then
-            JS_DIR=$(find "$RUNNER_TEMP/downloaded" -type d -path "*/web-js/build/dist/js/productionExecutable" | head -1)
-            WASM_DIR=$(find "$RUNNER_TEMP/downloaded" -type d -path "*/web-wasm/build/dist/wasmJs/productionExecutable" | head -1)
+            JS_DIR=$(find "$RUNNER_TEMP/downloaded" -type d -path "*/web-js/build/dist/js/developmentExecutable" | head -1)
+            WASM_DIR=$(find "$RUNNER_TEMP/downloaded" -type d -path "*/web-wasm/build/dist/wasmJs/developmentExecutable" | head -1)
             if [[ -n "$JS_DIR" ]]; then EXTRA+=(--js-dist "$JS_DIR"); fi
             if [[ -n "$WASM_DIR" ]]; then EXTRA+=(--wasm-dist "$WASM_DIR"); fi
           fi
