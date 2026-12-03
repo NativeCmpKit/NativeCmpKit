@@ -4,6 +4,7 @@ package io.github.apdelrahman1911.nativecmpkit.picker.platform
 import androidx.compose.ui.awt.ComposeWindow
 import io.github.apdelrahman1911.nativecmpkit.picker.FilePickerFileType
 import io.github.apdelrahman1911.nativecmpkit.picker.FilePickerSelectionMode
+import io.github.apdelrahman1911.nativecmpkit.picker.allowsMultipleSelection
 import io.github.apdelrahman1911.nativecmpkit.picker.suggestedFileName
 import io.github.apdelrahman1911.nativecmpkit.picker.internal.jodd.net.MimeTypes
 import kotlinx.coroutines.Dispatchers
@@ -69,7 +70,7 @@ internal object PlatformFilePicker {
             title = title,
             initialDirectory = initialDirectory,
             extensions = extensions?.toTypedArray(),
-            multiple = selectionMode is FilePickerSelectionMode.Multiple,
+            multiple = selectionMode.allowsMultipleSelection(),
             parentWindow = 0L,
         )
     }

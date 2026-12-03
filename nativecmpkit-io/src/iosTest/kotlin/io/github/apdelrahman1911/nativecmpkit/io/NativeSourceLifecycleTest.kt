@@ -1,5 +1,6 @@
 package io.github.apdelrahman1911.nativecmpkit.io
 
+import io.github.apdelrahman1911.nativecmpkit.core.InternalNativeCmpKitApi
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -7,7 +8,9 @@ import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.usePinned
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -34,7 +37,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Real Native file streams/descriptor identity, not a shadow source or timing-only leak probe. */
-@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class, InternalNativeCmpKitApi::class)
 class NativeSourceLifecycleTest {
     private val directory = "${NSTemporaryDirectory()}/nativecmpkit-source-${NSUUID().UUIDString}"
 
@@ -58,6 +61,67 @@ class NativeSourceLifecycleTest {
         source.close()
         assertEquals(emptySet(), descriptors(file))
         assertTrue(file.exists(), "Stream closure never deletes the readable file")
+    }
+
+    @Test fun eachSuccessfulScopeStaysHeldUntilItsOwnNativeStreamCloses() {
+        val file = write("shared.bin", byteArrayOf(1, 2, 3))
+        val path = checkNotNull(file.url.path)
+        val openDescriptorsAtStop = mutableListOf<Int>()
+        val first = ScopeProbe { openDescriptorsAtStop += descriptors(file).size }
+        val second = ScopeProbe { openDescriptorsAtStop += descriptors(file).size }
+        val denied = ScopeProbe(startSucceeded = false)
+        openIosFileSource(path, first.acquire()).use { firstSource ->
+            openIosFileSource(path, second.acquire()).use {
+                assertEquals(2, descriptors(file).size)
+                assertEquals(1, first.starts)
+                assertEquals(1, second.starts)
+                assertEquals(0, first.stops + second.stops)
+                firstSource.close()
+                firstSource.close()
+                assertEquals(1, descriptors(file).size)
+                assertEquals(1, first.stops)
+                assertEquals(0, second.stops)
+            }
+            assertEquals(1, second.stops)
+        }
+        openIosFileSource(path, denied.acquire()).use {
+            assertEquals(1L, it.readAtMostTo(Buffer(), 1))
+        }
+        assertEquals(listOf(1, 0), openDescriptorsAtStop)
+        assertEquals(1, denied.starts)
+        assertEquals(0, denied.stops)
+        assertEquals(emptySet(), descriptors(file))
+    }
+
+    @Test fun failedNativeOpenReleasesOnlyAnAcquiredScope() {
+        val missingPath = "$directory/missing.bin"
+        for (started in listOf(true, false)) {
+            val scope = ScopeProbe(startSucceeded = started)
+            val access = scope.acquire()
+            try {
+                assertFailsWith<IOException> { openIosFileSource(missingPath, access) }
+                assertEquals(1, scope.starts)
+                assertEquals(if (started) 1 else 0, scope.stops)
+            } finally { access.close() }
+            assertEquals(if (started) 1 else 0, scope.stops)
+        }
+    }
+
+    @Test fun cancellingBoundedReadClosesNativeDescriptorAndReleasesItsScopeOnce() = runTest {
+        val file = write("scoped-cancel.bin", ByteArray(300_000) { it.toByte() })
+        val scope = ScopeProbe()
+        val read = async(start = CoroutineStart.UNDISPATCHED) {
+            openIosFileSource(checkNotNull(file.url.path), scope.acquire()).readBounded(300_000)
+        }
+        try {
+            assertFalse(read.isCompleted)
+            assertEquals(1, descriptors(file).size)
+            assertEquals(1, scope.starts)
+            assertEquals(0, scope.stops)
+        } finally { read.cancelAndJoin() }
+        assertFailsWith<CancellationException> { read.await() }
+        assertEquals(emptySet(), descriptors(file))
+        assertEquals(1, scope.stops)
     }
 
     @Test fun boundedRealNativeSourceClosesOnLimitFailure() = runTest {
@@ -104,6 +168,22 @@ class NativeSourceLifecycleTest {
             }
         }
         assertEquals(emptySet(), descriptors(file))
+    }
+
+    // Control the NSURL start outcome while exercising real Darwin streams and the production lease.
+    private class ScopeProbe(
+        private val startSucceeded: Boolean = true,
+        private val onStop: () -> Unit = {},
+    ) {
+        var starts = 0
+            private set
+        var stops = 0
+            private set
+
+        fun acquire() = SecurityScopedAccess(
+            start = { starts++; startSucceeded },
+            stop = { stops++; onStop() },
+        )
     }
 
     private fun write(name: String, bytes: ByteArray): KmpFile {

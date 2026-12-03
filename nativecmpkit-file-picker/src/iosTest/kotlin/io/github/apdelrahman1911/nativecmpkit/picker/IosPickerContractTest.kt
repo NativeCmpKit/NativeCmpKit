@@ -35,6 +35,25 @@ class IosPickerContractTest {
         assertEquals(PHPickerConfigurationAssetRepresentationModeCurrent, next.preferredAssetRepresentationMode)
     }
 
+    @Test fun nativePhotoAndDocumentConfigurationsAgreeOnSingleSelection() {
+        for (invalid in listOf(-1, 0)) {
+            assertFailsWith<IllegalArgumentException> { FilePickerSelectionMode.Multiple(invalid) }
+        }
+        val modes = listOf(
+            FilePickerSelectionMode.Single to 1L,
+            FilePickerSelectionMode.Multiple(1) to 1L,
+            FilePickerSelectionMode.Multiple(2) to 2L,
+            FilePickerSelectionMode.Multiple(Int.MAX_VALUE) to Int.MAX_VALUE.toLong(),
+            FilePickerSelectionMode.Multiple to 0L,
+        )
+        for ((mode, expected) in modes) {
+            val photo = createPHPickerConfiguration(FilePickerFileType.Image, mode, ImageRepresentationMode.Current)
+            val document = createUIDocumentPickerViewController(FilePickerFileType.Document, mode, null)
+            assertEquals(expected, photo.selectionLimit)
+            assertEquals(expected != 1L, document.allowsMultipleSelection)
+        }
+    }
+
     @Test fun emptyPhotoResultAndSwipeHaveOnlyOneTerminalEvent() {
         val session = IosDialogSession()
         val picker = PHPickerViewController(createPHPickerConfiguration(FilePickerFileType.Image, FilePickerSelectionMode.Single, ImageRepresentationMode.Current))

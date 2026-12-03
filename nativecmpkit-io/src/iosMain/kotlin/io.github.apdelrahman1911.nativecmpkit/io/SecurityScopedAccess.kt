@@ -6,11 +6,19 @@ import kotlin.concurrent.AtomicInt
 
 /** Owns only this call's successful start; closing never stops another owner's scope. */
 @InternalNativeCmpKitApi
-class SecurityScopedAccess internal constructor(private val url: NSURL) : AutoCloseable {
-    private val held = AtomicInt(if (url.startAccessingSecurityScopedResource()) 1 else 0)
+class SecurityScopedAccess internal constructor(
+    start: () -> Boolean,
+    private val stop: () -> Unit,
+) : AutoCloseable {
+    internal constructor(url: NSURL) : this(
+        url::startAccessingSecurityScopedResource,
+        url::stopAccessingSecurityScopedResource,
+    )
+
+    private val held = AtomicInt(if (start()) 1 else 0)
 
     override fun close() {
-        if (held.compareAndSet(1, 0)) url.stopAccessingSecurityScopedResource()
+        if (held.compareAndSet(1, 0)) stop()
     }
 }
 

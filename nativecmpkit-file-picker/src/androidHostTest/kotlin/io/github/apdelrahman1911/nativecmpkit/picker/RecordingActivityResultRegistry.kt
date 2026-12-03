@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.contract.ActivityResultContract
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 
@@ -15,6 +16,7 @@ internal class RecordingActivityResultRegistry : ActivityResultRegistry() {
 
     /** When false, launches fail the way they do on devices with the documents app disabled. */
     var hasDocumentsApp = true
+    var hasPhotoPicker = true
 
     override fun <I, O> onLaunch(
         requestCode: Int,
@@ -23,6 +25,11 @@ internal class RecordingActivityResultRegistry : ActivityResultRegistry() {
         options: ActivityOptionsCompat?,
     ) {
         if (!hasDocumentsApp) throw ActivityNotFoundException("No activity for the documents intent")
+        if (!hasPhotoPicker && (contract is ActivityResultContracts.PickVisualMedia ||
+                contract is ActivityResultContracts.PickMultipleVisualMedia)
+        ) {
+            throw ActivityNotFoundException("No activity for the photo picker intent")
+        }
         launches += Launch(requestCode, contract, input)
     }
 

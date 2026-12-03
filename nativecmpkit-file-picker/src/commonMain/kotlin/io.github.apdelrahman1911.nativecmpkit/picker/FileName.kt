@@ -14,4 +14,6 @@ internal fun FilePickerSelectionMode.resultLimit(): Int? = when (this) {
     is FilePickerSelectionMode.Multiple -> maxItems
 }
 
+internal fun FilePickerSelectionMode.allowsMultipleSelection(): Boolean = resultLimit() != 1
+
 internal fun <T> List<T>.limitedTo(mode: FilePickerSelectionMode): List<T> = mode.resultLimit()?.let(::take) ?: this

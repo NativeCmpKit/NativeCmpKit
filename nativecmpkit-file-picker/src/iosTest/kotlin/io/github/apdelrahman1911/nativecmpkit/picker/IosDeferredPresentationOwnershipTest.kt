@@ -25,6 +25,7 @@ class IosDeferredPresentationOwnershipTest {
         setContent {}
         val source = assertNotNull(stageExportData(NSData(), "deferred-original.bin"))
         val staged = assertNotNull(stageExportFile(source, "deferred-export.bin"))
+        val stagedPath = assertNotNull(staged.path)
         val owner = IosDialogOwner()
         val session = onApplicationMain { owner.begin() }
         var cleanups = 0
@@ -32,6 +33,10 @@ class IosDeferredPresentationOwnershipTest {
         var finishes = 0
         var request: (() -> Unit)? = null
         var invoked = false
+        var nativePresentationCompletions = 0
+        var attachedAtPresentationCompletion = false
+        var stagingRetainedWhileCallbackUnwinds = false
+        var stagingRemoved = false
         lateinit var parent: UIViewController
         lateinit var picker: UIDocumentPickerViewController
         val priorFinished = onApplicationMain { session.onFinished }
@@ -44,7 +49,10 @@ class IosDeferredPresentationOwnershipTest {
                 session.controller = picker
                 session.retainedDelegate = delegate
                 session.detachDelegate = { detaches++; delegate.close() }
-                session.cleanup = { cleanups++; assertTrue(removeStaging(staged)) }
+                session.cleanup = {
+                    cleanups++
+                    stagingRemoved = removeStaging(staged)
+                }
                 session.onFinished = { finishes++; priorFinished() }
                 delegate.attachTo(picker)
                 val enqueue: (UIViewController, () -> Unit) -> Unit = { controller, completed ->
@@ -53,7 +61,15 @@ class IosDeferredPresentationOwnershipTest {
                     request = {
                         assertFalse(invoked)
                         invoked = true
-                        parent.presentViewController(controller, true, completed)
+                        parent.presentViewController(controller, true) {
+                            nativePresentationCompletions++
+                            attachedAtPresentationCompletion = !iosDialogHasNoPresentation(parent, controller)
+                            completed()
+                            stagingRetainedWhileCallbackUnwinds =
+                                session.phase == IosDialogPhase.Dismissing && !controller.isBeingDismissed() &&
+                                !iosDialogHasNoPresentation(parent, controller) &&
+                                NSFileManager.defaultManager.fileExistsAtPath(stagedPath)
+                        }
                     }
                     if (throwAfterScheduling) throw QueuedPresentationProbeFailure()
                 }
@@ -75,17 +91,21 @@ class IosDeferredPresentationOwnershipTest {
                 assertEquals(0, cleanups)
                 assertEquals(0, detaches)
                 assertEquals(0, finishes)
-                assertTrue(NSFileManager.defaultManager.fileExistsAtPath(staged.path!!))
+                assertTrue(NSFileManager.defaultManager.fileExistsAtPath(stagedPath))
                 assertNotNull(request).invoke()
                 request = null
             }
-            waitForNative {
-                session.presentationCompletionObserved && session.phase == IosDialogPhase.Finished &&
-                    iosDialogHasNoPresentation(parent, picker)
+            awaitMain("document export presentation completion") { nativePresentationCompletions > 0 }
+            awaitMain("document export dismissal and session cleanup") {
+                session.phase == IosDialogPhase.Finished && iosDialogHasNoPresentation(parent, picker)
             }
             runOnIdle {
                 assertTrue(invoked)
+                assertEquals(1, nativePresentationCompletions)
+                assertTrue(attachedAtPresentationCompletion)
+                assertTrue(stagingRetainedWhileCallbackUnwinds, "Dismissal must wait until the presentation callback returns")
                 assertTrue(session.presentationCompletionObserved)
+                assertTrue(stagingRemoved)
                 assertEquals(1, cleanups)
                 assertEquals(1, detaches)
                 assertEquals(1, finishes)
@@ -93,7 +113,7 @@ class IosDeferredPresentationOwnershipTest {
                 assertNull(session.controller)
                 assertNull(session.retainedDelegate)
                 assertNull(owner.current)
-                assertFalse(NSFileManager.defaultManager.fileExistsAtPath(staged.path!!))
+                assertFalse(NSFileManager.defaultManager.fileExistsAtPath(stagedPath))
                 assertTrue(NSFileManager.defaultManager.fileExistsAtPath(source.path!!))
                 val next = owner.begin()
                 session.presentationCompleted()

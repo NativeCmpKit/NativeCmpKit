@@ -39,7 +39,15 @@ internal fun presentIosDialog(
     }
     val controller = checkNotNull(session.controller)
     check(controller.presentingViewController == null && !controller.isBeingPresented() && !controller.isBeingDismissed())
-    session.beginPresentation { completed -> dismissOwnedIosDialog(presenter, controller, completed) }
+    session.beginPresentation { completed ->
+        // A finish requested while presenting reaches here from UIKit's presentation callback.
+        // Let that transition unwind before asking the document picker's remote UI to dismiss.
+        dispatch_async(dispatch_get_main_queue()) {
+            if (session.phase == IosDialogPhase.Dismissing) {
+                dismissOwnedIosDialog(presenter, controller, completed)
+            }
+        }
+    }
     try {
         present(controller, session::presentationCompleted)
     } catch (failure: Throwable) {

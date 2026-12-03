@@ -2,6 +2,8 @@ package io.github.apdelrahman1911.nativecmpkit.picker.coil
 
 import coil3.ImageLoader
 import coil3.PlatformContext
+import coil3.decode.DataSource
+import coil3.fetch.SourceFetchResult
 import coil3.request.ErrorResult
 import coil3.request.ImageRequest
 import coil3.request.Options
@@ -23,6 +25,7 @@ import kotlin.coroutines.resume
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -74,11 +77,12 @@ class BrowserFileReadCoilAcceptanceTest {
 
     @Test fun disposingActualCoilRequestDuringLargeReadAbortsAndDetachesTheRealReader() = runTest {
         val probe = BrowserReaderProbe("")
-        val loader = ImageLoader.Builder(context).components { add(KmpFileFetcher.Factory()) }.build()
+        val cap = 8 * 1024 * 1024
+        val loader = ImageLoader.Builder(context).components { add(KmpFileFetcher.Factory(cap)) }.build()
         var cancelled = 0
         var terminal = 0
         val cancellation = CompletableDeferred<Unit>()
-        val request = ImageRequest.Builder(context).data(KmpFile(browserCoilFile("large.bin", 8 * 1024 * 1024)))
+        val request = ImageRequest.Builder(context).data(KmpFile(browserCoilFile("large.bin", cap)))
             .coroutineContext(StandardTestDispatcher(testScheduler))
             .listener(object : ImageRequest.Listener {
                 override fun onCancel(request: ImageRequest) { cancelled++; cancellation.complete(Unit) }
@@ -90,7 +94,8 @@ class BrowserFileReadCoilAcceptanceTest {
             testScheduler.runCurrent()
             val reader = awaitReader(probe)
             assertEquals(FileReader.LOADING, reader.readyState, "Dispose during read, not before fetch or after decoding")
-            assertNotNull(reader.onload)
+            val lateLoad = assertNotNull(reader.onload)
+            val lateAbort = assertNotNull(reader.onabort)
             operation.dispose()
             operation.job.join()
             cancellation.await()
@@ -99,8 +104,11 @@ class BrowserFileReadCoilAcceptanceTest {
             assertEquals(0, terminal)
             assertEquals(1, probe.createdCount)
             assertEquals(1, probe.readCount)
-            assertTrue(reader.readyState != FileReader.LOADING, "The real native read must stop")
+            assertEquals(FileReader.DONE, reader.readyState)
+            assertNull(reader.result, "An aborted read must leave no buffered result")
             assertDetached(reader)
+            lateLoad(Event("load"))
+            lateAbort(Event("abort"))
             browserTask()
             assertEquals(1, cancelled)
             assertEquals(0, terminal, "Late native events must not publish an obsolete result")
@@ -145,12 +153,35 @@ class BrowserFileReadCoilAcceptanceTest {
         }
     }
 
+    @Test fun emptyAndExactCapFilesProduceOneReadableCoilSourceEach() = runTest {
+        val probe = BrowserReaderProbe("")
+        try {
+            for (size in listOf(0, 2 * KmpFileOkioSource.READ_BUFFER_SIZE + 1)) {
+                val file = KmpFile(browserCoilFile("at-cap.bin", size))
+                val result = assertIs<SourceFetchResult>(KmpFileFetcher(file, Options(context), size).fetch())
+                result.source.use { image ->
+                    assertEquals(DataSource.MEMORY, result.dataSource)
+                    val source = image.source()
+                    val split = size / 2
+                    assertContentEquals(ByteArray(split) { it.toByte() }, source.readByteArray(split.toLong()))
+                    assertContentEquals(ByteArray(size - split) { (it + split).toByte() }, source.readByteArray())
+                    assertTrue(source.exhausted())
+                }
+                assertDetached(assertNotNull(probe.lastReader))
+            }
+            assertEquals(2, probe.createdCount)
+            assertEquals(2, probe.readCount)
+        } finally { probe.close() }
+    }
+
     @Test fun browserCapRefusesThePublicFetcherBeforeCreatingAnyReader() = runTest {
         val probe = BrowserReaderProbe("")
         try {
-            val file = KmpFile(browserCoilFile("oversized.bin", 1_025))
-            val failure = kotlin.test.assertFailsWith<IOException> { KmpFileFetcher(file, Options(context), 1_024).fetch() }
-            assertEquals("Browser image exceeds the 1024 byte in-memory limit", failure.message)
+            for (cap in listOf(0, 1_024)) {
+                val file = KmpFile(browserCoilFile("oversized.bin", cap + 1))
+                val failure = assertFailsWith<IOException> { KmpFileFetcher(file, Options(context), cap).fetch() }
+                assertEquals("Browser image exceeds the $cap byte in-memory limit", failure.message)
+            }
             assertEquals(0, probe.createdCount)
             assertEquals(0, probe.readCount)
             assertNull(probe.lastReader)
