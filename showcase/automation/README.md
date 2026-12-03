@@ -40,11 +40,56 @@ python3 -B showcase/automation/functional.py \
 ```
 
 Use `api35-tablet` for Android tablets. Use `iphone-simulator` or
-`ipad-simulator` with `--platform ios`. `functional.py --only` accepts
-comma-separated flow IDs. Review the JSON after execution for passed, failed
-and blocked assertions. Use `record.py` for reviewed captures and
-`record_functional.py` for reviewed assertions. Both take the platform, hosted
-run, attempt and job. Keep each capture in its run directory.
+`ipad-simulator` with `--platform ios`. List suite groups without a connection
+using `python3 -B showcase/automation/functional.py --list-groups`. Append
+`--group system` to the functional command to run just that group, or use
+`--flows permission-camera,file-saver` to select specific flows. The old
+`--only` flag is an alias for `--flows`. With both selectors, the named flows
+must belong to the selected group. Selection follows suite order.
+
+Permission flows on Android clear the disposable Showcase app's state before
+launch, so grants and denial flags from earlier flows cannot affect the checks.
+The seeded files stay in shared storage.
+
+The runner checkpoints each completed flow in `functional-<device>.json`.
+Exit code 0 means all selected applicable flows passed. Exit code 1 means at
+least one selected flow failed or was blocked. On a closed session or HTTP 530,
+the runner exits 2 and reports which flow to resume. Run the same selection
+with `--resume-from <flow>` to continue from that flow, inclusive. Use a fresh
+output directory for a new session and keep the old checkpoint with its own
+capture paths. Group invocations using the same session and output directory
+merge their completed flow results. The workflow accepts 1–60 session minutes
+counted after readiness.
+
+Use `record.py` for reviewed captures and `record_functional.py` for reviewed
+assertions. Both take the platform, hosted run, attempt and job. Record each
+session's output with the matching run metadata.
+
+## Desktop and Browser verification
+
+Run `python3 -B showcase/automation/desktop.py` on a hosted Linux, macOS or
+Windows runner with JDK 17 and the repository build prerequisites. The runner
+uses the pinned Gradle wrapper, selects the existing Showcase UI test class
+and requires a fresh JUnit report with both executed tests. It uses Xvfb on
+Linux when `DISPLAY` is unset. The tests exercise Home search and navigation
+to Known Limitations, and progress-dialog presentation and dismissal.
+
+On a hosted runner, build both web distributions with the pinned wrapper and
+install Python Playwright in a disposable environment. Install its Chromium
+browser or pass `--chromium /path/to/chromium` for an existing browser.
+
+```sh
+./gradlew :sample:web-js:jsBrowserDistribution :sample:web-wasm:wasmJsBrowserDistribution
+python3 -B showcase/automation/browser.py \
+  --js sample/web-js/build/dist/js/productionExecutable \
+  --wasm sample/web-wasm/build/dist/wasmJs/productionExecutable \
+  --output "$SHOWCASE_OUTPUT/browser"
+```
+
+The browser runner serves the two distributions on separate loopback origins.
+It uses the bounds from Compose's screen-reader DOM for real pointer clicks on
+the canvas. Each target must open Adaptive Buttons from Home and update the
+counter twice. Keep the per-target PNG and console verdict with the run.
 
 ## Validate the contract
 
