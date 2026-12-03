@@ -12,6 +12,7 @@ from __future__ import annotations
 import concurrent.futures
 import contextlib
 import dataclasses
+import errno
 import hashlib
 import json
 from pathlib import Path
@@ -69,6 +70,10 @@ class FixtureRefusal(ValueError):
     """A fixed-message bounded protocol refusal, never raw request data."""
 
 
+class EmptyConnection(Exception):
+    """A loopback peer ended or idled out before delivering any HTTP bytes."""
+
+
 @dataclasses.dataclass(frozen=True)
 class Request:
     method: str
@@ -77,7 +82,7 @@ class Request:
     body: bytes
 
 
-def read_request(peer: socket.socket) -> Request:
+def read_request(peer: socket.socket, *, allow_empty: bool = False) -> Request:
     """Read one bounded HTTP/1.x request, no folding/duplicates/chunked bodies."""
     deadline = time.monotonic() + 3.0
     header = bytearray()
@@ -86,8 +91,19 @@ def read_request(peer: socket.socket) -> Request:
         if remaining <= 0 or len(header) >= MAX_HEADERS:
             raise FixtureRefusal("Owned HTTP header budget exceeded")
         peer.settimeout(remaining)
-        part = peer.recv(1)
+        try:
+            part = peer.recv(1)
+        except TimeoutError:
+            if allow_empty and not header:
+                raise EmptyConnection from None
+            raise
+        except ConnectionResetError as failure:
+            if allow_empty and not header and failure.errno == errno.ECONNRESET:
+                raise EmptyConnection from None
+            raise
         if not part:
+            if allow_empty and not header:
+                raise EmptyConnection
             raise FixtureRefusal("Owned HTTP header was incomplete")
         header += part
     try:
@@ -171,7 +187,7 @@ class OwnedContentPolicyFixture:
         self._workers_terminated = False
         self._cleanup_failed = False
         self._failure: BaseException | None = None
-        self._connections = self._control = self._refusals = 0
+        self._connections = self._empty_connections = self._control = self._refusals = 0
         self._admission = threading.BoundedSemaphore(16)
         self._workers = concurrent.futures.ThreadPoolExecutor(max_workers=8, thread_name_prefix="owned-content-policy")
         try:
@@ -315,7 +331,9 @@ class OwnedContentPolicyFixture:
     def _serve(self, peer: socket.socket, origin: int) -> None:
         owned: dict[str, int] | None = None
         try:
-            request = read_request(peer)
+            # WebKit may open a speculative socket and leave it unused. Only
+            # the prebound iOS launch can account for one as transport only.
+            request = read_request(peer, allow_empty=self._launch_environment_issued)
             parts = request.path.strip("/").split("/")
             if len(parts) < 3 or not secrets.compare_digest(parts[0], self._token):
                 raise FixtureRefusal("Foreign fixture nonce or path")
@@ -327,6 +345,9 @@ class OwnedContentPolicyFixture:
             if owned is not None:
                 with self._lock:
                     owned["response_bytes"] += len(wire)
+        except EmptyConnection:
+            with self._lock:
+                self._empty_connections += 1
         except FixtureRefusal:
             with self._lock:
                 self._refusals += 1
@@ -467,7 +488,8 @@ class OwnedContentPolicyFixture:
         """Never includes nonce, URLs, raw PID/environment, bodies or raw headers."""
         with self._lock:
             return {"schema": "nativecmpkit-webview-content-policy-v1", "closed": self._closed,
-                    "connections": self._connections, "control_requests": self._control,
+                    "connections": self._connections, "empty_connections": self._empty_connections,
+                    "control_requests": self._control,
                     "refusals": self._refusals, "owned_sockets": len(self._sockets),
                     "fixture_error": self._failure is not None,
                     "nonce_sha256": self.nonce_sha256,
@@ -619,7 +641,7 @@ def validate_receipt(document: dict, *, bundle_id: str, signed_hash: str, plist_
     mandatory. A positive pure/socket control of this function is not that proof.
     """
     try:
-        fields = {"schema", "closed", "connections", "control_requests", "refusals", "owned_sockets", "fixture_error",
+        fields = {"schema", "closed", "connections", "empty_connections", "control_requests", "refusals", "owned_sockets", "fixture_error",
                   "nonce_sha256", "process_sha256", "native_binding", "cleanup", "methods"}
         identities = (signed_hash, plist_hash, fixture_hash, native_hash, helper_hash, nonce_hash)
         if (not isinstance(document, dict) or set(document) != fields or not isinstance(bundle_id, str) or not BUNDLE.fullmatch(bundle_id) or
@@ -641,11 +663,13 @@ def validate_receipt(document: dict, *, bundle_id: str, signed_hash: str, plist_
             return False
         return (document["schema"] == "nativecmpkit-webview-content-policy-v1" and document["closed"] is True and
                 type(document["connections"]) is int and 0 < document["connections"] <= MAX_CONNECTIONS and
+                type(document["empty_connections"]) is int and 0 <= document["empty_connections"] < document["connections"] and
                 type(document["control_requests"]) is int and 2 * len(selected) <= document["control_requests"] <= MAX_CONTROL and
                 all(type(document[key]) is int and document[key] == 0 for key in ("refusals", "owned_sockets")) and
                 document["fixture_error"] is False and document["nonce_sha256"] == nonce_hash and
                 document["process_sha256"] == process_sha256(native_pid) and
                 complete_native_stages(document["methods"], selected) and
-                document["connections"] == document["control_requests"] + sum(stage["closed"] for method in document["methods"].values() for stage in method["stages"].values()))
+                document["connections"] == document["empty_connections"] + document["control_requests"] +
+                sum(stage["closed"] for method in document["methods"].values() for stage in method["stages"].values()))
     except (ValueError, TypeError, KeyError):
         return False

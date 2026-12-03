@@ -14,6 +14,7 @@ import socket
 import sys
 import time
 import unittest
+from unittest.mock import Mock
 from urllib.parse import urlsplit
 
 SOURCE = Path(__file__).with_name("webview_content_policy_fixture.py")
@@ -429,6 +430,68 @@ class WebViewContentPolicyBindingTest(unittest.TestCase):
         document["methods"]["restore"]["stages"]["final"]["page"] = 1
         self.assertFalse(fixture_module.validate_receipt(document, **arguments,
                                                         selected=fixture_module.IOS_RESTORE_METHODS))
+
+    def test_ios_unused_connection_does_not_block_the_full_content_policy_matrix(self):
+        with Fixture() as fixture:
+            self.bind(fixture)
+            fixture.launch_environment({})
+            with socket.create_connection(("127.0.0.1", fixture.port(0)), timeout=5) as peer:
+                self.assertEqual(b"", peer.recv(1))  # Idle connection reaches the fixture's read deadline.
+            self.complete_socket_matrix(fixture)
+            arguments = self.arguments(fixture)
+        document = fixture.receipt()
+        self.assertTrue(fixture_module.validate_receipt(document, **arguments))
+        self.assertEqual(1, document["empty_connections"])
+        document["empty_connections"] = 0
+        self.assertFalse(fixture_module.validate_receipt(document, **arguments))
+
+    def test_ios_empty_eof_is_counted_only_after_the_owned_launch_handoff(self):
+        for launched in (False, True):
+            with self.subTest(launched=launched), Fixture(methods=fixture_module.IOS_RESTORE_METHODS) as fixture:
+                self.bind(fixture)
+                if launched:
+                    fixture.launch_environment({})
+                with socket.create_connection(("127.0.0.1", fixture.port(0)), timeout=5) as peer:
+                    peer.shutdown(socket.SHUT_WR)
+                    if launched:
+                        self.assertEqual(b"", peer.recv(1))
+                    else:
+                        self.assertTrue(peer.recv(4096).startswith(b"HTTP/1.1 409"))
+                document = fixture.receipt()
+                self.assertEqual(1, document["connections"])
+                self.assertEqual(int(launched), document["empty_connections"])
+                self.assertEqual(0, document["control_requests"])
+                self.assertEqual(int(not launched), document["refusals"])
+
+    def test_ios_only_accepts_a_connection_reset_before_any_request_bytes(self):
+        reset = ConnectionResetError(errno.ECONNRESET, "Controlled connection reset")
+        peer = Mock(spec=socket.socket)
+        peer.recv.side_effect = [reset]
+        with self.assertRaises(fixture_module.EmptyConnection):
+            fixture_module.read_request(peer, allow_empty=True)
+        peer.recv.side_effect = [b"G", reset]
+        with self.assertRaises(ConnectionResetError):
+            fixture_module.read_request(peer, allow_empty=True)
+        peer.recv.side_effect = [OSError(errno.EACCES, "Controlled unrelated failure")]
+        with self.assertRaises(PermissionError):
+            fixture_module.read_request(peer, allow_empty=True)
+
+    def test_ios_header_timeout_after_receiving_bytes_still_fails_the_fixture(self):
+        fixture = Fixture(methods=fixture_module.IOS_RESTORE_METHODS)
+        try:
+            self.bind(fixture)
+            fixture.launch_environment({})
+            open_method(fixture, "restore")
+            with socket.create_connection(("127.0.0.1", fixture.port(0)), timeout=5) as peer:
+                peer.sendall(b"GET /unfinished")
+                self.assertEqual(b"", peer.recv(1))
+            with self.assertRaises(http.client.RemoteDisconnected):
+                round_trip(fixture.control_url(f"done/restore/{PID}"))
+        finally:
+            with self.assertRaises(AssertionError) as cleanup:
+                fixture.close()
+        self.assertIsInstance(cleanup.exception.__cause__, TimeoutError)
+        self.assertFalse(fixture.receipt()["methods"]["restore"]["done"])
 
     def test_bind_refuses_missing_actual_source_or_malformed_installed_identity(self):
         with Fixture() as fixture:

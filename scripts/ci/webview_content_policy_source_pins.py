@@ -2,7 +2,7 @@
 """Exact NativeCmpKit routing inputs and preserved predecessor manifests."""
 
 CONTRACT_INPUT_SHA256 = {
-    "scripts/ci/webview_content_policy_native_focus.py": "35e74ec77980f6f3417407894c434dae1ff2c337f85e802e543f18bbf39cba34",
+    "scripts/ci/webview_content_policy_native_focus.py": "b02a9a9df8600367e0009cc673465b56ef32c481877778b7f276e7fbec7a7a45",
     "scripts/ci/ios_ui_application.py": "7354cdf67f5501bc44e9c6eb64012d92c6a61c86af837bfcc692bfacd71aed48",
     "scripts/ci/fixtures/webview-content-policy-routing-source-inverse.json": "c44400087570740d3248704c2165c3222229f2c05ff1a2a3840dbda9aa04b916",
     "scripts/ci/fixtures/webview-current-contract667-source-inverse.json": "56574379b6d9621e8b72009cad3551115401b860250f5c40af23bf3be279f937",

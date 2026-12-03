@@ -30,10 +30,10 @@ CURRENT_INPUTS = {
     "scripts/ci/fixtures/webview-content-policy-routing-source-inverse.json": "c44400087570740d3248704c2165c3222229f2c05ff1a2a3840dbda9aa04b916",
     "scripts/ci/fresh-tests.init.gradle.kts": "9f49a87337d3314c89efeb572c029bb12bf8c876a2ceb5d893a7d686f4780abc",
     "scripts/ci/ios_ui_application.py": "7354cdf67f5501bc44e9c6eb64012d92c6a61c86af837bfcc692bfacd71aed48",
-    "scripts/ci/test_webview_content_policy_fixture.py": "6aed731e17fd72fc5d60fbeac08a6a93b714ad614456c34854af817d0d0579c1",
+    "scripts/ci/test_webview_content_policy_fixture.py": "b02b05627089ccb184a4ee655c7eed0ee2d92cf65875173498e2c0c1fe6ca1e2",
     "scripts/ci/tests/test_cookie_common_jdk_scope681.py": "2b99db111c0d21b7024ed4a1e50d68d013c04d80d1d64d66207edd393c491e0a",
     "scripts/ci/tests/test_cookie_wire_fixtures671.py": "78c35d4394246a5cfd31ef6ed859b1552a5121cc93021a16aa2e86a4e53bf606",
     "scripts/ci/tests/test_cookie_wire_middleware671.cjs": "ead842346b7b1a9807370640eb76505f415ebbfc51462c7445715fc899866f68",
-    "scripts/ci/webview_content_policy_fixture.py": "77b73b9bca3a479ce8c16f7a4c8e596520514a3e4057ce30efc18953d10f5fe9",
+    "scripts/ci/webview_content_policy_fixture.py": "21ee7d086ced676f5a2d3db8111fb72bb9e589b0042fbc7dfc86bcb7459ddfe9",
     "scripts/ci/webview_content_policy_source_projection.py": "7b1d5b8f4f69ce46024c38a914f5d81dfdf00dccd51f12c80cc7d5e5429c4803",
 }
