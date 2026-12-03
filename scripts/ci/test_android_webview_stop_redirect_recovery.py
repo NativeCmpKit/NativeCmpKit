@@ -142,8 +142,9 @@ class AndroidWebViewStopRedirectRecoveryControls(unittest.TestCase):
         begin = source_guard.body_after(contracts, "internal fun WebViewState.beginRequest(")
         accept = source_guard.body_after(contracts, "internal fun WebViewState.acceptContent(")
         self.assertIn("requestedUrl = url", begin)
-        self.assertIn('beginRequest((content as? WebContent.Url)?.url?.takeUnless {\n'
+        self.assertIn('val url = (content as? WebContent.Url)?.url?.takeUnless {\n'
                       '        platform == WebContentPlatform.Desktop && it.startsWith("data:", ignoreCase = true)', accept)
+        self.assertIn("beginRequest(url, rejected = unsupported.isNotEmpty())", accept)
         for block in (load_url, load, navigation):
             self.assertFalse(re.search(r"\bstate\.content\s*=", block))
         for block in (begin, accept):

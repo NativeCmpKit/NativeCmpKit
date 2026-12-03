@@ -121,6 +121,7 @@ class AdaptiveControlsNativeMatrixSourceTests(unittest.TestCase):
         self.assertEqual([
             "pre26EmptyAndPopulatedItemsRenderMaterialSlotsAndCallerPlacement",
             "ios26EmptyItemsRenderMaterialSlotsAndCallerPlacement",
+            "ios26PopulatedItemsReplaceFallbackAndRemovingItemsRestoresIt",
         ], methods(toolbar))
         for fragment in ("includePopulatedItems = true", "includePopulatedItems = false", "AdaptiveToolbar(expanded.value",
                          "UIKitUIBarButtonItem.title", "expanded.value = false", "mainCompositions > beforeCollapsed",
@@ -135,7 +136,7 @@ class AdaptiveControlsNativeMatrixSourceTests(unittest.TestCase):
     def test_accepted_first_eight_liquid_bodies_match_the_namespace_migration_and_compile_is_opt_in(self):
         text = source("iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/controls/LiquidGlassControlTest.kt")
         prefix = text.split("    @Test fun cancellationAcceptanceSecondPointerHandoffCommitsOnlyAtTheFinalUp()", 1)[0]
-        self.assertEqual("ecd1e95de08970792f4c27741fe424ede5fd8d4e1b860b17c859416f2bcf7e84",
+        self.assertEqual("fd08bb087ab9ac78d8b6022c4d8c5148d02c2bd09fec5ada659130ebf2200749",
                          hashlib.sha256(prefix.encode()).hexdigest())
         self.assertEqual(8, len(methods(prefix)))
         init = (ROOT / "scripts/ci/adaptive_controls_compile.init.gradle.kts").read_text()

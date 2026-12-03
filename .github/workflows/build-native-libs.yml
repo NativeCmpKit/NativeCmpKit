@@ -920,7 +920,17 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome)"
           xvfb-run -a ./gradlew jsBrowserTest wasmJsBrowserTest \
             :sample:web-js:compileKotlinJs :sample:web-wasm:compileKotlinWasmJs \
+            -x :sample:common:wasmJsBrowserTest \
             --continue --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
+      - name: Run Showcase Wasm browser tests with a dedicated compiler heap
+        if: ${{ !cancelled() && inputs.profile == 'identity-linux-browser' }}
+        run: |
+          export CHROME_BIN="$(command -v google-chrome)"
+          ./gradlew --stop
+          xvfb-run -a ./gradlew :sample:common:wasmJsBrowserTest \
+            '-Dorg.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8' \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            --no-daemon --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
       - name: Recheck browser camera baseline parser
         if: inputs.profile == 'identity-linux-browser-camera'
         run: |

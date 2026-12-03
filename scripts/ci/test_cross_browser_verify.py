@@ -141,6 +141,42 @@ class CrossBrowserVerifyTests(unittest.TestCase):
         self.assertEqual(cmd, ["/usr/bin/safaridriver", "-p", "4444"])
         self.assertEqual(caps["alwaysMatch"]["browserName"], "safari")
 
+    def test_safari_suite_sets_window_rectangle_and_enables_focus_for_js(self) -> None:
+        client = cbv.WebDriverClient("http://127.0.0.1:9")
+        client.session_id = "sid"
+        with mock.patch.object(client, "_req", return_value={"value": True}) as request, \
+                mock.patch.object(cbv, "verify_sample_bundle", return_value={"passed": True}) as sample:
+            responses = [True, "Safari", *([{"aligned": True}] * 4), {"detached": True}, []]
+            with mock.patch.object(client, "execute_sync", side_effect=responses), \
+                    mock.patch.object(client, "execute_async", return_value={}):
+                cbv.run_suite(client, "http://127.0.0.1:9", "safari", True, False)
+        request.assert_any_call("POST", "/session/sid/window/rect", {"width": 1280, "height": 900})
+        self.assertEqual(request.call_args_list[1].args[1], "/session/sid/window/rect")
+        sample.assert_called_once_with(
+            client, "http://127.0.0.1:9/sample-js/index.html", "sample:web-js", focus_canvas=True
+        )
+
+    def test_safari_focuses_canvas_once_before_checking_destination_and_errors(self) -> None:
+        client = mock.Mock(spec=cbv.WebDriverClient)
+        client.session_id = "sid"
+        canvas = {"hasCanvas": True, "canvasWidth": 1200, "canvasHeight": 800, "errors": []}
+        waiting = {**canvas, "hasHomeButtonNode": False}
+        ready = {**canvas, "hasHomeButtonNode": True, "homeButtonCenter": {"x": 200, "y": 300}}
+        client.execute_sync.side_effect = [
+            None, waiting, waiting, True, waiting, ready, {"navigatedToButtons": True}, ["post-click error"]
+        ]
+        with mock.patch("time.sleep"), mock.patch(
+            "time.monotonic", side_effect=[0, 1, 1, 10, 10, 11, 12, 12, 12, 12]
+        ):
+            result = cbv.verify_sample_bundle(client, "http://127.0.0.1:9/", "sample:web-js", focus_canvas=True)
+        scripts = [call.args[0] for call in client.execute_sync.call_args_list]
+        self.assertIn("canvas.focus(", scripts[3])
+        self.assertEqual(1, sum("canvas.focus(" in script for script in scripts))
+        self.assertTrue(result["canvas_focus_attempted"])
+        self.assertTrue(result["interaction_verified"])
+        self.assertFalse(result["passed"])
+        self.assertEqual(["post-click error"], result["errors"])
+
     def test_verify_sample_bundle_fails_when_ui_disappears_or_post_click_errors_occur(self) -> None:
         base_canvas = {
             "readyState": "complete",

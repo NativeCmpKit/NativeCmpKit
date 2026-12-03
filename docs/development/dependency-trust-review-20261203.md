@@ -193,6 +193,14 @@ Node's MIT terms and separate bundled dependency terms. Yarn 1.22.22 supplies a
 BSD-2-Clause notice. Maven component rows with remaining license gaps are
 explicitly marked in the appendix.
 
+The owner explicitly approved retaining `org.sonatype.oss:oss-parent:4` on
+2026-12-03 with its residual exact-version licensing uncertainty. The immutable
+parent POM comes from `sqlite4java:1.0.392` in Robolectric's Android host-test
+graph. Central lists `1.0.392` as the latest sqlite4java release, and
+Robolectric `4.18` still uses it. The owner decision clears retention for
+implementation. The exact grant and the remaining BUILD-007 acceptance items
+stay open. [Dependency advisory and license triage](dependency-advisory-triage-20261203.md)
+
 | Component | Observed role | OSV records and CVE aliases |
 |---|---|---|
 | `com.google.guava:guava 33.4.0-jre` | Maven, transitive | [GHSA-xxph-c9ww-hj94](https://osv.dev/vulnerability/GHSA-xxph-c9ww-hj94) (CVE-2026-102554) |
@@ -1721,7 +1729,7 @@ org.slf4j:slf4j-bom | 2.0.18 | metadata | MIT
 org.slf4j:slf4j-parent | 1.7.30 | metadata | MIT License
 org.slf4j:slf4j-parent | 2.0.17 | metadata | MIT
 org.slf4j:slf4j-parent | 2.0.18 | metadata | MIT
-org.sonatype.oss:oss-parent | 4 | metadata | unresolved
+org.sonatype.oss:oss-parent | 4 | parent POM for sqlite4java 1.0.392 | exact grant unresolved, retention approved by owner 2026-12-03
 org.sonatype.oss:oss-parent | 7 | metadata | unresolved
 org.sonatype.oss:oss-parent | 9 | metadata | unresolved
 org.tensorflow:tensorflow-lite-metadata | 0.2.0 | transitive | The Apache Software License, Version 2.0

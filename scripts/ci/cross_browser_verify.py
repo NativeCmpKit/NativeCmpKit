@@ -365,6 +365,10 @@ class WebDriverClient:
         assert self.session_id is not None
         self._req("POST", f"/session/{self.session_id}/url", {"url": url})
 
+    def set_window_rect(self, width: int, height: int) -> None:
+        assert self.session_id is not None
+        self._req("POST", f"/session/{self.session_id}/window/rect", {"width": width, "height": height})
+
     def execute_sync(self, script: str, args: list[Any] | None = None) -> Any:
         assert self.session_id is not None
         return self._req(
@@ -451,7 +455,9 @@ def build_driver_command_and_caps(
     raise ValueError(f"Unsupported browser: {browser}")
 
 
-def verify_sample_bundle(client: WebDriverClient, url: str, label: str, wait_seconds: float = 45.0) -> dict[str, Any]:
+def verify_sample_bundle(
+    client: WebDriverClient, url: str, label: str, wait_seconds: float = 45.0, *, focus_canvas: bool = False
+) -> dict[str, Any]:
     client.navigate(url)
     started = time.monotonic()
     client.execute_sync(
@@ -463,6 +469,7 @@ def verify_sample_bundle(client: WebDriverClient, url: str, label: str, wait_sec
     )
     deadline = started + wait_seconds
     canvas_info: dict[str, Any] | None = None
+    canvas_focus_attempted = False
     while time.monotonic() < deadline:
         info = client.execute_sync(
             """
@@ -501,6 +508,25 @@ def verify_sample_bundle(client: WebDriverClient, url: str, label: str, wait_sec
         if info and info.get("hasCanvas") and info.get("canvasWidth", 0) > 0 and info.get("canvasHeight", 0) > 0:
             if info.get("hasHomeButtonNode"):
                 break
+        if (focus_canvas and not canvas_focus_attempted and info and info.get("hasCanvas")
+                and not info.get("hasHomeButtonNode") and time.monotonic() - started >= 10):
+            client.execute_sync(
+                """
+                function focusCanvas(root) {
+                  const canvas = root.querySelector('canvas');
+                  if (canvas) {
+                    canvas.focus({preventScroll: true});
+                    return true;
+                  }
+                  for (const el of root.querySelectorAll('*')) {
+                    if (el.shadowRoot && focusCanvas(el.shadowRoot)) return true;
+                  }
+                  return false;
+                }
+                return focusCanvas(document);
+                """
+            )
+            canvas_focus_attempted = True
         time.sleep(0.5)
 
     assert canvas_info is not None
@@ -587,6 +613,7 @@ def verify_sample_bundle(client: WebDriverClient, url: str, label: str, wait_sec
         "elapsed_ms": elapsed_ms,
         "passed": passed,
         "interaction_verified": interaction_verified,
+        "canvas_focus_attempted": canvas_focus_attempted,
         "interaction_detail": interaction_detail,
         **canvas_info,
     }
@@ -600,6 +627,8 @@ def run_suite(
     check_wasm_sample: bool,
 ) -> dict[str, Any]:
     client.set_timeouts(script_ms=25000, page_load_ms=30000)
+    if browser == "safari":
+        client.set_window_rect(width=1280, height=900)
     client.navigate(f"{base_url}/harness.html")
 
     # Wait for iframe to load
@@ -646,7 +675,9 @@ def run_suite(
     # 4. Showcase Web JS / WasmJS bundles (optional)
     samples: list[dict[str, Any]] = []
     if check_js_sample:
-        samples.append(verify_sample_bundle(client, f"{base_url}/sample-js/index.html", "sample:web-js"))
+        samples.append(verify_sample_bundle(
+            client, f"{base_url}/sample-js/index.html", "sample:web-js", focus_canvas=browser == "safari"
+        ))
     if check_wasm_sample:
         samples.append(verify_sample_bundle(client, f"{base_url}/sample-wasm/index.html", "sample:web-wasm"))
 

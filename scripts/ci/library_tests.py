@@ -567,7 +567,8 @@ UI_APPLICATION_FOCUS_SPECS = {
                 "declared_methods": (*IOS_MAIN_RANGE_METHODS,
                                      "malformedNativeCallbacksDoNotChangeTheRange",
                                      "injectedLocalesAndZonesKeepGregorianBoundedRangeIdentity",
-                                     "singleAndWheelsUseCapturedGregorianSelectionAndBounds"),
+                                     "singleAndWheelsUseCapturedGregorianSelectionAndBounds",
+                                     "changingEndpointsKeepsRuleWorkBoundedByTheVisibleWindow"),
             },
             {
                 "classname": "io.github.apdelrahman1911.nativecmpkit.ui.utils.SystemVersionTest",
@@ -587,7 +588,9 @@ UI_APPLICATION_FOCUS_SPECS = {
                                      "barLivesInsideItsHostAndContinuesMeasuringAfterLayoutChanges",
                                      "realNativeBarsRemainChildrenOfTheirHostAcrossLayoutAndReattachment",
                                      "stableLayoutsDoNotSpinButLaterGeometryAndTraitInvalidationStillMeasure",
-                                     "callbackInstalledAfterEarlyLayoutReceivesTheCurrentHeight"),
+                                     "callbackInstalledAfterEarlyLayoutReceivesTheCurrentHeight",
+                                     "tabBarConfigurationAppliesExplicitTintsAndRestoresNativeDefaults",
+                                     "nestedScaffoldSwitchesBetweenDifferentBarsAndNoBars"),
             },
             {**IOS_ALERT_LIFECYCLE_GROUP, "methods": (IOS_MAIN_ALERT_METHOD,)},
         ),
@@ -3132,11 +3135,11 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         if (len(methods) != len(PICKER_LIFETIME_METHODS) or set(methods) != set(PICKER_LIFETIME_METHODS) or
                 "class NativePickerComposeLifetimeTest" not in source or
                 "package io.github.apdelrahman1911.nativecmpkit.picker" not in source or PICKER_LIFETIME_SOURCE not in selected[0]["test_source_files"]):
-            raise ValueError("Picker Compose/JNI declarations changed; review the exact six-method batch")
+            raise ValueError("Picker Compose/JNI declarations changed; review the exact seven-method batch")
         result["explicit_test_focus"] = focus
         selected[0]["test_filter"] = PICKER_LIFETIME_CLASS
         selected[0]["required_testcases"] = picker_lifetime_identities()
-        result["scope"] = "Six exact related Compose/JNI ownership/cancellation/settings methods; three actual private GTK dialogs only on Linux, explicitly N/A elsewhere; raw-parent/Wayland/AppKit/Windows-dialog acquisition remains independent IO-023"
+        result["scope"] = "Seven exact related Compose/JNI ownership/cancellation/settings/unsupported-parent methods; three actual private GTK dialogs only on Linux, explicitly N/A elsewhere; raw-parent/Wayland/AppKit/Windows-dialog acquisition remains independent IO-023"
     elif focus == BROWSER_COIL_READ_FOCUS:
         source = safe_path(root, BROWSER_COIL_READ_SOURCE).read_text(encoding="utf-8")
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
@@ -4359,7 +4362,7 @@ def collect_reports(root: Path, test_plan: dict, started_ns: int, ended_ns: int,
             actual = {(c["classname"], c["name"]) for c in module_cases}
             scenarios, policy_errors = native_test_policy.picker_compose_cases(module_cases, host_system or platform.system())
             if len(module_cases) != len(required) or actual != required:
-                policy_errors.append("Picker XML must contain exactly all six selected methods, no duplicate/foreign/missing methods")
+                policy_errors.append("Picker XML must contain exactly all seven selected methods, no duplicate/foreign/missing methods")
         elif boundary_focus and test_plan["explicit_test_focus"] in WEBVIEW_LIFETIME_FOCUSES:
             required = {(c["classname"], c["name"]) for c in expected["required_testcases"]}
             actual = {(c["classname"], c["name"]) for c in module_cases}

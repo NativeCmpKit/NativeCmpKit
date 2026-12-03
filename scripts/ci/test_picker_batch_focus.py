@@ -18,8 +18,9 @@ class PickerBatchFocusTests(unittest.TestCase):
         return r.plan(r.ROOT, "desktop", only_modules=("nativecmpkit-file-picker",), focus=r.PICKER_LIFETIME_FOCUS)
 
     def cases(self, host="Linux"):
-        return [{**case, "status": "passed" if host == "Linux" or index < 3 else "skipped"}
-                for index, case in enumerate(r.picker_lifetime_identities())]
+        return [{**case, "status": "skipped" if host != "Linux" and
+                 case["name"].removesuffix("[desktop]") in policy.PICKER_LINUX_PORTAL_METHODS else "passed"}
+                for case in r.picker_lifetime_identities()]
 
     def collect(self, cases=None, host="Linux", stale=False, marker=1):
         plan = self.plan()
@@ -52,7 +53,7 @@ class PickerBatchFocusTests(unittest.TestCase):
         self.assertEqual(11, len(matrix.matrix("all")["include"]))
         self.assertTrue(all("test-focus" not in row for row in matrix.matrix("all")["include"]))
 
-    def test_six_exact_declared_methods_use_one_owned_library_filter_and_no_complete_suite_claim(self):
+    def test_seven_exact_declared_methods_use_one_owned_library_filter_and_no_complete_suite_claim(self):
         plan = self.plan()
         self.assertTrue(r.validate_test_focus(plan))
         self.assertFalse(plan["complete_suite_requested"])
@@ -61,13 +62,13 @@ class PickerBatchFocusTests(unittest.TestCase):
                          r.gradle_command("desktop", plan)[-3:])
         result = self.collect()
         self.assertEqual([], result["errors"])
-        self.assertEqual(6, result["totals"]["executed"])
+        self.assertEqual(7, result["totals"]["executed"])
 
     def test_native_host_na_is_exactly_three_portal_methods_not_missing_renderer_or_general_ui_skips(self):
         for host in ("Darwin", "Windows"):
             result = self.collect(host=host)
             self.assertEqual([], result["errors"])
-            self.assertEqual(3, result["totals"]["passed"])
+            self.assertEqual(4, result["totals"]["passed"])
             self.assertEqual(3, result["totals"]["not_applicable"])
             self.assertEqual(0, result["totals"]["unexpected_skipped"])
             self.assertTrue(self.collect(self.cases("Linux"), host=host)["errors"])

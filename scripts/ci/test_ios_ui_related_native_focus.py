@@ -59,7 +59,7 @@ class RelatedUiNativeSpecificationControls(unittest.TestCase):
             adaptive.BASE + "utils/InteractiveHighlightResourceLifecycleTest.kt",
             adaptive.BASE + "button/LiquidButtonConstructionTraceTest.kt",
             adaptive.BASE + "utils/UiDragShaderTestHost.kt", adaptive.BASE + "internal/PointerCancellation.kt"}, set(union))
-        for focus, count in zip(related.FOCUSES, (8, 14)):
+        for focus, count in zip(related.FOCUSES, (9, 15)):
             groups = related.focus_spec(focus)["groups"]
             declared = [re.findall(r"@Test\s+fun\s+(\w+)\s*\(", (ROOT / group["source"]).read_text()) for group in groups]
             self.assertEqual(count, sum(map(len, declared)))

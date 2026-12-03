@@ -31,15 +31,15 @@ ANDROID_SOURCE = "nativecmpkit-webview/src/androidMain/kotlin/io/github/apdelrah
 ANDROID_PREIMAGE_SHA256 = "130c46efe44e30a7f88b4c8d3b7a03f92169ee646a63f6468405db3ae82551e1"
 ANDROID_PREIMAGE = "                this.pageTitle = it[pageTitleKey] as String?\n                this.lastLoadedUrl = it[lastLoadedUrlKey] as String?\n"
 ANDROID_POSTIMAGE = "                // Native history is not a displayed document. Actual native callbacks\n                // repopulate metadata; never paint an old title/URL over a new blank view.\n"
-# Complete renamed images from 18e1978d with reviewed WebView and build updates.
+# Exact source inputs including the reviewed WebView updates merged in d54fc2505.
 UNCHANGED_INPUTS = {
-    "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebViewContracts.kt": "4476eb5ee9bf590b121e29c8a95e2e3cd31d6e96260c999953da19b6c67460ca",
-    "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.kt": "f690e412f95a3b9a08eec97b7d6f751cd8f6da20befbc1c31e6bfc5c8b5e951e",
+    "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebViewContracts.kt": "99b747dd5d14f3fdb0b03f86bfdaaf881a1827fcec95c19f79cc946fb61f6896",
+    "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.kt": "deb6624a24e3ebf2c21bb02b9c96565eb70b1f5d3ee5ff166d49c527680b9d86",
     # Reviewed iOS media-capture delegate ownership and caller forwarding.
-    "nativecmpkit-webview/src/iosMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.ios.kt": "8350f37fc47186a0c39e902e8d51f18b24ab701d8e1c8a41495c7d0d850508e8",
+    "nativecmpkit-webview/src/iosMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.ios.kt": "41008d63db04f9374ba7bd8903799e415b8d5ea7bb5d328981d6a569be967f28",
     # The reviewed 9c41ee7a8 JavaFX startup change precedes these navigation checks.
-    "nativecmpkit-webview/src/desktopMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.desktop.kt": "7a18e54b44b4065c90f3a668c82e42bb7a80760ae977da7eae45a0c0e00839c1",
-    "nativecmpkit-webview/src/webMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.web.kt": "7f84bda8a1f50b96b4a8c498f4e377d009664036fcfa203707b73180064b95b8",
+    "nativecmpkit-webview/src/desktopMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.desktop.kt": "df58271e9f1dd28cd54f2df265bcf7b866fdc8d26add981db4e5b62572645545",
+    "nativecmpkit-webview/src/webMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.web.kt": "4d91c93c31e96f3fa8a2d4f4701eefeab214a441e22ffcb9618105278689ff82",
     "scripts/ci/ios_webview_request_fixture.py": "caa5842043e012622d8ab05ffdfc61e4382238c5760a3b18db81639908dd4649",
     # Reviewed opt-in JavaFX fallback wiring in cae1fa80e.
     "nativecmpkit-webview/build.gradle.kts": "85c04271c2365500ea3ea601a7199646f9764c8878c0895cfbdba9c4a9eac371",
@@ -112,6 +112,8 @@ class WebViewContentPolicyNewSourceTest(unittest.TestCase):
         self.assertEqual(1, text.count(ANDROID_POSTIMAGE))
         # Peel the later visible-commit title gate before comparing the older saver change.
         changes = (
+            # The independently reviewed rejected-request state landed in ad302cf26.
+            ("    internal actual var isCurrentRequestRejected by mutableStateOf(false)\n\n", ""),
             ("""        state.viewState?.let {
             // A restored history title can arrive before any document is rendered.
             state.awaitingRestoredDocument = true

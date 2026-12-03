@@ -17,7 +17,9 @@ LEGACY_WEB_SAVER = "nativecmpkit-file-picker/src/webMain/kotlin/io.github.apdelr
 class SampleFileSaverFeedbackSourceTests(unittest.TestCase):
     def test_actual_sample_callback_copies_all_structured_feedback_fields_and_does_not_wait_on_legacy_result(self):
         source = (ROOT / SAMPLE).read_text()
-        for fragment in ("val saverLauncher = rememberFileSaverEventLauncher(", "onEvent = { event ->",
+        for fragment in ("rememberSave = { onEvent ->", "val launcher = rememberFileSaverEventLauncher(onEvent = onEvent)",
+                         'launcher.launch(bytes = bytes, baseName = name, extension = "png")',
+                         "val save = rememberSave { event ->",
                          "val feedback = event.toSampleSaverFeedback()", "isSaving = feedback.isSaving",
                          "saveFailed = feedback.failed", "saveMessage = feedback.message",
                          "is FileSaverEvent.Saved ->", "FileSaverEvent.Cancelled ->",
