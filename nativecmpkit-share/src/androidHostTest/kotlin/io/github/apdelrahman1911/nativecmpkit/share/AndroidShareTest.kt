@@ -162,6 +162,29 @@ class AndroidShareTest {
         } }
     }
 
+    @Test fun everyShareIntentKeepsOptionalSubjectSeparateFromItsPayload() {
+        installProvider()
+        withFile { first -> withFile { second ->
+            val uris = listOf(second, first).map { FileProvider.getUriForFile(application, authority, it) }
+            for (subject in listOf(null, "", "Mail subject – π")) {
+                val text = "original body"
+                val url = "https://example.invalid/path?query=%20"
+                val textIntent = ShareContent.Text(text, subject).toShareIntent(application, options)
+                val urlIntent = ShareContent.Url(url, subject).toShareIntent(application, options)
+                val fileIntent = ShareContent.File(KmpFile(uris[0]), "text/plain", subject).toShareIntent(application, options)
+                val filesIntent = ShareContent.Files(uris.map(::KmpFile), "text/plain", subject).toShareIntent(application, options)
+                for (intent in listOf(textIntent, urlIntent, fileIntent, filesIntent)) {
+                    assertEquals(subject != null, intent.hasExtra(Intent.EXTRA_SUBJECT))
+                    assertEquals(subject, intent.getStringExtra(Intent.EXTRA_SUBJECT))
+                }
+                assertEquals(text, textIntent.getStringExtra(Intent.EXTRA_TEXT))
+                assertEquals(url, urlIntent.getStringExtra(Intent.EXTRA_TEXT))
+                assertEquals(uris[0], fileIntent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))
+                assertEquals(uris, filesIntent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)?.toList())
+            }
+        } }
+    }
+
     @Test fun missingProviderAndOutsideConfiguredRootAreExplicitFailures() {
         withFile { file ->
             val content = ShareContent.File(KmpFile(Uri.fromFile(file)), "text/plain")

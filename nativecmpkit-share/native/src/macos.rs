@@ -252,8 +252,9 @@ fn finish_on_main(id: i64, result: i32) {
 }
 
 fn finish_later(id: i64, result: i32) {
-    registry().observe(id, result);
-    dispatch_main(id, move || finish_on_main(id, result));
+    if registry().observe(id, result) {
+        dispatch_main(id, move || finish_on_main(id, result));
+    }
 }
 
 unsafe fn request_id(this: *const AnyObject) -> Option<i64> {

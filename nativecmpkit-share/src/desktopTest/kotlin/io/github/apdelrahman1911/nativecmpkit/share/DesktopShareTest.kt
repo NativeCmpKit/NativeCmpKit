@@ -3,6 +3,7 @@
 package io.github.apdelrahman1911.nativecmpkit.share
 
 import io.github.apdelrahman1911.nativecmpkit.io.KmpFile
+import io.github.apdelrahman1911.nativecmpkit.share.platform.NativeShareBridge
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.*
 import java.io.File
@@ -85,6 +86,117 @@ class DesktopShareTest {
         assertTrue(copied.isEmpty())
         assertEquals(ShareOutcome.CopiedToClipboard, safeDesktopShareFallback(content, true) { copied += it })
         assertEquals(listOf(content.url), copied)
+    }
+
+    @Test fun textFallbackCopiesTheBodyWithoutSubjectMetadata() {
+        val content = ShareContent.Text("original body", "subject")
+        val copied = mutableListOf<String>()
+        assertEquals(ShareOutcome.CopiedToClipboard, safeDesktopShareFallback(content, true, copied::add))
+        assertEquals(listOf(content.text), copied)
+    }
+
+    @Test fun nativeRequestsKeepSubjectSeparateFromEveryPayload() = runTest {
+        val first = File("résumé.txt").absoluteFile
+        val second = File("second.bin").absoluteFile
+        for (subject in listOf(null, "", "Mail subject – π")) {
+            suspend fun assertRequest(
+                content: ShareContent,
+                text: String? = null,
+                url: String? = null,
+                files: List<File> = emptyList(),
+            ) {
+                val released = mutableListOf<Long>()
+                val result = shareWithNative(content, ShareOptions(),
+                    beginShareSheet = { actualText, actualUrl, paths, actualSubject, window ->
+                        assertEquals(text, actualText)
+                        assertEquals(url, actualUrl)
+                        assertContentEquals(files.map { it.absolutePath }.toTypedArray(), paths)
+                        assertEquals(subject, actualSubject)
+                        assertEquals(NativeShareBridge.FOCUSED_WINDOW, window)
+                        17L
+                    },
+                    takeShareResult = { id ->
+                        assertEquals(17L, id)
+                        NativeShareBridge.RESULT_SUCCESS
+                    },
+                    cancelShare = { released += it },
+                )
+                assertEquals(ShareOutcome.Completed, result)
+                assertEquals(listOf(17L), released)
+            }
+
+            val text = "original body"
+            val url = "https://example.invalid/path?query=%20"
+            assertRequest(ShareContent.Text(text, subject), text = text)
+            assertRequest(ShareContent.Url(url, subject), url = url)
+            assertRequest(ShareContent.File(KmpFile(first), "text/plain", subject), files = listOf(first))
+            val ordered = listOf(second, first, second)
+            assertRequest(
+                ShareContent.Files(ordered.map(::KmpFile), "application/octet-stream", subject), files = ordered,
+            )
+        }
+    }
+
+    @Test fun nativeDismissalAndServiceFailureStayTerminalWithoutClipboardFallback() = runTest {
+        for ((status, expected) in listOf(
+            NativeShareBridge.RESULT_DISMISSED to ShareOutcome.Dismissed,
+            NativeShareBridge.RESULT_FAILED to ShareOutcome.Failed(ShareFailureReason.Platform, "Native sharing failed"),
+        )) {
+            val released = mutableListOf<Long>()
+            val result = resolveDesktopShare(
+                ShareContent.Text("original body"), ShareOptions(), isSupported = { true },
+                nativeShare = { content, options ->
+                    shareWithNative(content, options,
+                        beginShareSheet = { _, _, _, _, _ -> 17L },
+                        takeShareResult = { status },
+                        cancelShare = { released += it },
+                    )
+                },
+                copyText = { error("A native terminal outcome must not copy the body") },
+            )
+            assertEquals(expected, result)
+            assertEquals(listOf(17L), released)
+        }
+    }
+
+    @Test fun nativeBusyDoesNotPollOrCancelAnotherRequest() = runTest {
+        val result = shareWithNative(ShareContent.Text("busy"), ShareOptions(),
+            beginShareSheet = { _, _, _, _, _ -> NativeShareBridge.REQUEST_BUSY },
+            takeShareResult = { error("Busy has no owned request to poll") },
+            cancelShare = { error("Busy has no owned request to cancel") },
+        )
+        assertEquals(ShareOutcome.Busy, result)
+    }
+
+    @Test fun nativeTimeoutCancelsTheOwnedRequestOnce() = runTest {
+        val cancelled = mutableListOf<Long>()
+        val result = shareWithNative(ShareContent.Text("pending"), ShareOptions(desktopTimeoutMillis = 1_000),
+            beginShareSheet = { _, _, _, _, _ -> 17L },
+            takeShareResult = { NativeShareBridge.RESULT_PENDING },
+            cancelShare = { cancelled += it },
+        )
+        assertEquals(ShareFailureReason.TimedOut, assertIs<ShareOutcome.Failed>(result).reason)
+        assertEquals(1_000L, currentTime)
+        assertEquals(listOf(17L), cancelled)
+    }
+
+    @Test fun coroutineCancellationCancelsTheOwnedRequestAndStopsPolling() = runTest {
+        val cancelled = mutableListOf<Long>()
+        var polls = 0
+        val pending = async {
+            shareWithNative(ShareContent.Text("pending"), ShareOptions(),
+                beginShareSheet = { _, _, _, _, _ -> 17L },
+                takeShareResult = { polls++; NativeShareBridge.RESULT_PENDING },
+                cancelShare = { cancelled += it },
+            )
+        }
+        runCurrent()
+        assertEquals(1, polls)
+        pending.cancelAndJoin()
+        advanceUntilIdle()
+        assertTrue(pending.isCancelled)
+        assertEquals(1, polls)
+        assertEquals(listOf(17L), cancelled)
     }
 
     @Test fun clipboardFailureIsNotSuccessfulOrRetried() {

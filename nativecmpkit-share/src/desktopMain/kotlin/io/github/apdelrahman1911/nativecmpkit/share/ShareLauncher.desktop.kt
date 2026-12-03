@@ -58,7 +58,7 @@ actual class ShareLauncher actual constructor(private val onLaunch: (ShareConten
 private suspend fun handleDesktopShare(content: ShareContent, options: ShareOptions): ShareOutcome =
     resolveDesktopShare(content, options,
         isSupported = { withContext(Dispatchers.IO) { NativeShareBridge.isNativeShareSupported() } },
-        nativeShare = ::shareWithNative,
+        nativeShare = { content, options -> shareWithNative(content, options) },
         copyText = { text ->
             val selection = StringSelection(text)
             Toolkit.getDefaultToolkit().systemClipboard.setContents(selection, selection)
@@ -79,6 +79,7 @@ internal suspend fun resolveDesktopShare(
     } catch (cancelled: CancellationException) { throw cancelled }
       catch (_: LinkageError) { false }
       catch (_: Exception) { false }
+    currentCoroutineContext().ensureActive()
     if (supported) {
         val files = when (content) {
             is ShareContent.File -> listOf(content.file.file)
@@ -89,6 +90,7 @@ internal suspend fun resolveDesktopShare(
         val native = nativeShare(content, options)
         // A failed/denied/cancelled native request never implicitly copies/opens content.
         if (native !is ShareOutcome.Unavailable) return native
+        currentCoroutineContext().ensureActive()
     }
     return safeDesktopShareFallback(content, options.allowClipboardFallback, copyText)
 }
@@ -97,10 +99,17 @@ internal fun safeDesktopShareFallback(content: ShareContent, allowed: Boolean, c
     val text = when (content) { is ShareContent.Text -> content.text; is ShareContent.Url -> content.url; else -> null }
     if (!allowed || text == null) return ShareOutcome.Unavailable("No native share sheet; automatic file/URL opening is intentionally disabled")
     return try { copyText(text); ShareOutcome.CopiedToClipboard }
+    catch (cancelled: CancellationException) { throw cancelled }
     catch (error: Exception) { ShareOutcome.Failed(ShareFailureReason.Platform, error.message ?: "Clipboard unavailable") }
 }
 
-private suspend fun shareWithNative(content: ShareContent, options: ShareOptions): ShareOutcome {
+internal suspend fun shareWithNative(
+    content: ShareContent,
+    options: ShareOptions,
+    beginShareSheet: (String?, String?, Array<String>, String?, Long) -> Long = NativeShareBridge::beginShareSheet,
+    takeShareResult: (Long) -> Int = NativeShareBridge::takeShareResult,
+    cancelShare: (Long) -> Unit = NativeShareBridge::cancelShare,
+): ShareOutcome {
     val text = (content as? ShareContent.Text)?.text
     val url = (content as? ShareContent.Url)?.url
     val files = when (content) {
@@ -111,7 +120,7 @@ private suspend fun shareWithNative(content: ShareContent, options: ShareOptions
     val subject = when (content) { is ShareContent.Text -> content.subject; is ShareContent.Url -> content.subject; is ShareContent.File -> content.subject; is ShareContent.Files -> content.subject }
     // This JNI call only allocates an ID/schedules Main. It never waits for UI completion, so
     // cancellation cannot lose an operation ID across a dispatcher handoff.
-    val id = NativeShareBridge.beginShareSheet(
+    val id = beginShareSheet(
         text, url, files.map { it.absolutePath }.toTypedArray(), subject, NativeShareBridge.FOCUSED_WINDOW,
     )
     if (id == NativeShareBridge.REQUEST_BUSY) return ShareOutcome.Busy
@@ -121,7 +130,7 @@ private suspend fun shareWithNative(content: ShareContent, options: ShareOptions
             var result: ShareOutcome? = null
             while (result == null) {
                 currentCoroutineContext().ensureActive()
-                result = when (NativeShareBridge.takeShareResult(id)) {
+                result = when (takeShareResult(id)) {
                     NativeShareBridge.RESULT_PENDING -> null
                     NativeShareBridge.RESULT_SUCCESS -> ShareOutcome.Completed
                     NativeShareBridge.RESULT_DISMISSED -> ShareOutcome.Dismissed
@@ -133,6 +142,6 @@ private suspend fun shareWithNative(content: ShareContent, options: ShareOptions
             result
         } ?: ShareOutcome.Failed(ShareFailureReason.TimedOut, "Native sharing timed out")
     } finally {
-        NativeShareBridge.cancelShare(id) // Idempotent even after a consumed completion.
+        cancelShare(id) // Idempotent even after a consumed completion.
     }
 }
