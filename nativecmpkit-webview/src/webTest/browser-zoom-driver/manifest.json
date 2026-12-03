@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "NativeCmpKit Browser Zoom Fixture",
+  "version": "1.0",
+  "background": { "service_worker": "zoom.js" },
+  "content_scripts": [{
+    "matches": ["http://localhost/*", "http://127.0.0.1/*"],
+    "all_frames": true,
+    "run_at": "document_end",
+    "js": ["fixture.js"]
+  }]
+}
