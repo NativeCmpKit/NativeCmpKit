@@ -8,11 +8,13 @@ import io.github.apdelrahman1911.nativecmpkit.sample.screens.AlertDialogScreen
 import io.github.apdelrahman1911.nativecmpkit.sample.screens.BottomSheetScreen
 import io.github.apdelrahman1911.nativecmpkit.sample.screens.ButtonScreen
 import io.github.apdelrahman1911.nativecmpkit.sample.screens.CameraPickerScreen
+import io.github.apdelrahman1911.nativecmpkit.sample.screens.ContactsOtpScreen
 import io.github.apdelrahman1911.nativecmpkit.sample.screens.CupertinoIconsCatalogScreen
 import io.github.apdelrahman1911.nativecmpkit.sample.screens.DropDownScreen
 //import io.github.apdelrahman1911.nativecmpkit.sample.screens.ExpandableFABScreen
 import io.github.apdelrahman1911.nativecmpkit.sample.screens.DatePickerScreen
 import io.github.apdelrahman1911.nativecmpkit.sample.screens.FilePickerScreen
+import io.github.apdelrahman1911.nativecmpkit.sample.screens.FilePreviewScreen
 import io.github.apdelrahman1911.nativecmpkit.sample.screens.HomeScreen
 import io.github.apdelrahman1911.nativecmpkit.sample.screens.ImagePickerScreen
 import io.github.apdelrahman1911.nativecmpkit.sample.screens.GeoMathScreen
@@ -245,6 +247,12 @@ fun AppNavGraph(
                     navController.popBackStack()
                 }
             )
+        }
+        composable(Screen.FilePreview.name) {
+            FilePreviewScreen(navigateBack = { navController.popBackStack() })
+        }
+        composable(Screen.ContactsOtp.name) {
+            ContactsOtpScreen(navigateBack = { navController.popBackStack() })
         }
     }
 }

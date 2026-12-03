@@ -4,7 +4,9 @@ import io.github.apdelrahman1911.nativecmpkit.permissions.ExperimentalPermission
 import io.github.apdelrahman1911.nativecmpkit.permissions.PermissionStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** Controlled dispatcher tests; these do not exercise UIApplication or an APNs connection. */
@@ -175,6 +177,27 @@ class RemoteNotificationPermissionHelperTest {
         assertEquals(listOf("settings", "authorize", "register", "result:true"), fixture.events)
         assertEquals(3, fixture.main.inlineExecutions)
         assertEquals(1, fixture.center.authorizationRequests)
+    }
+
+    @Test
+    fun synchronousCompletionFailureSurfacesAndAllowsTheReentrantRequest() {
+        val fixture = Fixture(
+            inlineWhenExecuting = true,
+            synchronousStatus = NotificationAuthorization.NotDetermined,
+            synchronousGrant = true,
+        )
+        val failure = IllegalStateException("application callback failure")
+        fixture.helper.launchPermissionRequest { granted ->
+            assertTrue(granted)
+            fixture.request()
+            throw failure
+        }
+
+        assertSame(failure, assertFailsWith<IllegalStateException> { fixture.main.drain() })
+        assertEquals(
+            listOf("settings", "authorize", "register", "settings", "authorize", "register", "result:true"),
+            fixture.events,
+        )
     }
 
     private class Fixture(

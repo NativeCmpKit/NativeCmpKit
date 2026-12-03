@@ -435,6 +435,8 @@ public open class AccompanistWebChromeClient : WebChromeClient() {
  */
 @Stable
 actual class WebViewState actual constructor(webContent: WebContent) {
+    internal actual var isCurrentRequestRejected by mutableStateOf(false)
+
     actual var requestedUrl: String? by mutableStateOf(null)
         internal set
 

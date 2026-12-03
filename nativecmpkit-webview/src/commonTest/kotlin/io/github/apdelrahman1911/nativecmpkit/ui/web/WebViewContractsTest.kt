@@ -138,7 +138,7 @@ class WebContentContractsTest {
     @Test fun urlSaverRestoresContentWithoutSensitiveHeadersOrStaleTitle() {
         val state = WebViewState(WebContent.Url("https://example.test/path", mapOf("Authorization" to "not-saved")))
         state.pageTitle = "stale"
-        val saver = urlReloadWebStateSaver()
+        val saver = urlReloadWebStateSaver(WebContentPlatform.Ios)
         val scope = object : SaverScope { override fun canBeSaved(value: Any): Boolean = true }
         val saved = with(saver) { scope.save(state) }!!
         assertFalse(saved.toString().contains("not-saved"))
@@ -149,19 +149,32 @@ class WebContentContractsTest {
         assertNull(restorableWebUrl("file:///private/document"))
     }
 
-    @Test fun rejectedHeadersCannotTurnIntoAnUnqualifiedGetOnRestore() {
+    @Test fun rejectedHeadersCannotTurnIntoAnUnqualifiedGetOnRestoreAfterClearingErrors() {
         val url = "https://example.test/one-time"
         val content = WebContent.Url(url, mapOf("Authorization" to "requires-header"))
-        val saver = urlReloadWebStateSaver()
         val scope = object : SaverScope { override fun canBeSaved(value: Any): Boolean = true }
         for (platform in listOf(WebContentPlatform.Desktop, WebContentPlatform.Browser)) {
+            val saver = urlReloadWebStateSaver(platform)
             val state = WebViewState(content)
+            // Even before acceptContent runs (Initializing), unsupported headers must not save as plain GET.
+            assertNull(state.urlForGetRestoration())
+            assertNull(state.urlForGetRestoration(platform))
+            val savedBeforeAdmission = with(saver) { scope.save(state) }!!
+            assertFalse(savedBeforeAdmission.toString().contains(url))
+            assertEquals(WebContent.NavigatorOnly, saver.restore(savedBeforeAdmission)!!.content)
+
             assertFalse(state.acceptContent(content, platform))
             assertEquals(url, state.requestedUrl)
             assertEquals(-2, state.errorsForCurrentRequest.single().code)
+            assertNull(state.urlForGetRestoration(platform))
+            state.errorsForCurrentRequest = emptyList()
             val saved = with(saver) { scope.save(state) }!!
             assertFalse(saved.toString().contains(url))
             assertEquals(WebContent.NavigatorOnly, saver.restore(saved)!!.content)
+
+            assertTrue(state.acceptContent(WebContent.Url(url), platform))
+            val accepted = with(saver) { scope.save(state) }!!
+            assertEquals(WebContent.Url(url), saver.restore(accepted)!!.content)
         }
     }
     @Test fun javascriptResultEnvelopeDistinguishesNullUndefinedAndFailure() {

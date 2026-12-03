@@ -95,6 +95,8 @@ public sealed class LoadingState {
  */
 @Stable
 expect class WebViewState(webContent: WebContent) {
+    internal var isCurrentRequestRejected: Boolean
+
     /** Requested URL, distinct from the final URL observable from the native view. */
     public var requestedUrl: String?
         internal set

@@ -48,6 +48,44 @@ import kotlin.test.assertTrue
 
 class LiquidGlassAccessibilityPolicyTest {
     @Test
+    fun observersAreSharedUntilTheLastConsumerReleasesThem() {
+        val removed = mutableListOf<Int>()
+        var registrations = 0
+        var currentPolicy = LiquidGlassEffectsPolicy()
+        lateinit var update: () -> Unit
+        val observers = LiquidGlassEffectsObservers(
+            readPolicy = { currentPolicy },
+            register = {
+                update = it
+                listOf(++registrations, ++registrations)
+            },
+            remove = { removed += it },
+        )
+
+        observers.acquire()
+        observers.acquire()
+        assertEquals(2, registrations)
+        assertEquals(currentPolicy, observers.observedPolicy)
+        observers.release()
+        assertTrue(removed.isEmpty())
+
+        currentPolicy = LiquidGlassEffectsPolicy(reducedMotion = true)
+        update()
+        assertEquals(currentPolicy, observers.observedPolicy)
+        observers.release()
+        assertEquals(listOf(1, 2), removed)
+        update()
+        assertNull(observers.observedPolicy)
+
+        currentPolicy = LiquidGlassEffectsPolicy(reducedTransparency = true)
+        observers.acquire()
+        assertEquals(4, registrations)
+        assertEquals(currentPolicy, observers.observedPolicy)
+        observers.release()
+        assertEquals(listOf(1, 2, 3, 4), removed)
+    }
+
+    @Test
     fun hundredNormalButtonsKeepOptionalShaderAllocationAtZero() {
         requireUiDragShaderApplication()
         runComposeUiTest {

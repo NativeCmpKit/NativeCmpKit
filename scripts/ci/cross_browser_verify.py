@@ -405,8 +405,11 @@ def build_driver_command_and_caps(
         driver = driver_bin or shutil.which("geckodriver")
         if not driver:
             raise RuntimeError("geckodriver not found on PATH")
+        ff_args: list[str] = []
+        if not os.environ.get("DISPLAY"):
+            ff_args.append("-headless")
         ff_opts: dict[str, Any] = {
-            "args": ["-headless"],
+            "args": ff_args,
             "prefs": {
                 "webgl.force-enabled": True,
                 "webgl.disabled": False,
@@ -448,7 +451,7 @@ def build_driver_command_and_caps(
     raise ValueError(f"Unsupported browser: {browser}")
 
 
-def verify_sample_bundle(client: WebDriverClient, url: str, label: str, wait_seconds: float = 25.0) -> dict[str, Any]:
+def verify_sample_bundle(client: WebDriverClient, url: str, label: str, wait_seconds: float = 45.0) -> dict[str, Any]:
     client.navigate(url)
     started = time.monotonic()
     client.execute_sync(
@@ -463,37 +466,128 @@ def verify_sample_bundle(client: WebDriverClient, url: str, label: str, wait_sec
     while time.monotonic() < deadline:
         info = client.execute_sync(
             """
-            const canvas = document.querySelector('canvas');
+            function deepQuery(root, selector) {
+              const direct = root.querySelector(selector);
+              if (direct) return direct;
+              for (const el of root.querySelectorAll('*')) {
+                if (el.shadowRoot) {
+                  const found = deepQuery(el.shadowRoot, selector);
+                  if (found) return found;
+                }
+              }
+              return null;
+            }
+            const canvas = deepQuery(document, 'canvas');
             const rect = canvas ? canvas.getBoundingClientRect() : null;
+            const homeBtn = deepQuery(document, '[id="home.entry.Button"]');
+            const btnRect = homeBtn ? homeBtn.getBoundingClientRect() : null;
             return {
               readyState: document.readyState,
+              webgl2: Boolean(document.createElement('canvas').getContext('webgl2')),
               hasCanvas: Boolean(canvas),
               canvasWidth: rect ? rect.width : 0,
               canvasHeight: rect ? rect.height : 0,
               backingWidth: canvas ? canvas.width : 0,
               backingHeight: canvas ? canvas.height : 0,
+              hasHomeButtonNode: Boolean(homeBtn && btnRect && btnRect.width > 0 && btnRect.height > 0),
+              homeButtonCenter: (btnRect && btnRect.width > 0 && btnRect.height > 0)
+                ? { x: Math.round(btnRect.left + btnRect.width / 2), y: Math.round(btnRect.top + btnRect.height / 2) }
+                : null,
               errors: window.__ncSampleErrors || []
             };
             """
         )
         canvas_info = info
         if info and info.get("hasCanvas") and info.get("canvasWidth", 0) > 0 and info.get("canvasHeight", 0) > 0:
-            break
+            if info.get("hasHomeButtonNode"):
+                break
         time.sleep(0.5)
 
-    elapsed_ms = round((time.monotonic() - started) * 1000, 1)
     assert canvas_info is not None
+    interaction_verified = False
+    interaction_detail: dict[str, Any] = {"attempted": False}
+    center = canvas_info.get("homeButtonCenter")
+    if center and client.session_id is not None:
+        interaction_detail["attempted"] = True
+        try:
+            # Send a real W3C WebDriver pointer click at the Compose semantics button center
+            client._req(
+                "POST",
+                f"/session/{client.session_id}/actions",
+                {
+                    "actions": [
+                        {
+                            "type": "pointer",
+                            "id": "mouse",
+                            "parameters": {"pointerType": "mouse"},
+                            "actions": [
+                                {"type": "pointerMove", "duration": 0, "x": int(center["x"]), "y": int(center["y"])},
+                                {"type": "pointerDown", "button": 0},
+                                {"type": "pointerUp", "button": 0},
+                            ],
+                        }
+                    ]
+                },
+            )
+            nav_deadline = time.monotonic() + 8.0
+            while time.monotonic() < nav_deadline:
+                nav_state = client.execute_sync(
+                    """
+                    function deepQuery(root, selector) {
+                      const direct = root.querySelector(selector);
+                      if (direct) return direct;
+                      for (const el of root.querySelectorAll('*')) {
+                        if (el.shadowRoot) {
+                          const found = deepQuery(el.shadowRoot, selector);
+                          if (found) return found;
+                        }
+                      }
+                      return null;
+                    }
+                    const root = deepQuery(document, '#cmp_a11y_root');
+                    const text = root ? (root.textContent || '') : '';
+                    const homeStillThere = Boolean(deepQuery(document, '[id="home.entry.Button"]'));
+                    return { homeStillThere, navigatedToButtons: text.includes('Clicked 0 times') };
+                    """
+                )
+                interaction_detail["navState"] = nav_state
+                if nav_state and nav_state.get("navigatedToButtons") is True:
+                    interaction_verified = True
+                    break
+                time.sleep(0.25)
+        except Exception as exc:  # noqa: BLE001
+            interaction_detail["error"] = str(exc)
+
+    post_errors: list[Any] = []
+    if client.session_id is not None:
+        try:
+            refreshed = client.execute_sync("return window.__ncSampleErrors || [];")
+            if isinstance(refreshed, list):
+                post_errors = refreshed
+        except Exception as exc:  # noqa: BLE001
+            post_errors = [f"post-interaction error readback failed: {exc}"]
+
+    combined_errors = list(canvas_info.get("errors", []))
+    for item in post_errors:
+        if item not in combined_errors:
+            combined_errors.append(item)
+    canvas_info["errors"] = combined_errors
+
+    elapsed_ms = round((time.monotonic() - started) * 1000, 1)
     passed = (
         bool(canvas_info.get("hasCanvas"))
         and float(canvas_info.get("canvasWidth", 0)) > 0
         and float(canvas_info.get("canvasHeight", 0)) > 0
-        and len(canvas_info.get("errors", [])) == 0
+        and interaction_verified
+        and len(combined_errors) == 0
     )
     return {
         "label": label,
         "url": url,
         "elapsed_ms": elapsed_ms,
         "passed": passed,
+        "interaction_verified": interaction_verified,
+        "interaction_detail": interaction_detail,
         **canvas_info,
     }
 

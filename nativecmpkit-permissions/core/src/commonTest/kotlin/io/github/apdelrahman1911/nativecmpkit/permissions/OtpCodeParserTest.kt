@@ -4,6 +4,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 class OtpCodeParserTest {
     private val parser = OtpCodeParser()
@@ -12,6 +15,53 @@ class OtpCodeParserTest {
         assertEquals("041279", parser.parse("Your verification code is 041279."))
         assertEquals("123456", parser.parse("123456 is your Example one-time code."))
         assertEquals("0047", parser.parse(" 0047 "))
+    }
+
+    @Test fun rejectsOtherKindsOfCodeInEitherOrder() {
+        assertNull(parser.parse("Your postal code is 90210"))
+        val labels = listOf("zip", "area", "country", "promo", "coupon", "discount", "referral",
+            "product", "order", "color", "error", "status")
+        for (label in labels) {
+            assertNull(parser.parse("Your $label code is 90210"), label)
+            assertNull(parser.parse("90210 is your $label code"), label)
+        }
+        assertEquals("123456", parser.parse("Postal code: 90210. OTP: 123456."))
+        assertEquals("123456", parser.parse("Your OTP is 123456 and your postal code is 90210."))
+    }
+
+    @Test fun acceptsCodesInParenthesesBracketsAndQuotes() {
+        assertEquals("123456", parser.parse("(123456)"))
+        assertEquals("123456", parser.parse("[123456]"))
+        assertEquals("123456", parser.parse("\"123456\""))
+        assertEquals("123456", parser.parse("Your verification code is (123456)"))
+        assertEquals("123456", parser.parse("Your verification code is [123456]"))
+        assertEquals("123456", parser.parse("Your verification code is \"123456\""))
+        assertEquals("123456", parser.parse("‘123456’ is your one-time code"))
+        assertEquals("123456", parser.parse("Code: 123-456"))
+        assertEquals("123456", parser.parse("OTP:123456"))
+        assertEquals("123456", parser.parse("Code=(123456)"))
+        assertEquals("123456", parser.parse("Your verification code is 123-456."))
+        assertEquals("654321", parser.parse("OTP: 333333\r@example.com #654321"))
+        assertNull(parser.parse("Postal code: 123-456"))
+        assertNull(parser.parse("Order 123-456"))
+        assertNull(parser.parse("Code: 555-0123"))
+        assertNull(parser.parse("Code: 1234, USD"))
+        assertNull(parser.parse("Code: 1234     USD"))
+        assertNull(parser.parse("Code: 1234     %"))
+        assertNull(parser.parse("Code: 1234 , USD"))
+        assertNull(parser.parse("Code: 1234  : %"))
+        assertNull(parser.parse("Code: 1234., EUR"))
+        assertEquals("1234", parser.parse("Your verification code is 1234...\n\nUSD accounts only."))
+        assertEquals("1234", parser.parse("Your verification code is 1234.\nUSD accounts only."))
+    }
+
+    @Test fun longMessagesParseInLinearTimeWithoutBacktrackingStalls() {
+        val longToken = "a".repeat(20_000)
+        val longWords = "hello ".repeat(3_500) + "Verification code: 482910"
+        val start = TimeSource.Monotonic.markNow()
+        assertNull(parser.parse(longToken))
+        assertEquals("482910", parser.parse(longWords))
+        assertTrue(start.elapsedNow() < 500.milliseconds, "Long OTP parsing took ${start.elapsedNow()}")
     }
 
     @Test fun respectsLengthAndCodeMode() {

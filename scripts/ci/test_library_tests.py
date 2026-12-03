@@ -60,6 +60,14 @@ class LibraryTestReceipts(unittest.TestCase):
         self.assertEqual(["commonTest", "materialTest", "nonAndroidTest", "webTest"], web)
         self.assertEqual(2, len(self.plan()["uncovered"]))
 
+    def test_jvm_host_test_source_set_is_inherited_only_by_desktop_and_android_host(self):
+        self.write("nativecmpkit-fixture/src/jvmHostTest/kotlin/SharedJvmHostTest.kt", "// fixture")
+        self.assertEqual(["commonTest", "jvmHostTest"], self.plan("desktop")["expected"][0]["test_source_sets"])
+        self.assertEqual(["commonTest", "jvmHostTest"], self.plan("android-host")["expected"][0]["test_source_sets"])
+        self.assertEqual(["commonTest"], self.plan("ios")["expected"][0]["test_source_sets"])
+        self.assertEqual(["commonTest"], self.plan("js")["expected"][0]["test_source_sets"])
+        self.assertEqual(["commonTest"], self.plan("wasm")["expected"][0]["test_source_sets"])
+
     def test_removing_last_required_source_is_failure(self):
         (self.root / "nativecmpkit-fixture/src/commonTest/kotlin/Fixture.kt").unlink()
         with self.assertRaises(ValueError):

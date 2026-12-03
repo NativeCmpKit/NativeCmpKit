@@ -54,7 +54,9 @@ internal class NotificationAuthorizationOwner(
                                         finish(pending, granted && !failed, outcome)
                                     }
                                 }
-                            } catch (_: Throwable) {
+                            } catch (failure: Throwable) {
+                                // A synchronous completion can throw after retiring this request.
+                                if (requests !== pending) throw failure
                                 finish(pending, false, PermissionRequestOutcome.Failed)
                             }
                         } else finish(pending, snapshot.status.isGranted, null)

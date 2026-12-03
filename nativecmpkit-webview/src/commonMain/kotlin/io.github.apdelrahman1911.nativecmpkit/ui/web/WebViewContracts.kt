@@ -51,7 +51,8 @@ internal fun decodeJavascriptResult(envelope: String?): JavascriptResult = when 
     else -> JavascriptResult.Error("The native evaluator returned no valid result envelope")
 }
 
-internal fun WebViewState.beginRequest(url: String? = null) {
+internal fun WebViewState.beginRequest(url: String? = null, rejected: Boolean = false) {
+    isCurrentRequestRejected = rejected
     requestedUrl = url
     lastLoadedUrl = null
     pageTitle = null
@@ -85,19 +86,18 @@ internal fun WebContent.unsupportedOptions(platform: WebContentPlatform): List<S
     }
 }
 
-private const val unsupportedContentErrorPrefix = "Unsupported on "
-
 internal fun WebViewState.acceptContent(content: WebContent, platform: WebContentPlatform): Boolean {
     if (content == WebContent.NavigatorOnly) return false
     // Desktop's native inline data URL carries the entire document, not a public request URL.
     // Also avoid a transient payload publication for an explicitly supplied data URL; options
     // are still validated against the original content and other targets remain unchanged.
-    beginRequest((content as? WebContent.Url)?.url?.takeUnless {
+    val url = (content as? WebContent.Url)?.url?.takeUnless {
         platform == WebContentPlatform.Desktop && it.startsWith("data:", ignoreCase = true)
-    })
+    }
     val unsupported = content.unsupportedOptions(platform)
+    beginRequest(url, rejected = unsupported.isNotEmpty())
     if (unsupported.isEmpty()) return true
-    errorsForCurrentRequest = listOf(WebViewError(-2, "$unsupportedContentErrorPrefix$platform: ${unsupported.joinToString()}"))
+    errorsForCurrentRequest = listOf(WebViewError(-2, "Unsupported on $platform: ${unsupported.joinToString()}"))
     loadingState = LoadingState.Finished
     return false
 }
@@ -112,14 +112,17 @@ internal fun restorableWebUrl(url: String?): String? = url?.takeIf {
  * loads, that content may still contain a previous URL and must not resurrect it. A known final
  * non-HTTP URL is not replaced with the old HTTP request merely to make it saveable.
  */
-internal fun WebViewState.urlForGetRestoration(): String? {
+internal fun WebViewState.urlForGetRestoration(platform: WebContentPlatform? = null): String? {
     // A plain GET on remount would bypass the loader's rejection of the original options.
-    if (errorsForCurrentRequest.any { it.code == -2 && it.description.startsWith(unsupportedContentErrorPrefix) }) {
-        return null
-    }
+    if (isCurrentRequestRejected) return null
     return restorableWebUrl(
         when (loadingState) {
-            LoadingState.Initializing -> requestedUrl ?: (content as? WebContent.Url)?.url
+            LoadingState.Initializing -> requestedUrl ?: (content as? WebContent.Url)
+                ?.takeIf { urlContent ->
+                    if (platform != null) urlContent.unsupportedOptions(platform).isEmpty()
+                    else urlContent.additionalHttpHeaders.isEmpty()
+                }
+                ?.url
             is LoadingState.Loading -> requestedUrl
             LoadingState.Finished -> lastLoadedUrl?.takeIf { it.isNotBlank() } ?: requestedUrl
         }
@@ -127,9 +130,9 @@ internal fun WebViewState.urlForGetRestoration(): String? {
 }
 
 /** Native history is unavailable: persist only an HTTP(S) GET URL, never authentication headers. */
-internal fun urlReloadWebStateSaver(): Saver<WebViewState, Any> = mapSaver(
+internal fun urlReloadWebStateSaver(platform: WebContentPlatform? = null): Saver<WebViewState, Any> = mapSaver(
     save = { state ->
-        mapOf("requestedUrl" to state.urlForGetRestoration())
+        mapOf("requestedUrl" to state.urlForGetRestoration(platform))
     },
     restore = { saved ->
         // Accept old metadata-only saves, but do not paint a stale title over a blank native view.

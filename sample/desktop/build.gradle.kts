@@ -16,6 +16,10 @@ kotlin {
         }
     }
 
+    sourceSets.jvmTest.dependencies {
+        implementation(kotlin("test"))
+    }
+
     sourceSets.jvmMain.dependencies {
         implementation(projects.sample.common)
         implementation(projects.nativecmpkitFilePicker)

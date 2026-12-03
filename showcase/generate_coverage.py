@@ -518,6 +518,37 @@ ROWS = [
         ["Open Geo Maths", "Inspect the value types"],
         ["Types remain inspectable data", "No live tracker values are implied"]),
 
+    row("SHARE-PREVIEW-001", "nativecmpkit-share", "rememberFilePreviewLauncher",
+        "file selection and native preview", "all", "FilePreview",
+        ["Read the preview capabilities", "Pick a test PDF or PNG", "Tap Preview file",
+         "Close the viewer if dismissal is observed"],
+        ["The screen reports availability, dismissal observation and user gesture requirements",
+         "The result readout displays Opened, Dismissed, Cancelled, Unsupported or Error as returned"],
+        limitations=["Requires a compatible file and a viewer or browser preview API. "
+                     "Only the owned iOS preview observes dismissal."]),
+    row("PERM-CONTACT-PICKER-001", "nativecmpkit-permissions-contacts", "rememberContactPickerLauncher",
+        "single contact selection", "mobile", "ContactsOtp",
+        ["Read the contact picker capabilities", "Tap Pick one contact", "Select a fixture contact",
+         "Launch again and cancel"],
+        ["Success displays the selected name and counts of phone and email fields",
+         "Cancelling displays Cancelled"],
+        limitations=["Desktop and web return Unsupported. The browser API availability flag is "
+                     "reported separately from launcher support."]),
+    row("PERM-OTP-RETRIEVE-001", "nativecmpkit-permissions-core", "rememberOtpRetrieverLauncher",
+        "consent-based SMS retrieval", ("supported", "unsupported", "unsupported", "supported"), "ContactsOtp",
+        ["Read the SMS retrieval and autofill capabilities", "Tap Start OTP retrieval",
+         "Send a fixture SMS matching the platform format and approve the prompt if shown",
+         "Start another session and cancel"],
+        ["Success displays the extracted code", "Cancelling displays Cancelled",
+         "An unavailable mechanism displays Unsupported with its reason"],
+        limitations=["Android needs SMS User Consent support. Web needs WebOTP in a supported secure context. "
+                     "iOS reports its keyboard autofill capability and returns Unsupported for SMS retrieval."]),
+    row("PERM-OTP-PARSE-001", "nativecmpkit-permissions-core", "OtpCodeParser",
+        "live sample SMS parsing", "all", "ContactsOtp",
+        ["Read the default parsed code", "Replace the message with 'Your one-time code is 045678.'",
+         "Replace the message with 'The total is 123456 USD.'"],
+        ["The readout changes from 123456 to 045678 and then to No matching code"]),
+
     # Excluded modules
     row("EXCL-MAPS-001", "nativecmpkit-maps", "maps", "excluded build-only module",
         "none", "Home",

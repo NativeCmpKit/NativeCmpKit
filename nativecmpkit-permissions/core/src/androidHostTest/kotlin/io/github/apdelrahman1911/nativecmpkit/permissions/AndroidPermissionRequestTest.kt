@@ -119,6 +119,51 @@ class AndroidPermissionRequestTest {
         assertEquals(List(2) { mapOf(gallery to false, storage to false, notRequired to true) }, results)
     }
 
+    @Test fun cancelledFineUpgradeDoesNotOpenBackgroundPromptOnAndroid29() {
+        val launches = mutableListOf<List<String>>()
+        val results = mutableListOf<Map<Permission, Boolean>>()
+        val runner = AndroidPermissionRequestRunner(
+            { plan(listOf(fine, coarse, background), 29) },
+            { it == AndroidPermissionRequestPlan.COARSE },
+            { launches += it.toList() },
+            {},
+        )
+
+        runner.launch { results += it }
+        runner.onNativeResult(emptyMap())
+
+        assertEquals(listOf(listOf(AndroidPermissionRequestPlan.FINE)), launches)
+        assertEquals(listOf(mapOf(fine to false, coarse to true, background to false)), results)
+    }
+
+    @Test fun realStorageRegistrationsKeepLegacyReadWriteAndAudioInTheirSdkRanges() {
+        val read = Permission.ReadStorage
+        val write = Permission.WriteStorage
+        val audio = Permission.ReadAudio
+        val permissions = listOf(read, write, audio)
+        val legacyRead = android.Manifest.permission.READ_EXTERNAL_STORAGE
+        val legacyWrite = android.Manifest.permission.WRITE_EXTERNAL_STORAGE
+        val mediaAudio = android.Manifest.permission.READ_MEDIA_AUDIO
+        val cases = mapOf(
+            28 to listOf(legacyRead, legacyWrite),
+            29 to listOf(legacyRead),
+            30 to listOf(legacyRead),
+            32 to listOf(legacyRead),
+            33 to listOf(mediaAudio),
+            37 to listOf(mediaAudio),
+        )
+
+        for ((sdk, expected) in cases) {
+            val plan = AndroidPermissionRequestPlan(permissions, sdk)
+            assertEquals(expected, plan.foregroundPermissions { false }, "API $sdk")
+            val snapshot = plan.snapshot(write, { false }, { false })
+            if (sdk >= 29) {
+                assertEquals(PermissionAvailability.NotRequired, snapshot.details.availability, "API $sdk")
+                assertEquals(PermissionAccess.Unknown, snapshot.details.access, "API $sdk")
+            }
+        }
+    }
+
     @Test fun disposingRunnerSuppressesOldResults() {
         val runner = AndroidPermissionRequestRunner({ plan(listOf(fine), 31) }, { false }, {}, {})
         runner.launch { fail("disposed owner callback") }

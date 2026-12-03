@@ -241,6 +241,8 @@ internal class IosWebViewRequest(
 actual class WebViewState actual constructor(
     webContent: WebContent
 ) : NSObject(), WKNavigationDelegateProtocol {
+    internal actual var isCurrentRequestRejected by mutableStateOf(false)
+
     actual var requestedUrl: String? by mutableStateOf(null)
         internal set
 
@@ -627,4 +629,4 @@ internal class WKWebViewObserver(
     }
 }
 
-actual val WebStateSaver: Saver<WebViewState, Any> = urlReloadWebStateSaver()
+actual val WebStateSaver: Saver<WebViewState, Any> = urlReloadWebStateSaver(WebContentPlatform.Ios)

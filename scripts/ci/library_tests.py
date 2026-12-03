@@ -45,8 +45,8 @@ import macos_share_missing_ci as share_missing
 
 ROOT = Path(__file__).resolve().parents[2]
 SUITES = {
-    "desktop": ("desktopTest", ("commonTest", "materialTest", "nonAndroidTest", "desktopTest")),
-    "android-host": ("testAndroidHostTest", ("commonTest", "materialTest", "androidHostTest")),
+    "desktop": ("desktopTest", ("commonTest", "materialTest", "nonAndroidTest", "jvmHostTest", "desktopTest")),
+    "android-host": ("testAndroidHostTest", ("commonTest", "materialTest", "jvmHostTest", "androidHostTest")),
     "android-device": ("connectedAndroidDeviceTest", ("commonTest", "materialTest", "androidDeviceTest")),
     "js": ("jsBrowserTest", ("commonTest", "materialTest", "nonAndroidTest", "webTest", "jsTest")),
     "wasm": ("wasmJsBrowserTest", ("commonTest", "materialTest", "nonAndroidTest", "webTest", "wasmJsTest")),

@@ -48,9 +48,9 @@ import io.github.apdelrahman1911.nativecmpkit.ui.ExperimentalNativeCmpKitUiApi
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.InteractiveHighlight
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.LocalBackdrop
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.LocalInteractiveHighlightConstructionObserver
-import io.github.apdelrahman1911.nativecmpkit.ui.utils.LocalLiquidGlassEffectsPolicy
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.contrastingGlassContent
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.opaqueGlassColor
+import io.github.apdelrahman1911.nativecmpkit.ui.utils.rememberLiquidGlassEffectsPolicy
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -97,7 +97,7 @@ internal fun LiquidGlassButtonImpl(
     disabledAlpha: Float,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val policy = LocalLiquidGlassEffectsPolicy.current
+    val policy = rememberLiquidGlassEffectsPolicy()
     val animationScope = rememberCoroutineScope()
     val constructionObserver = LocalInteractiveHighlightConstructionObserver.current
     val interactiveHighlight = remember(animationScope, policy) {

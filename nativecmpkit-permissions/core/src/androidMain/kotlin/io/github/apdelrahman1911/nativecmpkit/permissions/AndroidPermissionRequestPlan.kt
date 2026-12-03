@@ -92,6 +92,7 @@ internal class AndroidPermissionRequestRunner(
 ) {
     private class Pending(val token: Long, val plan: AndroidPermissionRequestPlan) {
         var stage = 0
+        var cancelled = false
         var awaiting: Set<String>? = null
     }
     private val gate = PermissionRequestGate<Map<Permission, Boolean>>()
@@ -110,13 +111,14 @@ internal class AndroidPermissionRequestRunner(
         // Ignore late results for another stage/identity. An empty map means cancelled.
         if (result.isNotEmpty() && result.keys.any { it !in awaiting }) return
         request.awaiting = null
+        request.cancelled = result.isEmpty()
         advance(request)
     }
 
     private fun advance(request: Pending) {
         if (!gate.isCurrent(request.token)) return
         try {
-            while (request.stage < 2) {
+            while (!request.cancelled && request.stage < 2) {
                 val strings = if (request.stage++ == 0) request.plan.foregroundPermissions(granted)
                     else request.plan.backgroundPermissions(granted)
                 if (strings.isNotEmpty()) {

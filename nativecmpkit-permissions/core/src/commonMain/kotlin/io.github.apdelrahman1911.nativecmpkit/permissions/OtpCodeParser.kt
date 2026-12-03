@@ -22,25 +22,44 @@ class OtpCodeParser(
     }
 
     fun parse(message: String, sender: String? = null, domain: String? = null): String? {
-        val footer = originFooter.matchEntire(message.lineSequence().lastOrNull { it.isNotBlank() }?.trim().orEmpty())
+        val lastLine = lastNonBlankLine(message)
+        val footer = if (lastLine.length <= 512) originFooter.matchEntire(lastLine) else null
         val origin = domain?.lowercase() ?: footer?.groupValues?.get(1)?.lowercase()
         if (!acceptsMetadata(sender, origin) || keywordMatcher?.invoke(message) == false) return null
 
         if (footer != null) return footer.groupValues[2].takeIf(::acceptsCode)
-        val text = message.trim()
-        if (acceptsCode(text)) return text
+        unwrapStandalone(message.trim())?.takeIf(::acceptsCode)?.let { return it }
 
-        val excluded = nonCodeFields.findAll(message).map { it.range }.toList()
-        return token.findAll(message)
-            .filter { candidate ->
-                acceptsCode(candidate.value) &&
-                    excluded.none { candidate.range.first <= it.last && candidate.range.last >= it.first } &&
-                    hasOtpContext(message, candidate.range)
+        var matched: String? = null
+        var i = 0
+        val n = message.length
+        while (i < n) {
+            while (i < n && message[i].isWhitespace()) i++
+            if (i >= n) break
+            val wordStart = i
+            while (i < n && !message[i].isWhitespace()) i++
+            val wordEnd = i
+            val word = message.substring(wordStart, wordEnd)
+            if (isSkippedWord(word)) continue
+
+            val candidate = extractWordCandidate(word, wordStart) ?: continue
+            val before = message.substring(maxOf(0, candidate.start - 80), candidate.start)
+            val after = message.substring(candidate.endExclusive, minOf(n, candidate.endExclusive + 80))
+            if (isExcludedByNeighbors(before, after)) continue
+            val validContext = if (candidate.hyphenated) {
+                !nonOtpBefore.containsMatchIn(before) && keywordBefore.containsMatchIn(before)
+            } else {
+                hasOtpContext(before, after)
             }
-            .map { it.value }
-            .distinct()
-            .toList()
-            .singleOrNull()
+            if (!validContext) continue
+
+            if (matched == null) {
+                matched = candidate.value
+            } else if (matched != candidate.value) {
+                return null
+            }
+        }
+        return matched
     }
 
     internal val requiresMessageMetadata: Boolean
@@ -59,29 +78,148 @@ class OtpCodeParser(
             it in '0'..'9' || mode == OtpCodeMode.Alphanumeric && (it in 'a'..'z' || it in 'A'..'Z')
         }
 
-    private fun hasOtpContext(message: String, range: IntRange): Boolean {
-        val before = message.substring(maxOf(0, range.first - 80), range.first)
-        val after = message.substring(range.last + 1, minOf(message.length, range.last + 81))
-        return keywordBefore.containsMatchIn(before) || keywordAfter.containsMatchIn(after) ||
-            keywordMatcher != null
+    private fun unwrapStandalone(text: String): String? {
+        if (text.isEmpty()) return null
+        if (acceptsCode(text)) return text
+        if (text.length >= 2) {
+            val first = text.first()
+            val last = text.last()
+            val isMatchedPair = (first == '(' && last == ')') ||
+                (first == '[' && last == ']') ||
+                (first == '"' && last == '"') ||
+                (first == '\'' && last == '\'') ||
+                (first == '“' && last == '”') ||
+                (first == '‘' && last == '’')
+            if (isMatchedPair) {
+                val inner = text.substring(1, text.length - 1).trim()
+                if (inner.isNotEmpty()) return inner
+            }
+        }
+        return null
+    }
+
+    private data class Candidate(val value: String, val start: Int, val endExclusive: Int, val hyphenated: Boolean)
+
+    private fun extractWordCandidate(word: String, wordStart: Int): Candidate? {
+        var left = 0
+        var right = word.length
+        // Allow compact label prefixes such as "OTP:123456" or "Code=(123456)" while ignoring times like "12:34".
+        val sepIdx = word.indexOfLast { it == ':' || it == '=' }
+        if (sepIdx > 0 && word[sepIdx - 1] in 'A'..'Z' || (sepIdx > 0 && word[sepIdx - 1] in 'a'..'z')) {
+            left = sepIdx + 1
+        }
+        while (left < right && word[left] in leadingWrappers) left++
+        while (right > left && word[right - 1] in trailingWrappers) right--
+        if (left >= right) return null
+
+        val core = word.substring(left, right)
+        // Single-hyphen symmetric numeric OTP like 123-456 or 1234-5678 (rejects 3-4 phone shapes like 555-0123).
+        val dashIdx = core.indexOfFirst { it == '-' || it == '–' }
+        if (dashIdx > 0 && dashIdx < core.lastIndex && core.indexOfLast { it == '-' || it == '–' } == dashIdx) {
+            val part1 = core.substring(0, dashIdx)
+            val part2 = core.substring(dashIdx + 1)
+            if (part1.length == part2.length && part1.length in 3..4 &&
+                part1.all { it in '0'..'9' } && part2.all { it in '0'..'9' }) {
+                val combined = part1 + part2
+                if (acceptsCode(combined)) {
+                    return Candidate(combined, wordStart + left, wordStart + right, hyphenated = true)
+                }
+            }
+            return null
+        }
+
+        if (!acceptsCode(core)) return null
+        return Candidate(core, wordStart + left, wordStart + right, hyphenated = false)
+    }
+
+    private fun hasOtpContext(before: String, after: String): Boolean {
+        if (nonOtpBefore.containsMatchIn(before)) return false
+        if (keywordBefore.containsMatchIn(before)) return true
+        return !nonOtpAfter.containsMatchIn(after) &&
+            (keywordAfter.containsMatchIn(after) || keywordMatcher != null)
+    }
+
+    private fun isExcludedByNeighbors(before: String, after: String): Boolean =
+        currencyOrPhoneBefore.containsMatchIn(before) ||
+            monthDateBefore.containsMatchIn(before) ||
+            hasCurrencyOrPercentAfter(after)
+
+    private fun hasCurrencyOrPercentAfter(after: String): Boolean {
+        var i = 0
+        var punct = 0
+        var dots = 0
+        while (i < after.length) {
+            when (after[i]) {
+                ' ', '\t' -> i++
+                ',', ';', ':' -> {
+                    if (++punct > 2) return false
+                    i++
+                }
+                '.' -> {
+                    if (++dots > 1 || ++punct > 2) return false
+                    i++
+                }
+                else -> break
+            }
+        }
+        if (i >= after.length) return false
+        if (after[i] == '%') return true
+        for (code in currencyCodes) {
+            if (after.startsWith(code, startIndex = i, ignoreCase = true)) {
+                val end = i + code.length
+                if (end == after.length || !after[end].isLetterOrDigit()) return true
+            }
+        }
+        return false
     }
 
     private companion object {
+        val currencyCodes = arrayOf("USD", "EUR", "GBP")
         val originFooter = Regex("@([A-Za-z0-9.-]+) +#([A-Za-z0-9]+)(?: +@[A-Za-z0-9.-]+)?")
-        val token = Regex("[A-Za-z0-9_]+")
+        val leadingWrappers = charArrayOf('(', '[', '"', '\'', '“', '‘', '#', '*')
+        val trailingWrappers = charArrayOf(')', ']', '"', '\'', '”', '’', '.', ',', ';', ':', '!', '?', '*')
         const val otpLabel = "(?:otp|passcode|(?:one[- ]time |verification |security |confirmation )?code)"
-        val keywordBefore = Regex("\\b$otpLabel(?:\\s+(?:is|equals))?[\\s:=#*-]*$", RegexOption.IGNORE_CASE)
-        val keywordAfter = Regex(
-            "^\\s+(?:is +)?(?:your +)?(?:[A-Za-z]+ +){0,3}?$otpLabel\\b",
+        const val nonOtpLabel = "(?:postal|zip|area|country|promo|coupon|discount|referral|product|order|color|error|status)\\s+code"
+        const val beforeSuffix = """(?:\s+(?:is|equals))?[\s:=#*('“‘"\[\-]{0,16}$"""
+        const val afterPrefix = """^[)'”’"\]]{0,4}\s+(?:is\s+)?(?:your\s+)?(?:[A-Za-z]+\s+){0,3}"""
+        val keywordBefore = Regex("\\b$otpLabel$beforeSuffix", RegexOption.IGNORE_CASE)
+        val keywordAfter = Regex("$afterPrefix$otpLabel\\b", RegexOption.IGNORE_CASE)
+        val nonOtpBefore = Regex("\\b$nonOtpLabel$beforeSuffix", RegexOption.IGNORE_CASE)
+        val nonOtpAfter = Regex("$afterPrefix$nonOtpLabel\\b", RegexOption.IGNORE_CASE)
+        val currencyOrPhoneBefore = Regex(
+            """(?:\b(?:USD|EUR|GBP)\s+|[$€£]\s*|\+\d+(?:[ ()-]+\d+)*[ ()-]+)$""",
             RegexOption.IGNORE_CASE,
         )
-        val nonCodeFields = Regex(
-            """(?:[a-z][a-z0-9+.-]*://|www\.)\S+|[a-z0-9.-]+\.[a-z]{2,}/\S*|\S+@\S+|""" +
-                """(?:\b(?:USD|EUR|GBP)\s*|[$€£]\s*)\d[\d,.]*|\d[\d,.]*\s*(?:%|USD\b|EUR\b|GBP\b)|""" +
-                """\d+(?:[.,/:–-]\d+)+|\+\d+(?:[ ()-]+\d+)*|""" +
-                """\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|""" +
-                """Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+\d{4}\b""",
+        val monthDateBefore = Regex(
+            """\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|""" +
+                """Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+$""",
             RegexOption.IGNORE_CASE,
         )
+
+        fun lastNonBlankLine(message: String): String {
+            var end = message.length
+            while (end > 0) {
+                var start = end - 1
+                while (start >= 0 && message[start] != '\n' && message[start] != '\r') start--
+                val line = message.substring(start + 1, end).trim()
+                if (line.isNotEmpty()) return line
+                if (start < 0) break
+                end = start
+            }
+            return ""
+        }
+
+        fun isSkippedWord(word: String): Boolean {
+            if (word.isEmpty()) return true
+            if (word.contains("://") || word.contains('@')) return true
+            if (word.startsWith("www.", ignoreCase = true)) return true
+            if (word.startsWith('+') && word.length > 1 && word[1] in '0'..'9') return true
+            val slash = word.indexOf('/')
+            if (slash > 0) {
+                val dot = word.indexOf('.')
+                if (dot in 1 until slash) return true
+            }
+            return false
+        }
     }
 }

@@ -310,6 +310,8 @@ internal class DesktopWebViewOwner(
 
 @Stable
 actual class WebViewState actual constructor(webContent: WebContent) {
+    internal actual var isCurrentRequestRejected by mutableStateOf(false)
+
     actual var requestedUrl: String? by mutableStateOf(null)
         internal set
     actual var lastLoadedUrl: String? by mutableStateOf(null)
@@ -376,4 +378,4 @@ actual fun WebViewState.evaluateJavascriptResult(script: String, callback: (Java
     }
 }
 
-actual val WebStateSaver: Saver<WebViewState, Any> = urlReloadWebStateSaver()
+actual val WebStateSaver: Saver<WebViewState, Any> = urlReloadWebStateSaver(WebContentPlatform.Desktop)

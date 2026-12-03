@@ -13,6 +13,7 @@ from unittest.mock import Mock, call, patch
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "automation"))
 
+import desktop as desktop_automation
 import functional
 import tour
 from functional import BlockedFlow, check_share_sheet, dismiss_modal, save_result
@@ -263,6 +264,21 @@ class ShowcaseContractTest(unittest.TestCase):
             checkpoint = json.loads((Path(temp) / "ios/functional-iphone-simulator.json").read_text())
             self.assertEqual([{"id": "buttons", "status": "passed"}], checkpoint["flows"])
             self.assertEqual("clickable", checkpoint["interruption"]["resume_from"])
+
+    def test_desktop_verified_tests_accepts_kmp_target_suffix(self):
+        with tempfile.TemporaryDirectory() as temp:
+            report = Path(temp) / f"TEST-{desktop_automation.TEST_CLASS}.xml"
+            cls = desktop_automation.TEST_CLASS
+            report.write_text(
+                f'<testsuite name="{cls}" tests="2" failures="0" errors="0" skipped="0">'
+                f'<testcase classname="{cls}" name="homeSearchOpensKnownLimitations[desktop]" time="0.1"/>'
+                f'<testcase classname="{cls}" name="progressDialogExposesIndeterminateProgressAndDismissal[desktop]" time="0.1"/>'
+                '</testsuite>'
+            )
+            self.assertEqual(
+                ["homeSearchOpensKnownLimitations", "progressDialogExposesIndeterminateProgressAndDismissal"],
+                desktop_automation.verified_tests(report, None),
+            )
 
 
 if __name__ == "__main__":
