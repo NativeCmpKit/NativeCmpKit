@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import sys
 import tempfile
 import time
@@ -144,16 +145,33 @@ def ios_share_surface(ui):
     alert = ui.action("alert.present")["result"]
     if is_ios_share_surface(alert):
         return alert
-    windows = ui.action("ui.windows")["result"].get("windows", [])
-    for window in windows:
-        if (not window.get("active")
-                or (window.get("owner_app") or "").casefold() not in IOS_SHARE_OWNERS):
+    # A share extension can be nested in the app's XCUI tree, and the front
+    # window can be an unrelated system overlay. Inspect windows and controls
+    # from one snapshot so their IDs are correlated.
+    tree = ui.action("tree.snapshot", {
+        "scope": "all", "include_hidden": False, "limit": 1200,
+    })["result"]
+    for window in reversed(tree.get("windows", [])):
+        owner = (window.get("owner_app") or "").casefold()
+        known_owner = owner in IOS_SHARE_OWNERS
+        modal = window.get("modal") or window.get("type") in IOS_MODAL_TYPES
+        if not (known_owner or modal):
             continue
-        if alert.get("present") and alert.get("window_id") == window["id"]:
-            return alert
-        nodes = visible_nodes(ui, window_id=window["id"])
-        # A live remote service window may exist before it exposes any share controls.
-        if not any(label.casefold() in IOS_SHARE_ACTIONS for node in nodes for label in node_labels(node)):
+        window_id = window["id"]
+        overlay_id = window_id.removeprefix("ios:overlay:") if window.get("presenting_window_id") else None
+        nodes = [
+            node for node in tree.get("nodes", [])
+            if node.get("visible", True) and not node.get("occluded")
+            and (
+                node.get("window_id") == window_id
+                or (overlay_id and node.get("window_id") == window["presenting_window_id"]
+                    and str(node.get("id", "")).startswith(f"{overlay_id}."))
+            )
+        ]
+        labels = {label.casefold() for node in nodes for label in node_labels(node)}
+        if not labels.intersection(IOS_SHARE_ACTIONS):
+            continue
+        if not (known_owner or labels >= IOS_SHARE_ACTIONS):
             continue
         return {
             **window, "present": True, "window_id": window["id"],
@@ -167,6 +185,46 @@ def ios_share_surface(ui):
     return None
 
 
+def dismiss_ios_share(ui, surface):
+    close = next((button for button in surface.get("buttons", [])
+                  if button.get("label", "").casefold() in ("close", "cancel", "dismiss popup")
+                  and button.get("enabled", True)), None)
+    if surface.get("type") != "popover" and close is not None:
+        if surface.get("from_window"):
+            if not usable_bounds(close.get("bounds")):
+                raise BlockedFlow("iOS share close control has no usable bounds")
+            tap_bounds(ui, close["bounds"])
+        else:
+            ui.action("alert.deny", {"label": close["label"], "timeout_ms": 3000})
+    else:
+        def same_share(remaining):
+            return ((remaining.get("from_window") or is_ios_share_surface(remaining))
+                    and remaining.get("type") == surface.get("type")
+                    and remaining.get("window_id") == surface.get("window_id"))
+
+        bounds = surface.get("bounds")
+        if surface.get("type") == "sheet" and usable_bounds(bounds):
+            width, height = tour.screen_size(ui)
+            x = int(bounds["x"] + bounds["width"] / 2)
+            y = int(bounds["y"]) + 12
+            if 8 <= x <= width - 8 and 80 <= y <= height - 120:
+                ui.action("pointer.swipe", {
+                    "x": x, "y": y, "end_x": x, "end_y": height - 12, "duration_ms": 350,
+                })
+                if wait_for(lambda: not ios_share_surface(ui), timeout_ms=2500):
+                    return
+                remaining = ios_share_surface(ui)
+                if remaining is None:
+                    return
+                if not same_share(remaining):
+                    raise BlockedFlow("a swipe opened a different iOS share surface")
+                surface = remaining
+        dismiss_from_outside(ui, surface, same_share,
+                             observe=ios_share_surface if surface.get("from_window") else None)
+    if surface.get("from_window") and not wait_for(lambda: not ios_share_surface(ui), timeout_ms=6000):
+        raise AssertionError("the remote iOS share surface is still visible")
+
+
 def check_share_sheet(ui, platform):
     if platform == "android":
         tour.click_text(ui, "Share Text")
@@ -178,31 +236,11 @@ def check_share_sheet(ui, platform):
 
     assert_no_alert(ui)
     assert_absent(ui, "Last result: Dismissed", timeout_ms=2000)
-    tour.click_text(ui, "Share Text")
+    click_text_scroll(ui, "Share Text")
     surface = wait_for(lambda: ios_share_surface(ui), timeout_ms=12000)
     if not surface:
         raise AssertionError("the iOS share surface did not appear")
-
-    close = next((button for button in surface.get("buttons", [])
-                  if button.get("label", "").casefold() in ("close", "cancel", "dismiss popup")
-                  and button.get("enabled", True)), None)
-    if surface.get("type") != "popover" and close is not None:
-        if surface.get("from_window"):
-            if not usable_bounds(close.get("bounds")):
-                raise BlockedFlow("iOS share close control has no usable bounds")
-            tap_bounds(ui, close["bounds"])
-        else:
-            # v4.4.2 accepts a label on alert.deny, while alert.dismiss
-            # may fall back to an outside tap on its own.
-            ui.action("alert.deny", {"label": close["label"], "timeout_ms": 3000})
-    else:
-        dismiss_from_outside(ui, surface, lambda remaining: (
-            (remaining.get("from_window") or is_ios_share_surface(remaining))
-            and remaining.get("type") == surface.get("type")
-            and remaining.get("window_id") == surface.get("window_id")
-        ), observe=ios_share_surface if surface.get("from_window") else None)
-    if surface.get("from_window") and ios_share_surface(ui):
-        raise AssertionError("the remote iOS share surface is still visible")
+    dismiss_ios_share(ui, surface)
     assert_no_alert(ui)
     assert_text_scroll(ui, "Last result: Dismissed")
 
@@ -303,17 +341,6 @@ def click_any(ui, labels):
     raise AssertionError(f"none of {labels!r} were clickable")
 
 
-def click_first(ui, labels):
-    last = None
-    for label in labels:
-        try:
-            tour.click_text(ui, label)
-            return
-        except Exception as error:  # noqa: BLE001
-            last = error
-    raise AssertionError(f"none of {labels!r} were clickable: {last}")
-
-
 def _ios_action_sheet(ui):
     if "ipad" in CURRENT_DEVICE:
         # UIKit presents an action sheet as a popover and intentionally omits
@@ -364,25 +391,28 @@ def click_node(ui, text, *, hold_ms=120):
 def assert_double_tap(ui, platform):
     bounds = tap_target(ui, "Tap me")
     point = {"x": int(bounds["x"] + bounds["width"] / 2), "y": int(bounds["y"] + bounds["height"] / 2)}
-    first = ui.action("pointer.double_tap", point)["result"]
-    try:
-        assert_text(ui, "Double: 1", timeout_ms=2500)
-        return
-    except AssertionError:
-        if platform != "ios":
-            raise
+    timings = ({}, {"hold_ms": 40, "interval_ms": 100}, {"hold_ms": 25, "interval_ms": 50})
+    methods = []
+    def observed_double_count():
+        for node in text_matches(ui, "Double:"):
+            for label in node_labels(node):
+                count = re.search(r" · Double: (\d+)$", label)
+                if count and int(count[1]):
+                    return int(count[1])
+        return 0
 
-    # The v4.4.2 driver uses explicit down/up events when hold_ms is supplied.
-    # Try that alternate path only after the native/default gesture has settled.
-    second = ui.action("pointer.double_tap", {**point, "hold_ms": 40, "interval_ms": 100})["result"]
-    try:
-        assert_text(ui, "Double: 1", timeout_ms=2500)
-    except AssertionError as error:
-        state = text_value(ui, "Double:")
-        raise AssertionError(
-            f"double tap did not increment: {state!r}; driver methods: "
-            f"{first.get('method')!r}, {second.get('method')!r}"
-        ) from error
+    # AXe serve adds command round-trip time to the requested gap. Try its
+    # minimum gap too, while keeping both touches within a single driver call.
+    for timing in timings if platform == "ios" else timings[:1]:
+        result = ui.action("pointer.double_tap", {**point, **timing})["result"]
+        methods.append((result.get("method"), timing))
+        count = wait_for(observed_double_count, timeout_ms=2500)
+        if count == 1:
+            return
+        if count:
+            break
+    state = text_value(ui, "Double:")
+    raise AssertionError(f"double tap did not increment exactly once: {state!r}; driver attempts: {methods!r}")
 
 
 def find_any(ui, text, timeout_ms=3000):
@@ -656,6 +686,76 @@ def check_file_saver(ui, _platform):
     assert_text(ui, "Saved successfully", timeout_ms=15000)
 
 
+def swipe_ios_sheet(ui):
+    title = tap_target(ui, "Bottom Sheet")
+    width, height = tour.screen_size(ui)
+    # Start above the first row, in the native sheet's grabber area.
+    y = int(title["y"]) - 8
+    end_y = height - 12
+    if not 0 < y <= end_y - 80:
+        raise AssertionError(f"no usable iOS sheet swipe from y={y} to y={end_y}")
+    ui.action("pointer.swipe", {
+        "x": width // 2, "y": y, "end_x": width // 2, "end_y": end_y,
+        "duration_ms": 350,
+    })
+
+
+def check_sheet_veto(ui, platform):
+    assert_text(ui, "Sheet dismissals: 0")
+    tour.click_text(ui, "Show Bottom Sheet")
+    assert_text(ui, "Allow swipe to hide: on")
+    click_node(ui, "Allow swipe to hide: on")
+    assert_text(ui, "Allow swipe to hide: off")
+    if platform == "ios":
+        swipe_ios_sheet(ui)
+    else:
+        drag_from_text(ui, "Allow swipe to hide: off", dy=520)
+    time.sleep(0.6)  # Let the native dismissal or snap-back animation finish.
+    assert_text(ui, "Allow swipe to hide: off")
+    click_node(ui, "Allow swipe to hide: off")
+    assert_text(ui, "Allow swipe to hide: on")
+    if platform == "ios":
+        swipe_ios_sheet(ui)
+    else:
+        tour.click_text(ui, "Close")
+    assert_absent(ui, "Allow swipe to hide")
+    assert_text(ui, "Sheet dismissals: 1")
+
+
+def check_time_24h(ui, platform):
+    readout = "24-hour state: 19:20"
+    if platform != "ios":
+        assert_text_scroll(ui, readout)
+        return
+    # Scroll beside the UIDatePicker wheels so the gesture leaves 19:20 intact.
+    width, height = tour.screen_size(ui)
+    for _ in range(4):
+        if wait_for(lambda: text_matches(ui, readout), timeout_ms=800):
+            return
+        ui.action("pointer.swipe", {
+            "x": width - 10, "y": int(height * 0.8),
+            "end_x": width - 10, "end_y": int(height * 0.48), "duration_ms": 450,
+        })
+    assert_text(ui, readout)
+
+
+def check_webview(ui, platform):
+    assert_text(ui, "NativeCmpKit WebView")
+    click_node(ui, "Load second HTML page")
+    assert_text(ui, "NativeCmpKit Second Page", timeout_ms=10000)
+    if platform != "ios":
+        assert_text(ui, "Second deterministic page", timeout_ms=10000)
+    tour.click_text(ui, "Evaluate JavaScript title")
+    assert_text(ui, "JS:")
+    assert_text(ui, "NativeCmpKit Second Page · Second deterministic page")
+    tour.click_text(ui, "Set and read cookie")
+    assert_text(ui, "nativecmpkit=1")
+    tour.click_text(ui, "Clear cookies")
+    assert_text(ui, "Cookies cleared")
+    tour.click_text(ui, "Load invalid URL")
+    assert_text(ui, "errors 1")
+
+
 FLOWS = [
     ("buttons", "Adaptive Buttons", lambda ui, p: (
         assert_text(ui, "Clicked 0 times"),
@@ -750,28 +850,13 @@ FLOWS = [
         ui.action("element.click", {"selector": {"text": "nativecmpkit-fixture.txt"}, "index": 0}),
         assert_text(ui, "nativecmpkit-fixture.txt", timeout_ms=8000),
     )),
-    ("time-24h", "Adaptive Time Picker", lambda ui, p: (
-        tour.scroll_list(ui, 3),
-        tour.scroll_list(ui, 3),
-        assert_text(ui, "24-hour state: 19:20"),
-    )),
+    ("time-24h", "Adaptive Time Picker", check_time_24h),
     ("permissions-bulk-deny", "Permissions", lambda ui, p: (
         tour.click_text(ui, "Request permissions"),
         deny_permission_dialogs(ui, p),
         assert_text(ui, "All permissions granted: false"),
     )),
-    ("sheet-veto", "Adaptive Bottom Sheet", lambda ui, p: (
-        tour.click_text(ui, "Show Bottom Sheet"),
-        assert_text(ui, "Allow swipe to hide: on"),
-        tour.click_text(ui, "Allow swipe to hide: on"),
-        assert_text(ui, "Allow swipe to hide: off"),
-        drag_from_text(ui, "Allow swipe to hide: off", dy=520),
-        assert_text(ui, "Allow swipe to hide: off"),
-        tour.click_text(ui, "Allow swipe to hide: off"),
-        tour.click_text(ui, "Close"),
-        assert_absent(ui, "Allow swipe to hide"),
-        assert_text(ui, "Sheet dismissals: 1"),
-    )),
+    ("sheet-veto", "Adaptive Bottom Sheet", check_sheet_veto),
     ("date-display", "Adaptive Date Picker", lambda ui, p: (
         (lambda: None)(),
         (_ for _ in ()).throw(BlockedFlow(
@@ -835,19 +920,7 @@ FLOWS = [
         (find_any(ui, "LiquidGlassButton") if p == "ios" else assert_text(ui, "Liquid Glass is iOS 26 only")),
         (click_text_scroll(ui, "Glass click 0"), assert_text(ui, "Glass click 1")) if p == "ios" else None,
     )),
-    ("webview", "Web View", lambda ui, p: (
-        assert_text(ui, "NativeCmpKit WebView"),
-        click_first(ui, ["Load second HTML page", "embed code", "HTML"]),
-        assert_text(ui, "Second deterministic page", timeout_ms=10000),
-        tour.click_text(ui, "Evaluate JavaScript title"),
-        assert_text(ui, "JS:"),
-        tour.click_text(ui, "Set and read cookie"),
-        assert_text(ui, "nativecmpkit=1"),
-        tour.click_text(ui, "Clear cookies"),
-        assert_text(ui, "Cookies cleared"),
-        tour.click_text(ui, "Load invalid URL"),
-        assert_text(ui, "errors 1"),
-    )),
+    ("webview", "Web View", check_webview),
 ]
 
 PLATFORM_ONLY = {
@@ -897,10 +970,9 @@ def start_flow(ui, platform, flow_id, no_restart):
     if reset_permissions:
         ui.action("app.reset", {"id": tour.APP_ID})
     if no_restart and not reset_permissions:
-        tour.ensure_home(ui)
+        tour.ensure_home(ui, platform=platform)
         return
-    ui.action("app.restart", {"id": tour.APP_ID, "wait_ready": True, "timeout_ms": 20000})
-    tour.find(ui, {"text_contains": "component screens"}, timeout_ms=10000)
+    tour.restart_to_home(ui)
 
 
 def save_result(result, args, device):
@@ -951,7 +1023,7 @@ def save_screenshot(args, device, flow_id, phase, ui):
     return path.as_posix()
 
 
-def run_flow(ui, args, device, flow):
+def run_flow(ui, args, device, flow, *, recover=False):
     flow_id, screen, action = flow
     entry = {"id": flow_id, "screen": screen, "status": "failed", "before": None, "after": None}
     if flow_id in PLATFORM_ONLY and PLATFORM_ONLY[flow_id] != args.platform:
@@ -959,7 +1031,7 @@ def run_flow(ui, args, device, flow):
         entry["reason"] = f"flow drives {PLATFORM_ONLY[flow_id]}-only UI"
         return entry
     try:
-        start_flow(ui, args.platform, flow_id, args.no_restart)
+        start_flow(ui, args.platform, flow_id, args.no_restart and not recover)
         tour.open_screen(ui, screen, use_search=args.platform == "android")
         entry["before"] = save_screenshot(args, device, flow_id, "before", ui)
         action(ui, args.platform)
@@ -992,12 +1064,13 @@ def run_flows(ui, args, device, selected):
         "flows": [],
     }
     unsuccessful = False
+    recover = False
     for flow in FLOWS:
         flow_id = flow[0]
         if flow_id not in selected:
             continue
         try:
-            entry = run_flow(ui, args, device, flow)
+            entry = run_flow(ui, args, device, flow, recover=recover)
         except SessionInterrupted as error:
             result["interruption"] = {"resume_from": flow_id, "error": str(error)}
             path = save_result(result, args, device)
@@ -1005,7 +1078,10 @@ def run_flows(ui, args, device, selected):
             print(f"Continue with --resume-from {flow_id} using a fresh session.", file=sys.stderr)
             return 2
         result["flows"].append(entry)
-        unsuccessful |= entry["status"] in ("failed", "blocked")
+        failed = entry["status"] in ("failed", "blocked")
+        unsuccessful |= failed
+        if entry["status"] != "not-applicable":
+            recover = args.platform == "ios" and failed
         print(f"{entry['status']}: {flow_id} {entry.get('error', '')}", flush=True)
         save_result(result, args, device)
 

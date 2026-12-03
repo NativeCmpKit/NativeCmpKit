@@ -49,7 +49,10 @@ private val INITIAL_URL =
 private val SECOND_HTML = """
     <!DOCTYPE html>
     <html>
-    <head><title>NativeCmpKit Second Page</title></head>
+    <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>NativeCmpKit Second Page</title>
+    </head>
     <body><h1 id="second">Second deterministic page</h1></body>
     </html>
 """.trimIndent()
@@ -162,11 +165,6 @@ fun WebViewScreen(
                     accessibilityLabel = "Load URL",
                     onClick = { navigator.loadUrl(INITIAL_URL) },
                 ),
-                UIKitUIBarButtonItem(
-                    image = UIKitImage.SystemName(SFSymbol.chevronLeftForwardslashChevronRight),
-                    accessibilityLabel = "Load second HTML page",
-                    onClick = { navigator.loadHtml(SECOND_HTML) },
-                ),
             )
         )
     }
@@ -203,7 +201,20 @@ fun WebViewScreen(
                     }
                     AdaptiveIconButton(
                         onClick = {
-                            state.evaluateJavascript("document.title") { result ->
+                            state.evaluateJavascript(
+                                """
+                                (() => {
+                                    const heading = document.getElementById("second");
+                                    const rect = heading && heading.getBoundingClientRect();
+                                    if (rect && rect.width > 0 && rect.height > 0 &&
+                                        rect.bottom > 0 && rect.top < window.innerHeight &&
+                                        rect.right > 0 && rect.left < window.innerWidth) {
+                                        return document.title + " · " + heading.innerText;
+                                    }
+                                    return document.title;
+                                })()
+                                """.trimIndent()
+                            ) { result ->
                                 cookieStatus = "JS: ${result ?: "null"}"
                             }
                         },
@@ -265,100 +276,99 @@ fun WebViewScreen(
             .testTag("screen.web-view")
     ) { paddingValues ->
 
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            WebView(
-                state = state,
-                navigator = navigator,
-                modifier = Modifier.fillMaxSize(),
-            )
-
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .clickable {
+                modifier = Modifier.padding(horizontal = 8.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.clickable {
                         javaScriptEnabled = !javaScriptEnabled
                         state.settings.javaScriptEnabled = javaScriptEnabled
-                    }
-                    .padding(8.dp)
-                    .background(
-                        MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
-                        MaterialTheme.shapes.small,
-                    )
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
-            ) {
-                Text(
-                    text = "JavaScript: ${if (javaScriptEnabled) "on" else "off"}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                AdaptiveSwitch(
-                    checked = javaScriptEnabled,
-                    onCheckedChange = {
-                        javaScriptEnabled = it
-                        state.settings.javaScriptEnabled = it
                     },
-                )
-            }
-
-            val loadingState = state.loadingState
-            if (loadingState is LoadingState.Loading) {
-                val progress = loadingState.progress
-                if (progress in 0.0f..1.0f) {
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.TopCenter)
+                ) {
+                    Text(
+                        text = "JavaScript: ${if (javaScriptEnabled) "on" else "off"}",
+                        style = MaterialTheme.typography.bodySmall,
                     )
-                } else {
-                    LinearProgressIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.TopCenter)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    AdaptiveSwitch(
+                        checked = javaScriptEnabled,
+                        onCheckedChange = {
+                            javaScriptEnabled = it
+                            state.settings.javaScriptEnabled = it
+                        },
                     )
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                TextButton(onClick = { navigator.loadHtml(SECOND_HTML) }) {
+                    Text("Load second HTML page")
                 }
             }
 
-            AdaptiveToolbar(
-                expanded = true,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 16.dp),
-                content = {
-                    AdaptiveIconButton(
-                        onClick = { navigator.navigateBack() },
-                        enabled = navigator.canGoBack,
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Navigate Back")
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                WebView(
+                    state = state,
+                    navigator = navigator,
+                    modifier = Modifier.fillMaxSize(),
+                )
+
+                val loadingState = state.loadingState
+                if (loadingState is LoadingState.Loading) {
+                    val progress = loadingState.progress
+                    if (progress in 0.0f..1.0f) {
+                        LinearProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .align(Alignment.TopCenter)
+                        )
+                    } else {
+                        LinearProgressIndicator(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .align(Alignment.TopCenter)
+                        )
                     }
-                    AdaptiveIconButton(
-                        onClick = { navigator.navigateForward() },
-                        enabled = navigator.canGoForward,
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Navigate Forward")
-                    }
-                    AdaptiveIconButton(onClick = { navigator.reload() }) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Reload")
-                    }
-                    AdaptiveIconButton(onClick = { navigator.stopLoading() }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Stop Loading")
-                    }
-                    AdaptiveIconButton(onClick = { navigator.loadUrl(INITIAL_URL) }) {
-                        Icon(Icons.Filled.Language, contentDescription = "Load URL")
-                    }
-                    AdaptiveIconButton(onClick = { navigator.loadHtml(SECOND_HTML) }) {
-                        Icon(Icons.Filled.Code, contentDescription = "Load second HTML page")
-                    }
-                },
-                iosItems = iosItems,
-            )
+                }
+
+                AdaptiveToolbar(
+                    expanded = true,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 16.dp),
+                    content = {
+                        AdaptiveIconButton(
+                            onClick = { navigator.navigateBack() },
+                            enabled = navigator.canGoBack,
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Navigate Back")
+                        }
+                        AdaptiveIconButton(
+                            onClick = { navigator.navigateForward() },
+                            enabled = navigator.canGoForward,
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Navigate Forward")
+                        }
+                        AdaptiveIconButton(onClick = { navigator.reload() }) {
+                            Icon(Icons.Filled.Refresh, contentDescription = "Reload")
+                        }
+                        AdaptiveIconButton(onClick = { navigator.stopLoading() }) {
+                            Icon(Icons.Filled.Close, contentDescription = "Stop Loading")
+                        }
+                        AdaptiveIconButton(onClick = { navigator.loadUrl(INITIAL_URL) }) {
+                            Icon(Icons.Filled.Language, contentDescription = "Load URL")
+                        }
+                    },
+                    iosItems = iosItems,
+                )
+            }
         }
     }
 }

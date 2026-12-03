@@ -1,4 +1,6 @@
 // Modified for nativeCmpkit (2026-10-24): correctness, lifecycle, testing and build hardening.
+import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrLink
+
 plugins {
     id("compose.multiplatform")
     id("desktop.javafx")
@@ -88,5 +90,14 @@ kotlin {
 
     sourceSets.wasmJsMain.dependencies {
         implementation(libs.ktor.client.wasm)
+    }
+}
+
+// The incremental Wasm linker does not eliminate unused Compose and icon code.
+// Link this test executable with DCE before code generation to limit peak heap.
+tasks.withType<KotlinJsIrLink>().configureEach {
+    if (name == "compileTestDevelopmentExecutableKotlinWasmJs") {
+        incrementalWasm = false
+        compilerOptions.freeCompilerArgs.add("-Xir-dce")
     }
 }
