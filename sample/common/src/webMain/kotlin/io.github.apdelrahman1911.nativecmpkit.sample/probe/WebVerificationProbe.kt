@@ -45,66 +45,88 @@ private fun mountProbe(body: HTMLElement) {
 private fun mountSaverProbe(root: HTMLElement) {
     val result = root.probeResult("probe-saver-result")
     val recomposer = Recomposer(EmptyCoroutineContext)
-    val composition = Composition(ProbeApplier(), recomposer)
     val buttons = mutableListOf<HTMLButtonElement>()
-    var scenario: String? = null
-    var capability = fileSaverCapability()
-    val events = mutableListOf<Map<String, Any?>>()
+    val launches = mutableListOf<SaverProbeLaunch>()
 
-    fun publish(status: String, failure: Throwable? = null) {
-        result.publish(
-            "status" to status,
-            "scenario" to scenario,
-            "capability" to capability.name,
-            "events" to events,
-            "callbackCount" to events.size,
-            "errorMessage" to failure?.message,
-        )
+    fun publish() {
+        val active = launches.lastOrNull()?.receipt()
+            ?: mapOf("status" to "ready", "scenario" to null, "launchId" to null)
+        val snapshot = active + ("launches" to launches.map { it.receipt() })
+        result.publish(*snapshot.toList().toTypedArray())
     }
 
-    // The launcher needs a composition for remember and disposal, but emits no UI nodes.
-    // No snapshot state changes here require a frame clock or a recomposition loop.
-    composition.setContent {
-        val launcher = rememberFileSaverEventLauncher { event ->
-            events += event.metadata()
-            val failure = (event as? FileSaverEvent.Failed)?.error
-            publish(if (failure == null) "done" else "error", failure)
-            buttons.forEach { it.disabled = false }
-        }
-        SideEffect {
-            fun saverButton(action: String, label: String, requiredCapability: FileSaverCapability? = null) {
-                buttons += root.probeButton("probe-saver-$action", label) {
-                    scenario = action
-                    capability = fileSaverCapability()
-                    events.clear()
-                    if (requiredCapability != null && capability != requiredCapability) {
-                        publish("error", IllegalStateException("Scenario requires ${requiredCapability.name}"))
-                    } else {
-                        buttons.forEach { it.disabled = true }
-                        publish("running")
-                        try {
-                            // Keep launch on the trusted click stack for the browser's native chooser.
+    fun saverButton(action: String, label: String, requiredCapability: FileSaverCapability? = null) {
+        buttons += root.probeButton("probe-saver-$action", label) {
+            val launch = SaverProbeLaunch(launches.size + 1, action, fileSaverCapability())
+            launches += launch
+            if (requiredCapability != null && launch.capability != requiredCapability) {
+                launch.finish(IllegalStateException("Scenario requires ${requiredCapability.name}"))
+                publish()
+            } else {
+                buttons.forEach { it.disabled = true }
+                publish()
+
+                // Give each launch its own remembered callback. Retain the composition so a
+                // late callback still updates this receipt after another launch has started.
+                val composition = Composition(ProbeApplier(), recomposer)
+                launch.composition = composition
+                fun finish(failure: Throwable?) {
+                    launch.finish(failure)
+                    publish()
+                    if (launches.last() === launch) buttons.forEach { it.disabled = false }
+                }
+                try {
+                    composition.setContent {
+                        val launcher = rememberFileSaverEventLauncher { event ->
+                            launch.events += event.metadata()
+                            finish((event as? FileSaverEvent.Failed)?.error)
+                        }
+                        SideEffect {
+                            // Keep launch on the trusted click stack for the browser chooser.
                             launcher.launch(
                                 bytes = "NativeCmpKit-CrossBrowser-Verify-Payload".encodeToByteArray(),
                                 baseName = "nativecmpkit-probe",
                                 extension = "txt",
                             )
-                        } catch (failure: Throwable) {
-                            publish("error", failure)
-                            buttons.forEach { it.disabled = false }
                         }
                     }
+                } catch (failure: Throwable) {
+                    finish(failure)
                 }
             }
-
-            saverButton("download", "Save probe file")
-            saverButton("insecure-fallback", "Save using download fallback", FileSaverCapability.DownloadOnly)
-            saverButton("chooser-cancel", "Test chooser cancellation", FileSaverCapability.SaveDestination)
-            saverButton("chooser-error", "Test chooser write failure", FileSaverCapability.SaveDestination)
-            saverButton("chooser-success", "Test chooser success", FileSaverCapability.SaveDestination)
-            publish("ready")
         }
     }
+
+    saverButton("download", "Save probe file")
+    saverButton("missing-picker-fallback", "Save without the picker API", FileSaverCapability.DownloadOnly)
+    saverButton("insecure-context-fallback", "Save in an insecure context", FileSaverCapability.DownloadOnly)
+    saverButton("chooser-cancel", "Test chooser cancellation", FileSaverCapability.SaveDestination)
+    saverButton("chooser-error", "Test chooser write failure", FileSaverCapability.SaveDestination)
+    saverButton("chooser-success", "Test chooser success", FileSaverCapability.SaveDestination)
+    publish()
+}
+
+private class SaverProbeLaunch(val id: Int, val scenario: String, val capability: FileSaverCapability) {
+    var composition: Composition? = null
+    val events = mutableListOf<Map<String, Any?>>()
+    var status = "running"
+        private set
+    private var errorMessage: String? = null
+
+    fun finish(failure: Throwable?) {
+        status = if (failure == null) "done" else "error"
+        errorMessage = failure?.message
+    }
+
+    fun receipt(): Map<String, Any?> = mapOf(
+        "launchId" to id,
+        "scenario" to scenario,
+        "status" to status,
+        "capability" to capability.name,
+        "events" to events,
+        "callbackCount" to events.size,
+        "errorMessage" to errorMessage,
+    )
 }
 
 private fun FileSaverEvent.metadata(): Map<String, Any?> = when (this) {

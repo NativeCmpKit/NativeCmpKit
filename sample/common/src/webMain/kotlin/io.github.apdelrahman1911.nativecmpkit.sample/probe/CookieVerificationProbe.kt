@@ -13,14 +13,16 @@ import org.w3c.dom.HTMLButtonElement
 import org.w3c.dom.HTMLElement
 import kotlin.time.Clock
 
-private const val CLIENT_COOKIE = "nativecmpkit_probe_client"
-private const val EXPIRY_COOKIE = "nativecmpkit_probe_expiry"
+private const val CLIENT_COOKIE = "nc_session"
+private const val EXPIRY_COOKIE = "nc_future"
+private const val FOREIGN_COOKIE = "nc_foreign"
 private const val SCOPED_COOKIE = "nativecmpkit_probe_scoped"
 private const val PATH_A = "/scoped/path-a/"
 private const val PATH_B = "/scoped/path-b/"
 
 internal fun mountCookieProbe(root: HTMLElement) {
     val manager = CookieManager()
+    val foreignManager = CookieManager()
     val scope = MainScope()
     val result = root.probeResult("probe-cookies-result")
     val buttons = mutableListOf<HTMLButtonElement>()
@@ -70,11 +72,23 @@ internal fun mountCookieProbe(root: HTMLElement) {
             null
         }
         probe.step("afterRemoveAll") { manager.snapshot(probe.url) }
+        probe.step("foreignSeed") {
+            foreignManager.setAndDescribe(probe.url, Cookie(FOREIGN_COOKIE, "keep_me", path = "/", expiresDate = expiresDate))
+        }
+        probe.step("restoreFutureExpiry") { manager.setAndDescribe(probe.url, expiring) }
+        probe.step("beforeRemoveOwned") { manager.snapshot(probe.url) }
         probe.step("removeCookiesSetByThisManager") {
             manager.removeCookiesSetByThisManager()
             null
         }
         probe.step("afterRemoveOwned") { manager.snapshot(probe.url) }
+    }
+
+    cookieButton("clean-foreign", "Clean up the unrelated cookie") { probe ->
+        probe.step("cleanForeign") {
+            foreignManager.removeCookiesSetByThisManager()
+            null
+        }
     }
 
     cookieButton("read-path", "Read cookies at this path") { probe ->

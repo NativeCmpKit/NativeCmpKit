@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import http.server
+import ipaddress
 import json
 import mimetypes
 import os
@@ -45,7 +46,7 @@ SAMPLE_BOOTSTRAP = """
 <script>
 (() => {
   document.documentElement.style.zoom = String(ZOOM_LEVEL);
-  const sample = {errors: [], resizeCount: 0, pointerDowns: 0, keyDowns: []};
+  const sample = {errors: [], resizeCount: 0, pointerDowns: 0, canvasPointerDowns: 0, keyDowns: []};
   window.__ncSample = sample;
   window.addEventListener('error', (event) => {
     sample.errors.push(event.message || 'resource error: ' + (event.target.src || event.target.href));
@@ -58,7 +59,10 @@ SAMPLE_BOOTSTRAP = """
   };
   window.addEventListener('resize', () => sample.resizeCount++);
   window.addEventListener('pointerdown', (event) => {
-    if (event.isTrusted) sample.pointerDowns++;
+    if (event.isTrusted) {
+      sample.pointerDowns++;
+      if (event.composedPath().some(node => node instanceof HTMLCanvasElement)) sample.canvasPointerDowns++;
+    }
   }, true);
   window.addEventListener('keydown', (event) => {
     if (event.isTrusted) sample.keyDowns.push(event.key);
@@ -283,9 +287,26 @@ class ReusableTCPServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
     daemon_threads = True
 
 
-def start_fixture_server(js_dist: Path | None, wasm_dist: Path | None) -> tuple[ReusableTCPServer, int]:
-    port = find_free_port()
+def private_interface_ip() -> str:
+    # UDP route selection chooses a local address without sending any packets.
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.connect(("192.0.2.1", 80))
+        address = ipaddress.IPv4Address(sock.getsockname()[0])
+    if not any(address in ipaddress.IPv4Network(network) for network in (
+        "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16",
+    )):
+        raise RuntimeError(f"No private non-loopback IPv4 route for the insecure browser probe: {address}")
+    return str(address)
+
+
+def start_fixture_server(
+    js_dist: Path | None, wasm_dist: Path | None, *, bind_ip: str = "127.0.0.1",
+) -> tuple[ReusableTCPServer, int]:
     distributions = {"sample-js": js_dist, "sample-wasm": wasm_dist}
+
+    class LocalFixtureServer(ReusableTCPServer):
+        def verify_request(self, request: socket.socket, client_address: tuple[str, int]) -> bool:
+            return client_address[0] == bind_ip
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:
@@ -376,10 +397,10 @@ def start_fixture_server(js_dist: Path | None, wasm_dist: Path | None) -> tuple[
                 else:
                     self._send_bytes(404, "text/plain; charset=utf-8", b"Not Found")
 
-    server = ReusableTCPServer(("127.0.0.1", port), Handler)
+    server = LocalFixtureServer((bind_ip, 0), Handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    return server, port
+    return server, server.server_address[1]
 
 
 class WebDriverClient:
@@ -603,6 +624,7 @@ return {
     center.y >= Math.max(0, rect.top) && center.y < Math.min(innerHeight, rect.bottom)),
   navigatedToButtons: Boolean(root && (root.textContent || '').includes('Clicked 0 times')),
   pointerDowns: sample.pointerDowns,
+  canvasPointerDowns: sample.canvasPointerDowns,
   keyDowns: sample.keyDowns,
   errors: sample.errors
 };
@@ -635,7 +657,7 @@ def canvas_is_scaled(state: dict[str, Any], level: float) -> bool:
 def canvas_tracks_resize(before: dict[str, Any], after: dict[str, Any], level: float) -> bool:
     if after.get("resizeCount", 0) <= before["resizeCount"] or not canvas_is_scaled(after, level):
         return False
-    grew = False
+    viewport_changed = False
     for axis in ("Width", "Height"):
         viewport_delta = after[f"viewport{axis}"] - before[f"viewport{axis}"]
         canvas_delta = after[f"canvas{axis}"] - before[f"canvas{axis}"]
@@ -645,8 +667,8 @@ def canvas_tracks_resize(before: dict[str, Any], after: dict[str, Any], level: f
                 or (abs(viewport_delta) > 2 and viewport_delta * backing_delta <= 0)
                 or abs(after[f"backing{axis}"] - expected_backing) > 3):
             return False
-        grew = grew or viewport_delta > 0
-    return grew
+        viewport_changed = viewport_changed or abs(viewport_delta) > 2
+    return viewport_changed
 
 
 def backing_density_matches(state: dict[str, Any], base: dict[str, Any], scale: float) -> bool:
@@ -672,6 +694,9 @@ def verify_sample_bundle(
         "label": label, "url": url, "interaction_detail": detail, "sample_zoom_levels": levels,
         "canvas_focus_attempted": False, "home_scroll_attempts": 0, "resize_verified": False,
         "consistent_backing": False, "interaction_verified": False, "keyboard_verified": False,
+        "neutral_recovery_passed": False, "neutral_recovery_resize_verified": False,
+        "zoomed_pointer_passed": False, "geometry_passed": False,
+        "known_upstream_compose_css_zoom_limitation_observed": False,
         "passed": False, "errors": [],
     }
 
@@ -684,7 +709,9 @@ def verify_sample_bundle(
     def home_ready(state: dict[str, Any]) -> bool:
         return bool(state.get("targetAligned") and canvas_is_scaled(state, 1.0))
 
-    def wait_for_home(deadline: float, base: dict[str, Any] | None = None) -> dict[str, Any]:
+    def wait_for_home(
+        deadline: float, base: dict[str, Any] | None = None, *, resize_from: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         canvas_seen_at: float | None = None
         focus_attempted = False
         scroll_attempted = False
@@ -692,7 +719,8 @@ def verify_sample_bundle(
         def ready(state: dict[str, Any]) -> bool:
             nonlocal canvas_seen_at, focus_attempted, scroll_attempted
             if home_ready(state):
-                return base is None or backing_density_matches(state, base, 1.0)
+                return ((base is None or backing_density_matches(state, base, 1.0))
+                        and (resize_from is None or canvas_tracks_resize(resize_from, state, 1.0)))
             if not canvas_is_scaled(state, 1.0):
                 return False
             now = time.monotonic()
@@ -718,6 +746,18 @@ def verify_sample_bundle(
     def buttons_open(state: dict[str, Any]) -> bool:
         return state.get("navigatedToButtons", False) and not state.get("hasHomeButtonNode", False)
 
+    def click_home(state: dict[str, Any], timeout: float) -> tuple[dict[str, Any], dict[str, Any]]:
+        center = state["homeButtonCenter"]
+        perform_trusted_click(client, center["x"], center["y"])
+        landed = record(wait_for_sample_state(client, time.monotonic() + timeout, buttons_open))
+        navigation = {
+            "homeStillThere": landed.get("hasHomeButtonNode", False),
+            "navigatedToButtons": landed.get("navigatedToButtons", False),
+            "trustedPointerDowns": landed.get("pointerDowns", 0),
+            "trustedCanvasPointerDowns": landed.get("canvasPointerDowns", 0),
+        }
+        return landed, navigation
+
     try:
         client.set_window_rect(*initial_size)
         client.navigate(zoom_url)
@@ -735,20 +775,61 @@ def verify_sample_bundle(
         if not result["resize_verified"]:
             return result
 
-        # Each zoom uses the mounted canvas. Its backing density may stay fixed or follow CSS zoom.
+        # Backing density may stay fixed or follow CSS zoom.
         def zoom_ready(state: dict[str, Any], level: float) -> bool:
             return canvas_is_scaled(state, level) and any(
                 backing_density_matches(state, resized, scale) for scale in (1.0, level)
             )
 
+        home_left = False
         for level in SAMPLE_ZOOM_LEVELS:
+            if home_left:
+                client.navigate(zoom_url)
+                record(wait_for_home(time.monotonic() + wait_seconds, resized))
             client.execute_async(SET_SAMPLE_ZOOM, [level])
             state = record(wait_for_sample_state(
                 client, time.monotonic() + min(wait_seconds, 3), lambda state: zoom_ready(state, level)
             ))
-            levels.append({**state, "level": level, "passed": not state["errors"] and zoom_ready(state, level)})
+            if zoom_ready(state, level) and not state["errors"] and not state.get("targetAligned"):
+                client.execute_sync(SCROLL_SAMPLE_HOME)
+                result["home_scroll_attempts"] += 1
+                state = record(wait_for_sample_state(
+                    client, time.monotonic() + min(wait_seconds, 3),
+                    lambda state: zoom_ready(state, level) and state.get("targetAligned"),
+                ))
+            entry = {
+                **state, "level": level, "geometry_passed": False, "passed": False,
+                "pointer_click_attempted": False, "pointer_target_reached": False,
+                "upstream_compose_css_zoom_misrouting": False,
+                "homeStillThere": None, "navigatedToButtons": None, "trustedPointerDowns": 0,
+                "trustedCanvasPointerDowns": 0,
+            }
+            levels.append(entry)
+            entry["geometry_passed"] = not state["errors"] and zoom_ready(state, level)
+            home_left = not state.get("hasHomeButtonNode", False)
+            if not state["errors"] and state.get("targetAligned") and state.get("homeButtonCenter"):
+                entry["pointer_click_attempted"] = True
+                try:
+                    landed, navigation = click_home(state, min(wait_seconds, 8 if level == 1.0 else 3))
+                except Exception as exc:
+                    entry["pointer_error"] = str(exc)
+                    home_left = True  # The pointer may have navigated before the command failed.
+                    continue
+                entry.update(navigation)
+                entry["geometry_passed"] = entry["geometry_passed"] and not landed["errors"]
+                entry["pointer_target_reached"] = bool(
+                    buttons_open(landed) and navigation["trustedPointerDowns"] > state["pointerDowns"]
+                )
+                entry["upstream_compose_css_zoom_misrouting"] = bool(
+                    level != 1.0 and entry["geometry_passed"] and not entry["pointer_target_reached"]
+                    and navigation["trustedCanvasPointerDowns"] > state.get("canvasPointerDowns", 0)
+                )
+                home_left = not navigation["homeStillThere"]
+            entry["passed"] = entry["geometry_passed"] and entry["pointer_target_reached"]
 
         client.execute_async(SET_SAMPLE_ZOOM, [1.0])
+        if home_left:
+            client.navigate(zoom_url)
         reset = record(wait_for_home(time.monotonic() + wait_seconds, resized), "zoom_reset")
         reset.update(level=1.0, passed=not reset["errors"] and home_ready(reset)
                      and backing_density_matches(reset, resized, 1.0))
@@ -759,21 +840,26 @@ def verify_sample_bundle(
             for follows_zoom in (False, True)
         )
 
-        # Compose 1.12 uses mouse offsets that can target another item under CSS zoom.
-        # Verify trusted input at neutral zoom after the mounted canvas has recovered.
+        result["zoomed_pointer_passed"] = all(entry["pointer_target_reached"] for entry in levels)
+        result["geometry_passed"] = result["consistent_backing"] and all(entry["geometry_passed"] for entry in levels)
+        pointer_clean = False
+
         if reset["passed"]:
-            center = reset["homeButtonCenter"]
-            detail["attempted"] = True
-            perform_trusted_click(client, center["x"], center["y"])
-            pointer = record(wait_for_sample_state(client, time.monotonic() + min(wait_seconds, 8), buttons_open))
-            detail["navState"] = {
-                "homeStillThere": pointer.get("hasHomeButtonNode", False),
-                "navigatedToButtons": pointer.get("navigatedToButtons", False),
-                "trustedPointerDowns": pointer.get("pointerDowns", 0),
-            }
-            result["interaction_verified"] = bool(
-                buttons_open(pointer) and pointer.get("pointerDowns", 0) > reset["pointerDowns"]
+            # Reuse the two sizes already shown to yield distinct viewports on this browser.
+            client.set_window_rect(*initial_size)
+            recovery = record(wait_for_home(
+                time.monotonic() + wait_seconds, resize_from=reset
+            ), "neutral_recovery_resized")
+            result["neutral_recovery_resize_verified"] = (
+                not recovery["errors"] and home_ready(recovery) and canvas_tracks_resize(reset, recovery, 1.0)
             )
+            if result["neutral_recovery_resize_verified"]:
+                detail["attempted"] = True
+                pointer, detail["navState"] = click_home(recovery, min(wait_seconds, 8))
+                pointer_clean = not pointer["errors"]
+                result["interaction_verified"] = bool(
+                    buttons_open(pointer) and pointer.get("pointerDowns", 0) > recovery["pointerDowns"]
+                )
 
         client.navigate(zoom_url)
         keyboard_home = record(wait_for_home(time.monotonic() + wait_seconds), "keyboard_mounted")
@@ -800,13 +886,21 @@ def verify_sample_bundle(
             buttons_open(keyboard)
             and detail["keyboardNavState"]["trustedKeys"].count("Enter") > keyboard_home["keyDowns"].count("Enter")
         )
+        result["neutral_recovery_passed"] = (
+            pointer_clean and not keyboard["errors"] and result["interaction_verified"] and result["keyboard_verified"]
+        )
         result["passed"] = (
             not result["errors"] and result["consistent_backing"] and all(state["passed"] for state in levels)
-            and result["interaction_verified"] and result["keyboard_verified"]
+            and result["neutral_recovery_passed"]
         )
     except Exception as exc:  # Preserve partial evidence on a WebDriver command failure.
         detail["error"] = str(exc)
     finally:
+        result["known_upstream_compose_css_zoom_limitation_observed"] = any(
+            entry["upstream_compose_css_zoom_misrouting"] for entry in levels
+        )
+        for entry in levels:
+            entry["neutral_recovery_passed"] = result["neutral_recovery_passed"]
         result["elapsed_ms"] = round((time.monotonic() - started) * 1000, 1)
     return result
 
@@ -828,14 +922,16 @@ return button.contains(document.elementFromPoint(x, y)) ? {x, y} : null;
 
 
 def wait_for_probe_result(
-    client: WebDriverClient, probe: str, scenario: str | None, wait_seconds: float
+    client: WebDriverClient, probe: str, scenario: str | None, wait_seconds: float, *,
+    after_launch_id: int = 0,
 ) -> dict[str, Any]:
     result_id = f"probe-{probe}-result"
     statuses = {"ready"} if scenario is None else {"done", "error"}
     deadline = time.monotonic() + wait_seconds
     while True:
         result = client.execute_sync(PROBE_RESULT, [result_id])
-        if isinstance(result, dict) and result.get("scenario") == scenario and result.get("status") in statuses:
+        if (isinstance(result, dict) and result.get("scenario") == scenario and result.get("status") in statuses
+                and (probe != "saver" or scenario is None or result.get("launchId", 0) > after_launch_id)):
             return result
         if time.monotonic() >= deadline:
             raise RuntimeError(f"Timed out waiting for #{result_id} ({scenario or 'ready'}); last result: {result!r}")
@@ -843,24 +939,31 @@ def wait_for_probe_result(
 
 
 def click_probe(
-    client: WebDriverClient, probe: str, scenario: str, wait_seconds: float
+    client: WebDriverClient, probe: str, scenario: str, wait_seconds: float, *,
+    after_launch_id: int = 0,
 ) -> dict[str, Any]:
     button_id = f"probe-{probe}-{scenario}"
     center = client.execute_sync(PROBE_BUTTON_CENTER, [button_id])
     if not center:
         raise RuntimeError(f"#{button_id} is missing, disabled, or outside the clickable viewport")
     perform_trusted_click(client, center["x"], center["y"])
-    return wait_for_probe_result(client, probe, scenario, wait_seconds)
+    return wait_for_probe_result(client, probe, scenario, wait_seconds, after_launch_id=after_launch_id)
 
 
 SETUP_SAVER_PICKER = """
 const scenario = arguments[0];
 const picker = window.__ncProbePicker = {calls: 0, activated: false, writes: 0, bytes: [], closed: false};
 const available = typeof window.showSaveFilePicker === 'function' && window.isSecureContext;
-if (scenario === 'insecure-fallback') {
-  if (typeof window.showSaveFilePicker === 'function') {
-    Object.defineProperty(window, 'showSaveFilePicker', {configurable: true, value: undefined});
-  }
+if (scenario === 'missing-picker-fallback') {
+  Object.defineProperty(window, 'showSaveFilePicker', {configurable: true, value: undefined});
+  return false;
+}
+if (scenario === 'insecure-context-fallback') {
+  window.__ncInsecurePickerCalls = 0;
+  Object.defineProperty(window, 'showSaveFilePicker', {configurable: true, value: () => {
+    window.__ncInsecurePickerCalls++;
+    throw new Error('Save picker called in an insecure context');
+  }});
   return false;
 }
 // Preserve the default capability without opening an unattended OS dialog.
@@ -888,14 +991,29 @@ Object.defineProperty(window, 'showSaveFilePicker', {configurable: true, value: 
 return true;
 """
 
+SAVER_PICKER_STATE = """
+return {
+  isSecureContext: window.isSecureContext,
+  pickerCallable: typeof window.showSaveFilePicker === 'function',
+  pickerSpyCalls: window.__ncInsecurePickerCalls ?? null,
+};
+"""
+
+
+def saver_launch(snapshot: dict[str, Any], launch_id: int) -> dict[str, Any]:
+    matches = [receipt for receipt in snapshot.get("launches", []) if receipt.get("launchId") == launch_id]
+    return matches[0] if len(matches) == 1 else {}
+
 
 def verify_compiled_saver(
-    client: WebDriverClient, url: str, label: str, browser: str, wait_seconds: float = 30.0
+    client: WebDriverClient, url: str, label: str, browser: str, wait_seconds: float = 30.0, *,
+    insecure_base_url: str | None = None,
 ) -> dict[str, Any]:
-    scenarios = ["download", "insecure-fallback"]
+    scenarios = ["download", "missing-picker-fallback"]
     if browser in {"chrome", "chromium"}:
         scenarios.extend(["chooser-success", "chooser-cancel", "chooser-error"])
-    evidence: dict[str, Any] = {"label": label, "url": url, "passed": False, "scenarios": {}}
+    scenarios.append("insecure-context-fallback")
+    evidence: dict[str, Any] = {"label": label, "url": url, "passed": False, "scenarios": {}, "launch_history": {}}
     try:
         client.navigate(url)
         wait_for_probe_result(client, "saver", None, wait_seconds)
@@ -903,14 +1021,36 @@ def verify_compiled_saver(
         evidence["error"] = str(exc)
         return evidence
 
+    launch_id = 0
+    origin = "secure"
     for scenario in scenarios:
         detail: dict[str, Any] = {"passed": False}
         evidence["scenarios"][scenario] = detail
         try:
+            if scenario == "insecure-context-fallback":
+                if insecure_base_url is None:
+                    raise RuntimeError("Insecure fixture origin was unavailable")
+                relative_url = urllib.parse.urlsplit(url)._replace(scheme="", netloc="").geturl()
+                insecure_url = urllib.parse.urljoin(insecure_base_url, relative_url)
+                detail["url"] = insecure_url
+                client.navigate(insecure_url)
+                wait_for_probe_result(client, "saver", None, wait_seconds)
+                launch_id = 0
+                origin = "insecure"
             picker_active = client.execute_sync(SETUP_SAVER_PICKER, [scenario])
-            detail["result"] = result = click_probe(client, "saver", scenario, wait_seconds)
+            fallback = scenario in {"missing-picker-fallback", "insecure-context-fallback"}
+            if fallback:
+                detail["picker_before_click"] = client.execute_sync(SAVER_PICKER_STATE)
+            terminal = click_probe(client, "saver", scenario, wait_seconds, after_launch_id=launch_id)
+            launch_id = terminal["launchId"]
+            detail.update(launchId=launch_id, origin=origin)
+            time.sleep(0.15)
+            snapshot = client.execute_sync(PROBE_RESULT, ["probe-saver-result"])
+            evidence["launch_history"][origin] = snapshot.get("launches", [])
+            detail["result"] = result = saver_launch(snapshot, launch_id)
             expected_event = {
-                "insecure-fallback": "DownloadStarted", "chooser-success": "Saved",
+                "missing-picker-fallback": "DownloadStarted", "insecure-context-fallback": "DownloadStarted",
+                "chooser-success": "Saved",
                 "chooser-cancel": "Cancelled", "chooser-error": "Failed",
             }.get(scenario, "Saved" if picker_active else "DownloadStarted")
             expected_status = "error" if expected_event == "Failed" else "done"
@@ -918,11 +1058,20 @@ def verify_compiled_saver(
             events = result.get("events", [])
             event = events[0] if len(events) == 1 else {}
             checks = {
+                "launch_receipt": snapshot.get("launchId") == launch_id and result.get("scenario") == scenario,
                 "status": result.get("status") == expected_status,
                 "capability": result.get("capability") == expected_capability,
                 "callback_count": type(result.get("callbackCount")) is int and result["callbackCount"] == 1,
                 "event": event.get("type") == expected_event,
             }
+            if fallback:
+                before = detail["picker_before_click"]
+                detail["picker_state"] = picker_state = client.execute_sync(SAVER_PICKER_STATE)
+                insecure = scenario == "insecure-context-fallback"
+                checks["secure_context"] = before.get("isSecureContext") is picker_state.get("isSecureContext") is (not insecure)
+                checks["picker_callable"] = before.get("pickerCallable") is picker_state.get("pickerCallable") is insecure
+                if insecure:
+                    checks["picker_spy_unused"] = before.get("pickerSpyCalls") == picker_state.get("pickerSpyCalls") == 0
             if expected_event in {"Saved", "DownloadStarted"}:
                 checks["file_name"] = event.get("fileName") == SAVER_FILE_NAME
             if expected_event == "Failed":
@@ -941,6 +1090,13 @@ def verify_compiled_saver(
             detail["passed"] = all(checks.values())
         except Exception as exc:
             detail["error"] = str(exc)
+    # Later settled snapshots also retain earlier callbacks on the same page.
+    for detail in evidence["scenarios"].values():
+        if "checks" in detail:
+            history = evidence["launch_history"][detail["origin"]]
+            final = saver_launch({"launches": history}, detail["launchId"])
+            detail["checks"]["retained_launch_receipt"] = final == detail["result"]
+            detail["passed"] = all(detail["checks"].values())
     evidence["passed"] = all(detail["passed"] for detail in evidence["scenarios"].values())
     return evidence
 
@@ -956,9 +1112,15 @@ fetch(arguments[0], {credentials: 'include'}).then(response => {
 
 def fetch_cookie_endpoint(client: WebDriverClient, endpoint: str) -> dict[str, Any]:
     result = client.execute_async(FETCH_COOKIE_ENDPOINT, [endpoint])
-    if not isinstance(result, dict) or not isinstance(result.get("cookies"), dict):
+    if (not isinstance(result, dict) or not isinstance(result.get("cookies"), dict)
+            or not isinstance(result.get("cookieHeader"), str)):
         raise RuntimeError(f"{endpoint} did not return a cookie receipt: {result!r}")
     return result
+
+
+def cookie_header_values(header: str, name: str) -> list[str]:
+    entries = [entry.strip().partition("=") for entry in header.split(";")]
+    return [value for key, sep, value in entries if sep and key == name]
 
 
 def cookie_snapshot_matches(steps: dict[str, Any], step: str, expected: dict[str, list[str]]) -> bool:
@@ -969,10 +1131,9 @@ def cookie_snapshot_matches(steps: dict[str, Any], step: str, expected: dict[str
     cookies, document_cookie = value.get("cookies"), value.get("documentCookie")
     if not isinstance(cookies, list) or not isinstance(document_cookie, str):
         return False
-    document_entries = [entry.strip().partition("=") for entry in document_cookie.split(";")]
     return all(
         [cookie.get("value") for cookie in cookies if cookie.get("name") == name] == values
-        and [value for key, sep, value in document_entries if sep and key == name] == values
+        and cookie_header_values(document_cookie, name) == values
         for name, values in expected.items()
     )
 
@@ -990,8 +1151,9 @@ def verify_compiled_cookies(
     checks = evidence["checks"]
     server: dict[str, Any] = {}
     evidence["server"] = server
-    client_cookie = "nativecmpkit_probe_client"
-    expiry_cookie = "nativecmpkit_probe_expiry"
+    client_cookie = "nc_session"
+    expiry_cookie = "nc_future"
+    foreign_cookie = "nc_foreign"
     scoped_cookie = "nativecmpkit_probe_scoped"
     http_only = "srv_httponly"
     round_trip = ["nativecmpkit_round_trip"]
@@ -1001,16 +1163,33 @@ def verify_compiled_cookies(
         client.navigate(url)
         wait_for_probe_result(client, "cookies", None, wait_seconds)
         server["set"] = fetch_cookie_endpoint(client, "/set-httponly")
-        evidence["run"] = run = click_probe(client, "cookies", "run", wait_seconds)
-        server["before_logout"] = fetch_cookie_endpoint(client, "/echo-cookies")
+        try:
+            evidence["run"] = run = click_probe(client, "cookies", "run", wait_seconds)
+            server["before_logout"] = fetch_cookie_endpoint(client, "/echo-cookies")
+        finally:
+            evidence["foreign_cleanup"] = cleanup = click_probe(client, "cookies", "clean-foreign", wait_seconds)
         server["logout"] = fetch_cookie_endpoint(client, "/logout-httponly")
         server["after_logout"] = fetch_cookie_endpoint(client, "/echo-cookies")
+        survivor_header = server["before_logout"]["cookieHeader"]
+        checks["owned_cookies_removed_on_server"] = not any(
+            cookie_header_values(survivor_header, name) for name in (client_cookie, expiry_cookie)
+        )
+        checks["foreign_cookie_survives_on_server"] = cookie_header_values(survivor_header, foreign_cookie) == ["keep_me"]
+        checks["foreign_cookie_cleaned_up"] = (
+            cleanup.get("status") == "done"
+            and cleanup.get("steps", {}).get("cleanForeign", {}).get("status") == "ok"
+            and foreign_cookie not in server["after_logout"]["cookies"]
+        )
         checks["http_only_survives_client_removal"] = server["before_logout"]["cookies"].get(http_only) == "opaque"
-        checks["http_only_removed_by_server_logout"] = http_only not in server["after_logout"]["cookies"]
+        checks["http_only_removed_by_server_logout"] = (
+            server["logout"]["cookies"].get(http_only) == "opaque" and http_only not in server["after_logout"]["cookies"]
+        )
         steps = run.get("steps", {})
         checks.update({
             "run_completed": run.get("status") == "done",
-            "beforeSet": cookie_snapshot_matches(steps, "beforeSet", {http_only: [], client_cookie: [], expiry_cookie: []}),
+            "beforeSet": cookie_snapshot_matches(
+                steps, "beforeSet", {http_only: [], client_cookie: [], expiry_cookie: [], foreign_cookie: []}
+            ),
             "setValid": steps.get("setValid", {}).get("status") == "ok",
             "setFutureExpiry": steps.get("setFutureExpiry", {}).get("status") == "ok",
             "afterSet": cookie_snapshot_matches(steps, "afterSet", {client_cookie: round_trip, expiry_cookie: round_trip}),
@@ -1020,8 +1199,15 @@ def verify_compiled_cookies(
             "setHttpOnly": cookie_step_failed(steps, "setHttpOnly", unsupported),
             "removeAllCookies": cookie_step_failed(steps, "removeAllCookies", unsupported),
             "afterRemoveAll": cookie_snapshot_matches(steps, "afterRemoveAll", {client_cookie: round_trip, expiry_cookie: []}),
+            "foreignSeed": steps.get("foreignSeed", {}).get("status") == "ok",
+            "restoreFutureExpiry": steps.get("restoreFutureExpiry", {}).get("status") == "ok",
+            "beforeRemoveOwned": cookie_snapshot_matches(
+                steps, "beforeRemoveOwned", {client_cookie: round_trip, expiry_cookie: round_trip, foreign_cookie: ["keep_me"]}
+            ),
             "removeCookiesSetByThisManager": steps.get("removeCookiesSetByThisManager", {}).get("status") == "ok",
-            "afterRemoveOwned": cookie_snapshot_matches(steps, "afterRemoveOwned", {client_cookie: [], expiry_cookie: [], http_only: []}),
+            "afterRemoveOwned": cookie_snapshot_matches(
+                steps, "afterRemoveOwned", {client_cookie: [], expiry_cookie: [], http_only: [], foreign_cookie: ["keep_me"]}
+            ),
         })
 
         stage = "seed path cookies"
@@ -1063,6 +1249,8 @@ def run_suite(
     browser: str,
     check_js_sample: bool,
     check_wasm_sample: bool,
+    *,
+    insecure_base_url: str | None = None,
 ) -> dict[str, Any]:
     client.set_timeouts(script_ms=25000, page_load_ms=30000)
     if browser == "safari":
@@ -1121,7 +1309,7 @@ def run_suite(
     compiled_cookies: list[dict[str, Any]] = []
     for bundle, label in bundles:
         url = f"{base_url}/{bundle}/index.html?{PROBE_QUERY}"
-        compiled_saver.append(verify_compiled_saver(client, url, label, browser))
+        compiled_saver.append(verify_compiled_saver(client, url, label, browser, insecure_base_url=insecure_base_url))
         compiled_cookies.append(verify_compiled_cookies(client, base_url, bundle, label))
 
     samples = [
@@ -1153,28 +1341,50 @@ def run_suite(
         and not bool(cookie_check.get("jsSawHttpOnly"))
     )
 
-    samples_ok = all(s.get("passed") for s in samples)
-    compiled_saver_ok = all(s["passed"] for s in compiled_saver)
-    compiled_cookies_ok = all(c["passed"] for c in compiled_cookies)
-    overall_passed = all((
-        harness_zoom_ok, blob_ok, cookie_ok, samples_ok, compiled_saver_ok, compiled_cookies_ok, not harness_errors,
-    ))
+    def bundle_check(results: list[dict[str, Any]]) -> dict[str, Any]:
+        passed = all(result["passed"] for result in results) if results else None
+        return {
+            "status": ("passed" if passed else "failed") if results else "skipped",
+            "executed_bundles": len(results), "all_passed": passed, "passed": passed, "bundles": results,
+        }
 
-    return {
-        "browser": browser,
-        "user_agent": user_agent,
-        "overall_passed": overall_passed,
-        "checks": {
-            "issue_170_zoom_focus": {
-                "passed": harness_zoom_ok and samples_ok, "levels": zoom_results, "disposal": disposal,
-                "harness_passed": harness_zoom_ok, "samples_passed": samples_ok if samples else None,
-            },
-            "issues_48_49_blob_saver": {"passed": blob_ok, "result": blob_check},
-            "issue_69_cookie_manager": {"passed": cookie_ok, "result": cookie_check},
-            "showcase_samples": {"passed": samples_ok, "bundles": samples},
-            "compiled_saver": {"all_passed": compiled_saver_ok, "bundles": compiled_saver},
-            "compiled_cookies": {"all_passed": compiled_cookies_ok, "bundles": compiled_cookies},
+    def issue_check(harness_passed: bool, compiled: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "passed": harness_passed and (not bundles or compiled["passed"] is True),
+            "harness_passed": harness_passed, "harness_only": not bundles,
+            "compiled_status": compiled["status"],
+        }
+
+    saver_check = bundle_check(compiled_saver)
+    cookies_check = bundle_check(compiled_cookies)
+    showcase = bundle_check(samples)
+    showcase.update({
+        field: all(sample.get(field) is True for sample in samples) if samples else None
+        for field in ("geometry_passed", "zoomed_pointer_passed", "neutral_recovery_passed", "consistent_backing")
+    })
+    limitation = any(sample.get("known_upstream_compose_css_zoom_limitation_observed") for sample in samples)
+    showcase["known_upstream_compose_css_zoom_limitation_observed"] = limitation
+    checks = {
+        "issue_170_zoom_focus": {
+            **issue_check(harness_zoom_ok, showcase),
+            "levels": zoom_results, "disposal": disposal, "samples_passed": showcase["passed"],
+            "samples_geometry_passed": showcase["geometry_passed"],
+            "samples_zoomed_pointer_passed": showcase["zoomed_pointer_passed"],
+            "neutral_recovery_passed": showcase["neutral_recovery_passed"],
+            "known_upstream_compose_css_zoom_limitation_observed": limitation,
         },
+        "issues_48_49_blob_saver": {**issue_check(blob_ok, saver_check), "result": blob_check},
+        "issue_69_cookie_manager": {**issue_check(cookie_ok, cookies_check), "result": cookie_check},
+        "showcase_samples": showcase,
+        "compiled_saver": saver_check,
+        "compiled_cookies": cookies_check,
+    }
+    return {
+        "browser": browser, "user_agent": user_agent,
+        "overall_passed": not harness_errors and all(
+            check.get("status") == "skipped" or check["passed"] is True for check in checks.values()
+        ),
+        "checks": checks,
         "harness_errors": harness_errors,
     }
 
@@ -1189,12 +1399,23 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
 
-    server: ReusableTCPServer | None = None
+    servers: list[ReusableTCPServer] = []
     driver_proc: subprocess.Popen[str] | None = None
     client: WebDriverClient | None = None
     session_caps: dict[str, Any] = {}
     try:
         server, http_port = start_fixture_server(args.js_dist, args.wasm_dist)
+        servers.append(server)
+        insecure_base_url = None
+        insecure_fixture_error = None
+        if args.js_dist is not None or args.wasm_dist is not None:
+            try:
+                ip = private_interface_ip()
+                insecure_server, insecure_port = start_fixture_server(args.js_dist, args.wasm_dist, bind_ip=ip)
+                servers.append(insecure_server)
+                insecure_base_url = f"http://{ip}:{insecure_port}"
+            except (OSError, RuntimeError) as exc:
+                insecure_fixture_error = str(exc)
         driver_port = find_free_port()
         cmd, caps = build_driver_command_and_caps(args.browser, driver_port, args.driver_bin, args.browser_bin)
         driver_proc = subprocess.Popen(cmd, text=True)
@@ -1207,7 +1428,10 @@ def main(argv: list[str] | None = None) -> int:
             browser=args.browser,
             check_js_sample=args.js_dist is not None,
             check_wasm_sample=args.wasm_dist is not None,
+            insecure_base_url=insecure_base_url,
         )
+        if insecure_fixture_error is not None:
+            report["insecure_fixture_error"] = insecure_fixture_error
     except Exception as exc:
         report = {"browser": args.browser, "overall_passed": False, "error": str(exc)}
     finally:
@@ -1220,7 +1444,7 @@ def main(argv: list[str] | None = None) -> int:
             except subprocess.TimeoutExpired:
                 driver_proc.kill()
                 driver_proc.wait()
-        if server is not None:
+        for server in servers:
             server.shutdown()
             server.server_close()
     report["session_capabilities"] = {
