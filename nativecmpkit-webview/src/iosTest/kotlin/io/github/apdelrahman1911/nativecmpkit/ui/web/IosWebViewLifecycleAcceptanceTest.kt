@@ -23,6 +23,7 @@ import platform.CoreGraphics.CGRectMake
 import platform.UIKit.UIView
 import platform.WebKit.WKWebView
 import platform.WebKit.WKWebViewConfiguration
+import platform.WebKit.WKWebsiteDataStore
 import kotlin.test.*
 
 /** Real library-owned WKWebViews, WebKit JavaScript and Compose removal, not mocked delegates. */
@@ -228,39 +229,71 @@ class IosWebViewLifecycleAcceptanceTest {
     }
 
     @Test fun gesturePrecedenceSurvivesEverySettingCombinationRecompositionAndRealContentLoad() = withScope { scope ->
-        val state = newState("gestures")
-        val navigator = WebViewNavigator(scope)
-        var capture by mutableStateOf(true)
-        runApplicationUiTest {
-            setContent { WebView(state, Modifier.fillMaxSize(), captureBackPresses = capture, navigator = navigator) }
-            awaitDocument(state, "gestures")
-            val original = runOnIdle { assertNotNull(state.webView) }
-            var iteration = 0
-            for ((captureFlag, settingFlag) in listOf(false to false, false to true, true to false, true to true)) {
-                runOnIdle {
-                    capture = captureFlag
-                    state.settings.iosSettings.allowsBackForwardNavigationGestures = settingFlag
-                    state.content = document("gesture-${++iteration}")
+        for ((initialCapture, initialSetting) in listOf(false to false, false to true, true to false, true to true)) {
+            val state = WebViewState(WebContent.NavigatorOnly)
+            state.settings.iosSettings.allowsBackForwardNavigationGestures = initialSetting
+            val navigator = WebViewNavigator(scope)
+            var capture by mutableStateOf(initialCapture)
+            val expected = initialCapture && initialSetting
+            runApplicationUiTest {
+                setContent {
+                    WebView(state, Modifier.fillMaxSize(), captureBackPresses = capture, navigator = navigator,
+                        onCreated = {
+                            assertEquals(expected, assertNotNull(state.webView).allowsBackForwardNavigationGestures)
+                        })
                 }
-                awaitDocument(state, "gesture-$iteration")
-                runOnIdle {
+                waitForNative { sameNativeObject(state.webView?.window, requireOwnedApplicationWindow()) }
+                val original = runOnIdle { assertNotNull(state.webView) }
+
+                fun assertGestures(value: Boolean) = runOnIdle {
                     assertTrue(sameNativeObject(original, state.webView))
-                    assertEquals(captureFlag && settingFlag, original.allowsBackForwardNavigationGestures)
+                    assertEquals(value, original.allowsBackForwardNavigationGestures)
                 }
+
+                runOnIdle {
+                    state.settings.iosSettings.allowsBackForwardNavigationGestures = !initialSetting
+                    assertEquals(initialCapture && !initialSetting, original.allowsBackForwardNavigationGestures)
+                    state.settings.iosSettings.allowsBackForwardNavigationGestures = initialSetting
+                    assertEquals(expected, original.allowsBackForwardNavigationGestures)
+                }
+
+                runOnIdle { capture = !initialCapture }
+                assertGestures(!initialCapture && initialSetting)
+                runOnIdle { capture = initialCapture }
+                assertGestures(expected)
+
+                runOnIdle { state.content = WebContent.Url(gestureDocumentUrl("state-gesture")) }
+                awaitDocument(state, "state-gesture")
+                assertGestures(expected)
+                runOnIdle { navigator.loadUrl(gestureDocumentUrl("navigator-gesture")) }
+                awaitDocument(state, "navigator-gesture")
+                assertGestures(expected)
             }
         }
-        // This verifies actual WKWebView flags, not physical swipe input or a device matrix.
     }
+
+    private fun gestureDocumentUrl(title: String) =
+        "data:text/html,%3Ctitle%3E$title%3C%2Ftitle%3E"
 
     @Test fun creationOnlyInlineMediaSettingIsAppliedBeforeConstructionAndRejectsRuntimeMutation() = withScope { scope ->
         for (initial in listOf(false, true)) {
             val state = newState("media-$initial").apply { settings.iosSettings.allowsInlineMediaPlayback = initial }
             val navigator = WebViewNavigator(scope)
             runApplicationUiTest {
-                setContent { WebView(state, Modifier.fillMaxSize(), navigator = navigator) }
+                var created: WKWebView? = null
+                setContent {
+                    WebView(state, Modifier.fillMaxSize(), navigator = navigator, onCreated = {
+                        assertNull(created)
+                        val view = assertNotNull(state.webView)
+                        assertEquals(initial, view.configuration.allowsInlineMediaPlayback)
+                        assertTrue(sameNativeObject(view.navigationDelegate as? WebViewState, state))
+                        assertTrue(sameNativeObject(view.configuration.websiteDataStore, WKWebsiteDataStore.defaultDataStore()))
+                        created = view
+                    })
+                }
                 awaitDocument(state, "media-$initial")
                 val view = runOnIdle {
-                    assertNotNull(state.webView).also { assertEquals(initial, it.configuration.allowsInlineMediaPlayback) }
+                    assertNotNull(created).also { assertTrue(sameNativeObject(it, state.webView)) }
                 }
                 runOnIdle { state.settings.iosSettings.allowsInlineMediaPlayback = !initial }
                 waitForNative { state.errorsForCurrentRequest.any { it.code == -2 && it.description.contains("creation-only") } }

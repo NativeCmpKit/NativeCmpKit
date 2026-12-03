@@ -42,11 +42,10 @@ import coil3.compose.LocalPlatformContext
 import io.github.apdelrahman1911.nativecmpkit.sample.components.sampleImagePreviewRequest
 import io.github.apdelrahman1911.nativecmpkit.sample.utils.encodeSampleImage
 import io.github.apdelrahman1911.nativecmpkit.sample.utils.SampleImageException
-import io.github.apdelrahman1911.nativecmpkit.sample.utils.sampleImageWork
+import io.github.apdelrahman1911.nativecmpkit.sample.utils.prepareSampleImage
 import io.github.apdelrahman1911.nativecmpkit.core.ExperimentalNativeCmpKitApi
 import io.github.apdelrahman1911.nativecmpkit.core.LocalPlatformContext as LocalFileContext
 import io.github.apdelrahman1911.nativecmpkit.io.KmpFile
-import io.github.apdelrahman1911.nativecmpkit.io.readByteArray
 import io.github.apdelrahman1911.nativecmpkit.io.releaseTemporaryCopy
 import io.github.apdelrahman1911.nativecmpkit.picker.FilePickerFileType
 import io.github.apdelrahman1911.nativecmpkit.picker.FilePickerSelectionMode
@@ -56,17 +55,51 @@ import io.github.apdelrahman1911.nativecmpkit.picker.ImageRepresentationMode
 import io.github.apdelrahman1911.nativecmpkit.picker.rememberFilePickerLauncher
 import io.github.apdelrahman1911.nativecmpkit.picker.rememberFileSaverEventLauncher
 import io.github.apdelrahman1911.nativecmpkit.sample.components.SampleScreenScaffold
-import io.github.apdelrahman1911.nativecmpkit.sample.utils.MAX_SAMPLE_IMAGE_BYTES
 import io.github.apdelrahman1911.nativecmpkit.ui.button.AdaptiveButton
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 
 @OptIn(ExperimentalNativeCmpKitApi::class)
 @Composable
 fun FileSaverScreen(navigateBack: () -> Unit) {
+    FileSaverScreen(
+        navigateBack = navigateBack,
+        rememberPick = { onResult ->
+            val launcher = rememberFilePickerLauncher(
+                type = FilePickerFileType.Image,
+                selectionMode = FilePickerSelectionMode.Single,
+                settings = FilePickerSettings(
+                    title = "Choose a profile picture",
+                    imageRepresentationMode = ImageRepresentationMode.Compatible,
+                ),
+                onResult = onResult,
+            )
+            val pick: () -> Unit = { launcher.launch() }
+            pick
+        },
+        rememberSave = { onEvent ->
+            val launcher = rememberFileSaverEventLauncher(onEvent = onEvent)
+            val save: (ByteArray, String) -> Unit = { bytes, name ->
+                launcher.launch(bytes = bytes, baseName = name, extension = "png")
+            }
+            save
+        },
+    )
+}
+
+@OptIn(ExperimentalNativeCmpKitApi::class)
+@Composable
+internal fun FileSaverScreen(
+    navigateBack: () -> Unit,
+    rememberPick: @Composable ((List<KmpFile>) -> Unit) -> () -> Unit,
+    rememberSave: @Composable ((FileSaverEvent) -> Unit) -> (ByteArray, String) -> Unit,
+    prepareImage: suspend (KmpFile) -> ByteArray = { prepareSampleImage(it, circleCrop = true) },
+    releaseInput: ((KmpFile) -> Unit)? = null,
+) {
     val fileContext = LocalFileContext.current
-    val selection = remember(fileContext) { PickedImageSelection(limit = 1) { it.releaseTemporaryCopy(fileContext) } }
+    val selection = remember(fileContext) {
+        val releaseTemporaryInput: (KmpFile) -> Unit = { it.releaseTemporaryCopy(fileContext) }
+        PickedImageSelection(limit = 1, release = releaseInput ?: releaseTemporaryInput)
+    }
     DisposableEffect(selection) { onDispose { selection.dispose() } }
     val selectedFile = selection.files.firstOrNull()
     var selectionVersion by remember { mutableStateOf(0) }
@@ -78,32 +111,22 @@ fun FileSaverScreen(navigateBack: () -> Unit) {
     var isSaving by remember { mutableStateOf(false) }
     val isBusy = isPreparing || isSaving
 
-    val pickerLauncher = rememberFilePickerLauncher(
-        type = FilePickerFileType.Image,
-        selectionMode = FilePickerSelectionMode.Single,
-        settings = FilePickerSettings(
-            title = "Choose a profile picture",
-            imageRepresentationMode = ImageRepresentationMode.Compatible,
-        ),
-        onResult = { files ->
-            selection.replace(files)
-            isPreparing = selection.files.isNotEmpty()
-            selectionVersion++
-            preparedImage = null
-            saveMessage = null
-            saveFailed = false
-        },
-    )
+    val pick = rememberPick { files ->
+        selection.replace(files)
+        isPreparing = selection.files.isNotEmpty()
+        selectionVersion++
+        preparedImage = null
+        saveMessage = null
+        saveFailed = false
+    }
 
-    val saverLauncher = rememberFileSaverEventLauncher(
-        onEvent = { event ->
-            val feedback = event.toSampleSaverFeedback()
-            isSaving = feedback.isSaving
-            saveFailed = feedback.failed
-            saveMessage = feedback.message
-            if (event is FileSaverEvent.Saved) event.file.releaseTemporaryCopy(fileContext)
-        },
-    )
+    val save = rememberSave { event ->
+        val feedback = event.toSampleSaverFeedback()
+        isSaving = feedback.isSaving
+        saveFailed = feedback.failed
+        saveMessage = feedback.message
+        if (event is FileSaverEvent.Saved) event.file.releaseTemporaryCopy(fileContext)
+    }
 
     // Read/decode only once per selection, before exposing even the preview to Coil.
     // An encoded-size cap alone is insufficient: the encoder also checks
@@ -116,13 +139,7 @@ fun FileSaverScreen(navigateBack: () -> Unit) {
         isPreparing = true
         saveMessage = "Preparing preview…"
         try {
-            val image = selection.consumeSaverInput(file) {
-                sampleImageWork.run {
-                    val bytes = file.readByteArray(maxBytes = MAX_SAMPLE_IMAGE_BYTES)
-                    currentCoroutineContext().ensureActive()
-                    circleCropSampleImage(bytes).also { currentCoroutineContext().ensureActive() }
-                }
-            }
+            val image = selection.consumeSaverInput(file) { prepareImage(file) }
             if (selectionVersion == generation) {
                 preparedImage = image
                 saveMessage = "Ready to export"
@@ -201,7 +218,7 @@ fun FileSaverScreen(navigateBack: () -> Unit) {
             Spacer(modifier = Modifier.height(16.dp))
 
             AdaptiveButton(
-                onClick = { pickerLauncher.launch() },
+                onClick = pick,
                 enabled = !isBusy,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -226,11 +243,7 @@ fun FileSaverScreen(navigateBack: () -> Unit) {
                         saveFailed = false
                         saveMessage = "Waiting for save destination…"
                         try {
-                            saverLauncher.launch(
-                                bytes = bytes,
-                                baseName = fileNameState.text.toString().ifBlank { "profile_picture" },
-                                extension = "png",
-                            )
+                            save(bytes, fileNameState.text.toString().ifBlank { "profile_picture" })
                         } catch (_: Exception) {
                             isSaving = false
                             saveFailed = true

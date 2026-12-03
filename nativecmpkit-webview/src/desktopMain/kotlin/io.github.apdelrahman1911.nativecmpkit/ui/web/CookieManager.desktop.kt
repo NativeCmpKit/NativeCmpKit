@@ -38,7 +38,7 @@ public actual class CookieManager actual constructor() {
                     version = 0
                     // A null domain preserves host-only ownership in the URI-associated store.
                     domain = cookie.domain?.let { ".${it.removePrefix(".")}" }
-                    path = cookie.path ?: defaultCookiePath(uri.path.orEmpty())
+                    path = cookie.path ?: defaultCookiePath(uri.rawPath.orEmpty())
                     secure = cookie.isSecure
                     isHttpOnly = cookie.isHttpOnly
                     maxAge = cookie.expiresDate?.let {
@@ -53,7 +53,7 @@ public actual class CookieManager actual constructor() {
                 val expiry = cookie.expiresDate?.let {
                     DateTimeFormatter.RFC_1123_DATE_TIME.format(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC))
                 }
-                handler.put(uri, mapOf("Set-Cookie" to listOf(cookieHeader(cookie.copy(path = cookie.path ?: defaultCookiePath(uri.path.orEmpty())), expiry))))
+                handler.put(uri, mapOf("Set-Cookie" to listOf(cookieHeader(cookie.copy(path = cookie.path ?: defaultCookiePath(uri.rawPath.orEmpty())), expiry))))
             }
         }
     }
@@ -76,7 +76,7 @@ public actual class CookieManager actual constructor() {
             val candidates = handler.cookieStore.get(uri).filter { native ->
                 val metadata = known[native]
                 !native.hasExpired() && (metadata?.expiry == null || metadata.expiry > now) &&
-                    cookieMatchesRequest(uri.host, uri.path.orEmpty(), uri.scheme.equals("https", true),
+                    cookieMatchesRequest(uri.host, uri.rawPath.orEmpty(), uri.scheme.equals("https", true),
                         native.domain ?: metadata?.host ?: uri.host, native.path ?: "/", native.secure,
                         metadata?.hostOnly ?: (native.domain == null))
             }

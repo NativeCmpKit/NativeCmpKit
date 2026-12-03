@@ -2,6 +2,7 @@ package io.github.apdelrahman1911.nativecmpkit.sample.utils
 
 import io.github.apdelrahman1911.nativecmpkit.io.KmpFile
 import io.github.apdelrahman1911.nativecmpkit.io.readByteArray
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -30,10 +31,25 @@ internal val sampleImageWork = SampleImageWorkQueue()
 
 internal suspend fun prepareSampleImage(file: KmpFile, circleCrop: Boolean): ByteArray =
     sampleImageWork.run {
-        val bytes = file.readByteArray(maxBytes = MAX_SAMPLE_IMAGE_BYTES)
+        val bytes = try {
+            file.readByteArray(maxBytes = MAX_SAMPLE_IMAGE_BYTES)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            throw SampleImageException("The image could not be read. Check file access and the 8 MiB limit.", failure)
+        }
         if (bytes.isEmpty()) throw SampleImageException("The selected image is empty.")
         currentCoroutineContext().ensureActive()
-        encodeSampleImage(bytes, circleCrop).also {
+        val prepared = try {
+            encodeSampleImage(bytes, circleCrop)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: SampleImageException) {
+            throw failure
+        } catch (failure: Exception) {
+            throw SampleImageException("The image is corrupt or unsupported.", failure)
+        }
+        prepared.also {
             currentCoroutineContext().ensureActive()
             if (it.isEmpty()) throw SampleImageException("The image could not be encoded.")
         }

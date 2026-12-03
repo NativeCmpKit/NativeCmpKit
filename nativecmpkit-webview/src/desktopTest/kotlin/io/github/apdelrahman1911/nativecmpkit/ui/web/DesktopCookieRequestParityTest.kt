@@ -31,6 +31,8 @@ class DesktopCookieRequestParityTest {
             assertEquals(listOf("child", "foo", "root"), manager.getCookies("$owner/foo/child/page")
                 .filter { it.name == "scope" }.map { it.value }.sorted())
             assertEquals(listOf("root"), manager.getCookies("$owner/foobar").filter { it.name == "scope" }.map { it.value })
+            assertEquals(listOf("root"), manager.getCookies("$owner/foo%2Fchild/page")
+                .filter { it.name == "scope" }.map { it.value })
             assertEquals(listOf("private", "root"), manager.getCookies("$owner/private").filter { it.name == "scope" }.map { it.value }.sorted())
             assertEquals(listOf("root"), manager.getCookies("$owner/public").filter { it.name == "scope" }.map { it.value })
             assertEquals(listOf("domain" to "yes"), pairs(manager.getCookies("https://sub.owner.example.test/foo")))

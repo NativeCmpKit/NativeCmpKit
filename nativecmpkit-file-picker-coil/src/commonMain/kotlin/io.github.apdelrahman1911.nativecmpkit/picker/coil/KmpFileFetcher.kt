@@ -71,15 +71,15 @@ class KmpFileFetcher(
             }
         }
         val raw = sourceOpener(context)
-        var owned: AutoCloseable = raw
+        var closeOwned: () -> Unit = { raw.close() }
         try {
             currentCoroutineContext().ensureActive()
             val mimeType = file.getMimeType(context)
             currentCoroutineContext().ensureActive()
             val buffered = KmpFileOkioSource(raw).buffer()
-            owned = buffered
+            closeOwned = { buffered.close() }
             val image = wrapSource(buffered)
-            owned = image
+            closeOwned = { image.close() }
             currentCoroutineContext().ensureActive()
             return SourceFetchResult(
                 source = image,
@@ -88,7 +88,7 @@ class KmpFileFetcher(
             )
         } catch (failure: Throwable) {
             try {
-                owned.close()
+                closeOwned()
             } catch (cleanup: Throwable) {
                 if (cleanup !== failure) failure.addSuppressed(cleanup)
             }

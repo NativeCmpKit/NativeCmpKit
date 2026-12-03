@@ -13,7 +13,12 @@ import kotlin.concurrent.AtomicInt
 import kotlin.coroutines.resume
 
 /** Owns no global store; all WKHTTPCookieStore operations are confined to the main dispatcher. */
-public actual class CookieManager internal constructor(private val store: CookieStore) {
+public actual class CookieManager internal constructor(
+    private val store: CookieStore,
+    private val now: () -> Double,
+) {
+    internal constructor(store: CookieStore) : this(store, { NSDate().timeIntervalSince1970 })
+
     public actual constructor() : this(DefaultCookieStore())
 
     public actual suspend fun setCookie(url: String, cookie: Cookie): Unit = withContext(Dispatchers.Main) {
@@ -26,7 +31,7 @@ public actual class CookieManager internal constructor(private val store: Cookie
                 dateFormat = "EEE, dd MMM yyyy HH:mm:ss 'GMT'"
             }.stringFromDate(NSDate.dateWithTimeIntervalSince1970(epoch / 1000.0))
         }
-        val header = cookieHeader(cookie.copy(path = cookie.path ?: defaultCookiePath(request.path.orEmpty())), expires)
+        val header = cookieHeader(cookie.copy(path = cookie.path ?: defaultCookiePath(request.cookiePath())), expires)
         val native = NSHTTPCookie.cookiesWithResponseHeaderFields(mapOf("Set-Cookie" to header), request)
             .filterIsInstance<NSHTTPCookie>().singleOrNull()
             ?: throw IllegalArgumentException("Foundation rejected the cookie attributes")
@@ -35,13 +40,15 @@ public actual class CookieManager internal constructor(private val store: Cookie
 
     public actual suspend fun getCookies(url: String): List<Cookie> = withContext(Dispatchers.Main) {
         val request = cookieUrl(url)
-        val now = NSDate().timeIntervalSince1970
-        allCookies().filter { native ->
+        val cookies = allCookies()
+        val readTime = now()
+        val path = request.cookiePath()
+        cookies.filter { native ->
             // Apple does not expose an independent RFC host-only flag here. A leading-dot domain
             // permits suffixes; a bare domain is conservatively exact, never over-exposes cookies.
-            cookieMatchesRequest(request.host!!, request.path.orEmpty(), request.scheme.equals("https", true),
+            cookieMatchesRequest(request.host!!, path, request.scheme.equals("https", true),
                 native.domain, native.path, native.isSecure(), !native.domain.startsWith('.')) &&
-                (native.expiresDate?.timeIntervalSince1970?.let { it > now } ?: true)
+                (native.expiresDate?.timeIntervalSince1970?.let { it > readTime } ?: true)
         }.map { native ->
             Cookie(native.name, native.value, native.domain, native.path,
                 native.expiresDate?.timeIntervalSince1970?.let { (it * 1000).toLong() }, native.isSecure(), native.isHTTPOnly())
@@ -110,3 +117,6 @@ private fun cookieUrl(url: String): NSURL {
     }
     return parsed
 }
+
+private fun NSURL.cookiePath(): String =
+    NSURLComponents.componentsWithURL(this, resolvingAgainstBaseURL = false)?.percentEncodedPath.orEmpty()
