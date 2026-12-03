@@ -291,8 +291,8 @@ class DesktopWebViewLiteralMatrixTests(unittest.TestCase):
         preserved = {
             "nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/JavaFxWebViewTest.kt": "083361851d1c0264f4a6b1651ec346f69a0a7fce0637cc1a8ab1bfe88a15c54e",
             # The reviewed 9c41ee7a8 JavaFX startup change precedes these navigation checks.
-            "nativecmpkit-webview/src/desktopMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.desktop.kt": "7a18e54b44b4065c90f3a668c82e42bb7a80760ae977da7eae45a0c0e00839c1",
-            "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebViewContracts.kt": "4476eb5ee9bf590b121e29c8a95e2e3cd31d6e96260c999953da19b6c67460ca",
+            "nativecmpkit-webview/src/desktopMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.desktop.kt": "df58271e9f1dd28cd54f2df265bcf7b866fdc8d26add981db4e5b62572645545",
+            "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebViewContracts.kt": "99b747dd5d14f3fdb0b03f86bfdaaf881a1827fcec95c19f79cc946fb61f6896",
         }
         for relative, expected in preserved.items():
             preserved_source = (lt.ROOT / relative).read_bytes()

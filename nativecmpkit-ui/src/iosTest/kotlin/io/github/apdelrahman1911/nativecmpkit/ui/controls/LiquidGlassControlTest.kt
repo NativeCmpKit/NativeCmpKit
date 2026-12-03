@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -24,10 +25,12 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -77,6 +80,44 @@ class LiquidGlassControlTest {
         assertEquals(1, oldCalls)
         assertEquals(1, newCalls)
         assertEquals(2, finished)
+    }
+
+    @Test fun keyboardActivatesOnlyTheFocusedControlAndPreservesAccessibleState() = runComposeUiTest {
+        val value = mutableStateOf(0f)
+        val checked = mutableStateOf(false)
+        val edits = mutableListOf<Float>()
+        val toggles = mutableListOf<Boolean>()
+        var finished = 0
+        val source = MutableInteractionSource()
+        setContent {
+            Column {
+                LiquidGlassSliderImpl(
+                    value.value, { value.value = it; edits += it },
+                    Modifier.width(240.dp).testTag("slider"), true, -1f..1f, 3,
+                    { finished++ }, LiquidGlassSliderDefaults.colors(), source,
+                )
+                LiquidGlassSwitch(checked.value, { checked.value = it; toggles += it }, Modifier.testTag("switch"))
+            }
+        }
+        val slider = onNodeWithTag("slider").assertHeightIsAtLeast(44.dp).assertWidthIsAtLeast(44.dp)
+        val toggle = onNodeWithTag("switch").assertHeightIsAtLeast(44.dp).assertWidthIsAtLeast(44.dp)
+        slider.performSemanticsAction(SemanticsActions.RequestFocus) { assertTrue(it()) }
+        slider.assertIsFocused().performKeyInput { keyDown(Key.DirectionRight); keyUp(Key.DirectionRight) }
+        assertEquals(ProgressBarRangeInfo(.5f, -1f..1f, 3),
+            slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo])
+        assertEquals(listOf(.5f), edits)
+        assertEquals(1, finished)
+        assertTrue(toggles.isEmpty())
+
+        toggle.performSemanticsAction(SemanticsActions.RequestFocus) { assertTrue(it()) }
+        toggle.assertIsFocused().performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        assertEquals(ToggleableState.On, toggle.fetchSemanticsNode().config[SemanticsProperties.ToggleableState])
+        // Deliver a touch near the edge of the 44-point target, outside the visual track.
+        toggle.performTouchInput { click(Offset(centerX, 1f)) }
+        assertEquals(ToggleableState.Off, toggle.fetchSemanticsNode().config[SemanticsProperties.ToggleableState])
+        assertEquals(listOf(true, false), toggles)
+        assertEquals(listOf(.5f), edits)
+        assertEquals(1, finished)
     }
 
     @Test fun sliderRekeysRangeStepsDirectionGeometryAndEnabled() = runComposeUiTest {

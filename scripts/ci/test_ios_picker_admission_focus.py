@@ -148,7 +148,8 @@ class IosPickerAdmissionFocusTests(unittest.TestCase):
         self.assertNotIn("delay(", production)
         self.assertNotIn("Thread.sleep", production)
         test = (r.ROOT / r.IOS_DEFERRED_PRESENTATION_GROUP["source"]).read_text()
-        for phrase in ("parent.presentViewController(controller, true, completed)", "assertNotNull(picker.delegate",
+        for phrase in ("parent.presentViewController(controller, true) {", "nativePresentationCompletions++",
+                       "completed()", "stagingRetainedWhileCallbackUnwinds", "assertNotNull(picker.delegate",
                        "assertEquals(0, cleanups)", "session.presentationCompletionObserved", "assertNull(owner.current)",
                        "assertSame(next, owner.current", "Source is never handed to UIKit"):
             self.assertIn(phrase, test)

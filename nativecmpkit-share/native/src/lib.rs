@@ -209,10 +209,9 @@ fn begin_share(data: ShareData, parent_window: jlong) -> jlong {
     }
 }
 fn cancel_share(id: i64) {
-    if id <= 0 {
+    if id <= 0 || !registry().cancel(id) {
         return;
     }
-    registry().cancel(id);
     #[cfg(target_os = "macos")]
     macos::cancel(id);
     #[cfg(not(target_os = "macos"))]

@@ -44,11 +44,13 @@ class OtpCodeParser(
 
             val candidate = extractWordCandidate(word, wordStart) ?: continue
             val before = message.substring(maxOf(0, candidate.start - 80), candidate.start)
-            val after = message.substring(candidate.endExclusive, minOf(n, candidate.endExclusive + 80))
-            if (isExcludedByNeighbors(before, after)) continue
+            if (currencyOrPhoneBefore.containsMatchIn(before) || monthDateBefore.containsMatchIn(before) ||
+                hasCurrencyOrPercentAfter(message, candidate.endExclusive)
+            ) continue
             val validContext = if (candidate.hyphenated) {
                 !nonOtpBefore.containsMatchIn(before) && keywordBefore.containsMatchIn(before)
             } else {
+                val after = message.substring(candidate.endExclusive, minOf(n, candidate.endExclusive + 80))
                 hasOtpContext(before, after)
             }
             if (!validContext) continue
@@ -139,17 +141,13 @@ class OtpCodeParser(
             (keywordAfter.containsMatchIn(after) || keywordMatcher != null)
     }
 
-    private fun isExcludedByNeighbors(before: String, after: String): Boolean =
-        currencyOrPhoneBefore.containsMatchIn(before) ||
-            monthDateBefore.containsMatchIn(before) ||
-            hasCurrencyOrPercentAfter(after)
-
-    private fun hasCurrencyOrPercentAfter(after: String): Boolean {
-        var i = 0
+    private fun hasCurrencyOrPercentAfter(message: String, candidateEnd: Int): Boolean {
+        var i = candidateEnd
         var punct = 0
         var dots = 0
-        while (i < after.length) {
-            when (after[i]) {
+        while (i < message.length) {
+            when (message[i]) {
+                '\r', '\n' -> return false
                 ' ', '\t' -> i++
                 ',', ';', ':' -> {
                     if (++punct > 2) return false
@@ -162,12 +160,12 @@ class OtpCodeParser(
                 else -> break
             }
         }
-        if (i >= after.length) return false
-        if (after[i] == '%') return true
+        if (i >= message.length) return false
+        if (message[i] == '%') return true
         for (code in currencyCodes) {
-            if (after.startsWith(code, startIndex = i, ignoreCase = true)) {
+            if (message.startsWith(code, startIndex = i, ignoreCase = true)) {
                 val end = i + code.length
-                if (end == after.length || !after[end].isLetterOrDigit()) return true
+                if (end == message.length || (!message[end].isLetterOrDigit() && message[end] != '_')) return true
             }
         }
         return false

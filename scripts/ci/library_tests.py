@@ -159,6 +159,7 @@ DROPDOWN_METHODS = (
     "shapeColorBothElevationsAndBorderMatchActualMaterialPixels",
     "focusAndDismissalPropertiesControlActualBackAndPointerEvents",
 )
+DROPDOWN_DESKTOP_METHOD = "outsideAndSelectionCallbacksStayOrderedAcrossReopen"
 DROPDOWN_SOURCE_SETS = {"desktop": "desktopTest", "android-device": "androidDeviceTest",
                         "js": "jsTest", "wasm": "wasmJsTest"}
 DROPDOWN_PACKAGE_PATH = "/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dropdown/"
@@ -415,6 +416,7 @@ UNSUPPORTED_PERMISSION_METHODS = (
     "throwingAndReentrantCallbacksHaveExactlyOneSynchronousResult",
     "environmentAndLegacyFlagsCannotManufactureAuthorization",
 )
+UNSUPPORTED_PERMISSION_DESKTOP_METHOD = "settingsKeepsFineLocationUnsupported"
 IOS_PERMISSION_FOCUS = "permission-ios-factories"
 IOS_PERMISSION_MODULE = "nativecmpkit-permissions/core"
 IOS_PERMISSION_CLASS = "io.github.apdelrahman1911.nativecmpkit.permissions.IOSPublicPermissionFactoryTest"
@@ -567,7 +569,8 @@ UI_APPLICATION_FOCUS_SPECS = {
                 "declared_methods": (*IOS_MAIN_RANGE_METHODS,
                                      "malformedNativeCallbacksDoNotChangeTheRange",
                                      "injectedLocalesAndZonesKeepGregorianBoundedRangeIdentity",
-                                     "singleAndWheelsUseCapturedGregorianSelectionAndBounds"),
+                                     "singleAndWheelsUseCapturedGregorianSelectionAndBounds",
+                                     "changingEndpointsKeepsRuleWorkBoundedByTheVisibleWindow"),
             },
             {
                 "classname": "io.github.apdelrahman1911.nativecmpkit.ui.utils.SystemVersionTest",
@@ -587,7 +590,9 @@ UI_APPLICATION_FOCUS_SPECS = {
                                      "barLivesInsideItsHostAndContinuesMeasuringAfterLayoutChanges",
                                      "realNativeBarsRemainChildrenOfTheirHostAcrossLayoutAndReattachment",
                                      "stableLayoutsDoNotSpinButLaterGeometryAndTraitInvalidationStillMeasure",
-                                     "callbackInstalledAfterEarlyLayoutReceivesTheCurrentHeight"),
+                                     "callbackInstalledAfterEarlyLayoutReceivesTheCurrentHeight",
+                                     "tabBarConfigurationAppliesExplicitTintsAndRestoresNativeDefaults",
+                                     "nestedScaffoldSwitchesBetweenDifferentBarsAndNoBars"),
             },
             {**IOS_ALERT_LIFECYCLE_GROUP, "methods": (IOS_MAIN_ALERT_METHOD,)},
         ),
@@ -762,6 +767,7 @@ IOS_SWITCH_CANCELLATION_METHODS = (
 )
 IOS_SWITCH_CANCELLATION_DECLARATIONS = (
     "sliderNegativeStepsAccessibilityAndCallbackReplacement",
+    "keyboardActivatesOnlyTheFocusedControlAndPreservesAccessibleState",
     "sliderRekeysRangeStepsDirectionGeometryAndEnabled", "sliderCancelPairsItsInteractionWithoutCompletion",
     "switchReadOnlyHasStateButNoToggleActionOrEnglishDescription",
     "switchFullTrackTapAndSemanticActionEachProposeOnce", "rejectingSwitchOwnerRetainsVisualAndSemanticStateAfterDrag",
@@ -772,7 +778,7 @@ UI_APPLICATION_FOCUS_SPECS[IOS_SWITCH_CANCELLATION_FOCUS] = {
     "groups": ({"classname": IOS_SWITCH_CANCELLATION_CLASS, "source": IOS_SWITCH_CANCELLATION_SOURCE,
                 "methods": IOS_SWITCH_CANCELLATION_METHODS,
                 "declared_methods": IOS_SWITCH_CANCELLATION_DECLARATIONS},),
-    "scope": "Two new genuine UIKit/Compose second-pointer/disposal methods only; eight unchanged controls not replayed, no hardware/VoiceOver/release certification",
+    "scope": "Two genuine UIKit/Compose second-pointer/disposal methods only; nine other controls excluded, no hardware/VoiceOver/release certification",
 }
 
 
@@ -1822,6 +1828,7 @@ BROWSER_COIL_READ_METHODS = (
     "publicEmptyAndAllByteValuesCompleteOnceDespiteLateLoadAndAbort",
     "disposingActualCoilRequestDuringLargeReadAbortsAndDetachesTheRealReader",
     "actualCoilNotReadableAndSecurityErrorsKeepOnlyTheNameAndCannotCompleteTwice",
+    "emptyAndExactCapFilesProduceOneReadableCoilSourceEach",
     "browserCapRefusesThePublicFetcherBeforeCreatingAnyReader",
 )
 
@@ -2096,8 +2103,14 @@ def unsupported_permission_source(suite: str) -> str:
             "/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/UnsupportedPublicFactoryTest.kt")
 
 
-def unsupported_permission_identities() -> list[dict]:
-    return [{"classname": UNSUPPORTED_PERMISSION_CLASS, "name": method} for method in UNSUPPORTED_PERMISSION_METHODS]
+def unsupported_permission_methods(suite: str) -> tuple[str, ...]:
+    if suite == "desktop":
+        return (UNSUPPORTED_PERMISSION_DESKTOP_METHOD, *UNSUPPORTED_PERMISSION_METHODS)
+    return UNSUPPORTED_PERMISSION_METHODS
+
+
+def unsupported_permission_identities(suite: str) -> list[dict]:
+    return [{"classname": UNSUPPORTED_PERMISSION_CLASS, "name": method} for method in unsupported_permission_methods(suite)]
 
 
 def unsupported_permission_case_inventory(suite: str, cases: list[dict]) -> bool:
@@ -2115,7 +2128,8 @@ def unsupported_permission_case_inventory(suite: str, cases: list[dict]) -> bool
             if not separator or not re.fullmatch(re.escape(target) + r", browser, [^\[\]\r\n]+\]", suffix):
                 return False
         actual.append(name)
-    return len(actual) == len(UNSUPPORTED_PERMISSION_METHODS) and set(actual) == set(UNSUPPORTED_PERMISSION_METHODS)
+    methods = unsupported_permission_methods(suite)
+    return len(actual) == len(methods) and set(actual) == set(methods)
 
 
 def date_transaction_source(suite: str) -> str:
@@ -2136,10 +2150,12 @@ def dropdown_platform_source(suite: str) -> str:
     return "nativecmpkit-ui/src/" + DROPDOWN_SOURCE_SETS[suite] + DROPDOWN_PACKAGE_PATH + "MaterialDropdownPlatformTest.kt"
 
 
-def dropdown_methods(focus: str = DROPDOWN_FOCUS) -> tuple[str, ...]:
+def dropdown_methods(focus: str = DROPDOWN_FOCUS, *, suite: str = "android-device") -> tuple[str, ...]:
     if focus not in DROPDOWN_FOCUSES:
         raise ValueError("Unknown finite dropdown selection")
-    return DROPDOWN_METHODS[-1:] if focus == DROPDOWN_ANDROID_RECOVERY_FOCUS else DROPDOWN_METHODS
+    if focus == DROPDOWN_ANDROID_RECOVERY_FOCUS:
+        return DROPDOWN_METHODS[-1:]
+    return (*DROPDOWN_METHODS, DROPDOWN_DESKTOP_METHOD) if suite == "desktop" else DROPDOWN_METHODS
 
 
 def dropdown_filter(focus: str = DROPDOWN_FOCUS) -> str:
@@ -2149,8 +2165,8 @@ def dropdown_filter(focus: str = DROPDOWN_FOCUS) -> str:
     return DROPDOWN_CLASS + "#" + methods[0] if len(methods) == 1 else DROPDOWN_CLASS
 
 
-def dropdown_identities(focus: str = DROPDOWN_FOCUS) -> list[dict]:
-    return [{"classname": DROPDOWN_CLASS, "name": method} for method in dropdown_methods(focus)]
+def dropdown_identities(focus: str = DROPDOWN_FOCUS, *, suite: str = "android-device") -> list[dict]:
+    return [{"classname": DROPDOWN_CLASS, "name": method} for method in dropdown_methods(focus, suite=suite)]
 
 
 def dropdown_case_inventory(suite: str, cases: list[dict], focus: str = DROPDOWN_FOCUS) -> bool:
@@ -2173,7 +2189,7 @@ def dropdown_case_inventory(suite: str, cases: list[dict], focus: str = DROPDOWN
             if not separator or not re.fullmatch(re.escape(target) + r", browser, [^\[\]\r\n]+\]", suffix):
                 return False
         names.append(name)
-    methods = dropdown_methods(focus)
+    methods = dropdown_methods(focus, suite=suite)
     return len(names) == len(methods) and set(names) == set(methods)
 
 
@@ -3052,18 +3068,19 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
     elif focus in DROPDOWN_FOCUSES:
         source = safe_path(root, dropdown_source(suite)).read_text(encoding="utf-8")
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
-        if (len(methods) != len(DROPDOWN_METHODS) or set(methods) != set(DROPDOWN_METHODS) or
+        declared = dropdown_methods(suite=suite)
+        if (len(methods) != len(declared) or set(methods) != set(declared) or
                 "class MaterialDropdownAcceptanceTest" not in source or
                 "package io.github.apdelrahman1911.nativecmpkit.ui.dropdown" not in source or "@Ignore" in source or
                 DROPDOWN_SCENARIOS_SOURCE not in selected[0]["test_source_files"] or
                 dropdown_platform_source(suite) not in selected[0]["test_source_files"]):
-            raise ValueError("Dropdown contract declarations changed; review the exact four-method selection")
+            raise ValueError("Dropdown contract declarations changed; review the exact target method inventory")
         result["explicit_test_focus"] = focus
         selected[0]["test_filter"] = dropdown_filter(focus)
-        selected[0]["required_testcases"] = dropdown_identities(focus)
+        selected[0]["required_testcases"] = dropdown_identities(focus, suite=suite)
         result["scope"] = ("One previously failed Android native keyboard/pointer dismissal method only; fifteen accepted matrix executions are not replayed, not a complete UI/minimum-platform/release pass"
                            if focus == DROPDOWN_ANDROID_RECOVERY_FOCUS else
-                           "Four actual public Material popup input/scroll/raster contracts only; Android native windows versus actual Skiko scene APIs, not OS accessibility/minimum-platform/whole-UI/release certification")
+                           f"{len(declared)} actual public Material popup input/scroll/raster contracts only; Android native windows versus actual Skiko scene APIs, not OS accessibility/minimum-platform/whole-UI/release certification")
     elif focus == DATE_TRANSACTION_FOCUS:
         source = safe_path(root, date_transaction_source(suite)).read_text(encoding="utf-8")
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
@@ -3132,11 +3149,11 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         if (len(methods) != len(PICKER_LIFETIME_METHODS) or set(methods) != set(PICKER_LIFETIME_METHODS) or
                 "class NativePickerComposeLifetimeTest" not in source or
                 "package io.github.apdelrahman1911.nativecmpkit.picker" not in source or PICKER_LIFETIME_SOURCE not in selected[0]["test_source_files"]):
-            raise ValueError("Picker Compose/JNI declarations changed; review the exact six-method batch")
+            raise ValueError("Picker Compose/JNI declarations changed; review the exact eight-method batch")
         result["explicit_test_focus"] = focus
         selected[0]["test_filter"] = PICKER_LIFETIME_CLASS
         selected[0]["required_testcases"] = picker_lifetime_identities()
-        result["scope"] = "Six exact related Compose/JNI ownership/cancellation/settings methods; three actual private GTK dialogs only on Linux, explicitly N/A elsewhere; raw-parent/Wayland/AppKit/Windows-dialog acquisition remains independent IO-023"
+        result["scope"] = "Eight exact related Compose/JNI ownership/cancellation/settings/selection-limit/unsupported-parent methods; three actual private GTK dialogs only on Linux, explicitly N/A elsewhere; raw-parent/Wayland/AppKit/Windows-dialog acquisition remains independent IO-023"
     elif focus == BROWSER_COIL_READ_FOCUS:
         source = safe_path(root, BROWSER_COIL_READ_SOURCE).read_text(encoding="utf-8")
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
@@ -3144,23 +3161,24 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
                 "class BrowserFileReadCoilAcceptanceTest" not in source or
                 "package io.github.apdelrahman1911.nativecmpkit.picker.coil" not in source or
                 browser_coil_read_fixture(suite) not in selected[0]["test_source_files"]):
-            raise ValueError("Browser IO/Coil declarations or real reader fixture changed; review the exact four methods")
+            raise ValueError("Browser IO/Coil declarations or real reader fixture changed; review the exact five methods")
         result["explicit_test_focus"] = focus
         selected[0]["test_filter"] = BROWSER_COIL_READ_CLASS
         selected[0]["required_testcases"] = browser_coil_read_identities()
-        result["scope"] = "Four new real browser FileReader/public Coil read/disposal/error/cap methods only; error-event injection is not OS-grant denial, no accepted IO/picker replay or full consumer/release certification"
+        result["scope"] = "Five real browser FileReader/public Coil read/disposal/error/cap methods only; error-event injection is not OS-grant denial, no accepted IO/picker replay or full consumer/release certification"
     elif focus == UNSUPPORTED_PERMISSION_FOCUS:
         source = safe_path(root, unsupported_permission_source(suite)).read_text(encoding="utf-8")
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
-        if (len(methods) != len(UNSUPPORTED_PERMISSION_METHODS) or set(methods) != set(UNSUPPORTED_PERMISSION_METHODS) or
+        declared = unsupported_permission_methods(suite)
+        if (len(methods) != len(declared) or set(methods) != set(declared) or
                 "class UnsupportedPublicFactoryTest" not in source or
                 "package io.github.apdelrahman1911.nativecmpkit.permissions" not in source or
                 UNSUPPORTED_PERMISSION_FIXTURE not in selected[0]["test_source_files"]):
-            raise ValueError("Public unsupported permission declarations changed; review the six-method selection")
+            raise ValueError("Public unsupported permission declarations changed; review the exact target method inventory")
         result["explicit_test_focus"] = focus
         selected[0]["test_filter"] = UNSUPPORTED_PERMISSION_CLASS
-        selected[0]["required_testcases"] = unsupported_permission_identities()
-        result["scope"] = "Six exact public nonmobile permission-factory scenarios only; no mobile/service-authorization or unrelated suite pass"
+        selected[0]["required_testcases"] = unsupported_permission_identities(suite)
+        result["scope"] = f"{len(declared)} exact public nonmobile permission-factory scenarios only; no mobile/service-authorization or unrelated suite pass"
     elif focus is not None:
         source = safe_path(root, NATIVE_SHARE_BOUNDARY_SOURCE).read_text(encoding="utf-8")
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(", source)
@@ -3814,7 +3832,7 @@ def validate_test_focus(test_plan: dict) -> bool:
                 expected[0]["module"] != UNSUPPORTED_PERMISSION_MODULE or
                 expected[0]["task"] != ":nativecmpkit-permissions:nativecmpkit-permissions-core:" + SUITES[suite][0] or
                 expected[0].get("test_filter") != UNSUPPORTED_PERMISSION_CLASS or
-                expected[0].get("required_testcases") != unsupported_permission_identities() or
+                expected[0].get("required_testcases") != unsupported_permission_identities(suite) or
                 unsupported_permission_source(suite) not in expected[0]["test_source_files"] or
                 UNSUPPORTED_PERMISSION_FIXTURE not in expected[0]["test_source_files"]):
             raise ValueError("Invalid finite public unsupported permission plan")
@@ -3825,7 +3843,7 @@ def validate_test_focus(test_plan: dict) -> bool:
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
                 expected[0]["module"] != "nativecmpkit-ui" or expected[0]["task"] != ":nativecmpkit-ui:" + SUITES[suite][0] or
                 expected[0].get("test_filter") != dropdown_filter(focus) or
-                expected[0].get("required_testcases") != dropdown_identities(focus) or
+                expected[0].get("required_testcases") != dropdown_identities(focus, suite=suite) or
                 dropdown_source(suite) not in expected[0]["test_source_files"] or
                 DROPDOWN_SCENARIOS_SOURCE not in expected[0]["test_source_files"] or
                 dropdown_platform_source(suite) not in expected[0]["test_source_files"]):
@@ -4359,7 +4377,7 @@ def collect_reports(root: Path, test_plan: dict, started_ns: int, ended_ns: int,
             actual = {(c["classname"], c["name"]) for c in module_cases}
             scenarios, policy_errors = native_test_policy.picker_compose_cases(module_cases, host_system or platform.system())
             if len(module_cases) != len(required) or actual != required:
-                policy_errors.append("Picker XML must contain exactly all six selected methods, no duplicate/foreign/missing methods")
+                policy_errors.append("Picker XML must contain exactly all eight selected methods, no duplicate/foreign/missing methods")
         elif boundary_focus and test_plan["explicit_test_focus"] in WEBVIEW_LIFETIME_FOCUSES:
             required = {(c["classname"], c["name"]) for c in expected["required_testcases"]}
             actual = {(c["classname"], c["name"]) for c in module_cases}
@@ -4371,13 +4389,13 @@ def collect_reports(root: Path, test_plan: dict, started_ns: int, ended_ns: int,
                          for c in module_cases]
         elif boundary_focus and test_plan["explicit_test_focus"] == BROWSER_COIL_READ_FOCUS:
             policy_errors = ([] if browser_coil_read_case_inventory(test_plan["suite"], module_cases) else
-                             ["Browser IO/Coil XML must contain exactly all four methods with actual target identities"])
+                             ["Browser IO/Coil XML must contain exactly all five methods with actual target identities"])
             scenarios = [{**c, "source": BROWSER_COIL_READ_SOURCE, "required_on_host": True,
                           "disposition": "required-executed" if c["status"] == "passed" else "required-not-passed"}
                          for c in module_cases]
         elif boundary_focus and test_plan["explicit_test_focus"] == UNSUPPORTED_PERMISSION_FOCUS:
             policy_errors = ([] if unsupported_permission_case_inventory(test_plan["suite"], module_cases) else
-                             ["Public unsupported permission XML must contain exactly all six methods with actual target identities"])
+                             ["Public unsupported permission XML must contain exactly the selected methods with actual target identities"])
             scenarios = [{**c, "source": UNSUPPORTED_PERMISSION_FIXTURE, "required_on_host": True,
                           "disposition": "required-executed" if c["status"] == "passed" else "required-not-passed"}
                          for c in module_cases]

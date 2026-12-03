@@ -91,7 +91,7 @@ internal fun rememberBrowserFilePickerLauncher(
                 input.style.display = "none"
                 input.accept = if (launchType is FilePickerFileType.Extension) launchType.value.joinToString(",") { ".$it" }
                     else launchType.value.joinToString(",")
-                input.multiple = launchMode is FilePickerSelectionMode.Multiple && launchMode.maxItems != 1
+                input.multiple = launchMode.allowsMultipleSelection()
                 val body = document.body ?: error("The browser document has no body")
                 body.appendChild(input)
                 input.click() // Keep the user-activation stack; do not dispatch this asynchronously.

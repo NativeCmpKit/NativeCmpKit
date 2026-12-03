@@ -229,7 +229,7 @@ internal fun createUIDocumentPickerViewController(
             forOpeningContentTypes = contentTypes,
             asCopy = type != FilePickerFileType.Folder,
         )
-    pickerController.allowsMultipleSelection = selectionMode is FilePickerSelectionMode.Multiple
+    pickerController.allowsMultipleSelection = selectionMode.allowsMultipleSelection()
     pickerController.directoryURL = initialDirectoryUrl(initialDirectory)
     return pickerController
 }
@@ -299,10 +299,8 @@ internal fun createPHPickerConfiguration(
         ImageRepresentationMode.Compatible -> PHPickerConfigurationAssetRepresentationModeCompatible
         ImageRepresentationMode.Current -> PHPickerConfigurationAssetRepresentationModeCurrent
     }
-    configuration.selectionLimit = when (selectionMode) {
-        is FilePickerSelectionMode.Multiple -> selectionMode.maxItems?.toLong() ?: 0
-        else -> 1
-    }
+    // PhotosUI reserves zero for unlimited; the public Multiple constructor rejects zero.
+    configuration.selectionLimit = selectionMode.resultLimit()?.toLong() ?: 0L
     return configuration
 }
 

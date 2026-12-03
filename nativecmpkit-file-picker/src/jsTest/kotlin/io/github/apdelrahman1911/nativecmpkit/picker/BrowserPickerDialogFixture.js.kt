@@ -7,13 +7,13 @@ internal actual class BrowserPickerDialogSpy actual constructor() {
     private val token = createPickerDialogSpy()
     actual val clickCount: Int get() = pickerClickCount(token)
     actual fun inputAt(index: Int): HTMLInputElement = pickerInputAt(token, index)
-    actual fun select(input: HTMLInputElement, file: File) { pickerSelect(token, input, file) }
+    actual fun select(input: HTMLInputElement, file: File, append: Boolean) { pickerSelect(token, input, file, append) }
     actual fun close() { closePickerDialogSpy(token) }
 }
 
 private fun pickerClickCount(token: dynamic): Int = js("token.count()")
 private fun pickerInputAt(token: dynamic, index: Int): HTMLInputElement = js("token.inputAt(index)")
-private fun pickerSelect(token: dynamic, input: HTMLInputElement, file: File): Unit = js("{ token.select(input, file); }")
+private fun pickerSelect(token: dynamic, input: HTMLInputElement, file: File, append: Boolean): Unit = js("{ token.select(input, file, append); }")
 private fun closePickerDialogSpy(token: dynamic): Unit = js("{ token.close(); }")
 private fun createPickerDialogSpy(): dynamic = js(
     """(function () {
@@ -43,14 +43,18 @@ private fun createPickerDialogSpy(): dynamic = js(
                 if (!inputs[index]) throw new Error('Expected an actual captured picker input');
                 return inputs[index];
             },
-            select: function (input, file) {
+            select: function (input, file, append) {
                 if (inputs.indexOf(input) < 0 || !(file instanceof File)) {
                     throw new Error('Expected captured input and real File');
                 }
                 var transfer = new DataTransfer();
+                if (append) {
+                    for (var i = 0; i < input.files.length; i++) transfer.items.add(input.files.item(i));
+                }
                 transfer.items.add(file);
                 input.files = transfer.files;
-                if (input.files.length !== 1 || input.files.item(0) !== file) {
+                var size = transfer.items.length;
+                if (input.files.length !== size || input.files.item(size - 1) !== file) {
                     throw new Error('Native FileList assignment failed');
                 }
             },

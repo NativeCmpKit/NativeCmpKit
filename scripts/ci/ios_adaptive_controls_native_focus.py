@@ -42,6 +42,7 @@ TOOLBAR_METHODS = (
     "pre26EmptyAndPopulatedItemsRenderMaterialSlotsAndCallerPlacement",
     "ios26EmptyItemsRenderMaterialSlotsAndCallerPlacement",
 )
+TOOLBAR_DECLARATIONS = (*TOOLBAR_METHODS, "ios26PopulatedItemsReplaceFallbackAndRemovingItemsRestoresIt")
 SCOPE = (
     "Four NEW public Adaptive library methods on the actually matching pre26 OR iOS26+ runtime: "
     "12 slider step/range/LTR-RTL rows with completed tap/drag/SetProgress and positive caller "
@@ -72,7 +73,7 @@ def focus_spec(focus: str) -> dict:
         {"classname": CUSTOM_CLASS, "source": CUSTOM_SOURCE,
          "methods": (CUSTOM_METHODS[index],), "declared_methods": CUSTOM_METHODS},
         {"classname": TOOLBAR_CLASS, "source": TOOLBAR_SOURCE,
-         "methods": (TOOLBAR_METHODS[index],), "declared_methods": TOOLBAR_METHODS},
+         "methods": (TOOLBAR_METHODS[index],), "declared_methods": TOOLBAR_DECLARATIONS},
     ), "module": MODULE, "scope": SCOPE}
 
 

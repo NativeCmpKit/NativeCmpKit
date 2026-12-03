@@ -65,7 +65,7 @@ class BrowserCoilReadFocusTests(unittest.TestCase):
         for profile in ("all", "browser", "core", "ios-ui"):
             self.assertTrue(all("test-focus" not in row for row in m.matrix(profile)["include"]))
 
-    def test_only_four_declared_methods_run_and_new_module_is_required_in_full_browser_suites(self):
+    def test_only_five_declared_methods_run_and_new_module_is_required_in_full_browser_suites(self):
         for suite in ("js", "wasm"):
             plan = self.plan(suite)
             self.assertFalse(plan["complete_suite_requested"])
@@ -75,7 +75,7 @@ class BrowserCoilReadFocusTests(unittest.TestCase):
             self.assertEqual([":nativecmpkit-file-picker-coil:" + r.SUITES[suite][0], "--tests", r.BROWSER_COIL_READ_CLASS],
                              r.gradle_command(suite, plan)[-3:])
             self.assertEqual([], self.collect(suite=suite)["errors"])
-            self.assertEqual(4, self.collect(suite=suite)["totals"]["passed"])
+            self.assertEqual(5, self.collect(suite=suite)["totals"]["passed"])
 
     def test_wrong_scope_task_filter_inputs_and_full_suite_claims_are_rejected(self):
         for suite, modules in (("ios", (r.BROWSER_COIL_READ_MODULE,)), ("desktop", (r.BROWSER_COIL_READ_MODULE,)),

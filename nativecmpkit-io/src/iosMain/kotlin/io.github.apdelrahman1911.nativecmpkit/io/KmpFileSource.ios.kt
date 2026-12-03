@@ -11,7 +11,8 @@ import kotlinx.io.files.SystemFileSystem
 @OptIn(InternalNativeCmpKitApi::class)
 actual suspend fun KmpFile.source(context: PlatformContext): RawSource {
     val path = requireFilePath(context)
-    return openScopedSource(url.acquireSecurityScopedAccess()) {
-        SystemFileSystem.source(Path(path))
-    }
+    return openIosFileSource(path, url.acquireSecurityScopedAccess())
 }
+
+internal fun openIosFileSource(path: String, access: AutoCloseable): RawSource =
+    openScopedSource(access) { SystemFileSystem.source(Path(path)) }

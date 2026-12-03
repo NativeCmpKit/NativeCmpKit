@@ -11,13 +11,13 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 IOS = "nativecmpkit-webview/src/iosMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.ios.kt"
 IDENTITY = "nativecmpkit-webview/src/iosMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/NativeWebViewIdentity.ios.kt"
-# These source images are the exact inputs carried by the rename commit 18e1978d.
+# Exact source inputs from d54fc2505, including the reviewed common request and iOS lifecycle updates.
 PINS = {
-    "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.kt": "f690e412f95a3b9a08eec97b7d6f751cd8f6da20befbc1c31e6bfc5c8b5e951e",
-    "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebViewContracts.kt": "4476eb5ee9bf590b121e29c8a95e2e3cd31d6e96260c999953da19b6c67460ca",
+    "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.kt": "deb6624a24e3ebf2c21bb02b9c96565eb70b1f5d3ee5ff166d49c527680b9d86",
+    "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebViewContracts.kt": "99b747dd5d14f3fdb0b03f86bfdaaf881a1827fcec95c19f79cc946fb61f6896",
     "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosWebViewRequestAcceptanceTest.kt": "9cd9c99eae68a83d5eb824295f2b48f086846780304333f37c8120a925cead60",
     "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosWebViewProvisionalDnsAcceptanceTest.kt": "499300428daa27ebdf2eac6ddbe7d164ba8338f3ad8c6a21bb9f5dd841e1e7b3",
-    "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosWebViewLifecycleAcceptanceTest.kt": "e5a4d500362f2001f26ef96e7488406e94b1ff9cf3b6f7b853752804f9fe6d30",
+    "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosWebViewLifecycleAcceptanceTest.kt": "c3a46bed04f22b6b8c4ac86ccf3108f2d4a619266672b1d3b7271b99091ab2cb",
     "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/internal/NativeObjectIdentity.kt": "cc9b988cc03586fa535bfa8f3be66e0581252611fdfb6db12fa2606b48d09ee6",
 }
 
@@ -282,7 +282,7 @@ class IosCurrentRequestMetadataSourceTests(unittest.TestCase):
         self.assertIn("if (!hasSameNativeWebView(state.webView, webView)) return", observer)
         self.assertIn("state.noteIosNativeLoading()", observer)
 
-    def test_original_common_api_and_all_native_method_bodies_remain_byte_identical(self):
+    def test_reviewed_common_api_and_all_native_method_bodies_are_source_pinned(self):
         for relative, expected in PINS.items():
             with self.subTest(path=relative):
                 self.assertEqual(expected, hashlib.sha256((ROOT / relative).read_bytes()).hexdigest())

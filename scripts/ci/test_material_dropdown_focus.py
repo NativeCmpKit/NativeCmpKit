@@ -24,7 +24,7 @@ class MaterialDropdownFocusTests(unittest.TestCase):
                   'js': '[js, browser, ChromeHeadless155.0.0.0, Linux0.0.0]',
                   'wasm': '[wasmJs, browser, ChromeHeadless155.0.0.0, Linux0.0.0]'}[suite]
         return [{'classname': prefix + lt.DROPDOWN_CLASS, 'name': method + suffix, 'status': 'passed'}
-                for method in lt.DROPDOWN_METHODS]
+                for method in lt.dropdown_methods(suite=suite)]
 
     def collect(self, suite, cases, markers=1):
         plan = self.plan(suite)
@@ -41,7 +41,7 @@ class MaterialDropdownFocusTests(unittest.TestCase):
             return lt.collect_reports(root, plan, now - 1_000_000_000, now + 1_000_000_000,
                                       Counter({plan['expected'][0]['task']: markers}))
 
-    def test_exact_four_runtime_plans_and_sixteen_executions_only(self):
+    def test_exact_four_runtime_plans_and_seventeen_executions_only(self):
         rows = wm.matrix('ui-dropdown-platforms')['include']
         self.assertEqual(set(self.SUITES), {row['suite'] for row in rows})
         self.assertEqual(11, len(wm.matrix('all')['include']))
@@ -49,7 +49,7 @@ class MaterialDropdownFocusTests(unittest.TestCase):
             plan = self.plan(suite)
             self.assertTrue(lt.validate_test_focus(plan))
             self.assertFalse(plan['complete_suite_requested'])
-            self.assertEqual(4, len(plan['expected'][0]['required_testcases']))
+            self.assertEqual(5 if suite == 'desktop' else 4, len(plan['expected'][0]['required_testcases']))
             self.assertEqual(lt.DROPDOWN_CLASS, plan['expected'][0]['test_filter'])
             self.assertIn(lt.DROPDOWN_SCENARIOS_SOURCE, plan['expected'][0]['test_source_files'])
             self.assertIn(lt.dropdown_platform_source(suite), plan['expected'][0]['test_source_files'])
@@ -70,7 +70,7 @@ class MaterialDropdownFocusTests(unittest.TestCase):
         for suite in self.SUITES:
             result = self.collect(suite, self.cases(suite))
             self.assertEqual([], result['errors'])
-            self.assertEqual(4, result['totals']['passed'])
+            self.assertEqual(5 if suite == 'desktop' else 4, result['totals']['passed'])
 
     def test_missing_extra_duplicate_foreign_failed_skipped_or_unexecuted_xml_is_rejected(self):
         for suite in self.SUITES:

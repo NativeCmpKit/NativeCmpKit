@@ -21,10 +21,10 @@ class UnsupportedPermissionFocusTests(unittest.TestCase):
         self.write("settings.gradle.kts", 'include(\n    ":nativecmpkit-permissions:core",\n)\nproject(":nativecmpkit-permissions:core").name = "nativecmpkit-permissions-core"\n')
         self.write("nativecmpkit-permissions/core/build.gradle.kts", "// synthetic fixture\n")
         self.write(r.UNSUPPORTED_PERMISSION_FIXTURE, "// synthetic shared fixture\n")
-        self.source = "package io.github.apdelrahman1911.nativecmpkit.permissions\nclass UnsupportedPublicFactoryTest {\n" + \
-            "\n".join("@Test fun " + name + "(): TestResult = fake()" for name in r.UNSUPPORTED_PERMISSION_METHODS) + "\n}\n"
         for suite in r.UNSUPPORTED_PERMISSION_SOURCE_SETS:
-            self.write(r.unsupported_permission_source(suite), self.source)
+            source = "package io.github.apdelrahman1911.nativecmpkit.permissions\nclass UnsupportedPublicFactoryTest {\n" + \
+                "\n".join("@Test fun " + name + "(): TestResult = fake()" for name in r.unsupported_permission_methods(suite)) + "\n}\n"
+            self.write(r.unsupported_permission_source(suite), source)
 
     def write(self, path, text):
         p = self.root / path
@@ -38,9 +38,9 @@ class UnsupportedPermissionFocusTests(unittest.TestCase):
         prefix = r.SUITES[suite][0] + "." if suite != "desktop" else ""
         suffix = "[desktop]" if suite == "desktop" else "[" + ("js" if suite == "js" else "wasmJs") + ", browser, ChromeHeadless156.0.0.0, Linux0.0.0]"
         return [{"classname": prefix + r.UNSUPPORTED_PERMISSION_CLASS, "name": method + suffix, "status": "passed"}
-                for method in r.UNSUPPORTED_PERMISSION_METHODS]
+                for method in r.unsupported_permission_methods(suite)]
 
-    def test_five_host_jobs_request_only_six_public_factory_methods(self):
+    def test_five_host_jobs_request_the_exact_target_public_factory_methods(self):
         rows = m.matrix("permissions-unsupported")["include"]
         self.assertEqual({"desktop-linux-x64", "desktop-macos-arm64", "desktop-windows-x64", "browser-js", "browser-wasm"}, {x["slot"] for x in rows})
         for row in rows:
@@ -50,7 +50,8 @@ class UnsupportedPermissionFocusTests(unittest.TestCase):
             plan = self.plan(suite)
             self.assertTrue(r.validate_test_focus(plan))
             self.assertFalse(plan["complete_suite_requested"])
-            self.assertEqual(r.unsupported_permission_identities(), plan["expected"][0]["required_testcases"])
+            self.assertEqual(r.unsupported_permission_identities(suite), plan["expected"][0]["required_testcases"])
+            self.assertEqual(7 if suite == "desktop" else 6, len(plan["expected"][0]["required_testcases"]))
             command = r.gradle_command(suite, plan, root=self.root)
             self.assertEqual(["--tests", r.UNSUPPORTED_PERMISSION_CLASS], command[-2:])
 
@@ -79,7 +80,8 @@ class UnsupportedPermissionFocusTests(unittest.TestCase):
             )
             plan = json.loads(result.stdout)
             self.assertEqual(r.UNSUPPORTED_PERMISSION_FOCUS, plan["explicit_test_focus"])
-            self.assertEqual(r.unsupported_permission_identities(), plan["expected"][0]["required_testcases"])
+            self.assertEqual(r.unsupported_permission_identities(suite), plan["expected"][0]["required_testcases"])
+            self.assertEqual(7 if suite == "desktop" else 6, len(plan["expected"][0]["required_testcases"]))
 
     def test_wrong_suite_module_or_freeform_focus_is_rejected(self):
         for suite, modules, focus in (("ios", (r.UNSUPPORTED_PERMISSION_MODULE,), r.UNSUPPORTED_PERMISSION_FOCUS),
@@ -90,8 +92,9 @@ class UnsupportedPermissionFocusTests(unittest.TestCase):
                 r.plan(self.root, suite, only_modules=modules, focus=focus)
 
     def test_changed_or_extra_authored_method_requires_selection_review(self):
-        for source in (self.source.replace(r.UNSUPPORTED_PERMISSION_METHODS[0], "different"),
-                       self.source.replace("\n}", "\n@Test fun extra() {}\n}")):
+        original = (self.root / r.unsupported_permission_source("js")).read_text()
+        for source in (original.replace(r.UNSUPPORTED_PERMISSION_METHODS[0], "different"),
+                       original.replace("\n}", "\n@Test fun extra() {}\n}")):
             self.write(r.unsupported_permission_source("js"), source)
             with self.assertRaises(ValueError): self.plan("js")
 
@@ -103,7 +106,7 @@ class UnsupportedPermissionFocusTests(unittest.TestCase):
             with self.assertRaises(ValueError): r.validate_test_focus(bad)
         with self.assertRaises(ValueError): r.gradle_command("wasm", plan, root=self.root)
 
-    def test_three_actual_task_target_naming_contracts_and_all_six_identities_are_required(self):
+    def test_three_actual_task_target_naming_contracts_and_exact_identities_are_required(self):
         for suite in r.UNSUPPORTED_PERMISSION_SOURCE_SETS:
             good = self.cases(suite)
             self.assertTrue(r.unsupported_permission_case_inventory(suite, good))

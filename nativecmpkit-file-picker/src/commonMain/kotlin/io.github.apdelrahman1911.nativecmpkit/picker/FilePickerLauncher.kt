@@ -178,9 +178,11 @@ sealed class FilePickerSelectionMode {
     /**
      * Multiple file selection mode.
      *
-     * @param maxItems Maximum number of items to select, or null for unlimited.
-     * On Android (visual media) and iOS (PHPicker), this is enforced natively by the picker UI.
-     * On all other platforms, the result list is truncated to [maxItems] after selection.
+     * @param maxItems A positive upper bound on returned items, or null for no library limit.
+     * A value of one uses a single-selection chooser. PHPicker applies the requested limit
+     * in its UI. Android's native photo picker can apply a lower platform maximum.
+     * Other choosers may allow extra selections; results are truncated in returned order.
+     * Each launch uses the limit supplied when that launch started.
      */
     open class Multiple(val maxItems: Int? = null) : FilePickerSelectionMode() {
         init { require(maxItems == null || maxItems > 0) { "maxItems must be positive, or null for unlimited" } }

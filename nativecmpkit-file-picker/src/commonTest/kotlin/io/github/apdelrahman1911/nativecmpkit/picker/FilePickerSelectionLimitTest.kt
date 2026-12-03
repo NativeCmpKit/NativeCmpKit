@@ -3,6 +3,8 @@ package io.github.apdelrahman1911.nativecmpkit.picker
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.test.assertNull
 
 class FilePickerSelectionLimitTest {
@@ -21,6 +23,15 @@ class FilePickerSelectionLimitTest {
         assertEquals(1, FilePickerSelectionMode.Multiple(1).resultLimit())
         assertEquals(2, FilePickerSelectionMode.Multiple(2).resultLimit())
         assertEquals(Int.MAX_VALUE, FilePickerSelectionMode.Multiple(Int.MAX_VALUE).resultLimit())
+    }
+
+    @Test
+    fun oneUsesSingleSelectionWhileLargerAndUnlimitedModesAllowMultiple() {
+        assertFalse(FilePickerSelectionMode.Single.allowsMultipleSelection())
+        assertFalse(FilePickerSelectionMode.Multiple(1).allowsMultipleSelection())
+        for (limit in listOf(null, 2, Int.MAX_VALUE)) {
+            assertTrue(FilePickerSelectionMode.Multiple(limit).allowsMultipleSelection())
+        }
     }
 
     @Test

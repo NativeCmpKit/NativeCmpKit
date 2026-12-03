@@ -70,7 +70,7 @@ actual fun rememberFilePickerLauncher(
             val failure = try {
                 pending.begin(launchMode)
                 accepted = true
-                val single = launchMode.resultLimit() == 1
+                val single = !launchMode.allowsMultipleSelection()
                 when {
                     launchType == FilePickerFileType.Folder -> folder.launch(currentSettings.initialDirectory?.let(Uri::parse))
                     launchType.isVisualMedia() -> {

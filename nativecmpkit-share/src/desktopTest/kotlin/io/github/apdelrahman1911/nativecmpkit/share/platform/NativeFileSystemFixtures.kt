@@ -38,20 +38,23 @@ internal fun assertPrivateCacheTestDirectory(directory: Path) {
     }
 }
 
-internal fun grantForeignCacheWrites(directory: Path) {
-    if (Files.getFileStore(directory).supportsFileAttributeView("posix")) {
-        Files.setPosixFilePermissions(directory, PosixFilePermissions.fromString("rwxrwxrwx"))
+internal fun grantForeignCacheWrites(path: Path) {
+    if (Files.getFileStore(path).supportsFileAttributeView("posix")) {
+        Files.setPosixFilePermissions(path, PosixFilePermissions.fromString("rwxrwxrwx"))
     } else {
-        val view = requireNotNull(Files.getFileAttributeView(directory, AclFileAttributeView::class.java, NOFOLLOW_LINKS))
+        val view = requireNotNull(Files.getFileAttributeView(path, AclFileAttributeView::class.java, NOFOLLOW_LINKS))
         // Translate the invariant well-known SID; do not assume the host uses English group names.
         val account = runOwnedWindowsCommand("powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
             "[Console]::OutputEncoding = [Text.UTF8Encoding]::new(\$false); ([System.Security.Principal.SecurityIdentifier]'S-1-1-0').Translate([System.Security.Principal.NTAccount]).Value").trim()
         require(account.isNotEmpty() && account.length < 256 && '\n' !in account && '\r' !in account)
-        val everyone = directory.fileSystem.userPrincipalLookupService.lookupPrincipalByGroupName(account)
+        val everyone = path.fileSystem.userPrincipalLookupService.lookupPrincipalByGroupName(account)
+        // WRITE_DATA is meaningful for both a regular file and a directory.
+        // Directory-only rights such as DELETE_CHILD are not part of the file fixture.
+        val write = AclEntryPermission.WRITE_DATA
         view.acl = view.acl + AclEntry.newBuilder().setType(AclEntryType.ALLOW).setPrincipal(everyone)
-            .setPermissions(CACHE_MUTATION_PERMISSIONS).build()
+            .setPermissions(write).build()
         assertTrue(view.acl.any { it.type() == AclEntryType.ALLOW && it.principal() == everyone &&
-            it.permissions().containsAll(CACHE_MUTATION_PERMISSIONS) }, "Foreign-write fixture was not established")
+            write in it.permissions() }, "Foreign-write fixture was not established for $path")
     }
 }
 

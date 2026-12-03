@@ -55,12 +55,32 @@ class OtpCodeParserTest {
         assertEquals("1234", parser.parse("Your verification code is 1234.\nUSD accounts only."))
     }
 
+    @Test fun rejectsCurrencyAndPercentBeyondTheKeywordContextWindow() {
+        for (gap in 79..81) {
+            for (suffix in listOf("USD", "%")) {
+                assertNull(parser.parse("Code: 1234" + " ".repeat(gap) + suffix), "$gap spaces before $suffix")
+            }
+        }
+        assertNull(parser.parse("Code: 1234" + " ".repeat(200) + "EUR"))
+    }
+
+    @Test fun stopsTheCurrencyScanAtLineAndPunctuationBoundaries() {
+        for (lineBreak in listOf("\n", "\r", "\r\n")) {
+            val message = "Your verification code is 1234" + " ".repeat(85) + lineBreak + "USD accounts only."
+            assertEquals("1234", parser.parse(message))
+        }
+        assertEquals("1234", parser.parse("Code: 1234.. USD"))
+        assertEquals("1234", parser.parse("Code: 1234,;: %"))
+        assertEquals("1234", parser.parse("Your verification code is 1234 USD_only."))
+    }
+
     @Test fun longMessagesParseInLinearTimeWithoutBacktrackingStalls() {
         val longToken = "a".repeat(20_000)
         val longWords = "hello ".repeat(3_500) + "Verification code: 482910"
         val start = TimeSource.Monotonic.markNow()
         assertNull(parser.parse(longToken))
         assertEquals("482910", parser.parse(longWords))
+        assertNull(parser.parse("Code: 1234" + " ".repeat(20_000) + "EUR"))
         assertTrue(start.elapsedNow() < 500.milliseconds, "Long OTP parsing took ${start.elapsedNow()}")
     }
 

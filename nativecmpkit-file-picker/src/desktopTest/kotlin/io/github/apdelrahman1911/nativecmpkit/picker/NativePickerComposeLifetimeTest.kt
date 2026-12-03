@@ -177,6 +177,27 @@ class NativePickerComposeLifetimeTest {
         }
     }
 
+    @Test fun desktopLaunchTruncatesOverdeliveredFilesInTheirOriginalOrder() = runBlocking {
+        for (invalid in listOf(-1, 0)) {
+            assertFailsWith<IllegalArgumentException> { FilePickerSelectionMode.Multiple(invalid) }
+        }
+        val selected = listOf(File("third"), File("first"), File("second"))
+        val host = Host(operation = { _, _, _, _, _ -> selected })
+        try {
+            host.ready()
+            for ((index, limit) in listOf(null, 1, 2, Int.MAX_VALUE).withIndex()) {
+                host.update(FilePickerSelectionMode.Multiple(limit), version = index)
+                host.launch()
+                awaitCondition {
+                    host.errors.peek()?.let { throw it }
+                    host.results.size == index + 1
+                }
+                val expected = if (limit == null) selected else selected.take(limit)
+                assertEquals(expected, host.results.last().files.map { it.file })
+            }
+        } finally { host.close() }
+    }
+
     @Test fun firstPublicCompositionLaunchAndSettingsUpdatesUseOneActualNativeDialog() = runBlocking {
         requireLinuxPortal()
         val root = Files.createTempDirectory("nck-picker-native-").toFile()

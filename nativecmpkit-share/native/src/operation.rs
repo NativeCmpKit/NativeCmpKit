@@ -45,10 +45,12 @@ impl Registry {
         Some((self.next, state))
     }
     /// Reserve the first terminal callback without publishing a result before UI cleanup.
-    pub(crate) fn observe(&mut self, id: i64, result: i32) {
-        if self.active == Some(id) {
-            self.observed.get_or_insert(result);
+    pub(crate) fn observe(&mut self, id: i64, result: i32) -> bool {
+        if self.active != Some(id) || self.observed.is_some() {
+            return false;
         }
+        self.observed = Some(result);
+        true
     }
     /// Invoke only after native owners have been detached. Duplicate/late callbacks cannot replace
     /// an already-final result or clear a newer operation's active identity.
@@ -76,11 +78,17 @@ impl Registry {
         }
         result
     }
-    /// Keep the single-flight slot until main-thread cleanup acknowledges finish(id).
-    pub(crate) fn cancel(&mut self, id: i64) {
-        if let Some(state) = self.entries.remove(&id) {
-            state.cancelled.store(true, Ordering::Release);
+    /// Only the first cancellation of an active request needs main-thread cleanup.
+    /// Keep the single-flight slot until that cleanup acknowledges finish(id).
+    pub(crate) fn cancel(&mut self, id: i64) -> bool {
+        let Some(state) = self.entries.remove(&id) else {
+            return false;
+        };
+        if self.active != Some(id) {
+            return false;
         }
+        state.cancelled.store(true, Ordering::Release);
+        true
     }
     pub(crate) fn len(&self) -> usize {
         self.entries.len()
@@ -95,8 +103,8 @@ mod tests {
         for (first, second) in [(SUCCESS, DISMISSED), (DISMISSED, SUCCESS)] {
             let mut registry = Registry::default();
             let (id, _) = registry.begin().unwrap();
-            registry.observe(id, first);
-            registry.observe(id, second);
+            assert!(registry.observe(id, first));
+            assert!(!registry.observe(id, second));
             assert_eq!(registry.take(id), PENDING);
             assert!(registry.begin().is_none());
             registry.finish(id, second);
@@ -125,7 +133,8 @@ mod tests {
         let mut registry = Registry::default();
         let (id, state) = registry.begin().unwrap();
         assert_eq!(Arc::strong_count(&state), 2);
-        registry.cancel(id);
+        assert!(registry.cancel(id));
+        assert!(!registry.cancel(id));
         assert!(state.cancelled());
         assert_eq!(Arc::strong_count(&state), 1);
         assert!(registry.begin().is_none());
@@ -133,11 +142,25 @@ mod tests {
         assert!(registry.begin().is_some());
     }
     #[test]
+    fn completed_or_unknown_requests_do_not_schedule_cleanup() {
+        let mut registry = Registry::default();
+        let (finished, state) = registry.begin().unwrap();
+        registry.finish(finished, SUCCESS);
+        let (active, _) = registry.begin().unwrap();
+        assert!(!registry.cancel(finished));
+        assert!(!registry.cancel(i64::MAX));
+        assert!(!state.cancelled());
+        assert_eq!(registry.take(finished), UNAVAILABLE);
+        assert_eq!(registry.take(active), PENDING);
+        assert!(registry.begin().is_none());
+    }
+    #[test]
     fn late_completion_cannot_clear_a_new_owner() {
         let mut registry = Registry::default();
         let (old, _) = registry.begin().unwrap();
         registry.finish(old, SUCCESS);
         let (new, _) = registry.begin().unwrap();
+        assert!(!registry.observe(old, DISMISSED));
         registry.finish(old, DISMISSED);
         assert!(registry.begin().is_none());
         assert_eq!(registry.take(old), SUCCESS);

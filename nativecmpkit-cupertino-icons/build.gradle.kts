@@ -51,6 +51,11 @@ kotlin {
         implementation(compose.desktop.currentOs)
     }
 
+    sourceSets.named("webTest").dependencies {
+        implementation(libs.compose.ui.test)
+        implementation(libs.kotlinx.coroutines.test)
+    }
+
     sourceSets.commonMain.dependencies {
         implementation(libs.compose.foundation)
         implementation(libs.compose.material3)

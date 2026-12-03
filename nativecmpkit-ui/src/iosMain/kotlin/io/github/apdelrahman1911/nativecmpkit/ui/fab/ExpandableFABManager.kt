@@ -18,6 +18,7 @@ import platform.CoreGraphics.CGAffineTransformMakeScale
 import platform.CoreGraphics.CGPoint
 import platform.CoreGraphics.CGPointMake
 import platform.CoreGraphics.CGRectMake
+import platform.CoreGraphics.CGSizeMake
 import platform.UIKit.*
 import platform.darwin.NSObject
 import platform.darwin.sel_registerName
@@ -46,6 +47,7 @@ internal class ExpandableFABManager(
 ) {
     private var containerView: ExpandableFABHostView? = null
     private var mainButton: UIButton? = null
+    private var scrollingOptions: UIScrollView? = null
     private var itemButtons: List<UIButton> = emptyList()
     private var isExpanded = false
     private var layoutDirection = LayoutDirection.Ltr
@@ -110,6 +112,7 @@ internal class ExpandableFABManager(
     fun setExpanded(expanded: Boolean) {
         if (isExpanded == expanded) return
         isExpanded = expanded
+        layoutButtons()
         updateInteractionAndAccessibility()
         animate(::applyExpansionAppearance)
     }
@@ -153,8 +156,42 @@ internal class ExpandableFABManager(
             button.setCenter(CGPointMake(width / 2, centerY))
         }
         mainButton?.let { place(it, mainY) }
-        itemButtons.forEachIndexed { index, button ->
-            place(button, mainY - (index + 1) * EXPANDABLE_FAB_ITEM_STRIDE)
+        val naturalHeight = itemButtons.size * EXPANDABLE_FAB_ITEM_STRIDE
+        val availableHeight = (height - EXPANDABLE_FAB_SIZE).coerceAtLeast(0.0)
+        if (isExpanded && naturalHeight > availableHeight) {
+            val scroll = scrollingOptions ?: UIScrollView(frame = CGRectMake(0.0, 0.0, 0.0, 0.0)).also {
+                it.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentBehavior.UIScrollViewContentInsetAdjustmentNever
+                it.showsVerticalScrollIndicator = false
+                container.insertSubview(it, belowSubview = checkNotNull(mainButton))
+                scrollingOptions = it
+                itemButtons.forEach(it::addSubview)
+            }
+            val oldMaximum = scroll.contentSize.useContents { this.height } -
+                scroll.bounds.useContents { size.height }
+            val atBottom = scroll.contentOffset.useContents { y } >= oldMaximum - 1.0
+            val maxOffset = naturalHeight - availableHeight
+            val oldOffset = scroll.contentOffset.useContents { y }
+            if (scroll.bounds.useContents { size.width != width || size.height != availableHeight } ||
+                scroll.contentSize.useContents { this.width != width || this.height != naturalHeight }) {
+                scroll.setFrame(CGRectMake(0.0, 0.0, width, availableHeight))
+                scroll.setContentSize(CGSizeMake(width, naturalHeight))
+                scroll.setContentOffset(
+                    CGPointMake(0.0, if (atBottom) maxOffset else oldOffset.coerceIn(0.0, maxOffset)),
+                    animated = false,
+                )
+            }
+            itemButtons.forEachIndexed { index, button ->
+                place(button, naturalHeight - (index + 1) * EXPANDABLE_FAB_ITEM_STRIDE + EXPANDABLE_FAB_SIZE / 2)
+            }
+        } else {
+            scrollingOptions?.let { scroll ->
+                itemButtons.forEach { container.insertSubview(it, belowSubview = checkNotNull(mainButton)) }
+                scroll.removeFromSuperview()
+                scrollingOptions = null
+            }
+            itemButtons.forEachIndexed { index, button ->
+                place(button, mainY - (index + 1) * EXPANDABLE_FAB_ITEM_STRIDE)
+            }
         }
     }
 
@@ -205,6 +242,8 @@ internal class ExpandableFABManager(
             button.removeTarget(itemActionHandlers[index], sel_registerName("itemButtonTapped"), UIControlEventTouchUpInside)
             button.removeFromSuperview()
         }
+        scrollingOptions?.removeFromSuperview()
+        scrollingOptions = null
         mainButton = null
         itemButtons = emptyList()
         mainActionHandler = null

@@ -2,6 +2,9 @@
 
 package io.github.apdelrahman1911.nativecmpkit.permissions.helper
 
+import io.github.apdelrahman1911.nativecmpkit.permissions.PermissionAccess
+import io.github.apdelrahman1911.nativecmpkit.permissions.PermissionRequestability
+import io.github.apdelrahman1911.nativecmpkit.permissions.PermissionSnapshot
 import io.github.apdelrahman1911.nativecmpkit.permissions.PermissionStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,6 +24,41 @@ import platform.CoreLocation.kCLAuthorizationStatusNotDetermined
 import platform.CoreLocation.kCLAuthorizationStatusRestricted
 
 class LocationPermissionHelperTest {
+    @Test
+    fun fineReportsObservedAccuracyWithoutStartingAPurposeKeyRequest() {
+        val manager = ControlledLocationManager().apply {
+            status = kCLAuthorizationStatusAuthorizedWhenInUse
+            preciseAccuracy = false
+        }
+        val helper = LocationPermissionHelper({ manager }, { it() }, requirePrecise = true)
+        val snapshots = mutableListOf<PermissionSnapshot>()
+        val results = mutableListOf<Boolean>()
+        try {
+            helper.getPermissionSnapshot { snapshots += it }
+            helper.launchPermissionRequest { results += it }
+            helper.getPermissionSnapshot { snapshots += it }
+            assertEquals(listOf(false), results)
+            assertEquals(0, manager.requests)
+            for (snapshot in snapshots) {
+                assertEquals(PermissionStatus.Denied(true), snapshot.status)
+                assertEquals(PermissionAccess.Approximate, snapshot.details.access)
+                assertEquals(PermissionRequestability.SettingsOnly, snapshot.details.requestability)
+                assertEquals("foreground-location", snapshot.details.capability)
+                assertNull(snapshot.details.lastRequest)
+            }
+            assertEquals(2, snapshots.size)
+
+            manager.preciseAccuracy = true
+            helper.getPermissionSnapshot { snapshots += it }
+            assertEquals(PermissionStatus.Granted, snapshots.last().status)
+            assertEquals(PermissionAccess.Full, snapshots.last().details.access)
+            assertEquals(PermissionRequestability.NotRequired, snapshots.last().details.requestability)
+            assertEquals(0, manager.requests)
+        } finally {
+            helper.dispose()
+        }
+    }
+
     @Test
     fun initialNotDeterminedWaitsForGrant() {
         val fixture = LocationFixture()
@@ -457,6 +495,7 @@ private class LocationFixture {
 
 internal class ControlledLocationManager : LocationPermissionManager {
     var status: CLAuthorizationStatus = kCLAuthorizationStatusNotDetermined
+    var preciseAccuracy = true
     var requests = 0
         private set
     var statusReads = 0
@@ -477,6 +516,8 @@ internal class ControlledLocationManager : LocationPermissionManager {
         statusReads++
         return status
     }
+
+    override fun hasPreciseAccuracy() = preciseAccuracy
 
     override fun requestAuthorization() {
         requests++

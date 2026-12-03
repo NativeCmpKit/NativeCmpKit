@@ -67,6 +67,29 @@ class AndroidPhotoSelectionLimitTest {
     }
 
     @Test
+    fun missingPhotoActivityUsesDocumentFallbackAndRetainsItsLaunchLimit() {
+        registry.hasPhotoPicker = false
+        setContent(2)
+        composeRule.runOnIdle {
+            launcher.launch()
+            val intent = registry.lastIntent()
+            assertEquals(Intent.ACTION_OPEN_DOCUMENT, intent.action)
+            assertEquals(true, intent.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false))
+        }
+        composeRule.runOnIdle { limit.value = 1 }
+        deliverResult()
+        composeRule.runOnIdle {
+            launcher.launch()
+            val intent = registry.lastIntent()
+            assertEquals(Intent.ACTION_OPEN_DOCUMENT, intent.action)
+            assertFalse(intent.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false))
+        }
+        deliverResult()
+        assertEquals(listOf(picked.take(2), picked.take(1)), results)
+        assertNull(error)
+    }
+
+    @Test
     fun pendingResultKeepsItsLimitAndTheNextLaunchUsesTheUpdatedLimit() {
         setContent(2)
         launchAndCheckIntent(2)

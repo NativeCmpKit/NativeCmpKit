@@ -26,6 +26,8 @@ jobs:
   linux-firefox-chromium:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    outputs:
+      distributions_ready: ${{ !inputs.include_samples || steps.upload_distributions.outcome == 'success' }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -52,7 +54,20 @@ jobs:
             '-Dorg.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8' \
             -Pkotlin.compiler.execution.strategy=in-process
           ls -la sample/web-js/build/dist/js/developmentExecutable sample/web-wasm/build/dist/wasmJs/developmentExecutable
+      - name: Upload built web distributions
+        id: upload_distributions
+        if: ${{ success() && inputs.include_samples }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: cross-browser-linux-distributions-${{ github.run_attempt }}
+          path: |
+            sample/web-js/build/dist/js/developmentExecutable
+            sample/web-wasm/build/dist/wasmJs/developmentExecutable
+          if-no-files-found: error
+          retention-days: 7
       - name: Run real Firefox and Chromium cross-browser verification
+        id: verify_linux
+        continue-on-error: false
         shell: bash
         run: |
           python3 -B -m unittest scripts/ci/test_cross_browser_verify.py
@@ -68,19 +83,18 @@ jobs:
           python3 -B scripts/ci/cross_browser_verify.py --browser chrome "${EXTRA[@]}" \
             --output "$RUNNER_TEMP/browser-evidence/linux-chrome.json" || CH_RC=$?
           test "$FF_RC" -eq 0 -a "$CH_RC" -eq 0
-      - name: Upload Linux browser evidence and built web distributions
+      - name: Upload Linux browser evidence
+        if: ${{ !cancelled() && (steps.verify_linux.outcome == 'success' || steps.verify_linux.outcome == 'failure') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: cross-browser-linux-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/browser-evidence
-            sample/web-js/build/dist/js/developmentExecutable
-            sample/web-wasm/build/dist/wasmJs/developmentExecutable
-          if-no-files-found: error
+          path: ${{ runner.temp }}/browser-evidence
+          if-no-files-found: warn
           retention-days: 7
 
   macos-safari-firefox:
     needs: linux-firefox-chromium
+    if: ${{ !cancelled() && needs.linux-firefox-chromium.outputs.distributions_ready == 'true' }}
     runs-on: macos-26
     timeout-minutes: 25
     permissions:
@@ -101,10 +115,12 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/downloaded"
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
-            --name "cross-browser-linux-$GITHUB_RUN_ATTEMPT" \
+            --name "cross-browser-linux-distributions-$GITHUB_RUN_ATTEMPT" \
             --dir "$RUNNER_TEMP/downloaded"
           ls -la "$RUNNER_TEMP/downloaded"
       - name: Run real Safari (safaridriver) cross-browser verification on macOS 26
+        id: verify_safari
+        continue-on-error: false
         shell: bash
         run: |
           xcrun simctl list runtimes || true
@@ -121,9 +137,10 @@ jobs:
           python3 -B scripts/ci/cross_browser_verify.py --browser safari "${EXTRA[@]}" \
             --output "$RUNNER_TEMP/safari-evidence/macos-safari.json"
       - name: Upload macOS Safari evidence
+        if: ${{ !cancelled() && (steps.verify_safari.outcome == 'success' || steps.verify_safari.outcome == 'failure') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: cross-browser-macos-safari-${{ github.run_attempt }}
           path: ${{ runner.temp }}/safari-evidence
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 7

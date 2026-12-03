@@ -100,6 +100,30 @@ internal class UnsupportedPublicFactoryFixture {
         }
     }
 
+    fun settingsDoesNotTurnUnsupportedFineLocationIntoADenialOrPrecisionCapability(): TestResult = runTest {
+        withPublicComposition {
+            val results = mutableListOf<Boolean>()
+            lateinit var state: PermissionState
+            composition.setContent {
+                realContent { state = rememberPermissionState(Permission("FineLocation")) { results += it } }
+            }
+            runCurrent()
+            assertUnsupported(state)
+            assertNull(state.details.capability)
+            state.openAppSettings()
+            runCurrent()
+            assertUnsupported(state)
+            assertTrue(results.isEmpty())
+            state.launchPermissionRequest()
+            assertUnsupported(state, requested = true)
+            state.openAppSettings()
+            runCurrent()
+            assertUnsupported(state, requested = true)
+            assertNull(state.details.capability)
+            assertEquals(listOf(false), results)
+        }
+    }
+
     fun publicBatchChildAndEmptyRequestsReturnExactUnsupportedMaps(): TestResult = runTest {
         withPublicComposition {
             val a = Permission("Camera")

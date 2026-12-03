@@ -93,49 +93,215 @@ class ShowcaseContractTest(unittest.TestCase):
     def test_ios_share_requires_native_modal_even_when_the_editable_text_is_visible(self):
         ui = Mock()
         ui.action.return_value = {"result": {"present": False}}
-        with patch.object(tour, "click_text"), patch.object(functional, "assert_absent"), patch.object(
+        with patch.object(functional, "click_text_scroll"), patch.object(functional, "assert_absent"), patch.object(
             functional, "assert_text_scroll"
         ) as result, patch.object(functional.time, "monotonic", side_effect=[0, 0, 13]):
             with self.assertRaisesRegex(AssertionError, "share surface did not appear"):
                 check_share_sheet(ui, "ios")
-        self.assertEqual([call("alert.present"), call("alert.present"), call("ui.windows")], ui.action.call_args_list)
+        self.assertEqual([call("alert.present"), call("alert.present"), call("tree.snapshot", {
+            "scope": "all", "include_hidden": False, "limit": 1200,
+        })], ui.action.call_args_list)
         result.assert_not_called()
 
-    def test_ios_share_detects_the_active_remote_window_when_alert_is_absent(self):
+    def test_ios_share_detects_a_remote_window_even_with_a_front_system_overlay(self):
         ui = Mock()
-        window = {"id": "window", "owner_app": "com.apple.ShareSheet", "type": "sheet", "active": True}
+        window = {"id": "share", "owner_app": "com.apple.ShareSheet", "type": "system_ui", "active": False}
         ui.action.side_effect = [
             {"result": {"present": False}},
-            {"result": {"windows": [{**window, "active": False}, window]}},
-            {"result": {"nodes": [{"label": "Copy", "role": "button"}]}},
+            {"result": {"windows": [window, {"id": "front", "active": True}], "nodes": [
+                {"label": "Copy", "role": "button", "window_id": "share"},
+            ]}},
         ]
         surface = functional.ios_share_surface(ui)
-        self.assertEqual("window", surface["window_id"])
+        self.assertEqual("share", surface["window_id"])
         self.assertEqual("Copy", surface["buttons"][0]["label"])
         self.assertTrue(surface["from_window"])
-        ui.action.assert_called_with("tree.snapshot", {"include_hidden": False, "limit": 600, "window_id": "window"})
+        ui.action.assert_called_with("tree.snapshot", {"scope": "all", "include_hidden": False, "limit": 1200})
 
-    def test_ios_double_tap_retries_with_explicit_touch_events_after_a_miss(self):
+    def test_ios_share_correlates_nested_modal_controls_with_their_overlay(self):
+        ui = Mock()
+        window = {"id": "ios:overlay:0.2", "type": "sheet", "presenting_window_id": "ios:win:0"}
+        nodes = [
+            {"id": "0.2.1", "window_id": "ios:win:0", "label": "Copy", "role": "button"},
+            {"id": "0.2.2", "window_id": "ios:win:0", "label": "Save to Files", "role": "button"},
+            {"id": "0.3", "window_id": "ios:win:0", "label": "Close", "role": "button"},
+        ]
+        ui.action.side_effect = [
+            {"result": {"present": False}}, {"result": {"windows": [window], "nodes": nodes}},
+            {"result": {"present": False}}, {"result": {"windows": [window], "nodes": nodes[1:]}},
+        ]
+        self.assertEqual(["Copy", "Save to Files"], [
+            button["label"] for button in functional.ios_share_surface(ui)["buttons"]
+        ])
+        self.assertIsNone(functional.ios_share_surface(ui))
+
+    def test_ios_double_tap_retries_with_a_shorter_timed_touch_sequence(self):
         ui = Mock()
         ui.action.side_effect = [
-            {"result": {"method": "xctest_double_tap"}},
-            {"result": {"method": "axe_serve_double_tap"}},
+            {"result": {"method": method}}
+            for method in ("xctest_double_tap", "axe_serve_double_tap", "axe_serve_double_tap")
         ]
         bounds = {"x": 10, "y": 20, "width": 100, "height": 40}
         with patch.object(functional, "tap_target", return_value=bounds), patch.object(
-            functional, "assert_text", side_effect=[AssertionError("no double tap"), []]
-        ) as asserted:
+            functional, "wait_for", side_effect=lambda observe, timeout_ms: observe()
+        ), patch.object(functional, "text_matches", side_effect=[
+            [{"label": "Clicks: 2 · Long: 1 · Double: 0"}],
+            [{"label": "Clicks: 4 · Long: 1 · Double: 0"}],
+            [{"label": "Clicks: 4 · Long: 1 · Double: 1"}],
+        ]):
             functional.assert_double_tap(ui, "ios")
-        self.assertEqual(2, asserted.call_count)
         self.assertEqual([
             call("pointer.double_tap", {"x": 60, "y": 40}),
             call("pointer.double_tap", {"x": 60, "y": 40, "hold_ms": 40, "interval_ms": 100}),
+            call("pointer.double_tap", {"x": 60, "y": 40, "hold_ms": 25, "interval_ms": 50}),
         ], ui.action.call_args_list)
+
+    def test_ios_double_tap_failure_reports_backend_and_counter(self):
+        ui = Mock()
+        ui.action.return_value = {"result": {"method": "axe_serve_double_tap"}}
+        bounds = {"x": 10, "y": 20, "width": 100, "height": 40}
+        with patch.object(functional, "tap_target", return_value=bounds), patch.object(
+            functional, "wait_for", return_value=False
+        ), patch.object(functional, "text_value", return_value="Clicks: 6 · Long: 1 · Double: 0"):
+            with self.assertRaisesRegex(AssertionError, "Double: 0.*axe_serve_double_tap"):
+                functional.assert_double_tap(ui, "ios")
+
+    def test_ios_double_tap_fails_on_overcount_without_retrying(self):
+        ui = Mock()
+        ui.action.return_value = {"result": {"method": "xctest_double_tap"}}
+        bounds = {"x": 10, "y": 20, "width": 100, "height": 40}
+        state = "Clicks: 0 · Long: 1 · Double: 10"
+        with patch.object(functional, "tap_target", return_value=bounds), patch.object(
+            functional, "wait_for", side_effect=lambda observe, timeout_ms: observe()
+        ), patch.object(functional, "text_matches", return_value=[{"label": state}]), patch.object(
+            functional, "text_value", return_value=state
+        ):
+            with self.assertRaisesRegex(AssertionError, "Double: 10.*xctest_double_tap"):
+                functional.assert_double_tap(ui, "ios")
+        ui.action.assert_called_once_with("pointer.double_tap", {"x": 60, "y": 40})
+
+    def test_ios_back_verifies_home_and_restarts_if_a_modal_blocks_it(self):
+        ui = Mock()
+        with patch.object(tour, "home_visible", return_value=False), patch.object(
+            tour, "click_text"
+        ) as click, patch.object(tour, "find", side_effect=RuntimeError("Home is covered")), patch.object(
+            tour, "restart_to_home"
+        ) as restart:
+            tour.ensure_home(ui, platform="ios")
+        click.assert_called_once_with(ui, "Back")
+        restart.assert_called_once_with(ui)
+
+    def test_restart_to_home_uses_nonwaiting_restart_after_driver_timeout(self):
+        ui = Mock()
+        ui.action.side_effect = [RuntimeError("driver not ready"), {}]
+        with patch.object(tour, "home_visible", return_value=False), patch.object(
+            tour, "find"
+        ) as find_home, patch.object(tour.time, "sleep"):
+            tour.restart_to_home(ui)
+        self.assertEqual([
+            call("app.restart", {"id": tour.APP_ID, "wait_ready": True, "timeout_ms": 20000}),
+            call("app.restart", {"id": tour.APP_ID, "wait_ready": False}),
+        ], ui.action.call_args_list)
+        find_home.assert_called_once_with(ui, {"text_contains": "component screens"}, timeout_ms=15000)
+
+    def test_ios_home_scrolls_to_time_picker_without_focusing_search(self):
+        ui = Mock()
+        bounds = {"x": 10, "y": 320, "width": 350, "height": 52}
+        card = {"name": "Adaptive Time Picker, Navigate", "role": "button", "bounds": bounds}
+        ui.action.side_effect = [
+            {"result": {"nodes": [{**card, "occluded": True}]}}, {},
+            {"result": {"nodes": [card]}}, {},
+            {"result": {"satisfied": True}},
+        ]
+        with patch.object(tour, "screen_size", return_value=(400, 800)), patch.object(
+            tour, "scroll_to_top"
+        ), patch.object(tour.time, "sleep"):
+            tour._open_screen_once(ui, "Adaptive Time Picker", use_search=False)
+        self.assertEqual([
+            "tree.snapshot", "pointer.swipe", "tree.snapshot", "pointer.click", "element.wait",
+        ], [request.args[0] for request in ui.action.call_args_list])
+
+    def test_ios_recovers_after_failed_share_even_with_no_restart_and_a_skipped_flow(self):
+        ui = Mock()
+        ui.identify.return_value = {"id": "session", "target": "ios"}
+        args = argparse.Namespace(platform="ios", no_restart=True)
+        with tempfile.TemporaryDirectory() as temp, patch.object(functional, "run_flow", side_effect=[
+            {"id": "share-sheet", "status": "failed"}, {"id": "file-picker", "status": "not-applicable"},
+            {"id": "time-24h", "status": "passed"},
+        ]) as run, patch("builtins.print"):
+            args.output_root = Path(temp)
+            args.no_merge = False
+            self.assertEqual(1, functional.run_flows(ui, args, "iphone-simulator", [
+                "share-sheet", "file-picker", "time-24h",
+            ]))
+        self.assertEqual([False, True, True], [request.kwargs["recover"] for request in run.call_args_list])
+        with patch.object(functional, "start_flow") as start, patch.object(tour, "open_screen"), patch.object(
+            functional, "save_screenshot"
+        ):
+            functional.run_flow(ui, args, "iphone-simulator", ("time-24h", "Time", Mock()), recover=True)
+        start.assert_called_once_with(ui, "ios", "time-24h", False)
+
+    def test_ios_time_readout_scrolls_beside_the_picker(self):
+        ui = Mock()
+        with patch.object(tour, "screen_size", return_value=(400, 800)), patch.object(
+            functional, "wait_for", side_effect=lambda observe, timeout_ms: observe()
+        ), patch.object(functional, "text_matches", side_effect=[[], [{"label": "24-hour state: 19:20"}]]) as match:
+            functional.check_time_24h(ui, "ios")
+        ui.action.assert_called_once_with("pointer.swipe", {
+            "x": 390, "y": 640, "end_x": 390, "end_y": 384, "duration_ms": 450,
+        })
+        self.assertEqual([call(ui, "24-hour state: 19:20")] * 2, match.call_args_list)
+
+    def test_ios_sheet_repeats_the_same_swipe_after_turning_the_veto_off(self):
+        ui = Mock()
+        bounds = {"x": 18, "y": 430, "width": 100, "height": 20}
+        timeline = Mock()
+        with patch.object(functional, "tap_target", return_value=bounds), patch.object(
+            tour, "screen_size", return_value=(400, 800)
+        ), patch.object(tour, "click_text", timeline.click), patch.object(
+            functional, "click_node", timeline.tap
+        ), patch.object(functional, "assert_text", timeline.visible), patch.object(
+            functional, "assert_absent", timeline.absent
+        ), patch.object(functional.time, "sleep"):
+            timeline.attach_mock(ui.action, "action")
+            functional.check_sheet_veto(ui, "ios")
+        swipe = call.action("pointer.swipe", {"x": 200, "y": 422, "end_x": 200, "end_y": 788, "duration_ms": 350})
+        self.assertEqual([
+            call.visible(ui, "Sheet dismissals: 0"),
+            call.click(ui, "Show Bottom Sheet"),
+            call.visible(ui, "Allow swipe to hide: on"),
+            call.tap(ui, "Allow swipe to hide: on"),
+            call.visible(ui, "Allow swipe to hide: off"),
+            swipe,
+            call.visible(ui, "Allow swipe to hide: off"),
+            call.tap(ui, "Allow swipe to hide: off"),
+            call.visible(ui, "Allow swipe to hide: on"),
+            swipe,
+            call.absent(ui, "Allow swipe to hide"),
+            call.visible(ui, "Sheet dismissals: 1"),
+        ], timeline.mock_calls)
+
+    def test_ios_webview_checks_the_loaded_heading_and_title_from_webkit(self):
+        ui = Mock()
+        timeline = Mock()
+        with patch.object(functional, "assert_text", timeline.visible), patch.object(
+            functional, "click_node", timeline.tap
+        ), patch.object(tour, "click_text", timeline.click):
+            functional.check_webview(ui, "ios")
+        self.assertEqual([
+            call.visible(ui, "NativeCmpKit WebView"), call.tap(ui, "Load second HTML page"),
+            call.visible(ui, "NativeCmpKit Second Page", timeout_ms=10000),
+            call.click(ui, "Evaluate JavaScript title"), call.visible(ui, "JS:"),
+            call.visible(ui, "NativeCmpKit Second Page · Second deterministic page"),
+            call.click(ui, "Set and read cookie"), call.visible(ui, "nativecmpkit=1"),
+            call.click(ui, "Clear cookies"), call.visible(ui, "Cookies cleared"),
+            call.click(ui, "Load invalid URL"), call.visible(ui, "errors 1"),
+        ], timeline.mock_calls)
 
     def test_ios_share_rejects_stale_dismissal_before_launching(self):
         ui = Mock()
         ui.action.return_value = {"result": {"present": False}}
-        with patch.object(tour, "click_text") as click, patch.object(
+        with patch.object(functional, "click_text_scroll") as click, patch.object(
             functional, "assert_absent", side_effect=AssertionError("stale result")
         ) as absent:
             with self.assertRaisesRegex(AssertionError, "stale result"):
@@ -156,7 +322,7 @@ class ShowcaseContractTest(unittest.TestCase):
             "outside_tap_point": {"x": 120, "y": 300},  # Inside: must be ignored.
         }
         ui.action.side_effect = [{"result": item} for item in (closed, popover, {}, closed, closed)]
-        with patch.object(tour, "click_text") as launch, patch.object(functional, "assert_absent") as absent, patch.object(
+        with patch.object(functional, "click_text_scroll") as launch, patch.object(functional, "assert_absent") as absent, patch.object(
             functional, "assert_text_scroll"
         ) as result, patch.object(tour, "screen_size", return_value=(800, 1000)), patch.object(functional.time, "sleep"):
             check_share_sheet(ui, "ios")
@@ -176,12 +342,27 @@ class ShowcaseContractTest(unittest.TestCase):
             "buttons": [{"label": "Close"}],
         }
         ui.action.side_effect = [{"result": item} for item in (closed, sheet, {}, closed)]
-        with patch.object(tour, "click_text"), patch.object(functional, "assert_absent"), patch.object(
+        with patch.object(functional, "click_text_scroll"), patch.object(functional, "assert_absent"), patch.object(
             functional, "assert_text_scroll"
         ) as result:
             check_share_sheet(ui, "ios")
         self.assertEqual(call("alert.deny", {"label": "Close", "timeout_ms": 3000}), ui.action.call_args_list[2])
         result.assert_called_once_with(ui, "Last result: Dismissed")
+
+    def test_ios_share_swipes_down_from_the_sheet_header_when_there_is_no_close_button(self):
+        ui = Mock()
+        sheet = {
+            "present": True, "from_window": True, "type": "sheet", "window_id": "sharing",
+            "bounds": {"x": 0, "y": 350, "width": 400, "height": 450},
+            "buttons": [{"label": "Copy"}],
+        }
+        with patch.object(tour, "screen_size", return_value=(400, 800)), patch.object(
+            functional, "ios_share_surface", return_value=None
+        ):
+            functional.dismiss_ios_share(ui, sheet)
+        ui.action.assert_called_once_with("pointer.swipe", {
+            "x": 200, "y": 362, "end_x": 200, "end_y": 788, "duration_ms": 350,
+        })
 
     def test_ios_share_has_no_generic_dismiss_fallback_after_outside_taps(self):
         ui = Mock()
@@ -194,7 +375,7 @@ class ShowcaseContractTest(unittest.TestCase):
             {"result": {"present": False}}, {"result": popover},
             *[{"result": item} for _ in range(3) for item in ({}, popover)],
         ]
-        with patch.object(tour, "click_text"), patch.object(functional, "assert_absent"), patch.object(
+        with patch.object(functional, "click_text_scroll"), patch.object(functional, "assert_absent"), patch.object(
             functional, "assert_text_scroll"
         ) as result, patch.object(tour, "screen_size", return_value=(800, 1000)), patch.object(functional.time, "sleep"):
             with self.assertRaisesRegex(BlockedFlow, "outside taps could not dismiss"):
@@ -248,7 +429,7 @@ class ShowcaseContractTest(unittest.TestCase):
         error.status = 530
         ui.action.side_effect = error
 
-        def perform(live, args, device, flow):
+        def perform(live, args, device, flow, *, recover=False):
             if flow[0] == "buttons":
                 return {"id": "buttons", "status": "passed"}
             tour.soft_find(live, {"label": "Tap me"})

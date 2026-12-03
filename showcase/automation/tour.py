@@ -168,13 +168,13 @@ def _entry_node(ui, title):
         return None
     fallback = None
     for node in nodes:
-        label = (node.get("label") or "").strip()
-        if not label or not node.get("bounds") or node.get("visible") is False:
+        if not node.get("bounds") or node.get("visible") is False or node.get("occluded"):
             continue
-        first = label.split(",")[0].strip()
-        if first != title:
+        titles = {(node.get(field) or "").split(",", 1)[0].strip()
+                  for field in ("label", "text", "name")}
+        if title not in titles:
             continue
-        if node.get("role") == "button":
+        if node.get("role") == "button" or node.get("properties", {}).get("clickable"):
             return node
         fallback = fallback or node
     return fallback
@@ -251,13 +251,13 @@ def scroll_to_top(ui):
     # A single drag covers most of the viewport, while pointer.scroll is clamped
     # to 30 points per call and needs ~40 calls to cross the list.
     width, height = screen_size(ui)
-    for attempt in range(8):
+    for attempt in range(12):
         if attempt % 2 == 0 and soft_find(
                 ui, {"text_contains": "All adaptive components in a single view"},
                 timeout_ms=500).get("satisfied"):
             return
         ui.action("pointer.swipe", {
-            "x": width // 2, "y": int(height * 0.3),
+            "x": width // 2, "y": int(height * 0.42),
             "end_x": width // 2, "end_y": int(height * 0.85),
             "duration_ms": 400,
         })
@@ -275,56 +275,41 @@ def wait_home(ui, attempts: int = 12):
     return False
 
 
-def ensure_home(ui):
-    if home_visible(ui):
-        return
-    for _ in range(3):
-        try:
-            ui.action("keyboard.press", {"keys": ["BACK"]})
-        except Exception:  # noqa: BLE001 - iOS rejects the Android BACK key
-            break
-        if home_visible(ui):
-            return
+def restart_to_home(ui):
     try:
         ui.action("app.restart", {"id": APP_ID, "wait_ready": True, "timeout_ms": 20000})
     except Exception:
-        ui.action("app.restart", {"id": APP_ID})
-    if not wait_home(ui):
-        find(ui, {"text_contains": "component screens"}, timeout_ms=10000)
-    # A tap sent while the freshly launched window is still settling is
-    # consumed by the launch animation and never activates the card.
+        # The launch can complete even when the driver's readiness probe times out.
+        if not home_visible(ui):
+            ui.action("app.restart", {"id": APP_ID, "wait_ready": False})
+    find(ui, {"text_contains": "component screens"}, timeout_ms=15000)
+    # A tap during the launch animation may be consumed before opening a card.
     time.sleep(1.5)
 
 
+def ensure_home(ui, *, platform):
+    if not home_visible(ui):
+        back(ui, platform)
+
+
 def open_screen(ui, title: str, use_search: bool = True):
+    platform = "android" if use_search else "ios"
     last = None
     for attempt in range(3):
         try:
+            if attempt:
+                restart_to_home(ui)
+            else:
+                ensure_home(ui, platform=platform)
             return _open_screen_once(ui, title, use_search)
         except Exception as error:  # noqa: BLE001 - retry with a clean Home
             last = error
-            try:
-                ui.action("app.restart", {"id": APP_ID})
-                wait_home(ui)
-                time.sleep(1.5)
-            except Exception:  # noqa: BLE001
-                pass
-    raise RuntimeError(f"Could not find the Home entry for {title!r}: {last}")
+    raise RuntimeError(f"Could not open the Home entry for {title!r}") from last
 
 
 def _open_screen_once(ui, title: str, use_search: bool = True):
-    ensure_home(ui)
-    try:
-        ui.action("keyboard.press", {"keys": ["ESC"]})
-    except Exception:
-        pass
     scroll_to_top(ui)
-    search = find_search(ui)
-    if search and not use_search:
-        ui.action("element.click", {"selector": {"properties": {"editable": True}}, "index": 0})
-        ui.action("text.insert", {"text": "", "replace": True})
-        ui.action("keyboard.press", {"keys": ["ESC"]})
-        search = None
+    search = find_search(ui) if use_search else None
     if search:
         ui.action("element.click", {"selector": {"properties": {"editable": True}}, "index": 0})
         ui.action("text.insert", {"text": title, "replace": True})
@@ -334,13 +319,8 @@ def _open_screen_once(ui, title: str, use_search: bool = True):
             return
         except Exception:
             pass
-    # `pointer.scroll` clamps to +/-30, and 3-point steps never reach the
-    # Platform APIs / Navigation sections on a tall iPad viewport. Step by the
-    # maximum and let the list settle before snapshotting or clicking, otherwise
-    # the tap lands during deceleration and is consumed as a scroll stop.
-    step = 3 if use_search else 30
     width, height = screen_size(ui)
-    for _ in range(40 if use_search else 45):
+    for _ in range(40 if use_search else 18):
         node = _entry_node(ui, title)
         if node is not None:
             # A card that is only half visible at the bottom is under the system
@@ -370,7 +350,14 @@ def _open_screen_once(ui, title: str, use_search: bool = True):
                     _click_entry(ui, node)
                     find(ui, {"text_contains": "component screens"}, state="absent", timeout_ms=8000)
                     return
-        scroll_list(ui, step)
+        if use_search:
+            scroll_list(ui, 30)
+        else:
+            # Overlap viewports and start below Home's fixed search controls.
+            ui.action("pointer.swipe", {
+                "x": width // 2, "y": int(height * 0.78),
+                "end_x": width // 2, "end_y": int(height * 0.48), "duration_ms": 500,
+            })
         time.sleep(0.35)
     raise RuntimeError(f"Could not find the Home entry for {title!r}")
 
@@ -380,24 +367,19 @@ def home_visible(ui) -> bool:
 
 
 def back(ui, platform: str):
-    if platform == "android":
-        for _ in range(3):
-            ui.action("keyboard.press", {"keys": ["BACK"]})
-            if home_visible(ui):
-                return
-    else:
-        try:
-            click_text(ui, "Back")
-        except RuntimeError:
-            ui.action("pointer.drag", {"x": 4, "y": 420, "end_x": 300, "end_y": 420, "duration_ms": 300})
-    if home_visible(ui):
-        return
     try:
-        ui.action("app.restart", {"id": APP_ID, "wait_ready": True, "timeout_ms": 20000})
-    except Exception:
-        ui.action("app.restart", {"id": APP_ID})
-    if not wait_home(ui):
-        find(ui, {"text_contains": "component screens"}, timeout_ms=10000)
+        if platform == "android":
+            for _ in range(3):
+                ui.action("keyboard.press", {"keys": ["BACK"]})
+                if home_visible(ui):
+                    return
+        else:
+            click_text(ui, "Back")
+            find(ui, {"text_contains": "component screens"}, timeout_ms=3500)
+            return
+    except Exception:  # An active native presentation can cover Back.
+        pass
+    restart_to_home(ui)
 
 
 def device_identifier(value: str) -> str:
@@ -500,8 +482,8 @@ def main() -> None:
             elif title == "Web View":
                 step_errors = []
                 try:
-                    label = click_first(ui, ["Load second HTML page", "embed code", "HTML"])
-                    find(ui, {"text": "Second deterministic page"}, timeout_ms=10000)
+                    click_text(ui, "Load second HTML page")
+                    find(ui, {"text_contains": "NativeCmpKit Second Page"}, timeout_ms=10000)
                     shot("webview", "second-page")
                 except Exception as error:  # noqa: BLE001
                     step_errors.append({"step": "second-page", "error": repr(error)})

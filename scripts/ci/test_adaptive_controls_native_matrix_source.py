@@ -121,6 +121,7 @@ class AdaptiveControlsNativeMatrixSourceTests(unittest.TestCase):
         self.assertEqual([
             "pre26EmptyAndPopulatedItemsRenderMaterialSlotsAndCallerPlacement",
             "ios26EmptyItemsRenderMaterialSlotsAndCallerPlacement",
+            "ios26PopulatedItemsReplaceFallbackAndRemovingItemsRestoresIt",
         ], methods(toolbar))
         for fragment in ("includePopulatedItems = true", "includePopulatedItems = false", "AdaptiveToolbar(expanded.value",
                          "UIKitUIBarButtonItem.title", "expanded.value = false", "mainCompositions > beforeCollapsed",
@@ -132,12 +133,12 @@ class AdaptiveControlsNativeMatrixSourceTests(unittest.TestCase):
                          "fontScale = 2f", "captureToImage().toPixelMap()"):
             self.assertIn(fragment, desktop)
 
-    def test_accepted_first_eight_liquid_bodies_match_the_namespace_migration_and_compile_is_opt_in(self):
+    def test_liquid_prefix_includes_the_keyboard_case_and_compile_is_opt_in(self):
         text = source("iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/controls/LiquidGlassControlTest.kt")
         prefix = text.split("    @Test fun cancellationAcceptanceSecondPointerHandoffCommitsOnlyAtTheFinalUp()", 1)[0]
-        self.assertEqual("ecd1e95de08970792f4c27741fe424ede5fd8d4e1b860b17c859416f2bcf7e84",
+        self.assertEqual("cf71ca9b5e612982c1d10d6c75baf0cd857e0bfcd940edf9f68030daa31d872b",
                          hashlib.sha256(prefix.encode()).hexdigest())
-        self.assertEqual(8, len(methods(prefix)))
+        self.assertEqual(9, len(methods(prefix)))
         init = (ROOT / "scripts/ci/adaptive_controls_compile.init.gradle.kts").read_text()
         self.assertIn("getCommandLineIncludePatterns", init)
         self.assertIn("gradle.startParameter.taskNames == desktopRequest", init)

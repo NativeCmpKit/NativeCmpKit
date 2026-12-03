@@ -144,7 +144,7 @@ fun ShareScreen(
 
             // Share Text
             Text(
-                text = "Share Text",
+                text = "Plain text",
                 style = MaterialTheme.typography.titleSmall,
             )
             Spacer(modifier = Modifier.height(8.dp))

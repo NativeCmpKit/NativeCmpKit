@@ -2,15 +2,20 @@
 
 package io.github.apdelrahman1911.nativecmpkit.ui.navigation
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import io.github.apdelrahman1911.nativecmpkit.ui.ExperimentalNativeCmpKitUiApi
@@ -134,10 +139,16 @@ class NativeBarOwnershipTest {
         setContent {
             MaterialTheme {
                 AdaptiveScaffold(contentWindowInsets = zeroInsets) { outerPadding ->
-                    key(route.intValue) {
-                        val screen = route.intValue
+                    AnimatedContent(
+                        targetState = route.intValue,
+                        modifier = Modifier.padding(outerPadding).width(220.dp).clipToBounds(),
+                        transitionSpec = {
+                            slideInHorizontally(tween(1_000)) { it } togetherWith
+                                slideOutHorizontally(tween(1_000)) { -it }
+                        },
+                    ) { screen ->
                         AdaptiveScaffold(
-                            modifier = Modifier.padding(outerPadding).width(if (screen == 0) 180.dp else 220.dp),
+                            modifier = Modifier.width(if (screen == 0) 180.dp else 220.dp),
                             contentWindowInsets = zeroInsets,
                             topBar = {
                                 if (screen != 2) AdaptiveTopBar(
@@ -167,6 +178,17 @@ class NativeBarOwnershipTest {
             assertEquals(180.0, bars.filterIsInstance<UINavigationBar>().single().bounds.useContents { size.width }, 1.0)
             route.intValue = 1
             bars
+        }
+        waitForNative {
+            val bars = root.descendantBars().filterIsInstance<UINavigationBar>()
+            val outgoing = bars.singleOrNull { it.topItem?.title == "Screen 0" }
+            val incoming = bars.singleOrNull { it.topItem?.title == "Screen 1" }
+            if (outgoing == null || incoming == null) false else {
+                assertTrue(outgoing.superview is NativeBarHost && incoming.superview is NativeBarHost)
+                val outgoingX = outgoing.convertRect(outgoing.bounds, toView = root).useContents { origin.x }
+                val incomingX = incoming.convertRect(incoming.bounds, toView = root).useContents { origin.x }
+                outgoingX < 0 && incomingX > 0
+            }
         }
         waitForNative {
             val bar = root.descendantBars().singleOrNull() as? UINavigationBar

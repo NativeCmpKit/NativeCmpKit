@@ -163,11 +163,17 @@ PICKER_COMPOSE_METHODS = (
     "composeDisposalBeforeQueuedJniEntryDoesNotAllocateOrShow",
     "composeDisposalInsideRealJniCreationHandoffClosesExactlyOnce",
     "retainedComposeLauncherSnapshotsLimitsParentsAndLatestCallbackPerNativeSession",
+    "desktopLaunchTruncatesOverdeliveredFilesInTheirOriginalOrder",
     "firstPublicCompositionLaunchAndSettingsUpdatesUseOneActualNativeDialog",
+    "publicLauncherReportsTypedFailureForAnUnsupportedParent",
     "closingComposeWindowWithAnActualDialogVisibleCancelsDeliveryNotNativeOwnership",
     "closingTheRealRegistryIdWhileItsDialogIsVisibleKeepsTheShowLeaseValid",
 )
-PICKER_LINUX_PORTAL_METHODS = set(PICKER_COMPOSE_METHODS[3:])
+PICKER_LINUX_PORTAL_METHODS = {
+    "firstPublicCompositionLaunchAndSettingsUpdatesUseOneActualNativeDialog",
+    "closingComposeWindowWithAnActualDialogVisibleCancelsDeliveryNotNativeOwnership",
+    "closingTheRealRegistryIdWhileItsDialogIsVisibleKeepsTheShowLeaseValid",
+}
 
 PICKER_PORTAL_CLASS = "io.github.apdelrahman1911.nativecmpkit.picker.NativeLinuxPortalFunctionalityTest"
 PICKER_PORTAL_SOURCE = "nativecmpkit-file-picker/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/NativeLinuxPortalFunctionalityTest.kt"

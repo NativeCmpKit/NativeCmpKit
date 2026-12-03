@@ -1,6 +1,7 @@
 """Owning failed-case recovery guards; Python/source fixtures are not native executions."""
 from collections import Counter
 import copy
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -214,10 +215,22 @@ class WebViewIdentityRecoveryTests(unittest.TestCase):
         path = lt.IOS_WEBVIEW_LIFECYCLE_SOURCE
         old = migrated_kotlin_identity(original_kotlin_source('2fe53ffc6644920c7afc5c1ad4dcd6b8401b9ce9', path))
         new = (lt.ROOT / path).read_text()
-        # The source-only final-detach extension changes only the failed native method.
+        # The final-detach extension owns the failed method. Separately reviewed
+        # WebKit setting coverage expanded two of the previously accepted cases.
+        reviewed_updates = {
+            "gesturePrecedenceSurvivesEverySettingCombinationRecompositionAndRealContentLoad":
+                "a9fa795d22d994f8c235586d72263633dd4a873c9975c0afce6dd9e0f392c650",
+            "creationOnlyInlineMediaSettingIsAppliedBeforeConstructionAndRejectsRuntimeMutation":
+                "bb0b24e7dc0d145818fbe9b310476801e14e14e8352bdb4e5fd30235014915e4",
+        }
         for method in (lt.IOS_WEBVIEW_BRIDGE_METHOD, *lt.IOS_WEBVIEW_LIFECYCLE_METHODS[1:]):
             start = '@Test fun ' + method
-            self.assertEqual(old.split(start, 1)[1].split('@Test fun ', 1)[0], new.split(start, 1)[1].split('@Test fun ', 1)[0])
+            current = new.split(start, 1)[1].split('@Test fun ', 1)[0]
+            with self.subTest(method=method):
+                if method in reviewed_updates:
+                    self.assertEqual(reviewed_updates[method], hashlib.sha256(current.encode()).hexdigest())
+                else:
+                    self.assertEqual(old.split(start, 1)[1].split('@Test fun ', 1)[0], current)
 
 
 if __name__ == '__main__': unittest.main()
