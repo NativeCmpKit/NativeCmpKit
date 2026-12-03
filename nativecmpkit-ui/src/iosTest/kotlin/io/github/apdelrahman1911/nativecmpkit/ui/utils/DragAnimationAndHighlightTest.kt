@@ -95,6 +95,30 @@ class DragAnimationAndHighlightTest {
         assertEquals(1f, animation.pressProgress, .001f)
     }
 
+    @Test fun replacingATapValueWithoutANewPressStillReleasesFeedback() = runComposeUiTest {
+        lateinit var animation: DampedDragAnimation
+        setContent {
+            val scope = rememberCoroutineScope()
+            animation = remember { newAnimation(scope) }
+            DisposableEffect(animation) { onDispose { animation.cancel() } }
+        }
+        waitForIdle()
+        mainClock.autoAdvance = false
+        runOnIdle { animation.animateToValue(1f) }
+        mainClock.advanceTimeBy(48)
+        runOnIdle {
+            assertTrue(animation.pressProgress > 0f)
+            animation.updateValue(.25f)
+        }
+        mainClock.advanceTimeBy(2_000)
+        runOnIdle {
+            assertEquals(.25f, animation.value, .001f)
+            assertEquals(0f, animation.pressProgress, .001f)
+            assertEquals(1f, animation.scaleX, .001f)
+            assertEquals(0, animation.activeOwnedJobCount)
+        }
+    }
+
     @Test fun constantAndExtremeFiniteRangesNeverGenerateNonFiniteValues() = runComposeUiTest {
         lateinit var constant: DampedDragAnimation
         lateinit var wide: DampedDragAnimation

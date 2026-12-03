@@ -4,7 +4,7 @@ package io.github.apdelrahman1911.nativecmpkit.picker.platform
 /**
  * JNI bridge to the native file picker library built with Rust + rfd.
  * The dialog creation methods accept zero for the reserved parent argument.
- * [PickerParentLease] tracks the Compose window lifetime on the JVM.
+ * A requested parent must be handled before this bridge is called.
  */
 internal object NativeFilePickerBridge {
 

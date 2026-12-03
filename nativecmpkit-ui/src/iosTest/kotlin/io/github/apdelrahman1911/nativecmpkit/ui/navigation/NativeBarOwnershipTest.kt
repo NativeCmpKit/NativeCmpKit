@@ -2,8 +2,23 @@
 
 package io.github.apdelrahman1911.nativecmpkit.ui.navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import io.github.apdelrahman1911.nativecmpkit.ui.ExperimentalNativeCmpKitUiApi
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.requireOwnedApplicationWindow
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.runApplicationUiTest
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.runNativeUiTest
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.sameNativeObject
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.waitForNative
 import io.github.apdelrahman1911.nativecmpkit.ui.uikit.UIKitImage
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.toUIColor
 import kotlinx.cinterop.CValue
@@ -93,6 +108,83 @@ class NativeBarOwnershipTest {
         assertNotNull(rendered.image)
         assertEquals("Open home", rendered.accessibilityLabel)
     }
+
+    @Test fun tabBarConfigurationAppliesExplicitTintsAndRestoresNativeDefaults() = runNativeUiTest {
+        val bar = UITabBar().apply {
+            tintColor = UIColor.blueColor
+            unselectedItemTintColor = UIColor.grayColor
+        }
+        val manager = TabBarManager(bar) {}
+        manager.updateConfiguration(UIKitTabBarConfiguration(Color.Red, Color.Green, isTranslucent = false))
+        assertEquals(Color.Red.toUIColor(), bar.tintColor)
+        assertEquals(Color.Green.toUIColor(), bar.unselectedItemTintColor)
+        assertFalse(bar.translucent)
+
+        manager.updateConfiguration(UIKitTabBarConfiguration())
+        assertEquals(UIColor.blueColor, bar.tintColor)
+        assertEquals(UIColor.grayColor, bar.unselectedItemTintColor)
+        assertTrue(bar.translucent)
+    }
+
+    @OptIn(ExperimentalNativeCmpKitUiApi::class, ExperimentalMaterial3Api::class)
+    @Test fun nestedScaffoldSwitchesBetweenDifferentBarsAndNoBars() = runApplicationUiTest {
+        val route = mutableIntStateOf(0)
+        val zeroInsets = WindowInsets(0, 0, 0, 0)
+        val root = runOnIdle { requireNotNull(requireOwnedApplicationWindow().rootViewController).view }
+        setContent {
+            MaterialTheme {
+                AdaptiveScaffold(contentWindowInsets = zeroInsets) { outerPadding ->
+                    key(route.intValue) {
+                        val screen = route.intValue
+                        AdaptiveScaffold(
+                            modifier = Modifier.padding(outerPadding).width(if (screen == 0) 180.dp else 220.dp),
+                            contentWindowInsets = zeroInsets,
+                            topBar = {
+                                if (screen != 2) AdaptiveTopBar(
+                                    title = {}, windowInsets = zeroInsets, iosTitle = "Screen $screen",
+                                )
+                            },
+                            bottomBar = {
+                                if (screen == 0) AdaptiveNavigationBar(
+                                    windowInsets = zeroInsets,
+                                    iosItems = listOf(UIKitUITabBarItem("Tab")),
+                                    content = {},
+                                )
+                            },
+                        ) { padding -> Box(Modifier.padding(padding)) }
+                    }
+                }
+            }
+        }
+        waitForNative {
+            root.descendantBars().any { it is UITabBar } &&
+                root.descendantBars().filterIsInstance<UINavigationBar>().singleOrNull()?.topItem?.title == "Screen 0"
+        }
+        val firstBars = runOnIdle {
+            val bars = root.descendantBars()
+            assertEquals(2, bars.size)
+            assertTrue(bars.all { it.superview is NativeBarHost && sameNativeObject(it.window, root.window) })
+            assertEquals(180.0, bars.filterIsInstance<UINavigationBar>().single().bounds.useContents { size.width }, 1.0)
+            route.intValue = 1
+            bars
+        }
+        waitForNative {
+            val bar = root.descendantBars().singleOrNull() as? UINavigationBar
+            bar?.topItem?.title == "Screen 1" && firstBars.all { it.window == null }
+        }
+        val secondBar = runOnIdle {
+            val bar = root.descendantBars().single()
+            assertTrue(bar.superview is NativeBarHost)
+            assertEquals(220.0, bar.bounds.useContents { size.width }, 1.0)
+            route.intValue = 2
+            bar
+        }
+        waitForNative { root.descendantBars().isEmpty() && secondBar.window == null }
+    }
+
+    private fun UIView.descendantBars(): List<UIView> =
+        if (this is UINavigationBar || this is UITabBar) listOf(this)
+        else subviews.filterIsInstance<UIView>().flatMap { it.descendantBars() }
 
     @Test fun barLivesInsideItsHostAndContinuesMeasuringAfterLayoutChanges() = runNativeUiTest {
         val bar = UINavigationBar()

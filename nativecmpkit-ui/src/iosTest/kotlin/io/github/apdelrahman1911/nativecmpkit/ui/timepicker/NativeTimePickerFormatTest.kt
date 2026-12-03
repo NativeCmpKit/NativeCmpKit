@@ -36,12 +36,15 @@ class NativeTimePickerFormatTest {
     @Test
     fun foundationPreferredTimePatternUsesTheRequestedCycleAcrossLocales() = runNativeUiTest {
         for (base in LOCALES) {
-            for (use24 in listOf(false, true)) {
-                val locale = NSLocale(timePickerLocaleIdentifier(base, use24))
-                val pattern = assertNotNull(NSDateFormatter.dateFormatFromTemplate("jmm", 0uL, locale))
-                // Ignore quoted literals; only the actual hour field proves a cycle.
-                val fields = unquotedHourFields(pattern)
-                assertEquals(setOf(if (use24) 'H' else 'h'), fields, "$base/$use24: $pattern")
+            for (preferredCycle in listOf("h12", "h23")) {
+                for (use24 in listOf(false, true)) {
+                    val baseIdentifier = "$base@hours=$preferredCycle"
+                    val locale = NSLocale(timePickerLocaleIdentifier(baseIdentifier, use24))
+                    val pattern = assertNotNull(NSDateFormatter.dateFormatFromTemplate("jmm", 0uL, locale))
+                    // Ignore quoted literals; only the actual hour field proves a cycle.
+                    val fields = unquotedHourFields(pattern)
+                    assertEquals(setOf(if (use24) 'H' else 'h'), fields, "$baseIdentifier/$use24: $pattern")
+                }
             }
         }
     }

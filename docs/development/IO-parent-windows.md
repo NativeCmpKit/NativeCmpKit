@@ -1,8 +1,138 @@
 # IO-023: parent-window ownership design and verification boundary
 
-**Disposition: unresolved. This is a design/source review, not an implemented or
-executed fix.** No parenting behavior was removed to make this finding disappear.
-The [baseline finding](../audit/findings/IO.json) remains unchanged.
+**Disposition: partial. Desktop parent requests fail closed.** The picker still
+needs an owned native adapter and physical-desktop verification before
+[IO-023](https://github.com/NativeCmpKit/NativeCmpKit/issues/58) can close.
+
+## Desktop admission and leases
+
+- A null effective parent becomes `ParentBinding.None` and uses the standalone
+  JNI chooser. Both pick and save resolve a requested owner before dispatching
+  work to the native chooser thread. A requested window never enters JNI with
+  `parentWindow=0`.
+- `FilePickerException.cause` exposes `DesktopPickerParentException`.
+  `Unavailable` means the owner was hidden or disposed at admission. `Stale`
+  means its observed AWT generation was retired. `Unsupported` means the
+  current backend cannot acquire a strict, owned native binding. The legacy
+  response-only launchers retain their mapping of failures to an empty result.
+- Acquiring on the AWT event dispatch thread assigns a logical owner ID and
+  generation. Overlapping requests for the same live peer share the generation.
+  Displayability changes invalidate all leases immediately, and the next peer
+  receives a fresh generation even if its OS window number is reused. Hiding
+  the owner also invalidates pending leases. The last close removes the
+  generation's listener on the EDT, including on cancellation. A later
+  acquisition may advance the generation even when the peer has survived.
+- The JVM checks the lease before entering the operation and on the EDT before
+  accepting a completed result. The implementation uses the AWT object and its
+  lifetime events. No OS handle crosses this boundary. The JVM generation is
+  an admission and delivery token. An ownership transfer would still require a
+  live native peer borrow and a native show-time validation.
+- ABI 1 retains all nine JNI exports and all Java descriptors. Each creation
+  export accepts explicit absence and rejects any nonzero parent argument before
+  config registration. Show leases retain their configuration through result
+  conversion while close retires the ID. This path owns no AppKit, HWND, X11, or
+  Wayland object and performs no parent-thread dispatch.
+
+| Platform | Strict parent behavior and remaining runtime work |
+|---|---|
+| macOS | The existing unsafe raw pointer storage was removed at the preceding checkpoint. Strict ownership still needs a live peer acquisition, a main-thread-bound retained window and attached view through panel show, and tested shutdown/release. AppKit focus, dismissal, and Main Thread Checker evidence remain open. |
+| Windows | The request fails before converting any value to an HWND. An owned adapter still needs supported peer-lifetime and owner-thread coordination, COM show/focus and destruction tests, and separate HRESULT handling for cancellation and native failure. |
+| Linux | An active AWT XToolkit indicates an X11-protocol peer, including XWayland. The existing portal-to-zenity fallback cannot guarantee parenting, so strict admission fails. A native Wayland AWT toolkit needs real surface/display acquisition. Unrecognized toolkits also fail. No display or surface pointer is fabricated. A strict portal adapter and actual parent identifiers/modality tests remain open. |
+| Standalone dialogs | Explicit unparented pick and save continue through the existing `rfd` backend. The backend can finish a modal after coroutine cancellation and can collapse backend failure to the same result as cancellation. |
+
+## Local verification on 2026-12-03
+
+Linux x64, JDK 17 and Rust 1.98.0 at
+`b8a6e49cad34f3c2e7379c35a6b0d138e65d138e` plus this patch. The Linux x64
+release build exported all nine expected JNI symbols. The build verified and
+staged the local JNI payload with SHA-256
+`5ddc4cea96c2fa0b11617533ff09f53673cbdd9fdd0b7b36f4aeabc5beda3724`.
+
+The Rust suite exited 0 with 14 passes, 0 failures and 0 ignored tests. It
+covered config-ID replacement, a close racing a show lease, double close,
+ABI parent-word rejection and stale JNI show rejection. The JNI tests ran
+against an embedded JDK 17 JVM.
+
+```sh
+cd nativecmpkit-file-picker/native
+vps-build run --profile light --memory-gib 1.5 --label task45-picker-rust \
+  --max-wait 240 -- cargo test --locked --offline --jobs 1
+```
+
+The first focused desktop invocation exited 1 with 13 passes and one failure
+out of 14 tests. Its public launcher test started during window creation and
+observed `Unavailable`. The corrected test launches after the real Compose
+window is showing and asserts `Unsupported`.
+
+```sh
+vps-build run --profile normal --label task45-picker --max-wait 180 -- \
+  ./gradlew :nativecmpkit-file-picker:desktopTest \
+  --tests '*PickerParentLeaseTest' \
+  --tests '*NativePickerComposeLifetimeTest.publicLauncherReportsTypedFailureForAnUnsupportedParent' \
+  --tests '*DialogHandleOwnerTest' --tests '*DialogHandleCancellationTest' \
+  --max-workers=2 --no-configuration-cache --console=plain --offline
+```
+
+The initial full run exited 1 after executing 86 tests, with 81 passes, 5
+failures and 0 skips. All five JVM parent lease tests and the corrected
+public launcher test passed. The five failures were in the standalone
+portal UI tests, involving a chooser title timeout and X11 window searches
+that exited 1, including a `BadWindow` during cleanup. The private GTK
+FileChooser v3 service was ready and all three portal processes shut down
+cleanly in that run.
+
+```sh
+vps-build run --profile normal --label task45-picker --max-wait 240 -- \
+  ./gradlew :nativecmpkit-file-picker:desktopTest --max-workers=2 \
+  --no-configuration-cache --console=plain --offline
+```
+
+The full run used an owned Xvfb display, a private D-Bus with the real GTK
+portal, Openbox, and `SKIKO_RENDER_API=SOFTWARE_FAST`. The lease tests use real
+AWT displayability events and controlled operation boundaries. The JNI tests
+exercise opaque configuration ownership. Owned native dialog focus, platform
+handle reuse, disposal while a strict dialog is visible, and native error
+classification still require the platform work below.
+
+The first full rerun without Openbox exited 1 with 85 passes, one failure,
+and no skips. Four X11 failures did not recur. The public chooser test still
+timed out waiting for its first dialog. A diagnostic run exited 1 with 86 passes
+out of 87 and surfaced the actual failure. The test's implicit `FrameWindowScope`
+called the overload that automatically requests a parent. `javap` confirmed
+that overload in the compiled host. The final fixture calls the public
+top-level overload explicitly and keeps the original immediate launch for the
+standalone chooser. The registered native method names and the real-chooser
+host-disposal test remain covered. A separate test asserts the requested-parent
+error.
+
+```sh
+vps-build run --profile normal --memory-gib 2.5 --label task45-picker --max-wait 300 -- \
+  ./gradlew :nativecmpkit-file-picker:desktopTest \
+  '-Dorg.gradle.jvmargs=-Xmx1024m -XX:MaxMetaspaceSize=512m' \
+  --max-workers=2 --no-configuration-cache --console=plain --offline
+```
+
+After selecting the standalone overload, the full suite reached 84 passes
+out of 87 with three X11 window-search failures. JUnit captured `BadWindow`
+from `X_QueryTree` while enumerating the owned display. The focused run
+completed all 20 Compose and JVM lease tests with exit 0 and no skips. It
+used the preceding command with these additional Gradle arguments.
+
+```sh
+--tests '*NativePickerComposeLifetimeTest' --tests '*PickerParentLeaseTest' \
+--tests '*DialogHandleOwnerTest' --tests '*DialogHandleCancellationTest'
+```
+
+The two GUI test classes now share a bounded retry for that exact transient
+search error. It rechecks the title and portal PID with a fresh search.
+Other command failures still fail their tests. The final full rerun exited
+**0** with **87 passed, 0 failed and 0 skipped** under the exact full-suite
+command above. The private portal reported FileChooser v3 ready and a clean
+shutdown. This run includes real unparented GTK dialog selection and
+cancellation.
+
+The following source review describes the earlier raw-handle implementation
+and preserves the rationale for the remaining native work.
 
 ## Direct answer: can the current dependencies support a safe repair?
 
@@ -21,7 +151,7 @@ boundary and, for strict native cancellation/error/backend policy, an adapter or
 targeted dependency change plus native tests. Keep IO-023 open until those are
 implemented and exercised.
 
-## Reproducible evidence reviewed
+## Historical source review
 
 [Source-review receipt](evidence/io/parent-window-review.json) records current
 project hashes, crate archive checksums matching `Cargo.lock`, and hashes/line
@@ -67,7 +197,7 @@ returns. JVM bytecode does **not** prove the native C/C++ pointer type, native
 thread dispatch, or AWT-peer lifetime rules; those remain prerequisites for the
 acquisition bridge.
 
-## Required contract, before implementation
+## Native ownership contract
 
 1. Distinguish an **explicitly absent parent** from an unavailable/stale/unsupported
    requested parent. The latter is a typed failure, not silently parent 0 or the
@@ -176,7 +306,7 @@ and require focused review rather than a silent switch to GTK.
 | Linux native | X11 and XWayland with a real portal/compositor; native Wayland only if a valid surface/display acquisition is implemented. Inspect actual portal parent identifier and modality. Exercise portal unavailable, zenity fallback, parent destruction/reuse and no-parent launch; assert no silent unparented fallback under a strict-parent request. |
 | Packaging/compatibility | Immutable source SHA, host-specific native payload hashes, new/retained JNI symbols, mismatched payload rejection, JVM facade/API dump and packaged consumer. Log exact backend/toolchain/test counts rather than using `NO-SOURCE` or compilation as runtime evidence. |
 
-Current Linux evidence remains the five Rust registry/path tests and two
+The historical Linux evidence comprised five Rust registry/path tests and two
 **parent-0, non-GUI** JNI smoke tests described in [IO.md](IO.md). They must remain
 green, but they do not execute this plan's native-parent acceptance criteria.
 

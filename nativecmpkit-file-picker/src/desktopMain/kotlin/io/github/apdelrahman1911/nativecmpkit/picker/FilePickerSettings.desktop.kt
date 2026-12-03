@@ -9,8 +9,8 @@ internal data class DesktopFilePickerSettings(
     override val initialDirectory: String? = null,
     override val imageRepresentationMode: ImageRepresentationMode = ImageRepresentationMode.Compatible,
     /**
-     * The Compose window whose lifetime governs the picker request.
-     * The platform chooser is opened as a standalone dialog.
+     * The requested owner of the chooser. The desktop native backend currently reports
+     * [DesktopPickerParentException] for requests that require an owned chooser.
      */
     val parentWindow: ComposeWindow? = null,
 ) : FilePickerSettings

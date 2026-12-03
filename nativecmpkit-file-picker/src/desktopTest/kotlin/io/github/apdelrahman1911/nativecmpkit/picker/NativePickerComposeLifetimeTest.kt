@@ -1,5 +1,6 @@
 package io.github.apdelrahman1911.nativecmpkit.picker
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -180,18 +181,21 @@ class NativePickerComposeLifetimeTest {
         requireLinuxPortal()
         val root = Files.createTempDirectory("nck-picker-native-").toFile()
         val file = File(root, "selected.txt").apply { writeBytes(byteArrayOf(0, 1, 127, -128, -1)) }
-        val host = Host(immediate = true, directory = root.absolutePath, useWindowAsParent = true)
+        val host = Host(immediate = true, directory = root.absolutePath)
         var title = host.title
         try {
             host.ready()
-            var native = awaitDialog(title)
+            var native = awaitDialog(title) {
+                host.errors.peek()?.let { throw it }
+                assertTrue(host.results.isEmpty(), "Picker completed before showing the chooser")
+            }
             assertTrue(visibleDialogs("NativeCmpKit-never-${UUID.randomUUID()}").isEmpty(),
                 "The same backend PID must not match a different dialog title")
             for (round in 0..2) {
                 host.launch() // Reject double launch while preserving the current actual dialog.
                 assertEquals(round + 1, host.errors.size)
                 val nextTitle = "NativeCmpKit-next-${UUID.randomUUID()}"
-                host.update(mode = FilePickerSelectionMode.Multiple(5), version = round + 1, parent = host.window, title = nextTitle)
+                host.update(mode = FilePickerSelectionMode.Multiple(5), version = round + 1, title = nextTitle)
                 assertEquals(title, dialogName(native)) // New settings cannot reconfigure the already-visible session.
                 selectFile(native, file)
                 awaitCondition { host.results.size == round + 1 }
@@ -209,6 +213,18 @@ class NativePickerComposeLifetimeTest {
         }
     }
 
+    @Test fun publicLauncherReportsTypedFailureForAnUnsupportedParent() = runBlocking {
+        val host = Host(useWindowAsParent = true)
+        try {
+            host.ready()
+            host.launch()
+            awaitCondition { host.errors.size == 1 }
+            val cause = host.errors.single().cause as DesktopPickerParentException
+            assertEquals(DesktopPickerParentException.Reason.Unsupported, cause.reason)
+            assertTrue(host.results.isEmpty())
+        } finally { host.close() }
+    }
+
     @Test fun closingComposeWindowWithAnActualDialogVisibleCancelsDeliveryNotNativeOwnership() = runBlocking {
         requireLinuxPortal()
         val finished = CountDownLatch(1)
@@ -216,15 +232,15 @@ class NativePickerComposeLifetimeTest {
             try {
                 PlatformFilePicker.pick(directory, type, mode, title, parent) // Actual owning implementation/OS modal.
             } finally { finished.countDown() }
-        }, immediate = true, useWindowAsParent = true)
+        }, immediate = true)
         try {
             host.ready()
             val native = awaitDialog(host.title)
             assertTrue(native > 0)
             host.close()
             assertTrue(host.windowClosed())
-            // Closing the Compose parent retires the ID. The in-flight native show owns
-            // its config until the portal closes the chooser and returns.
+            // Closing the Compose host cancels delivery. The explicitly unparented
+            // chooser finishes when the owned portal closes it.
             cancelDialogIfPresent(host.title)
             awaitLatch(finished)
             awaitCondition { visibleDialogs(host.title).isEmpty() }
@@ -298,9 +314,8 @@ class NativePickerComposeLifetimeTest {
                     val currentChange = changeToken
                     if (mounted) {
                         val onResult: (List<KmpFile>) -> Unit = { results.add(Delivery(currentVersion, it)) }
-                        val remembered = if (operation == null) rememberFilePickerLauncher(
-                            FilePickerFileType.All, mode, settings, { errors.add(it) }, onResult,
-                        ) else rememberDesktopFilePickerLauncher(
+                        val remembered = if (operation == null) rememberPublicLauncher(onResult)
+                        else rememberDesktopFilePickerLauncher(
                             FilePickerFileType.All, mode, settings, { errors.add(it) }, onResult, operation,
                         )
                         SideEffect {
@@ -313,6 +328,11 @@ class NativePickerComposeLifetimeTest {
                 isVisible = true
             }
         }
+        // Resolve the public top-level overload outside the composition's implicit FrameWindowScope.
+        @Composable
+        private fun rememberPublicLauncher(onResult: (List<KmpFile>) -> Unit): FilePickerLauncher =
+            rememberFilePickerLauncher(FilePickerFileType.All, mode, settings, { errors.add(it) }, onResult)
+
         val title: String get() = onEdt { checkNotNull(settings.title) }
         suspend fun ready() { awaitCondition { applied.get() >= 0 }; assertTrue(onEdt { window.isShowing }) }
         suspend fun update(mode: FilePickerSelectionMode, version: Int, parent: ComposeWindow? = null, title: String? = null) {
@@ -345,28 +365,21 @@ class NativePickerComposeLifetimeTest {
             check(System.getenv("NATIVECMPKIT_PICKER_PORTAL_PID")?.toLongOrNull()?.let { it > 0 } == true) { "Owned real portal PID is required; no UI skip" }
             check(System.getenv("DISPLAY") == System.getenv("NATIVECMPKIT_PICKER_OWNED_DISPLAY")) { "Never drive another desktop display" }
         }
-        private fun xdo(vararg arguments: String, allowEmpty: Boolean = false): String {
-            val process = ProcessBuilder(listOf("xdotool") + arguments).redirectErrorStream(true).start()
-            check(process.waitFor(5, TimeUnit.SECONDS)) { process.destroyForcibly(); "Owned window command timed out" }
-            val output = process.inputStream.bufferedReader().readText()
-            check(output.length < 8192) { "Unbounded native window output" }
-            check(process.exitValue() == 0 || (allowEmpty && process.exitValue() == 1 && output.isBlank())) { "Owned native window command failed: $output" }
-            return output.trim()
-        }
         private fun visibleDialogs(title: String): List<Long> {
             check(title.matches(Regex("NativeCmpKit-[A-Za-z0-9-]+")))
             // xdotool defaults to OR across properties. Require PID AND exact title,
             // including during asynchronous GTK dismissal and the next session.
-            return xdo("search", "--all", "--onlyvisible", "--pid", checkNotNull(System.getenv("NATIVECMPKIT_PICKER_PORTAL_PID")),
+            return ownedXdotool("search", "--all", "--onlyvisible", "--pid", checkNotNull(System.getenv("NATIVECMPKIT_PICKER_PORTAL_PID")),
                 "--name", "^$title$", allowEmpty = true).lines().filter { it.isNotBlank() }.map { it.toLong() }
         }
         private fun dialogName(id: Long): String {
-            assertEquals(System.getenv("NATIVECMPKIT_PICKER_PORTAL_PID"), xdo("getwindowpid", id.toString()))
-            return xdo("getwindowname", id.toString())
+            assertEquals(System.getenv("NATIVECMPKIT_PICKER_PORTAL_PID"), ownedXdotool("getwindowpid", id.toString()))
+            return ownedXdotool("getwindowname", id.toString())
         }
-        private suspend fun awaitDialog(title: String): Long {
+        private suspend fun awaitDialog(title: String, checkPending: () -> Unit = {}): Long {
             var result = 0L
             awaitCondition {
+                checkPending()
                 val windows = visibleDialogs(title)
                 check(windows.size <= 1) { "Duplicate native dialogs for one session" }
                 windows.singleOrNull()?.also { assertEquals(title, dialogName(it)); result = it } != null
@@ -375,22 +388,22 @@ class NativePickerComposeLifetimeTest {
         }
         private suspend fun selectFile(id: Long, file: File) {
             val title = dialogName(id)
-            xdo("windowfocus", "--sync", id.toString())
-            xdo("key", "--window", id.toString(), "--clearmodifiers", "ctrl+l")
-            xdo("type", "--window", id.toString(), "--clearmodifiers", "--delay", "1", file.absolutePath)
-            xdo("key", "--window", id.toString(), "--clearmodifiers", "Return")
+            ownedXdotool("windowfocus", "--sync", id.toString())
+            ownedXdotool("key", "--window", id.toString(), "--clearmodifiers", "ctrl+l")
+            ownedXdotool("type", "--window", id.toString(), "--clearmodifiers", "--delay", "1", file.absolutePath)
+            ownedXdotool("key", "--window", id.toString(), "--clearmodifiers", "Return")
             delay(200)
             // GTK may first validate/load the location. Submit only the same still-owned dialog.
-            if (visibleDialogs(title).contains(id)) xdo("key", "--window", id.toString(), "--clearmodifiers", "Return")
+            if (visibleDialogs(title).contains(id)) ownedXdotool("key", "--window", id.toString(), "--clearmodifiers", "Return")
         }
         private fun cancelDialogIfPresent(title: String) {
             if (System.getProperty("os.name") != "Linux" || System.getenv("NATIVECMPKIT_PICKER_PORTAL_PID") == null) return
             for (id in visibleDialogs(title)) {
                 try {
                     assertEquals(title, dialogName(id))
-                    xdo("windowfocus", "--sync", id.toString())
-                    assertEquals(id.toString(), xdo("getwindowfocus"), "Cancellation requires the owned dialog to hold input focus")
-                    xdo("key", "--clearmodifiers", "Escape")
+                    ownedXdotool("windowfocus", "--sync", id.toString())
+                    assertEquals(id.toString(), ownedXdotool("getwindowfocus"), "Cancellation requires the owned dialog to hold input focus")
+                    ownedXdotool("key", "--clearmodifiers", "Escape")
                 } catch (failure: IllegalStateException) {
                     // Cancellation/window close may race between owned lookup and input.
                     // Only an actually vanished same PID/title window is benign cleanup.

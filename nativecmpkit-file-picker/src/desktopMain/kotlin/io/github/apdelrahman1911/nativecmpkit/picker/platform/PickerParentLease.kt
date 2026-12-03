@@ -1,92 +1,158 @@
 package io.github.apdelrahman1911.nativecmpkit.picker.platform
 
+import io.github.apdelrahman1911.nativecmpkit.picker.DesktopPickerParentException
+import io.github.apdelrahman1911.nativecmpkit.picker.DesktopPickerParentException.Reason
 import java.awt.EventQueue
+import java.awt.Toolkit
 import java.awt.Window
 import java.awt.event.HierarchyEvent
 import java.awt.event.HierarchyListener
+import java.util.WeakHashMap
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 private object PickerEdt : CoroutineDispatcher() {
+    override fun isDispatchNeeded(context: CoroutineContext) = !EventQueue.isDispatchThread()
+
     override fun dispatch(context: CoroutineContext, block: Runnable) = EventQueue.invokeLater(block)
 }
 
-/** Observes one visible, displayable generation of the AWT window. */
-internal class PickerParentLease(
-    private val owner: Window,
-    private val cancelHandle: () -> Unit,
-) : AutoCloseable {
-    @Volatile
-    var invalidated = false
-        private set
-
-    private var closed = false
-    private val hierarchyListener = HierarchyListener { event ->
-        val lifetimeFlags = (HierarchyEvent.DISPLAYABILITY_CHANGED or HierarchyEvent.SHOWING_CHANGED).toLong()
-        if ((event.changeFlags and lifetimeFlags) != 0L) {
-            if (!EventQueue.isDispatchThread()) {
-                // The peer might have been replaced by the time the EDT can inspect it.
-                EventQueue.invokeLater(::invalidate)
-            } else if (!isOwnerLive()) {
-                invalidate()
-            }
-        }
+internal sealed interface ParentBinding : AutoCloseable {
+    data object None : ParentBinding {
+        override fun close() = Unit
     }
+}
 
-    init {
-        checkEdt()
-        check(isOwnerLive()) { "The file picker parent must be visible and displayable" }
-        owner.addHierarchyListener(hierarchyListener)
+/**
+ * Identifies the AWT owner and the observed lifetime of its peer. This token does not
+ * transfer native ownership. Backends need their own live peer acquisition.
+ */
+internal class PickerParentLease private constructor(
+    private val owner: Window,
+    private val state: OwnerState,
+    private val generation: Generation,
+) : ParentBinding {
+    data class Token(val logicalOwnerId: Long, val generation: Long)
+
+    val token = Token(state.id, generation.number)
+
+    @Volatile
+    private var closed = false
+
+    fun requireCurrent() {
+        val unavailableOnEdt = EventQueue.isDispatchThread() && (!owner.isDisplayable || !owner.isShowing)
+        if (closed || generation.invalidated || unavailableOnEdt) {
+            throw DesktopPickerParentException(Reason.Stale, "The file picker parent window changed during the request")
+        }
     }
 
     override fun close() {
         checkEdt()
-        if (!isOwnerLive()) invalidate()
-        owner.removeHierarchyListener(hierarchyListener)
+        if (closed) return
         closed = true
+        if (--generation.leases == 0) {
+            owner.removeHierarchyListener(generation.listener)
+            if (state.active === generation) state.active = null
+        }
     }
 
-    private fun invalidate() {
-        if (closed || invalidated) return
-        invalidated = true
-        cancelHandle()
+    private class OwnerState(val id: Long) {
+        var lastGeneration = 0L
+        var active: Generation? = null
     }
 
-    private fun isOwnerLive() = owner.isDisplayable && owner.isShowing
+    private class Generation(val number: Long) {
+        @Volatile
+        var invalidated = false
+        var leases = 0
 
-    private fun checkEdt() = check(EventQueue.isDispatchThread()) {
-        "A file picker parent lease belongs to the AWT event dispatch thread"
+        val listener = HierarchyListener { event ->
+            val displayabilityChanged = event.changeFlags and HierarchyEvent.DISPLAYABILITY_CHANGED.toLong() != 0L
+            val showingChanged = event.changeFlags and HierarchyEvent.SHOWING_CHANGED.toLong() != 0L
+            if (displayabilityChanged || (showingChanged && (!EventQueue.isDispatchThread() || !event.component.isShowing))) {
+                invalidated = true
+            }
+        }
+    }
+
+    companion object {
+        // Keep only weak keys and owner-independent values once a generation has drained.
+        private val owners = WeakHashMap<Window, OwnerState>()
+        private var lastOwnerId = 0L
+
+        fun acquire(owner: Window): PickerParentLease {
+            checkEdt()
+            fun unavailable() = DesktopPickerParentException(
+                Reason.Unavailable, "The file picker parent window must be visible and displayable",
+            )
+            if (!owner.isDisplayable || !owner.isShowing) throw unavailable()
+            val state = owners.getOrPut(owner) { OwnerState(++lastOwnerId) }
+            val active = state.active
+            val generation = if (active != null && !active.invalidated) {
+                active
+            } else {
+                Generation(++state.lastGeneration).also {
+                    owner.addHierarchyListener(it.listener)
+                    state.active = it
+                }
+            }
+            generation.leases++
+            val lease = PickerParentLease(owner, state, generation)
+            if (generation.invalidated || !owner.isDisplayable || !owner.isShowing) {
+                lease.close()
+                throw unavailable()
+            }
+            return lease
+        }
+
+        private fun checkEdt() = check(EventQueue.isDispatchThread()) {
+            "File picker parent acquisition and release belong to the AWT event dispatch thread"
+        }
     }
 }
 
-/** Runs on the dialog worker. The native show retains any config it has already leased. */
-internal suspend fun <T> withPickerDialog(
-    owner: Window?,
-    cancelled: T,
+/** Acquire before worker admission and release even when cancellation interrupts the EDT handoff. */
+internal suspend fun <T> withPickerParent(owner: Window?, use: suspend (ParentBinding) -> T): T {
+    if (owner == null) return use(ParentBinding.None)
+    var parent: PickerParentLease? = null
+    try {
+        withContext(PickerEdt) { parent = PickerParentLease.acquire(owner) }
+        val lease = checkNotNull(parent)
+        lease.requireCurrent()
+        val result = use(lease)
+        withContext(PickerEdt) { lease.requireCurrent() }
+        return result
+    } finally {
+        withContext(NonCancellable + PickerEdt) { parent?.close() }
+    }
+}
+
+internal suspend fun <T> withUnparentedNativePicker(
+    binding: ParentBinding,
     create: () -> Long,
     destroy: (Long) -> Unit,
     show: (Long) -> T,
 ): T {
-    var parent: PickerParentLease? = null
-    return withActiveDialogHandle(
-        context = currentCoroutineContext(),
-        create = create,
-        destroy = { if (parent?.invalidated != true) destroy(it) },
-    ) { handle ->
-        if (owner == null) return@withActiveDialogHandle show(handle)
-        val result = try {
-            withContext(PickerEdt) { parent = PickerParentLease(owner) { destroy(handle) } }
-            if (parent?.invalidated == true) cancelled else show(handle)
-        } catch (failure: IllegalStateException) {
-            // Disposal can retire the ID just before JNI tries to lease it.
-            if (parent?.invalidated != true) throw failure
-            cancelled
-        } finally {
-            withContext(NonCancellable + PickerEdt) { parent?.close() }
+    val context = currentCoroutineContext()
+    context.ensureActive()
+    when (binding) {
+        ParentBinding.None -> return withActiveDialogHandle(context, create, destroy, show)
+        is PickerParentLease -> {
+            binding.requireCurrent()
+            val detail = if (System.getProperty("os.name") == "Linux") {
+                when (Toolkit.getDefaultToolkit().javaClass.name) {
+                    "sun.awt.X11.XToolkit" -> "The portal can fall back to an unparented dialog on X11"
+                    "sun.awt.wl.WLToolkit" -> "The chooser cannot acquire an owned Wayland surface"
+                    else -> "The chooser cannot identify a supported Linux parent backend"
+                }
+            } else {
+                "The native file chooser cannot acquire an owned parent window"
+            }
+            throw DesktopPickerParentException(Reason.Unsupported, detail)
         }
-        if (parent?.invalidated == true) cancelled else result
     }
 }

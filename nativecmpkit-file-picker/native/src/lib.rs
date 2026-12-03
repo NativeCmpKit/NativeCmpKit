@@ -114,8 +114,8 @@ where
     }
 }
 
-/// ABI 1 keeps the numeric slot. AWT-owned dialogs are created by the JVM,
-/// so JNI must reject every caller-supplied native address or X11 identifier.
+/// ABI 1 keeps the numeric slot. Only explicit absence is representable here.
+/// A raw NSView, HWND, XID or Wayland address does not carry a parent lease.
 fn accepts_parent_argument(env: &mut JNIEnv, parent: jlong) -> bool {
     if parent == 0 {
         return true;
@@ -123,7 +123,7 @@ fn accepts_parent_argument(env: &mut JNIEnv, parent: jlong) -> bool {
     if !env.exception_check().unwrap_or(true) {
         let _ = env.throw_new(
             "java/lang/IllegalArgumentException",
-            "Native picker requires parentWindow=0; parent lifetime is tracked on the JVM",
+            "The native picker requires explicit absence (parentWindow=0)",
         );
     }
     false

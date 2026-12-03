@@ -7,6 +7,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.uikit.LocalUIViewController
 import io.github.apdelrahman1911.nativecmpkit.io.KmpFile
 import kotlinx.coroutines.*
+import platform.AVFoundation.AVAuthorizationStatusDenied
+import platform.AVFoundation.AVAuthorizationStatusRestricted
+import platform.AVFoundation.AVCaptureDevice
+import platform.AVFoundation.AVMediaTypeVideo
+import platform.AVFoundation.authorizationStatusForMediaType
 import platform.Foundation.*
 import platform.UIKit.*
 import platform.darwin.NSObject
@@ -23,7 +28,6 @@ internal class CameraPickerLauncherIosImpl(
         var picker: UIImagePickerController? = null
         var delegate: NSObject? = null
         var job: Job? = null
-        var path: String? = null
         var processing = false
         // UIKit's void present call is not its completion. Keep this request's native leases
         // until the official completion, including when composition disposal arrives first.
@@ -51,29 +55,39 @@ internal class CameraPickerLauncherIosImpl(
                 UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypePhotoLibrary
             else -> { onResult(CameraPickerResult.Unavailable("No camera or allowed photo-library fallback is available")); return@onCameraMain }
         }
-        val privacyKey = if (source == UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera)
-            "NSCameraUsageDescription" else "NSPhotoLibraryUsageDescription"
+        val usesCamera = source == UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera
+        val privacyKey = if (usesCamera) "NSCameraUsageDescription" else "NSPhotoLibraryUsageDescription"
         if ((NSBundle.mainBundle.objectForInfoDictionaryKey(privacyKey) as? String).isNullOrBlank()) {
             onResult(CameraPickerResult.Failed(CameraFailureReason.Configuration, "The host must provide $privacyKey"))
             return@onCameraMain
+        }
+        if (usesCamera) {
+            val authorization = AVCaptureDevice.authorizationStatusForMediaType(AVMediaTypeVideo)
+            if (authorization == AVAuthorizationStatusDenied || authorization == AVAuthorizationStatusRestricted) {
+                onResult(CameraPickerResult.Failed(CameraFailureReason.Permission, "Camera access is denied or restricted"))
+                return@onCameraMain
+            }
         }
         // UIKit construction, delegate assignment and presentation all happen on Main, not only present().
         val request = Request(currentOptions)
         val picker = UIImagePickerController().apply { sourceType = source; allowsEditing = false }
         val delegate = object : NSObject(), UIImagePickerControllerDelegateProtocol, UINavigationControllerDelegateProtocol {
-            override fun imagePickerController(picker: UIImagePickerController, didFinishPickingMediaWithInfo: Map<Any?, Any?>) {
-                if (active !== request || request.processing) return
+            override fun imagePickerController(picker: UIImagePickerController, didFinishPickingMediaWithInfo: Map<Any?, Any?>) = onCameraMain {
+                if (active !== request || request.processing) return@onCameraMain
                 request.processing = true // Claim every terminal input, including a missing image.
                 val image = didFinishPickingMediaWithInfo[UIImagePickerControllerOriginalImage] as? UIImage
-                if (image == null) { finish(request, CameraPickerResult.Failed(CameraFailureReason.Io, "Camera returned no original image")); return }
+                if (image == null) {
+                    finish(request, CameraPickerResult.Failed(CameraFailureReason.Io, "Camera returned no original image"))
+                    return@onCameraMain
+                }
                 // Dismiss before expensive encoding; retain the UIImage, not a live camera UI, in the job.
                 dismissOwned(request, true) {
                     if (disposed || active !== request) return@dismissOwned
                     encodeImage(request, image)
                 }
             }
-            override fun imagePickerControllerDidCancel(picker: UIImagePickerController) {
-                if (active !== request || request.processing) return
+            override fun imagePickerControllerDidCancel(picker: UIImagePickerController) = onCameraMain {
+                if (active !== request || request.processing) return@onCameraMain
                 request.processing = true
                 finish(request, CameraPickerResult.Cancelled)
             }
@@ -89,35 +103,18 @@ internal class CameraPickerLauncherIosImpl(
     }
 
     private fun encodeImage(request: Request, image: UIImage) {
-        val suffix = if (request.options.iosImageFormat == CameraImageFormat.Png) ".png" else ".jpg"
-        val path = NSTemporaryDirectory() + "nativecmpkit-camera-" + NSUUID().UUIDString + suffix
-        request.path = path
         request.job = scope.launch {
-            var transferred = false
-            try {
-                val written = withContext(Dispatchers.Default) {
+            writeCameraOutput(
+                format = request.options.iosImageFormat,
+                write = { path ->
                     val data = when (request.options.iosImageFormat) {
                         CameraImageFormat.Png -> UIImagePNGRepresentation(image)
                         CameraImageFormat.Jpeg -> UIImageJPEGRepresentation(image, request.options.iosJpegQuality)
                     }
                     data?.writeToFile(path, true) == true
-                }
-                if (!disposed && active === request) {
-                    if (written) {
-                        transferred = true
-                        finish(request, CameraPickerResult.Captured(KmpFile(NSURL.fileURLWithPath(path))))
-                    } else finish(request, CameraPickerResult.Failed(CameraFailureReason.Io, "Could not encode/write the captured image"))
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                if (!disposed && active === request) finish(request, CameraPickerResult.Failed(CameraFailureReason.Io, error.message ?: "Image encoding failed"))
-                else throw error // An application callback exception is not an encoding failure.
-            } finally {
-                // Path is known before dispatch. Even cancellation while writeToFile is running
-                // eventually removes the output after the worker returns (no escaped orphan file).
-                if (!transferred) deleteTemporary(path)
-            }
+                },
+                deliver = { finish(request, it) },
+            )
         }
     }
 
@@ -129,8 +126,6 @@ internal class CameraPickerLauncherIosImpl(
                 request.picker?.delegate = null
                 request.picker = null
                 request.delegate = null
-                if (result !is CameraPickerResult.Captured) request.path?.let(::deleteTemporary)
-                request.path = null // Successful output belongs to the caller, not the next request.
                 onResult(result) // All internal ownership was cleared before invoking application code.
             }
         }
@@ -171,20 +166,47 @@ internal class CameraPickerLauncherIosImpl(
         val request = active
         active = null
         request?.job?.cancel()
-        request?.path?.let(::deleteTemporary)
         request?.let { dismissOwned(it, false) {} }
         scope.cancel()
     }
 }
 
-private fun deleteTemporary(path: String) {
-    if (path.startsWith(NSTemporaryDirectory() + "nativecmpkit-camera-")) {
-        NSFileManager.defaultManager.removeItemAtPath(path, null)
+/** Owns one output until the worker completes and the result is handed to the caller. */
+internal suspend fun writeCameraOutput(
+    format: CameraImageFormat,
+    write: (String) -> Boolean,
+    deliver: (CameraPickerResult) -> Unit,
+) {
+    val suffix = if (format == CameraImageFormat.Png) ".png" else ".jpg"
+    val path = NSTemporaryDirectory() + "nativecmpkit-camera-" + NSUUID().UUIDString + suffix
+    var output: KmpFile? = null
+    val failure = try {
+        if (withContext(Dispatchers.Default) { write(path) }) {
+            currentCoroutineContext().ensureActive()
+            output = KmpFile(NSURL.fileURLWithPath(path))
+            null
+        } else "Could not encode/write the captured image"
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        error.message ?: "Image encoding failed"
+    } finally {
+        // Wait for the worker to return before unlinking, even on cancellation during a write.
+        if (output == null) NSFileManager.defaultManager.removeItemAtPath(path, null)
     }
+    // A write can fail just as its job is cancelled. Clean up without reporting that failure.
+    if (output == null) currentCoroutineContext().ensureActive()
+    // Once delivered, the successful output is caller-owned, even if its callback throws.
+    deliver(output?.let { CameraPickerResult.Captured(it) } ?: CameraPickerResult.Failed(
+        CameraFailureReason.Io, checkNotNull(failure),
+    ))
 }
+
 private fun onCameraMain(action: () -> Unit) {
     if (NSThread.isMainThread) action() else dispatch_async(dispatch_get_main_queue()) { action() }
 }
+
+actual val isCameraPickerSupported: Boolean get() = true
 
 @Composable
 actual fun rememberCameraPickerLauncher(onResult: (KmpFile) -> Unit): CameraPickerLauncher =
