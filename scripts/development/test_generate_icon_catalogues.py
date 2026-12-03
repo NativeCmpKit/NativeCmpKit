@@ -155,28 +155,52 @@ class SFSymbolCatalogueTest(unittest.TestCase):
 
     def test_official_import_and_verify_reject_non_apple_paths(self):
         entries, provenance = self.extract()
-        with patch.object(generator.sys, "platform", "darwin"):
+        with (patch.object(generator.sys, "platform", "darwin"),
+              patch.object(generator.subprocess, "check_output",
+                           return_value="/Applications/Xcode.app/Contents/Developer\n")):
             with self.assertRaisesRegex(ValueError, "outside an Apple installation"):
                 generator.import_sf_availability(self.bundle, self.symbols, {}, self.root / "export")
             with self.assertRaisesRegex(ValueError, "outside an Apple installation"):
                 generator.verify_sf_source(self.bundle, entries, provenance)
         self.assertFalse((self.root / "export").exists())
 
-    def test_apple_path_validation_uses_installation_components(self):
-        for path in (
-            generator.SYSTEM_COREGLYPHS,
-            Path("/Applications/Xcode-beta.app/Contents/Developer/SDK/System/Library/CoreServices/CoreGlyphs.bundle"),
-            Path("/Library/Developer/CoreSimulator/Volumes/iOS/CoreGlyphs.bundle"),
-        ):
-            with self.subTest(path=path):
-                self.assertTrue(generator.is_apple_bundle_path(path))
-        for path in (
-            Path("/Applications/Xcode.app/Contents/Resources/CoreGlyphs.bundle"),
-            Path("/Library/Developer/CoreSimulatorCopy/Volumes/iOS/CoreGlyphs.bundle"),
-            Path("/Library/Developer/CoreSimulator/../CoreGlyphs.bundle"),
-        ):
-            with self.subTest(path=path):
-                self.assertFalse(generator.is_apple_bundle_path(path))
+    def test_apple_simulator_import_requires_an_available_listed_runtime(self):
+        selected = Path("/Applications/Xcode.app/Contents/Developer")
+        runtime = Path("/Library/Developer/CoreSimulator/Volumes/iOS/RuntimeRoot")
+        bundle = generator.SYSTEM_COREGLYPHS.relative_to("/")
+        listing = {"runtimes": [
+            {"identifier": "com.apple.CoreSimulator.SimRuntime.iOS-26-0",
+             "runtimeRoot": str(runtime), "isAvailable": True},
+            {"identifier": "com.apple.CoreSimulator.SimRuntime.iOS-26-1",
+             "runtimeRoot": str(runtime.parent / "Unavailable"), "isAvailable": False},
+        ]}
+
+        def apple_tool(command, *, env, text, timeout):
+            self.assertTrue(text)
+            self.assertEqual(30, timeout)
+            self.assertEqual(generator.os.defpath, env["PATH"])
+            if command == ["/usr/bin/xcode-select", "-p"]:
+                self.assertNotIn("DEVELOPER_DIR", env)
+                return str(selected) + "\n"
+            self.assertEqual(["/usr/bin/xcrun", "--no-cache", "simctl", "list", "runtimes", "-j"], command)
+            self.assertEqual(str(selected), env["DEVELOPER_DIR"])
+            return json.dumps(listing)
+
+        with (patch.object(generator.sys, "platform", "darwin"),
+              patch.dict(generator.os.environ, {"DEVELOPER_DIR": "/Applications/XcodeFake.app", "PATH": "/fake"}),
+              patch.object(generator.subprocess, "check_output", side_effect=apple_tool)):
+            self.assertEqual(runtime, generator.installed_simulator_root(runtime / bundle))
+            for root in (
+                Path("/Applications/XcodeFake.app/Contents/Developer/SDK/RuntimeRoot"),
+                Path("/Library/Developer/CoreSimulator/Fake/RuntimeRoot"),
+                selected / "Unlisted/RuntimeRoot",
+                runtime.parent / "Unavailable",
+                runtime / "impostor",
+            ):
+                with (self.subTest(root=root), patch.object(generator, "extract_sf_availability") as extract,
+                      self.assertRaisesRegex(ValueError, "outside an Apple installation")):
+                    generator.observe_sf_source(root / bundle, self.symbols, allow_fixture=False)
+                extract.assert_not_called()
 
     def test_replay_checks_recorded_apple_bundle_path_and_host(self):
         entries, fixture = self.extract()
@@ -184,14 +208,14 @@ class SFSymbolCatalogueTest(unittest.TestCase):
         source["host"] = dict.fromkeys(generator.HOST_COMMANDS, "original")
         provenance = {"status": "coreglyphs", "authoritative_source": source}
         with (patch.object(generator.sys, "platform", "darwin"),
-              patch.object(generator, "is_apple_bundle_path", return_value=True),
+              patch.object(generator, "SYSTEM_COREGLYPHS", self.bundle),
               patch.object(generator.subprocess, "check_output", return_value="original\n") as host):
             generator.verify_sf_source(self.bundle, entries, provenance)
             host.return_value = "different\n"
             with self.assertRaisesRegex(ValueError, "bundle path or host"):
                 generator.verify_sf_source(self.bundle, entries, provenance)
             host.return_value = "original\n"
-            source["bundle_path"] = str(generator.SYSTEM_COREGLYPHS)
+            source["bundle_path"] = str(self.root / "other" / "CoreGlyphs.bundle")
             with self.assertRaisesRegex(ValueError, "bundle path or host"):
                 generator.verify_sf_source(self.bundle, entries, provenance)
 
@@ -253,7 +277,7 @@ class SFSymbolCatalogueTest(unittest.TestCase):
         run = self.run_cli
         self.assertEqual(0, run("--check"))
         with (patch.object(generator.sys, "platform", "darwin"),
-              patch.object(generator, "is_apple_bundle_path", return_value=True),
+              patch.object(generator, "SYSTEM_COREGLYPHS", self.bundle),
               patch.object(generator.subprocess, "check_output", return_value="Apple host fixture\n")):
             self.assertEqual(0, run("--import-sf-availability", str(self.bundle)))
             self.assertEqual(1, run("--check"))

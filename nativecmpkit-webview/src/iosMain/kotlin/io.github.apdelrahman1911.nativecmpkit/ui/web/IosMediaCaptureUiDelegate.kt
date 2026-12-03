@@ -3,6 +3,7 @@
 
 package io.github.apdelrahman1911.nativecmpkit.ui.web
 
+import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.objcPtr
 import platform.UIKit.UIDevice
 import platform.WebKit.WKFrameInfo
@@ -19,8 +20,20 @@ internal fun supportsIosMediaCapturePermissions(): Boolean =
     (UIDevice.currentDevice.systemVersion.substringBefore('.').toIntOrNull() ?: 0) >= 15
 
 @OptIn(ExperimentalNativeApi::class)
-internal class IosMediaCaptureUiDelegate(state: WebViewState) : NSObject(), WKUIDelegateProtocol {
+internal class IosMediaCaptureUiDelegate(
+    state: WebViewState,
+    private val fallbackDelegate: WKUIDelegateProtocol? = null,
+) : NSObject(), WKUIDelegateProtocol {
     private val owner = WeakReference(state)
+
+    // WebKit checks optional selectors before dispatch. Objective-C forwards only
+    // selectors this wrapper does not implement, so media capture stays here.
+    override fun respondsToSelector(aSelector: COpaquePointer?): Boolean =
+        super.respondsToSelector(aSelector) || fallbackDelegate?.respondsToSelector(aSelector) == true
+
+    override fun forwardingTargetForSelector(aSelector: COpaquePointer?): Any? =
+        fallbackDelegate?.takeIf { it.respondsToSelector(aSelector) }
+            ?: super.forwardingTargetForSelector(aSelector)
 
     override fun webView(
         webView: WKWebView,

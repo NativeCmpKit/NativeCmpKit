@@ -53,8 +53,11 @@ class OwnedAudio:
             if len(os.fsencode(socket)) >= 108:
                 raise ValueError("Owned PulseAudio socket exceeds Linux's Unix-socket path limit")
             return self._start(folder, socket)
-        except BaseException:
-            self.close()
+        except BaseException as error:
+            try:
+                self.close()
+            except BaseException as cleanup_error:
+                error.add_note(f"Owned audio cleanup also failed: {cleanup_error}")
             raise
 
     def _start(self, folder: Path, socket: Path) -> "OwnedAudio":
@@ -107,10 +110,21 @@ class OwnedAudio:
         raise RuntimeError("Owned clocked audio output did not establish readiness")
 
     def close(self) -> None:
-        self._close()
-        if self.socket_directory is not None:
-            self.socket_directory.cleanup()
-            self.socket_directory = None
+        shutdown_error = None
+        try:
+            self._close()
+        except BaseException as error:
+            shutdown_error = error
+            raise
+        finally:
+            if self.socket_directory is not None:
+                try:
+                    self.socket_directory.cleanup()
+                    self.socket_directory = None
+                except BaseException as cleanup_error:
+                    if shutdown_error is None:
+                        raise
+                    shutdown_error.add_note(f"Owned audio socket cleanup also failed: {cleanup_error}")
 
     def _close(self) -> None:
         if self.process is None:

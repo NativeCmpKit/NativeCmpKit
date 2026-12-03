@@ -119,6 +119,30 @@ class DesktopMediaContextTests(unittest.TestCase):
         self.assertTrue(receipt["configuration_unchanged"])
         self.assertEqual([(FakeOwnedProcess.pid, signal.SIGTERM)], signals)
 
+    def test_close_failure_still_removes_short_socket_directory(self):
+        context = audio.OwnedAudio(Path.cwd(), Path("unused"), self.plan())
+        with tempfile.TemporaryDirectory(prefix="nck-pulse-") as parent:
+            context.socket_directory = tempfile.TemporaryDirectory(dir=parent)
+            directory = Path(context.socket_directory.name)
+            shutdown_error = RuntimeError("controlled shutdown failure")
+            with patch.object(context, "_close", side_effect=shutdown_error):
+                with self.assertRaises(RuntimeError) as raised:
+                    context.close()
+            self.assertIs(shutdown_error, raised.exception)
+            self.assertFalse(directory.exists())
+            self.assertIsNone(context.socket_directory)
+
+    def test_close_failure_remains_primary_if_socket_cleanup_also_fails(self):
+        context = audio.OwnedAudio(Path.cwd(), Path("unused"), self.plan())
+        shutdown_error = RuntimeError("controlled shutdown failure")
+        with patch.object(context, "_close", side_effect=shutdown_error):
+            with patch.object(context, "socket_directory") as directory:
+                directory.cleanup.side_effect = OSError("controlled socket cleanup failure")
+                with self.assertRaises(RuntimeError) as raised:
+                    context.close()
+                self.assertIs(shutdown_error, raised.exception)
+                self.assertIn("controlled socket cleanup failure", shutdown_error.__notes__[0])
+
     def test_tampered_missing_or_symlinked_configuration_is_not_accepted_after_cleanup(self):
         for mutation in (lambda f, p: (f / "alsa-pulse.conf").write_text("tampered"),
                          lambda f, p: (f / "pulse.conf").unlink(),

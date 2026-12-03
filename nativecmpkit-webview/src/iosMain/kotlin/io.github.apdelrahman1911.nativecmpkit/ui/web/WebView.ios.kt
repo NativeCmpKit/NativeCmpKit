@@ -18,6 +18,7 @@ import io.github.apdelrahman1911.nativecmpkit.ui.web.helper.NSKeyValueObservingP
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCSignatureOverride
+import kotlinx.cinterop.objcPtr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import platform.Foundation.NSHashTable
@@ -50,8 +51,9 @@ import platform.CoreGraphics.CGRectMake
  * @param navigator An optional navigator object that can be used to control the WebView's
  * navigation from outside the composable.
  * @param onCreated Called when the WebView is first created. The underlying WKWebView can be
- * accessed via [WebViewState.webView] for additional configuration. Replacing its
- * `UIDelegate` directly bypasses the library's `mediaCapturePermissionPolicy` enforcement.
+ * accessed via [WebViewState.webView] for additional configuration. On supported iOS
+ * versions, assign a custom `UIDelegate` during this callback so the library can forward
+ * its UI callbacks while retaining `mediaCapturePermissionPolicy` enforcement.
  * @param onDispose Called when the WebView is destroyed.
  */
 @OptIn(ExperimentalForeignApi::class, ExperimentalComposeUiApi::class)
@@ -108,6 +110,14 @@ actual fun WebView(
                     state.nativeObserver = WKWebViewObserver(state)
                     state.nativeObserver?.startObserving(view)
                     currentCreated()
+                    state.nativeUiDelegate?.let { installed ->
+                        val custom = view.UIDelegate
+                        if (custom?.objcPtr() != installed.objcPtr()) {
+                            val wrapper = if (custom == null) installed else IosMediaCaptureUiDelegate(state, custom)
+                            state.nativeUiDelegate = wrapper
+                            view.UIDelegate = wrapper
+                        }
+                    }
                     view
                 } catch (error: Throwable) {
                     runWebViewCleanup(error, { releaseIosWebView(state, view) {} })
@@ -139,7 +149,7 @@ private fun releaseIosWebView(state: WebViewState, view: WKWebView, onDispose: (
         { observer?.stopObserving(view) },
         { view.navigationDelegate = null },
         {
-            if (installedUiDelegate != null && view.UIDelegate === installedUiDelegate) {
+            if (installedUiDelegate != null && view.UIDelegate?.objcPtr() == installedUiDelegate.objcPtr()) {
                 view.UIDelegate = null
             }
         },

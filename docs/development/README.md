@@ -2,6 +2,29 @@
 
 [Namespace migration and upstream PR review](nativecmpkit-identity-migration.md)
 
+## Independent Peer Review #6 fixes — 2026-12-03
+
+TASK-38 starts from `e91ff33095da8d3c220bc07808468b4dee1d5c41` on
+`t3/resolve-peer-review-6-findings`. The fixes cover the verified JavaFX Maven
+snapshot, CoreGlyphs import provenance, iOS WebView delegate forwarding,
+loopback-only tab zoom, and owned PulseAudio socket cleanup.
+
+| Command | Exit | Executed |
+| --- | ---: | --- |
+| `python3 -B -m unittest discover -s scripts/development -p 'test_*.py'` | 0 | 113 tests |
+| `python3 -B -m unittest discover -s tests/dependency/javafx-http2-cancellation -p 'test_*.py'` | 0 | 91 tests |
+| `python3 -B scripts/ci/test_webview_content_policy_source.py` | 0 | 15 source tests |
+| `PYTHONPATH=scripts/ci python3 -B -m unittest test_desktop_media_context` | 0 | 12 mocked orchestration tests |
+| `python3 -B scripts/development/generate_icon_catalogues.py --check` | 0 | 3 generated outputs matched |
+| `python3 -B scripts/development/verify_namespace.py` | 0 | 1,937 files checked, 0 findings |
+| `node --check nativecmpkit-webview/src/webTest/browser-zoom-driver/zoom.js` | 0 | Syntax check |
+
+A Linux JDK 17 fixture compiled `DesktopJavaFx.kt` and used offline Gradle
+9.7.1 to resolve six synthetic classifier artifacts. All six hashes matched
+their pins after the caller's JARs were overwritten. A mocked Node listener
+passed eight zoom cases. This checkpoint contains zero native iOS executions
+and zero live Apple runtime imports.
+
 ## CI source recovery and source plans accepted — 2026-11-06
 
 [The R10–R12 checkpoint](evidence/current-platform-recovery-20261101/ci659-r10-r12-20261106/README.md)

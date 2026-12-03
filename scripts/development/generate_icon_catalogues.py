@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import plistlib
 import re
@@ -174,15 +175,38 @@ def enrich_symbols(symbols: list[dict], availability: dict[str, str], alias_maps
     return enriched
 
 
-def is_apple_bundle_path(bundle: Path) -> bool:
+def matches_simulator_bundle(bundle: Path, runtime_root: Path) -> bool:
+    return (runtime_root.is_absolute() and ".." not in runtime_root.parts
+            and bundle == runtime_root / SYSTEM_COREGLYPHS.relative_to("/"))
+
+
+def installed_simulator_root(bundle: Path) -> Path | None:
     if bundle.name != SYSTEM_COREGLYPHS.name or ".." in bundle.parts:
-        return False
-    if bundle == SYSTEM_COREGLYPHS or bundle.is_relative_to(SIMULATOR_INSTALLATION):
-        return True
-    parts = bundle.parts
-    return (parts[:2] == ("/", "Applications") and len(parts) > 5
-            and re.fullmatch(r"Xcode[^/]*\.app", parts[2]) is not None
-            and parts[3:5] == ("Contents", "Developer"))
+        return None
+    # Ask the system-selected Xcode. Caller overrides and PATH shims must not be
+    # able to supply the runtime list used to authorize an import.
+    env = {"PATH": os.defpath}
+    selected = Path(subprocess.check_output(
+        ["/usr/bin/xcode-select", "-p"], env=env, text=True, timeout=30,
+    ).strip())
+    if not selected.is_absolute() or ".." in selected.parts:
+        raise ValueError("Invalid developer directory from xcode-select")
+    if not bundle.is_relative_to(selected) and not bundle.is_relative_to(SIMULATOR_INSTALLATION):
+        return None
+    env["DEVELOPER_DIR"] = str(selected)
+    runtimes = json.loads(subprocess.check_output(
+        ["/usr/bin/xcrun", "--no-cache", "simctl", "list", "runtimes", "-j"], env=env, text=True, timeout=30,
+    ))["runtimes"]
+    for runtime in runtimes:
+        root = runtime.get("runtimeRoot")
+        if (runtime.get("isAvailable") is True
+                and str(runtime.get("identifier", "")).startswith("com.apple.CoreSimulator.SimRuntime.iOS-")
+                and isinstance(root, str)):
+            path = Path(root)
+            if ((path.is_relative_to(selected) or path.is_relative_to(SIMULATOR_INSTALLATION))
+                    and matches_simulator_bundle(bundle, path)):
+                return path
+    return None
 
 
 def reject_bundle_links(*paths: Path) -> None:
@@ -236,16 +260,23 @@ def extract_sf_availability(bundle: Path, symbols: list[dict]) -> tuple[list[dic
 
 def observe_sf_source(bundle: Path, symbols: list[dict], allow_fixture: bool) -> tuple[list[dict], dict]:
     bundle = bundle.absolute()
-    if not allow_fixture and not is_apple_bundle_path(bundle):
-        raise ValueError(f"CoreGlyphs bundle is outside an Apple installation: {bundle}")
-    if not allow_fixture and sys.platform != "darwin":
-        raise ValueError("CoreGlyphs provenance requires an Apple macOS/Xcode host")
+    runtime_root = None
+    if not allow_fixture:
+        if sys.platform != "darwin":
+            raise ValueError("CoreGlyphs provenance requires an Apple macOS/Xcode host")
+        if bundle != SYSTEM_COREGLYPHS:
+            runtime_root = installed_simulator_root(bundle)
+            if runtime_root is None:
+                raise ValueError(f"CoreGlyphs bundle is outside an Apple installation: {bundle}")
     enriched, receipt = extract_sf_availability(bundle, symbols)
     host = {} if allow_fixture else {
         key: subprocess.check_output(command, text=True).strip()
         for key, command in HOST_COMMANDS.items()
     }
-    return enriched, {"schema": 1, "bundle_path": str(bundle), "host": host, **receipt}
+    source = {"schema": 1, "bundle_path": str(bundle), "host": host, **receipt}
+    if runtime_root is not None:
+        source["simulator_runtime_root"] = str(runtime_root)
+    return enriched, source
 
 
 def import_sf_availability(bundle: Path, symbols: list[dict], manifest: dict, destination: Path,
@@ -293,13 +324,19 @@ def validate_sf_metadata(symbols: list[dict], provenance: dict | None, *, allow_
     files = source.get("files_sha256", {})
     releases = source.get("release_to_ios_version", {})
     host = source.get("host", {})
+    runtime_root = source.get("simulator_runtime_root")
+    bundle_path = source.get("bundle_path")
+    recorded_apple_path = isinstance(bundle_path, str) and (
+        (runtime_root is None and bundle_path == str(SYSTEM_COREGLYPHS))
+        or (isinstance(runtime_root, str) and matches_simulator_bundle(Path(bundle_path), Path(runtime_root)))
+    )
     if (
         provenance.get("status") != ("coreglyphs-fixture" if fixture else "coreglyphs") or source.get("schema") != 1
         or source.get("bundle_identifier") != "com.apple.CoreGlyphs"
         or not all(isinstance(source.get(key), str) and source[key].strip()
                    for key in ("bundle_path", "bundle_version"))
-        or (fixture and (host != {} or provenance.get("authoritative_source") is not None))
-        or (not fixture and (not is_apple_bundle_path(Path(source["bundle_path"])) or not isinstance(host, dict)
+        or (fixture and (host != {} or runtime_root is not None or provenance.get("authoritative_source") is not None))
+        or (not fixture and (not recorded_apple_path or not isinstance(host, dict)
                              or set(host) != set(HOST_COMMANDS)
                              or not all(isinstance(value, str) and value.strip() for value in host.values())))
         or not isinstance(files, dict) or not isinstance(releases, dict)

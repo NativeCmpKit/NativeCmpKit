@@ -10,7 +10,10 @@ import io.github.apdelrahman1911.nativecmpkit.ui.web.internal.sameNativeObject
 import io.github.apdelrahman1911.nativecmpkit.ui.web.internal.waitForNative
 import kotlinx.cinterop.objcPtr
 import platform.CoreGraphics.CGRectMake
+import platform.WebKit.WKFrameInfo
+import platform.WebKit.WKMediaCaptureType
 import platform.WebKit.WKPermissionDecision
+import platform.WebKit.WKSecurityOrigin
 import platform.WebKit.WKUIDelegateProtocol
 import platform.WebKit.WKWebView
 import platform.WebKit.WKWebViewConfiguration
@@ -85,8 +88,10 @@ class IosWebViewMediaCapturePermissionTest {
     }
 
     @Test
-    fun releasePreservesCallerInstalledDelegate() = runApplicationUiTest {
+    fun callerDelegateReceivesDialogsWhileWrapperEnforcesMediaPolicy() = runApplicationUiTest {
         val state = WebViewState(WebContent.NavigatorOnly)
+        state.settings.javaScriptEnabled = true
+        state.settings.iosSettings.mediaCapturePermissionPolicy = IosMediaCapturePermissionPolicy.Deny
         val mounted = mutableStateOf(true)
         val callerDelegate = CallerUiDelegate()
         var createdView: WKWebView? = null
@@ -109,17 +114,69 @@ class IosWebViewMediaCapturePermissionTest {
         waitForNative { sameNativeObject(state.webView?.window, requireOwnedApplicationWindow()) }
         val view = runOnIdle {
             val view = assertNotNull(createdView)
-            assertTrue(sameNativeObject(callerDelegate, view.UIDelegate))
-            mounted.value = false
+            if (supportsIosMediaCapturePermissions()) {
+                val wrapper = assertNotNull(state.nativeUiDelegate)
+                assertEquals(wrapper.objcPtr(), view.UIDelegate?.objcPtr())
+                assertFalse(sameNativeObject(wrapper, callerDelegate))
+                assertFalse(wrapper.respondsToSelector(sel_registerName("webViewDidClose:")))
+            } else {
+                assertTrue(sameNativeObject(callerDelegate, view.UIDelegate))
+            }
+            state.content = WebContent.Data("<script>alert('forwarded dialog')</script>")
             view
+        }
+        waitForNative { callerDelegate.alertFrame != null }
+        runOnIdle {
+            assertEquals("forwarded dialog", callerDelegate.alertMessage)
+            if (supportsIosMediaCapturePermissions()) {
+                val frame = assertNotNull(callerDelegate.alertFrame)
+                val installed = assertNotNull(view.UIDelegate)
+                var decision: WKPermissionDecision? = null
+                installed.webView(
+                    view, frame.securityOrigin, frame, WKMediaCaptureType.WKMediaCaptureTypeCamera,
+                ) { decision = it }
+                assertEquals(WKPermissionDecision.WKPermissionDecisionDeny, decision)
+                assertFalse(callerDelegate.mediaPermissionRequested)
+            }
+            mounted.value = false
         }
         waitForIdle()
         waitForNative { state.webView == null }
         runOnIdle {
-            assertTrue(sameNativeObject(callerDelegate, view.UIDelegate))
+            if (supportsIosMediaCapturePermissions()) {
+                assertNull(view.UIDelegate)
+            } else {
+                assertTrue(sameNativeObject(callerDelegate, view.UIDelegate))
+            }
             assertNull(state.nativeUiDelegate)
         }
     }
 
-    private class CallerUiDelegate : NSObject(), WKUIDelegateProtocol
+    private class CallerUiDelegate : NSObject(), WKUIDelegateProtocol {
+        var alertMessage: String? = null
+        var alertFrame: WKFrameInfo? = null
+        var mediaPermissionRequested = false
+
+        override fun webView(
+            webView: WKWebView,
+            runJavaScriptAlertPanelWithMessage: String,
+            initiatedByFrame: WKFrameInfo,
+            completionHandler: () -> Unit,
+        ) {
+            alertMessage = runJavaScriptAlertPanelWithMessage
+            alertFrame = initiatedByFrame
+            completionHandler()
+        }
+
+        override fun webView(
+            webView: WKWebView,
+            requestMediaCapturePermissionForOrigin: WKSecurityOrigin,
+            initiatedByFrame: WKFrameInfo,
+            type: WKMediaCaptureType,
+            decisionHandler: (WKPermissionDecision) -> Unit,
+        ) {
+            mediaPermissionRequested = true
+            decisionHandler(WKPermissionDecision.WKPermissionDecisionGrant)
+        }
+    }
 }

@@ -2,6 +2,7 @@
   "manifest_version": 3,
   "name": "NativeCmpKit Browser Zoom Fixture",
   "version": "1.0",
+  "host_permissions": ["http://localhost/*", "http://127.0.0.1/*"],
   "background": { "service_worker": "zoom.js" },
   "content_scripts": [{
     "matches": ["http://localhost/*", "http://127.0.0.1/*"],

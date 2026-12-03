@@ -1,6 +1,7 @@
 import org.gradle.accessors.dm.LibrariesForLibs
 import org.gradle.api.GradleException
 import org.gradle.api.Project
+import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.ValueSource
@@ -8,9 +9,16 @@ import org.gradle.api.provider.ValueSourceParameters
 import org.gradle.kotlin.dsl.the
 import java.io.File
 import java.net.URI
+import java.nio.file.FileSystemException
 import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.attribute.PosixFileAttributeView
+import java.nio.file.attribute.PosixFilePermissions
+import java.security.DigestInputStream
 import java.security.MessageDigest
+import java.util.HexFormat
 
 private const val officialJavaFxGroup = "org.openjfx"
 private const val fallbackJavaFxGroup = "io.github.apdelrahman1911.nativecmpkit.openjfx"
@@ -52,8 +60,9 @@ fun Project.javaFxDependencies(): List<String> {
         parameters.repository.set(repository.toString())
         parameters.pins.fileValue(rootProject.file("tests/dependency/javafx-http2-cancellation/fallback-sha256.tsv"))
         parameters.classifier.set(classifier)
+        parameters.buildDirectory.set(rootProject.layout.buildDirectory)
     }
-    val canonicalDir = File(verified.get())
+    val snapshot = File(verified.get())
 
     // Project repositories take precedence over the settings repositories in
     // this build. Keep Google and Maven Central for all regular dependencies.
@@ -62,7 +71,7 @@ fun Project.javaFxDependencies(): List<String> {
             forRepository {
                 maven {
                     name = "nativeCmpKitPrivateJavaFx"
-                    url = canonicalDir.toURI()
+                    url = snapshot.toURI()
                     metadataSources {
                         mavenPom()
                         ignoreGradleMetadataRedirection()
@@ -98,6 +107,7 @@ abstract class VerifyJavaFxFallback : ValueSource<String, VerifyJavaFxFallback.P
         val repository: Property<String>
         val pins: RegularFileProperty
         val classifier: Property<String>
+        val buildDirectory: DirectoryProperty
     }
 
     override fun obtain(): String {
@@ -107,6 +117,11 @@ abstract class VerifyJavaFxFallback : ValueSource<String, VerifyJavaFxFallback.P
         }
         check(Files.isDirectory(root)) { "JavaFX fallback repository is missing: $root" }
         val canonicalRoot = root.toRealPath()
+        val buildDirectory = parameters.buildDirectory.get().asFile.toPath()
+        val snapshots = Files.createDirectories(buildDirectory).toRealPath().resolve("javafx-fallback-snapshots")
+        check(!snapshots.startsWith(canonicalRoot) && !canonicalRoot.startsWith(snapshots)) {
+            "JavaFX fallback repository and verified snapshot directory must be separate"
+        }
         Files.walk(canonicalRoot).use { paths ->
             paths.forEach { path ->
                 check(!Files.isSymbolicLink(path)) { "Linked JavaFX fallback repository entry: $path" }
@@ -136,24 +151,77 @@ abstract class VerifyJavaFxFallback : ValueSource<String, VerifyJavaFxFallback.P
             val actual = canonicalRoot.resolve(directory).toFile().list()?.toSet()
             check(actual == names) { "Incomplete or unexpected JavaFX fallback artifacts: $directory ($classifier)" }
         }
-        for ((relative, digest) in expected) {
-            val path = canonicalRoot.resolve(relative)
-            check(Files.isRegularFile(path) && path.toRealPath() == path) {
-                "Missing or linked JavaFX fallback file: $relative"
+        val pinsKey = expected.toSortedMap().entries.joinToString("\n") { (path, digest) -> "$digest\t$path" }
+        val id = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(pinsKey.toByteArray()))
+        Files.createDirectories(snapshots)
+        check(Files.isDirectory(snapshots, NOFOLLOW_LINKS)) { "Linked JavaFX snapshot directory: $snapshots" }
+        val snapshot = snapshots.resolve("$classifier-$id")
+        val staging = Files.createTempDirectory(snapshots, ".copy-")
+        try {
+            for ((relative, digest) in expected) {
+                val source = canonicalRoot.resolve(relative)
+                check(Files.isRegularFile(source, NOFOLLOW_LINKS) && source.toRealPath() == source) {
+                    "Missing or linked JavaFX fallback file: $relative"
+                }
+                val copy = staging.resolve(relative)
+                Files.createDirectories(copy.parent)
+                val sha256 = MessageDigest.getInstance("SHA-256")
+                DigestInputStream(Files.newInputStream(source, NOFOLLOW_LINKS), sha256).use { input ->
+                    Files.newOutputStream(copy).use { output ->
+                        input.copyTo(output, bufferSize = 64 * 1024)
+                    }
+                }
+                check(HexFormat.of().formatHex(sha256.digest()) == digest) {
+                    "JavaFX fallback SHA-256 mismatch: $relative"
+                }
+                check(copy.toFile().setReadOnly()) { "Cannot seal JavaFX fallback file: $relative" }
             }
-            val sha256 = MessageDigest.getInstance("SHA-256")
-            path.toFile().inputStream().buffered().use { stream ->
-                val buffer = ByteArray(64 * 1024)
-                var count = stream.read(buffer)
-                while (count != -1) {
-                    sha256.update(buffer, 0, count)
-                    count = stream.read(buffer)
+            // Keep the same Maven URL for the same pins across Gradle projects and builds.
+            // Publish only the complete snapshot, with owner-only traversal on POSIX.
+            if (!Files.exists(snapshot, NOFOLLOW_LINKS)) {
+                setDirectoryPermissions(staging, "r-x------")
+                try {
+                    Files.move(staging, snapshot, ATOMIC_MOVE)
+                    return snapshot.toString()
+                } catch (error: FileSystemException) {
+                    if (!Files.exists(snapshot, NOFOLLOW_LINKS)) throw error
+                    // Another Gradle process published this pin set first.
                 }
             }
-            check(sha256.digest().joinToString("") { "%02x".format(it) } == digest) {
-                "JavaFX fallback SHA-256 mismatch: $relative"
+            verifyExistingSnapshot(snapshot, staging, expected.keys)
+            return snapshot.toString()
+        } finally {
+            if (Files.exists(staging, NOFOLLOW_LINKS)) {
+                setDirectoryPermissions(staging, "rwx------")
+                Files.walk(staging).use { paths ->
+                    paths.filter { Files.isRegularFile(it, NOFOLLOW_LINKS) }.forEach { it.toFile().setWritable(true) }
+                }
+                check(staging.toFile().deleteRecursively()) { "Cannot delete staged JavaFX fallback: $staging" }
             }
         }
-        return canonicalRoot.toString()
+    }
+
+    private fun setDirectoryPermissions(root: Path, mode: String) {
+        if (Files.getFileAttributeView(root, PosixFileAttributeView::class.java) == null) return
+        val permissions = PosixFilePermissions.fromString(mode)
+        Files.walk(root).use { paths ->
+            paths.filter { Files.isDirectory(it, NOFOLLOW_LINKS) }
+                .forEach { Files.setPosixFilePermissions(it, permissions) }
+        }
+    }
+
+    private fun verifyExistingSnapshot(snapshot: Path, staging: Path, expected: Set<String>) {
+        check(Files.isDirectory(snapshot, NOFOLLOW_LINKS)) { "Invalid JavaFX fallback snapshot: $snapshot" }
+        Files.walk(snapshot).use { paths ->
+            val files = paths.filter { !Files.isDirectory(it, NOFOLLOW_LINKS) }.toList()
+            val expectedFiles = expected.map { snapshot.resolve(it) }.toSet()
+            check(files.toSet() == expectedFiles) { "Unexpected JavaFX fallback snapshot contents: $snapshot" }
+            for (file in files) {
+                val relative = snapshot.relativize(file)
+                check(Files.isRegularFile(file, NOFOLLOW_LINKS) && Files.mismatch(file, staging.resolve(relative)) == -1L) {
+                    "JavaFX fallback snapshot SHA-256 mismatch or linked file: $relative"
+                }
+            }
+        }
     }
 }
