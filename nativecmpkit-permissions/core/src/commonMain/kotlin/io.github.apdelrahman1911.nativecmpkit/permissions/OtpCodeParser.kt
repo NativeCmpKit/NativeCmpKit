@@ -142,9 +142,39 @@ class OtpCodeParser(
     private fun isExcludedByNeighbors(before: String, after: String): Boolean =
         currencyOrPhoneBefore.containsMatchIn(before) ||
             monthDateBefore.containsMatchIn(before) ||
-            currencyOrPercentAfter.containsMatchIn(after)
+            hasCurrencyOrPercentAfter(after)
+
+    private fun hasCurrencyOrPercentAfter(after: String): Boolean {
+        var i = 0
+        var punct = 0
+        var dots = 0
+        while (i < after.length) {
+            when (after[i]) {
+                ' ', '\t' -> i++
+                ',', ';', ':' -> {
+                    if (++punct > 2) return false
+                    i++
+                }
+                '.' -> {
+                    if (++dots > 1 || ++punct > 2) return false
+                    i++
+                }
+                else -> break
+            }
+        }
+        if (i >= after.length) return false
+        if (after[i] == '%') return true
+        for (code in currencyCodes) {
+            if (after.startsWith(code, startIndex = i, ignoreCase = true)) {
+                val end = i + code.length
+                if (end == after.length || !after[end].isLetterOrDigit()) return true
+            }
+        }
+        return false
+    }
 
     private companion object {
+        val currencyCodes = arrayOf("USD", "EUR", "GBP")
         val originFooter = Regex("@([A-Za-z0-9.-]+) +#([A-Za-z0-9]+)(?: +@[A-Za-z0-9.-]+)?")
         val leadingWrappers = charArrayOf('(', '[', '"', '\'', '“', '‘', '#', '*')
         val trailingWrappers = charArrayOf(')', ']', '"', '\'', '”', '’', '.', ',', ';', ':', '!', '?', '*')
@@ -160,7 +190,6 @@ class OtpCodeParser(
             """(?:\b(?:USD|EUR|GBP)\s+|[$€£]\s*|\+\d+(?:[ ()-]+\d+)*[ ()-]+)$""",
             RegexOption.IGNORE_CASE,
         )
-        val currencyOrPercentAfter = Regex("""^[.,;:\s]*(?:%|USD\b|EUR\b|GBP\b)""", RegexOption.IGNORE_CASE)
         val monthDateBefore = Regex(
             """\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|""" +
                 """Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+$""",

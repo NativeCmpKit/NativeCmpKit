@@ -51,6 +51,8 @@ class OtpCodeParserTest {
         assertNull(parser.parse("Code: 1234 , USD"))
         assertNull(parser.parse("Code: 1234  : %"))
         assertNull(parser.parse("Code: 1234., EUR"))
+        assertEquals("1234", parser.parse("Your verification code is 1234...\n\nUSD accounts only."))
+        assertEquals("1234", parser.parse("Your verification code is 1234.\nUSD accounts only."))
     }
 
     @Test fun longMessagesParseInLinearTimeWithoutBacktrackingStalls() {
