@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import tomllib
 
 import check_metadata
@@ -198,22 +199,34 @@ def gradle_graphs(workspace: Path, scratch: Path, graphs: Path, host: str, phase
             command += ["--write-verification-metadata", "sha256"]
         invocation = scratch / "invocations" / phase / name
         invocation.mkdir(parents=True)
-        log = invocation / "gradle.log"
-        if os.name == "nt":
-            m.require(shutil.disk_usage(workspace).free >= MIN_FREE * 1024**2, "Insufficient free disk for Gradle")
-            with log.open("xb") as stream:
-                result = subprocess.run(command, cwd=workspace, env=environment, stdout=stream,
-                                        stderr=subprocess.STDOUT, timeout=timeout)
-            execution = {"exit_code": result.returncode}
-        else:
-            execution = integrity._bounded(command, workspace=workspace, environment=environment,
-                                           log=log, timeout=timeout, reserve_mib=MIN_FREE)
-        if execution.get("exit_code") != 0 or execution.get("reason"):
-            # Hosted workspaces are ephemeral. Keep a bounded tail in the job log.
-            if os.environ.get("GITHUB_ACTIONS") == "true" and log.is_file():
+        for attempt in range(1, 4):
+            log = invocation / ("gradle.log" if attempt == 1 else f"gradle-attempt-{attempt}.log")
+            if os.name == "nt":
+                m.require(shutil.disk_usage(workspace).free >= MIN_FREE * 1024**2, "Insufficient free disk for Gradle")
+                with log.open("xb") as stream:
+                    result = subprocess.run(command, cwd=workspace, env=environment, stdout=stream,
+                                            stderr=subprocess.STDOUT, timeout=timeout)
+                execution = {"exit_code": result.returncode}
+            else:
+                execution = integrity._bounded(command, workspace=workspace, environment=environment,
+                                               log=log, timeout=timeout, reserve_mib=MIN_FREE)
+            if execution.get("exit_code") == 0 and not execution.get("reason"):
+                break
+            tail = ""
+            if log.is_file():
                 with log.open("rb") as stream:
                     stream.seek(max(0, log.stat().st_size - 8192))
-                    print(stream.read().decode(errors="replace"), file=sys.stderr)
+                    tail = stream.read().decode(errors="replace")
+            if attempt < 3 and "Received status code 429" in tail:
+                print(
+                    f"Transient HTTP 429 in Gradle {phase}/{name} (attempt {attempt}/3); retrying after 30s backoff...",
+                    file=sys.stderr,
+                )
+                time.sleep(30)
+                continue
+            # Hosted workspaces are ephemeral. Keep a bounded tail in the job log.
+            if os.environ.get("GITHUB_ACTIONS") == "true" and tail:
+                print(tail, file=sys.stderr)
             raise m.IntegrityError(f"Gradle {phase}/{name} failed: {execution}; log: {log}")
 
 
