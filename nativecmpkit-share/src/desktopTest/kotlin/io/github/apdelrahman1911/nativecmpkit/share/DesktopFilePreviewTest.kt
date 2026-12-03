@@ -26,7 +26,7 @@ class DesktopFilePreviewTest {
         val opened = mutableListOf<File>()
         for (name in listOf(
             "program.exe", "run.bat", "run.sh", "page.html", "image.svg", "README",
-            "payload.exe.txt", "dropper.bat.pdf", "script.sh.txt", "page.html.txt",
+            "payload.exe.txt", "dropper.bat.pdf", "script.sh.txt", "page.html.txt", "script.py.txt",
         )) {
             val file = File(directory, name).apply { writeText("fixture") }
             assertIs<PreviewResult.Unsupported>(
@@ -56,6 +56,15 @@ class DesktopFilePreviewTest {
         Files.createSymbolicLink(linkPath, realFile.toPath())
         assertIs<PreviewResult.Unsupported>(
             launchDesktopPreview(PreviewContent(KmpFile(linkPath.toFile())), { true }) { error("Symlink must not open") },
+        )
+        val realDir = File(directory, "real").apply { mkdirs() }
+        File(realDir, "nested.txt").writeText("fixture")
+        val linkedDir = directory.toPath().resolve("aliasDir")
+        Files.createSymbolicLink(linkedDir, realDir.toPath())
+        assertIs<PreviewResult.Unsupported>(
+            launchDesktopPreview(PreviewContent(KmpFile(linkedDir.resolve("nested.txt").toFile())), { true }) {
+                error("Symlinked parent directory must not open")
+            },
         )
     }
 

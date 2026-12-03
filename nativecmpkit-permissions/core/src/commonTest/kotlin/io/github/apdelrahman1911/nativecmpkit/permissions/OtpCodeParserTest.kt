@@ -38,9 +38,14 @@ class OtpCodeParserTest {
         assertEquals("123456", parser.parse("Your verification code is \"123456\""))
         assertEquals("123456", parser.parse("‘123456’ is your one-time code"))
         assertEquals("123456", parser.parse("Code: 123-456"))
+        assertEquals("123456", parser.parse("OTP:123456"))
+        assertEquals("123456", parser.parse("Code=(123456)"))
         assertEquals("123456", parser.parse("Your verification code is 123-456."))
+        assertEquals("654321", parser.parse("OTP: 333333\r@example.com #654321"))
         assertNull(parser.parse("Postal code: 123-456"))
         assertNull(parser.parse("Order 123-456"))
+        assertNull(parser.parse("Code: 555-0123"))
+        assertNull(parser.parse("Code: 1234, USD"))
     }
 
     @Test fun longMessagesParseInLinearTimeWithoutBacktrackingStalls() {

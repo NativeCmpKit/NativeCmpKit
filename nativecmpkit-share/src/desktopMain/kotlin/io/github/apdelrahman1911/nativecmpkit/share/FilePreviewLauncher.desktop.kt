@@ -56,7 +56,27 @@ private val forbiddenIntermediateExtensions = setOf(
     "js", "jse", "wsf", "wsh", "scr", "pif", "lnk", "hta", "cpl", "dll",
     "sh", "bash", "zsh", "csh", "ksh", "command", "app", "jar", "dmg",
     "pkg", "desktop", "run", "bin", "out", "elf", "html", "htm", "svg",
+    "py", "pyw", "rb", "pl", "php", "lua", "awk", "tcl", "kts", "groovy",
+    "swift", "scpt", "applescript", "reg", "inf", "xhtml", "mhtml", "xml",
+    "iso", "img", "vhd", "vhdx",
 )
+
+private val macOsRootSymlinks = setOf("/var", "/tmp", "/etc")
+
+private fun containsDisallowedSymlink(path: java.nio.file.Path): Boolean {
+    val isMacOs = System.getProperty("os.name").orEmpty().contains("mac", ignoreCase = true)
+    val abs = path.toAbsolutePath().normalize()
+    var current: java.nio.file.Path? = abs
+    while (current != null && current.nameCount > 0) {
+        if (Files.isSymbolicLink(current)) {
+            if (!(isMacOs && current.toString() in macOsRootSymlinks)) {
+                return true
+            }
+        }
+        current = current.parent
+    }
+    return false
+}
 
 private fun hasAllowedPreviewName(file: File): Boolean {
     val name = file.name
@@ -78,7 +98,7 @@ internal fun launchDesktopPreview(
     val path = file.toPath()
     if (path.any { it.toString() == ".." }) {
         PreviewResult.Unsupported("The desktop file preview rejects paths containing parent directory traversal segments")
-    } else if (Files.isSymbolicLink(path)) {
+    } else if (Files.isSymbolicLink(path) || containsDisallowedSymlink(path)) {
         PreviewResult.Unsupported("The desktop file preview does not follow symbolic links")
     } else {
         require(Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) && file.canRead()) {
