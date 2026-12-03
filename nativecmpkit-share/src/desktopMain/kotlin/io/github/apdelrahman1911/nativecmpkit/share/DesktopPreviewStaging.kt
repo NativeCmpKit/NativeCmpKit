@@ -7,6 +7,7 @@ import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.channels.SeekableByteChannel
+import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
@@ -14,7 +15,7 @@ import java.nio.file.StandardOpenOption.CREATE_NEW
 import java.nio.file.StandardOpenOption.WRITE
 import java.nio.file.attribute.AclEntryType
 import java.nio.file.attribute.AclFileAttributeView
-import java.nio.file.attribute.BasicFileAttributes
+import java.nio.file.attribute.PosixFileAttributes
 import java.nio.file.attribute.PosixFilePermissions
 import java.util.UUID
 
@@ -22,7 +23,7 @@ internal const val RETAINED_DESKTOP_PREVIEWS = 8
 internal const val MAX_DESKTOP_PREVIEW_BYTES = 64L * 1024 * 1024
 
 internal class DesktopPreviewStaging(
-    private val tempParent: Path = Path.of(System.getProperty("java.io.tmpdir")),
+    private val tempParent: Path? = null,
 ) : AutoCloseable {
     private var directory: Path? = null
     private val retained = ArrayDeque<Path>()
@@ -68,7 +69,8 @@ internal class DesktopPreviewStaging(
     }
 
     private fun createDirectory(): Path {
-        val parent = tempParent.toRealPath()
+        val configured = tempParent ?: defaultPreviewParent()
+        val parent = resolvePreviewMacOsRootLink(configured.toAbsolutePath().normalize())
         verifyTempDirectory(parent)
         val mode = "rwx------"
         val path = Files.createTempDirectory(parent, "nativecmpkit-preview-", privateShareCreationAttribute(parent, mode))
@@ -97,23 +99,55 @@ private fun copyPreview(source: SeekableByteChannel, output: SeekableByteChannel
 }
 
 private fun verifyTempDirectory(parent: Path) {
-    if (!Files.getFileStore(parent).supportsFileAttributeView("posix")) return
+    if (isWindowsPreviewFileSystem(parent)) {
+        verifyWindowsPreviewDirectories(parent, requireProcessOwner = true)
+        return
+    }
 
-    // An owner-only child can still be renamed in a writable, non-sticky parent.
-    // Allow the usual system-owned sticky temp directory and verify its ancestry.
-    val systemOwner = Files.getOwner(parent.root, NOFOLLOW_LINKS)
+    val trustedOwners = setOf(Files.getOwner(parent.root, NOFOLLOW_LINKS), shareProcessFileOwner)
     var current = parent.root
+    var attributes = Files.readAttributes(current, PosixFileAttributes::class.java, NOFOLLOW_LINKS)
     for (component in parent) {
-        current = current.resolve(component)
-        val attributes = Files.readAttributes(current, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
-        val owner = Files.getOwner(current, NOFOLLOW_LINKS)
-        val mode = Files.getAttribute(current, "unix:mode", NOFOLLOW_LINKS) as Int
-        val writableByOthers = mode and 0b000_010_010 != 0
-        val sticky = mode and 0b001_000_000_000 != 0
-        check(attributes.isDirectory && (owner == systemOwner || owner == shareProcessFileOwner) &&
-            (!writableByOthers || sticky)) {
-            "The desktop preview staging directory requires protected temp directory ancestry"
+        val child = current.resolve(component)
+        val childAttributes = Files.readAttributes(child, PosixFileAttributes::class.java, NOFOLLOW_LINKS)
+        check(childAttributes.isDirectory && !childAttributes.isSymbolicLink) {
+            "The desktop preview staging requires ordinary directories"
         }
+        verifyPosixPreviewEntry(current, attributes, childAttributes.owner(), trustedOwners)
+        current = child
+        attributes = childAttributes
+    }
+    // Staging creates an owner-only child. A trusted sticky parent can protect
+    // that child even when other users are allowed to create their own entries.
+    verifyPosixPreviewEntry(parent, attributes, shareProcessFileOwner, trustedOwners)
+}
+
+private fun defaultPreviewParent(): Path {
+    if (!System.getProperty("os.name").startsWith("Windows")) {
+        return Path.of(System.getProperty("java.io.tmpdir"))
+    }
+    val localData = Path.of(System.getenv("LOCALAPPDATA")?.takeIf { it.isNotBlank() } ?: System.getProperty("user.home"))
+        .toAbsolutePath().normalize()
+    verifyWindowsPreviewDirectories(localData, requireProcessOwner = true)
+    val appDirectory = ensureWindowsPreviewDirectory(localData, "NativeCmpKit")
+    return ensureWindowsPreviewDirectory(appDirectory, "preview", requireOwnerOnlyAcl = true)
+}
+
+private fun ensureWindowsPreviewDirectory(parent: Path, name: String, requireOwnerOnlyAcl: Boolean = false): Path {
+    val path = parent.resolve(name)
+    try {
+        Files.createDirectory(path, privateShareCreationAttribute(parent))
+    } catch (_: FileAlreadyExistsException) {
+        verifyWindowsPreviewDirectories(path, requireProcessOwner = true)
+        if (requireOwnerOnlyAcl) verifyOwnerOnlyPreviewAcl(previewAclView(path))
+        return path
+    }
+    try {
+        secureFreshPath(path, "rwx------", directory = true)
+        return path
+    } catch (failure: Throwable) {
+        deleteAfterFailure(path, failure)
+        throw failure
     }
 }
 
@@ -126,13 +160,21 @@ private fun secureFreshPath(path: Path, mode: String, directory: Boolean) {
             "The desktop preview staging path must have owner-only permissions"
         }
     } else {
-        val view = Files.getFileAttributeView(path, AclFileAttributeView::class.java, NOFOLLOW_LINKS)
-            ?: throw UnsupportedOperationException("The desktop preview staging filesystem has no verifiable ACL")
+        val view = previewAclView(path)
         // Windows creation attributes may inherit ACEs. Harden the fresh entry before writing any data.
         view.acl = privateShareAcl(directory)
-        check(view.acl.none { it.type() == AclEntryType.ALLOW && it.principal() != shareProcessFileOwner }) {
-            "The desktop preview staging ACL must grant access only to the owner"
-        }
+        verifyOwnerOnlyPreviewAcl(view)
+    }
+}
+
+private fun previewAclView(path: Path): AclFileAttributeView =
+    Files.getFileAttributeView(path, AclFileAttributeView::class.java, NOFOLLOW_LINKS)
+        ?: throw UnsupportedOperationException("The desktop preview staging filesystem has no verifiable ACL")
+
+private fun verifyOwnerOnlyPreviewAcl(view: AclFileAttributeView) {
+    val allowed = view.acl.filter { it.type() == AclEntryType.ALLOW }
+    check(allowed.isNotEmpty() && allowed.all { it.principal() == shareProcessFileOwner }) {
+        "The desktop preview staging ACL must grant access only to the owner"
     }
 }
 

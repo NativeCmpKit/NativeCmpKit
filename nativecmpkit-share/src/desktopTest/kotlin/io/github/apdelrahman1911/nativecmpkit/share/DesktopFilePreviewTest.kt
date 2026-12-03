@@ -3,15 +3,25 @@
 package io.github.apdelrahman1911.nativecmpkit.share
 
 import io.github.apdelrahman1911.nativecmpkit.io.KmpFile
+import io.github.apdelrahman1911.nativecmpkit.share.platform.createCacheDirectoryAlias
+import io.github.apdelrahman1911.nativecmpkit.share.platform.grantForeignCacheWrites
+import io.github.apdelrahman1911.nativecmpkit.share.platform.privateCacheTestDirectory
 import java.awt.GraphicsEnvironment
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.file.Files
+import java.nio.file.Path
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.nio.file.attribute.AclEntry
+import java.nio.file.attribute.AclEntryFlag.INHERIT_ONLY
+import java.nio.file.attribute.AclEntryPermission
 import java.nio.file.attribute.AclEntryType
 import java.nio.file.attribute.AclFileAttributeView
 import java.nio.file.attribute.PosixFilePermissions
+import java.nio.file.attribute.UserPrincipal
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -135,7 +145,7 @@ class DesktopFilePreviewTest {
         val realDir = File(directory, "real").apply { mkdirs() }
         File(realDir, "nested.txt").writeText("fixture")
         val linkedDir = directory.toPath().resolve("aliasDir")
-        Files.createSymbolicLink(linkedDir, realDir.toPath())
+        createCacheDirectoryAlias(linkedDir, realDir.toPath())
         assertIs<PreviewResult.Unsupported>(
             launchWithoutStaging(PreviewContent(KmpFile(linkedDir.resolve("nested.txt").toFile()))),
         )
@@ -154,6 +164,38 @@ class DesktopFilePreviewTest {
             assertIs<PreviewResult.Error>(launchWithoutStaging(content))
         }
         assertNoStagedDirectory(directory)
+    }
+
+    @Test fun namedPipeIsRejectedBeforeOpening() = withDirectory { directory, _ ->
+        if (!System.getProperty("os.name").startsWith("Linux")) return@withDirectory
+
+        val fifo = File(directory, "pipe.txt")
+        val create = ProcessBuilder("mkfifo", fifo.path).start()
+        assertTrue(create.waitFor(5, TimeUnit.SECONDS))
+        assertEquals(0, create.exitValue())
+        // A blocking FIFO open has no writer and must never stall the test worker.
+        val preview = FutureTask {
+            listOf(fifo, File(fifo, "nested.txt")).map {
+                launchWithoutStaging(PreviewContent(KmpFile(it)))
+            }
+        }
+        val worker = Thread(preview, "preview-fifo-test").apply { isDaemon = true }
+        worker.start()
+        try {
+            preview.get(5, TimeUnit.SECONDS).forEach { assertIs<PreviewResult.Error>(it) }
+        } finally {
+            preview.cancel(true)
+        }
+        assertNoStagedDirectory(directory)
+    }
+
+    @Test fun replaceableSourceParentIsRejectedBeforeAcquisition() = withDirectory { directory, _ ->
+        if (!Files.getFileStore(directory.toPath()).supportsFileAttributeView("posix")) return@withDirectory
+
+        val shared = Files.createDirectory(directory.toPath().resolve("shared-source"))
+        Files.setPosixFilePermissions(shared, PosixFilePermissions.fromString("rwxrwxrwx"))
+        val file = shared.resolve("report.txt").toFile().apply { writeText("fixture") }
+        assertIs<PreviewResult.Error>(launchWithoutStaging(PreviewContent(KmpFile(file))))
     }
 
     @Test fun unavailableOpenerReturnsUnsupported() = withDirectory { directory, _ ->
@@ -225,20 +267,59 @@ class DesktopFilePreviewTest {
         assertNoStagedDirectory(directory)
     }
 
-    @Test fun writableNonStickyTempParentCannotHostStagedPreview() = withDirectory { directory, _ ->
-        if (!Files.getFileStore(directory.toPath()).supportsFileAttributeView("posix")) return@withDirectory
-
-        val tempParent = Files.createDirectory(directory.toPath().resolve("shared-temp"))
-        Files.setPosixFilePermissions(tempParent, PosixFilePermissions.fromString("rwxrwxrwx"))
+    @Test fun parentWithForeignWritePermissionsCannotHostStagedPreview() = withDirectory { directory, _ ->
+        val tempParent = privateCacheTestDirectory("shared-temp-", directory.toPath())
+        grantForeignCacheWrites(tempParent)
         val file = File(directory, "report.txt").apply { writeText("fixture") }
         DesktopPreviewStaging(tempParent).use { staging ->
-            assertIs<PreviewResult.Error>(
+            val failure = assertIs<PreviewResult.Error>(
                 launchDesktopPreview(PreviewContent(KmpFile(file)), { true }, { staging }) {
                     throw AssertionError("Unexpected viewer")
                 },
             )
+            val expected = if (Files.getFileStore(tempParent).supportsFileAttributeView("posix")) {
+                "protected directory entries"
+            } else {
+                "ACL grants mutation"
+            }
+            assertTrue(failure.cause?.message.orEmpty().contains(expected), failure.toString())
         }
         assertNoStagedDirectory(tempParent.toFile())
+    }
+
+    @Test fun windowsAclPolicyRejectsForeignCreationAndReplacementGrants() {
+        val owner = UserPrincipal { "owner" }
+        val system = UserPrincipal { "system" }
+        val other = UserPrincipal { "other" }
+        val trusted = setOf(owner, system)
+        fun allow(principal: UserPrincipal, vararg permissions: AclEntryPermission): AclEntry =
+            AclEntry.newBuilder().setType(AclEntryType.ALLOW).setPrincipal(principal)
+                .setPermissions(*permissions).build()
+
+        val baseline = listOf(
+            allow(owner, AclEntryPermission.DELETE_CHILD),
+            allow(system, AclEntryPermission.WRITE_ACL),
+            allow(other, AclEntryPermission.READ_DATA),
+        )
+        assertTrue(isProtectedWindowsPreviewAcl(baseline, trusted, protectCreation = true))
+        assertFalse(isProtectedWindowsPreviewAcl(emptyList(), trusted, protectCreation = true))
+        for (permission in listOf(
+            AclEntryPermission.WRITE_DATA,
+            AclEntryPermission.APPEND_DATA,
+            AclEntryPermission.DELETE_CHILD,
+            AclEntryPermission.DELETE,
+            AclEntryPermission.WRITE_ACL,
+            AclEntryPermission.WRITE_OWNER,
+        )) {
+            assertFalse(
+                isProtectedWindowsPreviewAcl(baseline + allow(other, permission), trusted, protectCreation = true),
+                permission.name,
+            )
+        }
+        val inheritedOnly = AclEntry.newBuilder(allow(other, AclEntryPermission.DELETE_CHILD))
+            .setFlags(INHERIT_ONLY).build()
+        assertFalse(isProtectedWindowsPreviewAcl(baseline + inheritedOnly, trusted, protectCreation = true))
+        assertTrue(isProtectedWindowsPreviewAcl(baseline + inheritedOnly, trusted, protectCreation = false))
     }
 
     private fun launchWithoutStaging(content: PreviewContent, isAvailable: () -> Boolean = { true }): PreviewResult =
@@ -254,7 +335,12 @@ class DesktopFilePreviewTest {
     }
 
     private fun withDirectory(action: (File, DesktopPreviewStaging) -> Unit) {
-        val directory = createTempDirectory("nativecmpkit-preview-test-")
+        val directory = if (System.getProperty("os.name").startsWith("Windows")) {
+            val localData = Path.of(System.getenv("LOCALAPPDATA") ?: System.getProperty("user.home"))
+            privateCacheTestDirectory("nativecmpkit-preview-test-", localData)
+        } else {
+            createTempDirectory("nativecmpkit-preview-test-")
+        }
         try {
             DesktopPreviewStaging(directory).use { action(directory.toFile(), it) }
         } finally {
