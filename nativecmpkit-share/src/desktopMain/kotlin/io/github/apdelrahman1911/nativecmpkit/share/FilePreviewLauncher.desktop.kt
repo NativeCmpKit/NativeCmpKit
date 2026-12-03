@@ -15,8 +15,6 @@ import java.awt.AWTError
 import java.awt.Desktop
 import java.awt.GraphicsEnvironment
 import java.io.File
-import java.nio.file.Files
-import java.nio.file.LinkOption
 
 @ExperimentalNativeCmpKitApi
 @Composable
@@ -61,23 +59,6 @@ private val forbiddenIntermediateExtensions = setOf(
     "iso", "img", "vhd", "vhdx",
 )
 
-private val macOsRootSymlinks = setOf("/var", "/tmp", "/etc")
-
-private fun containsDisallowedSymlink(path: java.nio.file.Path): Boolean {
-    val isMacOs = System.getProperty("os.name").orEmpty().contains("mac", ignoreCase = true)
-    val abs = path.toAbsolutePath().normalize()
-    var current: java.nio.file.Path? = abs
-    while (current != null && current.nameCount > 0) {
-        if (Files.isSymbolicLink(current)) {
-            if (!(isMacOs && current.toString() in macOsRootSymlinks)) {
-                return true
-            }
-        }
-        current = current.parent
-    }
-    return false
-}
-
 private fun hasAllowedPreviewName(file: File): Boolean {
     val name = file.name
     val parts = name.split('.')
@@ -88,9 +69,18 @@ private fun hasAllowedPreviewName(file: File): Boolean {
     return intermediate.none { it.lowercase() in forbiddenIntermediateExtensions }
 }
 
+private val desktopPreviewStaging by lazy {
+    DesktopPreviewStaging().also { staging ->
+        Runtime.getRuntime().addShutdownHook(Thread {
+            runCatching { staging.close() }
+        })
+    }
+}
+
 internal fun launchDesktopPreview(
     content: PreviewContent,
     isAvailable: () -> Boolean = ::desktopPreviewAvailable,
+    staging: () -> DesktopPreviewStaging = { desktopPreviewStaging },
     open: (File) -> Unit = { Desktop.getDesktop().open(it) },
 ): PreviewResult = try {
     content.validateMimeType()
@@ -98,23 +88,16 @@ internal fun launchDesktopPreview(
     val path = file.toPath()
     if (path.any { it.toString() == ".." }) {
         PreviewResult.Unsupported("The desktop file preview rejects paths containing parent directory traversal segments")
-    } else if (Files.isSymbolicLink(path) || containsDisallowedSymlink(path)) {
-        PreviewResult.Unsupported("The desktop file preview does not follow symbolic links")
     } else {
-        require(Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) && file.canRead()) {
-            "The preview file is missing, unreadable, or a directory"
-        }
-        val target = path.toRealPath().toFile()
-        require(target.isFile && target.canRead()) {
-            "The preview file is missing, unreadable, or a directory"
-        }
-        when {
-            !hasAllowedPreviewName(file) || !hasAllowedPreviewName(target) ->
-                PreviewResult.Unsupported("The desktop file preview supports only recognized document and media extensions")
-            !isAvailable() -> PreviewResult.Unsupported("The desktop environment does not provide a file opener")
-            else -> {
-                open(target)
-                PreviewResult.Opened
+        withDesktopPreviewSource(path) { source, sourceName ->
+            when {
+                !hasAllowedPreviewName(file) || !hasAllowedPreviewName(sourceName.toFile()) ->
+                    PreviewResult.Unsupported("The desktop file preview supports only recognized document and media extensions")
+                !isAvailable() -> PreviewResult.Unsupported("The desktop environment does not provide a file opener")
+                else -> {
+                    staging().open(source, file.extension, open)
+                    PreviewResult.Opened
+                }
             }
         }
     }

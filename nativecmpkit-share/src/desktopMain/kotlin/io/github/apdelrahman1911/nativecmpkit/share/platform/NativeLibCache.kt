@@ -94,7 +94,7 @@ private fun verifiedNativeFile(path: Path, bytes: ByteArray): Boolean {
         }
 }
 
-private val shareProcessFileOwner: UserPrincipal by lazy {
+internal val shareProcessFileOwner: UserPrincipal by lazy {
     // Measure the effective filesystem owner; mutable user.name is not identity.
     val probe = Files.createTempFile("nativecmpkit-share-owner-", ".tmp")
     try { Files.getOwner(probe, LinkOption.NOFOLLOW_LINKS) } finally { Files.deleteIfExists(probe) }
@@ -151,22 +151,29 @@ private fun checkShareCacheOwnerAndWrites(path: Path) {
     }
 }
 
-private fun privateShareCreationAttribute(parent: Path): FileAttribute<*> =
+internal fun privateShareCreationAttribute(
+    parent: Path,
+    mode: String = "rwx------",
+    directory: Boolean = true,
+): FileAttribute<*> =
     if (Files.getFileStore(parent).supportsFileAttributeView("posix")) {
-        PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------"))
+        PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString(mode))
     } else {
         checkNotNull(Files.getFileAttributeView(parent, AclFileAttributeView::class.java, LinkOption.NOFOLLOW_LINKS)) {
             "Native cache filesystem has no verifiable POSIX permissions or ACL"
         }
         object : FileAttribute<List<AclEntry>> {
             override fun name() = "acl:acl"
-            override fun value() = privateShareAcl()
+            override fun value() = privateShareAcl(directory)
         }
     }
 
-private fun privateShareAcl(): List<AclEntry> = listOf(AclEntry.newBuilder().setType(AclEntryType.ALLOW)
-    .setPrincipal(shareProcessFileOwner).setPermissions(EnumSet.allOf(AclEntryPermission::class.java))
-    .setFlags(AclEntryFlag.FILE_INHERIT, AclEntryFlag.DIRECTORY_INHERIT).build())
+internal fun privateShareAcl(directory: Boolean = true): List<AclEntry> {
+    val entry = AclEntry.newBuilder().setType(AclEntryType.ALLOW)
+        .setPrincipal(shareProcessFileOwner).setPermissions(EnumSet.allOf(AclEntryPermission::class.java))
+    if (directory) entry.setFlags(AclEntryFlag.FILE_INHERIT, AclEntryFlag.DIRECTORY_INHERIT)
+    return listOf(entry.build())
+}
 
 private val SHARE_CACHE_MUTATION_PERMISSIONS = setOf(AclEntryPermission.WRITE_DATA, AclEntryPermission.APPEND_DATA,
     AclEntryPermission.DELETE, AclEntryPermission.DELETE_CHILD, AclEntryPermission.WRITE_ATTRIBUTES,
