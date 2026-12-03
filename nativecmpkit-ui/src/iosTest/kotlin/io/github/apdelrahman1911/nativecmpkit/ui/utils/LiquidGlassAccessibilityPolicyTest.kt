@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: Apache-2.0
+@file:OptIn(
+    androidx.compose.ui.test.ExperimentalTestApi::class,
+    io.github.apdelrahman1911.nativecmpkit.ui.ExperimentalNativeCmpKitUiApi::class,
+)
+
+package io.github.apdelrahman1911.nativecmpkit.ui.utils
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.asSkikoRuntimeShader
+import com.kyant.backdrop.backdrops.rememberBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import io.github.apdelrahman1911.nativecmpkit.ui.button.LiquidGlassButton
+import io.github.apdelrahman1911.nativecmpkit.ui.button.LiquidGlassButtonDefaults
+import io.github.apdelrahman1911.nativecmpkit.ui.slider.LiquidGlassSlider
+import io.github.apdelrahman1911.nativecmpkit.ui.toggle.LiquidGlassSwitch
+import kotlinx.coroutines.Job
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class LiquidGlassAccessibilityPolicyTest {
+    @Test
+    fun hundredNormalButtonsKeepOptionalShaderAllocationAtZero() {
+        requireUiDragShaderApplication()
+        runComposeUiTest {
+            val helpers = mutableListOf<InteractiveHighlight>()
+            val showButtons = mutableStateOf(true)
+            var clicks = 0
+            setContent {
+                CompositionLocalProvider(
+                    LocalLiquidGlassEffectsPolicy provides LiquidGlassEffectsPolicy(),
+                    LocalInteractiveHighlightConstructionObserver provides { helpers.add(it) },
+                ) {
+                    if (showButtons.value) {
+                        Column {
+                            repeat(100) { index ->
+                                LiquidGlassButton({ clicks++ }, Modifier.testTag("button-$index")) {}
+                            }
+                        }
+                    }
+                }
+            }
+            waitForIdle()
+            assertEquals(100, helpers.toSet().size)
+            assertTrue(helpers.all { !it.hasAttemptedShader && it.ownedDrawingShader == null })
+            onNodeWithTag("button-0").performTouchInput { click() }
+            waitForIdle()
+            assertEquals(1, clicks)
+            runOnIdle { showButtons.value = false }
+            waitForIdle()
+            assertEquals(100, helpers.size)
+            assertTrue(helpers.all { it.isDisposed && !it.hasAttemptedShader && it.ownedDrawingShader == null })
+        }
+    }
+
+    @Test
+    fun reducedTransparencyUsesOpaqueThemedSurfacesAndNeverSamplesTheBackdrop() {
+        requireUiDragShaderApplication()
+        runComposeUiTest {
+            val textColors = mutableMapOf<String, Color>()
+            setContent {
+                val forbiddenBackdrop = rememberBackdrop(rememberLayerBackdrop()) { _ ->
+                    error("Opaque controls must not sample the supplied backdrop")
+                }
+                Column {
+                    for (dark in listOf(false, true)) {
+                        val surface = if (dark) Color.Black else Color.White
+                        val scheme = if (dark) darkColorScheme(surface = surface) else lightColorScheme(surface = surface)
+                        MaterialTheme(colorScheme = scheme) {
+                            CompositionLocalProvider(
+                                LocalLiquidGlassEffectsPolicy provides LiquidGlassEffectsPolicy(
+                                    reducedMotion = dark,
+                                    reducedTransparency = true,
+                                ),
+                                LocalBackdrop provides forbiddenBackdrop,
+                            ) {
+                                Row(Modifier.background(if (dark) Color.Cyan else Color.Magenta)) {
+                                    // Deliberately supply unreadable text to exercise contrast correction.
+                                    LiquidGlassButton(
+                                        {},
+                                        Modifier.size(64.dp, 48.dp).testTag("solid-$dark"),
+                                        colors = LiquidGlassButtonDefaults.filledButtonColors(contentColor = surface),
+                                    ) {
+                                        val textColor = LocalContentColor.current
+                                        SideEffect { textColors["solid-$dark"] = textColor }
+                                    }
+                                    LiquidGlassSlider(0.5f, {}, Modifier.size(120.dp, 48.dp))
+                                    LiquidGlassSwitch(dark, {})
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            assertEquals(Color.White, captureOwnedCenterColor("solid-false"))
+            assertEquals(Color.Black, captureOwnedCenterColor("solid-true"))
+            assertEquals(Color.Black, textColors["solid-false"])
+            assertEquals(Color.White, textColors["solid-true"])
+        }
+    }
+
+    @Test
+    fun realHighlightUsesShaderOnlyInNormalModeAndSnapsWithoutMotion() {
+        requireUiDragShaderApplication()
+        runComposeUiTest {
+            val currentPolicy = mutableStateOf(LiquidGlassEffectsPolicy())
+            lateinit var highlight: InteractiveHighlight
+            setContent {
+                CompositionLocalProvider(LocalLiquidGlassEffectsPolicy provides currentPolicy.value) {
+                    val policy = LocalLiquidGlassEffectsPolicy.current
+                    val scope = rememberCoroutineScope()
+                    val current = remember(scope, policy) { InteractiveHighlight(scope, { _, offset -> offset }, policy) }
+                    SideEffect { highlight = current }
+                    DisposableEffect(current) { onDispose { current.dispose() } }
+                    Box(
+                        Modifier.size(80.dp).background(Color.Red)
+                            .then(current.gestureModifier).then(current.modifier).testTag("highlight"),
+                    )
+                }
+            }
+
+            val policies = listOf(
+                LiquidGlassEffectsPolicy(),
+                LiquidGlassEffectsPolicy(reducedMotion = true),
+                LiquidGlassEffectsPolicy(reducedTransparency = true),
+                LiquidGlassEffectsPolicy(reducedMotion = true, reducedTransparency = true),
+            )
+            var previous: InteractiveHighlight? = null
+            var verifyPreviousShaderClosed: (() -> Unit)? = null
+            for (policy in policies) {
+                runOnIdle { currentPolicy.value = policy }
+                waitForIdle()
+                previous?.let {
+                    assertNotSame(it, highlight)
+                    assertTrue(it.isDisposed)
+                    assertNull(it.ownedDrawingShader)
+                }
+                verifyPreviousShaderClosed?.invoke()
+                val current = highlight
+                assertFalse(current.hasAttemptedShader)
+                onNodeWithTag("highlight").performTouchInput { down(center); moveBy(Offset(10f, 0f)) }
+                val pressedColor = captureOwnedCenterColor("highlight")
+                runOnIdle {
+                    assertTrue(current.pressProgress > .9f)
+                    if (policy.reducedMotion) {
+                        assertEquals(1f, current.pressProgress)
+                        assertEquals(Offset.Zero, current.offset)
+                        assertTrue(current.animationScope.coroutineContext[Job]!!.children.none { it.isActive })
+                    } else {
+                        assertTrue(current.offset.x > 0f)
+                    }
+                }
+                assertTrue(pressedColor.green > .05f)
+                val builder = current.ownedDrawingShader?.asSkikoRuntimeShader()
+                if (policy == LiquidGlassEffectsPolicy()) {
+                    assertFalse(assertNotNull(builder).isClosed)
+                    assertTrue(current.hasAttemptedShader)
+                } else {
+                    assertNull(builder)
+                    assertFalse(current.hasAttemptedShader)
+                }
+                onNodeWithTag("highlight").performTouchInput { up() }
+                waitForIdle()
+                assertEquals(0f, current.pressProgress, .001f)
+                verifyPreviousShaderClosed = builder?.let { { assertTrue(it.isClosed) } }
+                previous = current
+            }
+            runOnIdle { currentPolicy.value = policies.first() }
+            waitForIdle()
+            assertTrue(assertNotNull(previous).isDisposed)
+        }
+    }
+
+    @Test
+    fun reducedMotionButtonKeepsGeometryStillAndRespondsToPress() {
+        requireUiDragShaderApplication()
+        runComposeUiTest {
+            lateinit var helper: InteractiveHighlight
+            var clicks = 0
+            setContent {
+                CompositionLocalProvider(
+                    LocalLiquidGlassEffectsPolicy provides LiquidGlassEffectsPolicy(reducedMotion = true),
+                    LocalInteractiveHighlightConstructionObserver provides { helper = it },
+                ) {
+                    LiquidGlassButton(
+                        { clicks++ },
+                        Modifier.size(100.dp, 48.dp).testTag("button"),
+                        colors = LiquidGlassButtonDefaults.filledButtonColors(surfaceColor = Color.Red),
+                    ) {}
+                }
+            }
+            val button = onNodeWithTag("button")
+            val idle = captureOwnedCenterColor("button")
+            button.performTouchInput { down(center) }
+            val pressed = captureOwnedCenterColor("button")
+            runOnIdle {
+                assertEquals(0f, helper.pressProgress)
+                assertEquals(Offset.Zero, helper.offset)
+                assertFalse(helper.hasAttemptedShader)
+            }
+            assertTrue(pressed.green > idle.green)
+            button.performTouchInput { up() }
+            waitForIdle()
+            assertEquals(1, clicks)
+            assertEquals(idle, captureOwnedCenterColor("button"))
+        }
+    }
+}

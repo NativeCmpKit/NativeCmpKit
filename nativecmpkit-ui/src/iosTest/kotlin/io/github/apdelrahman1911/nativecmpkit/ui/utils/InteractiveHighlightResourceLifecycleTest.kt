@@ -50,8 +50,14 @@ class InteractiveHighlightResourceLifecycleTest {
                 setContent {
                     firstScope = rememberCallerOwnedAnimationScope(); cleanupFirstScope = firstScope
                     secondScope = rememberCallerOwnedAnimationScope(); cleanupSecondScope = secondScope
-                    first = remember(firstScope) { InteractiveHighlight(firstScope) }; cleanupFirst = first
-                    second = remember(secondScope) { InteractiveHighlight(secondScope) }; cleanupSecond = second
+                    first = remember(firstScope) {
+                        InteractiveHighlight(firstScope, { _, offset -> offset }, LiquidGlassEffectsPolicy())
+                    }
+                    cleanupFirst = first
+                    second = remember(secondScope) {
+                        InteractiveHighlight(secondScope, { _, offset -> offset }, LiquidGlassEffectsPolicy())
+                    }
+                    cleanupSecond = second
                     DisposableEffect(first, second) { onDispose { first.dispose(); second.dispose() } }
                     Row {
                         Box(Modifier.size(100.dp).background(Color.Red).then(first.gestureModifier)
@@ -137,7 +143,10 @@ class InteractiveHighlightResourceLifecycleTest {
                     scope = rememberCallerOwnedAnimationScope(); cleanupScope = scope
                     Box(Modifier.size(160.dp).testTag("root")) {
                         if (shown.value) {
-                            highlight = remember(scope) { InteractiveHighlight(scope).also { created += it } }
+                            highlight = remember(scope) {
+                                InteractiveHighlight(scope, { _, offset -> offset }, LiquidGlassEffectsPolicy())
+                                    .also { created += it }
+                            }
                             val current = highlight
                             DisposableEffect(current) { onDispose { current.dispose() } }
                             Box(Modifier.size(100.dp).background(Color.Red).then(current.gestureModifier)
