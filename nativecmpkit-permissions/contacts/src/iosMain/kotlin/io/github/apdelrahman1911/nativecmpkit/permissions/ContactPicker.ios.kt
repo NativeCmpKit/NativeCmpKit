@@ -23,7 +23,6 @@ import platform.Foundation.NSThread
 import platform.UIKit.UIAdaptivePresentationControllerDelegateProtocol
 import platform.UIKit.UIPresentationController
 import platform.UIKit.UIViewController
-import platform.UIKit.modalInPresentation
 import platform.UIKit.presentationController
 import platform.darwin.NSObject
 import platform.darwin.DISPATCH_TIME_NOW
@@ -95,7 +94,6 @@ internal class IosContactPickerLauncher(
             }
         }
         picker.delegate = request.delegate
-        picker.modalInPresentation = true
         active = request
         present(picker) {
             if (active === request && !request.presented) completeAdmission(request)

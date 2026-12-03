@@ -15,6 +15,8 @@ import java.awt.AWTError
 import java.awt.Desktop
 import java.awt.GraphicsEnvironment
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.LinkOption
 
 @ExperimentalNativeCmpKitApi
 @Composable
@@ -49,6 +51,23 @@ private val previewExtensions = setOf(
     "docx", "xlsx", "pptx", "odt", "ods", "odp",
 )
 
+private val forbiddenIntermediateExtensions = setOf(
+    "exe", "bat", "cmd", "com", "msi", "msp", "ps1", "psm1", "vbs", "vbe",
+    "js", "jse", "wsf", "wsh", "scr", "pif", "lnk", "hta", "cpl", "dll",
+    "sh", "bash", "zsh", "csh", "ksh", "command", "app", "jar", "dmg",
+    "pkg", "desktop", "run", "bin", "out", "elf", "html", "htm", "svg",
+)
+
+private fun hasAllowedPreviewName(file: File): Boolean {
+    val name = file.name
+    val parts = name.split('.')
+    if (parts.size < 2) return false
+    val ext = parts.last().lowercase()
+    if (ext !in previewExtensions) return false
+    val intermediate = parts.subList(1, parts.lastIndex)
+    return intermediate.none { it.lowercase() in forbiddenIntermediateExtensions }
+}
+
 internal fun launchDesktopPreview(
     content: PreviewContent,
     isAvailable: () -> Boolean = ::desktopPreviewAvailable,
@@ -56,15 +75,27 @@ internal fun launchDesktopPreview(
 ): PreviewResult = try {
     content.validateMimeType()
     val file = content.file.file
-    require(file.isFile && file.canRead()) { "The preview file is missing, unreadable, or a directory" }
-    val target = file.canonicalFile
-    when {
-        file.extension.lowercase() !in previewExtensions || target.extension.lowercase() !in previewExtensions ->
-            PreviewResult.Unsupported("The desktop file preview supports only recognized document and media extensions")
-        !isAvailable() -> PreviewResult.Unsupported("The desktop environment does not provide a file opener")
-        else -> {
-            open(target)
-            PreviewResult.Opened
+    val path = file.toPath()
+    if (path.any { it.toString() == ".." }) {
+        PreviewResult.Unsupported("The desktop file preview rejects paths containing parent directory traversal segments")
+    } else if (Files.isSymbolicLink(path)) {
+        PreviewResult.Unsupported("The desktop file preview does not follow symbolic links")
+    } else {
+        require(Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) && file.canRead()) {
+            "The preview file is missing, unreadable, or a directory"
+        }
+        val target = path.toRealPath().toFile()
+        require(target.isFile && target.canRead()) {
+            "The preview file is missing, unreadable, or a directory"
+        }
+        when {
+            !hasAllowedPreviewName(file) || !hasAllowedPreviewName(target) ->
+                PreviewResult.Unsupported("The desktop file preview supports only recognized document and media extensions")
+            !isAvailable() -> PreviewResult.Unsupported("The desktop environment does not provide a file opener")
+            else -> {
+                open(target)
+                PreviewResult.Opened
+            }
         }
     }
 } catch (error: UnsupportedOperationException) {

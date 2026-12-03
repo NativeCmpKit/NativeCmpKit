@@ -233,4 +233,4 @@ actual fun WebViewState.evaluateJavascriptResult(script: String, callback: (Java
     callback(result)
 }
 
-actual val WebStateSaver: Saver<WebViewState, Any> = urlReloadWebStateSaver()
+actual val WebStateSaver: Saver<WebViewState, Any> = urlReloadWebStateSaver(WebContentPlatform.Browser)

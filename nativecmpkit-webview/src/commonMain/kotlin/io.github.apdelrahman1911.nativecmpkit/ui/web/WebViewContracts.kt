@@ -112,12 +112,17 @@ internal fun restorableWebUrl(url: String?): String? = url?.takeIf {
  * loads, that content may still contain a previous URL and must not resurrect it. A known final
  * non-HTTP URL is not replaced with the old HTTP request merely to make it saveable.
  */
-internal fun WebViewState.urlForGetRestoration(): String? {
+internal fun WebViewState.urlForGetRestoration(platform: WebContentPlatform? = null): String? {
     // A plain GET on remount would bypass the loader's rejection of the original options.
     if (isCurrentRequestRejected) return null
     return restorableWebUrl(
         when (loadingState) {
-            LoadingState.Initializing -> requestedUrl ?: (content as? WebContent.Url)?.url
+            LoadingState.Initializing -> requestedUrl ?: (content as? WebContent.Url)
+                ?.takeIf { urlContent ->
+                    if (platform != null) urlContent.unsupportedOptions(platform).isEmpty()
+                    else urlContent.additionalHttpHeaders.isEmpty()
+                }
+                ?.url
             is LoadingState.Loading -> requestedUrl
             LoadingState.Finished -> lastLoadedUrl?.takeIf { it.isNotBlank() } ?: requestedUrl
         }
@@ -125,9 +130,9 @@ internal fun WebViewState.urlForGetRestoration(): String? {
 }
 
 /** Native history is unavailable: persist only an HTTP(S) GET URL, never authentication headers. */
-internal fun urlReloadWebStateSaver(): Saver<WebViewState, Any> = mapSaver(
+internal fun urlReloadWebStateSaver(platform: WebContentPlatform? = null): Saver<WebViewState, Any> = mapSaver(
     save = { state ->
-        mapOf("requestedUrl" to state.urlForGetRestoration())
+        mapOf("requestedUrl" to state.urlForGetRestoration(platform))
     },
     restore = { saved ->
         // Accept old metadata-only saves, but do not paint a stale title over a blank native view.

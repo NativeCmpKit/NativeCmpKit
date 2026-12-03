@@ -31,7 +31,13 @@ data class LiquidGlassEffectsPolicy(
     internal val usesHighlightShader: Boolean get() = usesBackdrop && animatesDeformation
 }
 
-/** Override the system preferences for Liquid Glass controls in this composition subtree. */
+/**
+ * Override the system preferences for Liquid Glass controls in this composition subtree.
+ *
+ * Custom composables that want live UIKit accessibility updates with scoped observer cleanup
+ * should call [rememberLiquidGlassEffectsPolicy]; reading this local directly reads the current
+ * override or system value without registering a notification observer on its own.
+ */
 val LocalLiquidGlassEffectsPolicy = compositionLocalWithComputedDefaultOf { systemLiquidGlassEffectsPolicy() }
 
 private val conservativeEffectsPolicy = LiquidGlassEffectsPolicy(reducedMotion = true, reducedTransparency = true)
@@ -44,8 +50,12 @@ private fun readUIKitEffectsPolicy() = LiquidGlassEffectsPolicy(
     reducedTransparency = UIAccessibilityIsReduceTransparencyEnabled(),
 )
 
+/**
+ * Observes [LocalLiquidGlassEffectsPolicy] while keeping UIKit Reduce Motion and Reduce
+ * Transparency notification observers registered for the lifetime of this composition scope.
+ */
 @Composable
-internal fun rememberLiquidGlassEffectsPolicy(): LiquidGlassEffectsPolicy {
+fun rememberLiquidGlassEffectsPolicy(): LiquidGlassEffectsPolicy {
     DisposableEffect(Unit) {
         systemEffectsPolicy.acquire()
         onDispose { systemEffectsPolicy.release() }

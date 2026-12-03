@@ -141,6 +141,55 @@ class CrossBrowserVerifyTests(unittest.TestCase):
         self.assertEqual(cmd, ["/usr/bin/safaridriver", "-p", "4444"])
         self.assertEqual(caps["alwaysMatch"]["browserName"], "safari")
 
+    def test_verify_sample_bundle_fails_when_ui_disappears_or_post_click_errors_occur(self) -> None:
+        base_canvas = {
+            "readyState": "complete",
+            "hasCanvas": True,
+            "canvasWidth": 1280,
+            "canvasHeight": 720,
+            "backingWidth": 1280,
+            "backingHeight": 720,
+            "hasHomeButtonNode": True,
+            "homeButtonCenter": {"x": 200, "y": 300},
+            "errors": [],
+        }
+
+        class FakeClient:
+            session_id = "sid"
+
+            def __init__(self, nav_state: dict, post_errors: list) -> None:
+                self.nav_state = nav_state
+                self.post_errors = post_errors
+
+            def navigate(self, url: str) -> None:
+                pass
+
+            def _req(self, method: str, path: str, body: dict | None = None) -> dict:
+                return {"value": None}
+
+            def execute_sync(self, script: str, args=None):  # noqa: ANN001
+                if "querySelector('canvas')" in script:
+                    return dict(base_canvas)
+                if "navigatedToButtons" in script:
+                    return dict(self.nav_state)
+                if "__ncSampleErrors" in script:
+                    return list(self.post_errors)
+                return None
+
+        with mock.patch("time.sleep"):
+            # Disappearing Home node without reaching destination must FAIL
+            disappeared_client = FakeClient({"homeStillThere": False, "navigatedToButtons": False}, [])
+            with mock.patch("time.monotonic", side_effect=[0.0, 0.1, 0.2, 10.0, 10.1]):
+                res = cbv.verify_sample_bundle(disappeared_client, "http://127.0.0.1:9/sample-js/", "sample-web-js")
+            self.assertFalse(res["passed"])
+            self.assertFalse(res["interaction_verified"])
+
+            # Post-click error must FAIL even if destination appeared
+            errored_client = FakeClient({"homeStillThere": False, "navigatedToButtons": True}, ["Uncaught TypeError: boom"])
+            res_err = cbv.verify_sample_bundle(errored_client, "http://127.0.0.1:9/sample-js/", "sample-web-js")
+            self.assertFalse(res_err["passed"])
+            self.assertIn("Uncaught TypeError: boom", res_err["errors"])
+
 
 if __name__ == "__main__":
     unittest.main()

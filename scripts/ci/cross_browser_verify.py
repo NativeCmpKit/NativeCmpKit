@@ -405,8 +405,11 @@ def build_driver_command_and_caps(
         driver = driver_bin or shutil.which("geckodriver")
         if not driver:
             raise RuntimeError("geckodriver not found on PATH")
+        ff_args: list[str] = []
+        if not os.environ.get("DISPLAY"):
+            ff_args.append("-headless")
         ff_opts: dict[str, Any] = {
-            "args": ["-headless"],
+            "args": ff_args,
             "prefs": {
                 "webgl.force-enabled": True,
                 "webgl.disabled": False,
@@ -448,7 +451,7 @@ def build_driver_command_and_caps(
     raise ValueError(f"Unsupported browser: {browser}")
 
 
-def verify_sample_bundle(client: WebDriverClient, url: str, label: str, wait_seconds: float = 25.0) -> dict[str, Any]:
+def verify_sample_bundle(client: WebDriverClient, url: str, label: str, wait_seconds: float = 45.0) -> dict[str, Any]:
     client.navigate(url)
     started = time.monotonic()
     client.execute_sync(
@@ -469,6 +472,7 @@ def verify_sample_bundle(client: WebDriverClient, url: str, label: str, wait_sec
             const btnRect = homeBtn ? homeBtn.getBoundingClientRect() : null;
             return {
               readyState: document.readyState,
+              webgl2: Boolean(document.createElement('canvas').getContext('webgl2')),
               hasCanvas: Boolean(canvas),
               canvasWidth: rect ? rect.width : 0,
               canvasHeight: rect ? rect.height : 0,
@@ -525,12 +529,27 @@ def verify_sample_bundle(client: WebDriverClient, url: str, label: str, wait_sec
                     """
                 )
                 interaction_detail["navState"] = nav_state
-                if nav_state and (nav_state.get("navigatedToButtons") or not nav_state.get("homeStillThere")):
+                if nav_state and nav_state.get("navigatedToButtons") is True:
                     interaction_verified = True
                     break
                 time.sleep(0.25)
         except Exception as exc:  # noqa: BLE001
             interaction_detail["error"] = str(exc)
+
+    post_errors: list[Any] = []
+    if client.session_id is not None:
+        try:
+            refreshed = client.execute_sync("return window.__ncSampleErrors || [];")
+            if isinstance(refreshed, list):
+                post_errors = refreshed
+        except Exception as exc:  # noqa: BLE001
+            post_errors = [f"post-interaction error readback failed: {exc}"]
+
+    combined_errors = list(canvas_info.get("errors", []))
+    for item in post_errors:
+        if item not in combined_errors:
+            combined_errors.append(item)
+    canvas_info["errors"] = combined_errors
 
     elapsed_ms = round((time.monotonic() - started) * 1000, 1)
     passed = (
@@ -538,7 +557,7 @@ def verify_sample_bundle(client: WebDriverClient, url: str, label: str, wait_sec
         and float(canvas_info.get("canvasWidth", 0)) > 0
         and float(canvas_info.get("canvasHeight", 0)) > 0
         and interaction_verified
-        and len(canvas_info.get("errors", [])) == 0
+        and len(combined_errors) == 0
     )
     return {
         "label": label,

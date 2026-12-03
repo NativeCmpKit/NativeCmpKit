@@ -4,6 +4,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 class OtpCodeParserTest {
     private val parser = OtpCodeParser()
@@ -27,10 +30,26 @@ class OtpCodeParserTest {
     }
 
     @Test fun acceptsCodesInParenthesesBracketsAndQuotes() {
+        assertEquals("123456", parser.parse("(123456)"))
+        assertEquals("123456", parser.parse("[123456]"))
+        assertEquals("123456", parser.parse("\"123456\""))
         assertEquals("123456", parser.parse("Your verification code is (123456)"))
         assertEquals("123456", parser.parse("Your verification code is [123456]"))
         assertEquals("123456", parser.parse("Your verification code is \"123456\""))
         assertEquals("123456", parser.parse("‘123456’ is your one-time code"))
+        assertEquals("123456", parser.parse("Code: 123-456"))
+        assertEquals("123456", parser.parse("Your verification code is 123-456."))
+        assertNull(parser.parse("Postal code: 123-456"))
+        assertNull(parser.parse("Order 123-456"))
+    }
+
+    @Test fun longMessagesParseInLinearTimeWithoutBacktrackingStalls() {
+        val longToken = "a".repeat(20_000)
+        val longWords = "hello ".repeat(3_500) + "Verification code: 482910"
+        val start = TimeSource.Monotonic.markNow()
+        assertNull(parser.parse(longToken))
+        assertEquals("482910", parser.parse(longWords))
+        assertTrue(start.elapsedNow() < 500.milliseconds, "Long OTP parsing took ${start.elapsedNow()}")
     }
 
     @Test fun respectsLengthAndCodeMode() {
