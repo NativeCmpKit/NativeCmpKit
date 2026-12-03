@@ -39,6 +39,128 @@ def sample_state(level: float, width: int, height: int, resize_count: int, actio
     }
 
 
+class MockCompiledProbe:
+    def __init__(self, native_picker: bool = False) -> None:
+        self.native_picker = native_picker
+        self.log = []
+        self.saver_overrides = {}
+        self.cookie_step_overrides = {}
+        self.picker_overrides = {}
+        self.lingering_http_only = False
+
+    def navigate(self, url: str) -> None:
+        self.url = url
+        self.log.append(("navigate", url))
+        self.button = None
+        self.clicked = None
+        self.http_only = False
+
+    def perform_actions(self, source: dict) -> None:
+        assert source["type"] == "pointer" and source["parameters"] == {"pointerType": "mouse"}
+        move, down, up = source["actions"]
+        assert (move["type"], move["origin"], move["x"], move["y"]) == ("pointerMove", "viewport", 100, 50)
+        assert type(move["x"]) is int and type(move["y"]) is int
+        assert down == {"type": "pointerDown", "button": 0} and up == {"type": "pointerUp", "button": 0}
+        self.clicked = self.button
+        self.log.append(("click", self.clicked))
+        self.running = True
+
+    def execute_sync(self, script: str, args: list | None = None):
+        if script == cbv.PROBE_BUTTON_CENTER:
+            self.button = args[0]
+            return {"x": 100, "y": 50}
+        if script == cbv.SETUP_SAVER_PICKER:
+            scenario = args[0]
+            self.picker_active = scenario.startswith("chooser-") or (scenario == "download" and self.native_picker)
+            self.log.append(("picker", scenario))
+            return self.picker_active
+        if script == "return window.__ncProbePicker;":
+            return {
+                "calls": 1, "activated": True, "bytes": list(b"NativeCmpKit-CrossBrowser-Verify-Payload"),
+                "writes": 0 if self.clicked == "probe-saver-chooser-cancel" else 1,
+                "closed": self.clicked in ("probe-saver-download", "probe-saver-chooser-success"),
+                **self.picker_overrides,
+            }
+        if script == cbv.PROBE_RESULT:
+            if not self.clicked:
+                return {"status": "ready", "scenario": None}
+            field = args[0]
+            prefix = field.removesuffix("-result") + "-"
+            assert self.clicked.startswith(prefix), (self.clicked, field)
+            scenario = self.clicked.removeprefix(prefix)
+            if self.running:
+                self.running = False
+                return {"status": "running", "scenario": scenario}
+            if field == "probe-saver-result":
+                return self.saver_result(scenario)
+            assert field == "probe-cookies-result"
+            return self.cookie_result(scenario)
+        if "Max-Age=0" in script:
+            assert args == ["nativecmpkit_probe_scoped", ["/scoped/path-a/", "/scoped/path-b/"]]
+            return None
+        raise AssertionError(f"Unexpected sync script: {script}")
+
+    def execute_async(self, script: str, args: list | None = None) -> dict:
+        assert script == cbv.FETCH_COOKIE_ENDPOINT
+        endpoint = args[0]
+        self.log.append(("fetch", endpoint))
+        current = {"srv_httponly": "opaque"} if self.http_only else {}
+        if endpoint == "/set-httponly":
+            self.http_only = True
+        elif endpoint == "/logout-httponly":
+            self.http_only = self.lingering_http_only
+        else:
+            assert endpoint == "/echo-cookies"
+        return {"cookies": current}
+
+    def saver_result(self, scenario: str) -> dict:
+        if scenario == "chooser-cancel":
+            event = {"type": "Cancelled"}
+        elif scenario == "chooser-error":
+            event = {"type": "Failed", "errorType": "FilePickerException", "errorMessage": "Could not write"}
+        elif self.picker_active:
+            event = {"type": "Saved", "fileName": "nativecmpkit-probe.txt", "mimeType": "text/plain", "size": 40}
+        else:
+            event = {"type": "DownloadStarted", "fileName": "nativecmpkit-probe.txt"}
+        return {
+            "status": "error" if scenario == "chooser-error" else "done", "scenario": scenario,
+            "capability": "SaveDestination" if self.picker_active else "DownloadOnly",
+            "events": [event], "callbackCount": 1, **self.saver_overrides.get(scenario, {}),
+        }
+
+    def cookie_result(self, scenario: str) -> dict:
+        def snapshot(cookies: dict) -> dict:
+            return {"status": "ok", "value": {
+                "url": self.url, "cookies": [{"name": name, "value": value} for name, value in cookies.items()],
+                "documentCookie": "; ".join(f"{name}={value}" for name, value in cookies.items()),
+            }}
+
+        ok = {"status": "ok"}
+        unsupported = {"status": "error", "errorType": "UnsupportedCookieOperationException"}
+        owned = {"nativecmpkit_probe_client": "nativecmpkit_round_trip"}
+        if scenario == "run":
+            steps = {
+                "beforeSet": snapshot({}), "setValid": ok, "setFutureExpiry": ok,
+                "afterSet": snapshot({**owned, "nativecmpkit_probe_expiry": "nativecmpkit_round_trip"}),
+                "setPastExpiry": ok, "afterPastExpiry": snapshot(owned),
+                "setMalformed": {"status": "error", "errorType": "IllegalArgumentException"},
+                "setHttpOnly": unsupported, "removeAllCookies": unsupported, "afterRemoveAll": snapshot(owned),
+                "removeCookiesSetByThisManager": ok, "afterRemoveOwned": snapshot({}),
+            }
+        elif scenario == "seed-paths":
+            steps = {"setPathA": ok, "setPathB": ok}
+        else:
+            assert scenario == "read-path"
+            path = urllib.parse.urlsplit(self.url).path
+            assert path in ("/scoped/path-a/", "/scoped/path-b/")
+            steps = {
+                "currentPath": snapshot({"nativecmpkit_probe_scoped": path.strip("/").split("/")[-1]}),
+                "otherPath": unsupported, "otherOrigin": unsupported,
+            }
+        steps.update(self.cookie_step_overrides.get(scenario, {}))
+        return {"status": "done", "scenario": scenario, "url": self.url, "steps": steps}
+
+
 class MockWebDriverHandler(http.server.BaseHTTPRequestHandler):
     def log_message(self, format: str, *args):  # noqa: ANN001, A002
         pass
@@ -76,13 +198,21 @@ class MockWebDriverHandler(http.server.BaseHTTPRequestHandler):
             self.server.resize_count = 0
             self.server.action = None
             self.server.page = requested.path
+            self.server.probing = query.get("nativecmpkit_probe") == ["1"]
+            if self.server.probing:
+                self.server.probe.navigate(body["url"])
         if self.path.endswith("/actions"):
-            self.server.actions.append((self.server.page, self.server.zoom, body))
-            self.server.action = body["actions"][0]["type"]
+            if self.server.probing:
+                self.server.probe.perform_actions(body["actions"][0])
+            else:
+                self.server.actions.append((self.server.page, self.server.zoom, body))
+                self.server.action = body["actions"][0]["type"]
         if self.path.endswith("/execute/sync"):
             script = body.get("script", "")
             args = body.get("args", [])
-            if "navigator.userAgent" in script:
+            if self.server.probing:
+                self._send({"value": self.server.probe.execute_sync(script, args)})
+            elif "navigator.userAgent" in script:
                 self._send({"value": "Mozilla/5.0 MockFirefox/135.0"})
             elif "__runZoomCheck" in script:
                 lvl = args[0]
@@ -107,7 +237,9 @@ class MockWebDriverHandler(http.server.BaseHTTPRequestHandler):
             return
         if self.path.endswith("/execute/async"):
             script = body.get("script", "")
-            if "__runBlobDownloadCheck" in script:
+            if self.server.probing:
+                self._send({"value": self.server.probe.execute_async(script, body.get("args", []))})
+            elif "__runBlobDownloadCheck" in script:
                 self._send({"value": {"clickDispatched": True, "immediateReadMatches": True, "revokedAfterDelay": True}})
             elif "__runCookieCheck" in script:
                 self._send({"value": {
@@ -154,13 +286,44 @@ class CrossBrowserVerifyTests(unittest.TestCase):
         with urllib.request.urlopen(f"{url}/sample-js/app.txt") as resp:
             self.assertEqual(resp.status, 200)
             self.assertEqual(resp.read(), b"public contents")
-        for path, secret in (("../dist-secret/leak.txt", b"sibling contents"), ("external.txt", b"private contents")):
-            with self.subTest(path=path):
-                with self.assertRaises(urllib.error.HTTPError) as failure:
-                    urllib.request.urlopen(f"{url}/sample-js/{path}")
-                with failure.exception as resp:
-                    self.assertIn(resp.code, (403, 404))
-                    self.assertNotIn(secret, resp.read())
+        for mount in ("/sample-js/", "/scoped/path-a/sample-js/", "/scoped/path-b/sample-js/"):
+            for path, secret in (
+                ("../dist-secret/leak.txt", b"sibling contents"),
+                ("%2e%2e/dist-secret/leak.txt", b"sibling contents"),
+                ("external.txt", b"private contents"),
+            ):
+                with self.subTest(mount=mount, path=path):
+                    with self.assertRaises(urllib.error.HTTPError) as failure:
+                        urllib.request.urlopen(f"{url}{mount}{path}")
+                    with failure.exception as resp:
+                        self.assertIn(resp.code, (403, 404))
+                        self.assertNotIn(secret, resp.read())
+
+    def test_scoped_probe_document_serves_each_bundles_relative_assets(self) -> None:
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        mounts = ("sample-js", "sample-wasm")
+        for mount in mounts:
+            dist = root / mount
+            (dist / "assets").mkdir(parents=True)
+            (dist / "index.html").write_text('<!doctype html><html><head><script src="assets/app.js"></script></head></html>')
+            (dist / "assets" / "app.js").write_bytes(mount.encode())
+        url = self.fixture_url(js_dist=root / "sample-js", wasm_dist=root / "sample-wasm")
+        for scope in ("/scoped/path-a/", "/scoped/path-b/"):
+            for mount in mounts:
+                with self.subTest(scope=scope, mount=mount):
+                    document = f"{url}{scope}?nativecmpkit_probe=1&bundle={mount}"
+                    with urllib.request.urlopen(document) as resp:
+                        html = resp.read()
+                        self.assertEqual(resp.geturl(), document)
+                        self.assertLess(html.index(f'<base href="{scope}{mount}/">'.encode()), html.index(b"<script"))
+                    asset = urllib.parse.urljoin(document, f"{scope}{mount}/assets/app.js")
+                    with urllib.request.urlopen(asset) as resp:
+                        self.assertEqual(resp.headers.get_content_type(), "application/javascript")
+                        self.assertEqual(resp.read(), mount.encode())
+            with self.assertRaises(urllib.error.HTTPError) as failure:
+                urllib.request.urlopen(f"{url}{scope}?nativecmpkit_probe=1&bundle=../sample-js")
+            with failure.exception as resp:
+                self.assertEqual(resp.code, 404)
 
     def test_sample_zoom_bootstrap_runs_before_bundle_only_on_zoomed_index_requests(self) -> None:
         dist = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -197,11 +360,99 @@ class CrossBrowserVerifyTests(unittest.TestCase):
         with browser.open(f"{url}/echo-cookies") as resp:
             self.assertEqual(json.load(resp), {"cookieHeader": "", "cookies": {}})
 
+    def test_compiled_saver_clicks_all_chromium_scenarios_and_only_fallback_elsewhere(self) -> None:
+        url = "http://127.0.0.1:9999/sample-js/index.html?nativecmpkit_probe=1"
+        for browser in ("chromium", "chrome", "firefox", "safari"):
+            with self.subTest(browser=browser):
+                chromium = browser in ("chrome", "chromium")
+                driver = MockCompiledProbe(native_picker=chromium)
+                with mock.patch.object(cbv.time, "sleep") as wait:
+                    verdict = cbv.verify_compiled_saver(driver, url, "sample:web-js", browser)
+                scenarios = ["download", "insecure-fallback"]
+                if chromium:
+                    scenarios.extend(["chooser-success", "chooser-cancel", "chooser-error"])
+                self.assertTrue(verdict["passed"], verdict)
+                self.assertEqual(list(verdict["scenarios"]), scenarios)
+                self.assertEqual(driver.log, [("navigate", url)] + [
+                    event for scenario in scenarios
+                    for event in (("picker", scenario), ("click", f"probe-saver-{scenario}"))
+                ])
+                self.assertEqual(wait.call_count, len(scenarios))
+                if chromium:
+                    self.assertTrue(verdict["scenarios"]["chooser-success"]["checks"]["written_bytes"])
+                    self.assertEqual(verdict["scenarios"]["chooser-error"]["result"]["status"], "error")
+
+    def test_compiled_saver_rejects_missing_event_or_wrong_callback_count(self) -> None:
+        for override, check in (({"events": []}, "event"), ({"callbackCount": 2}, "callback_count")):
+            with self.subTest(override=override), mock.patch.object(cbv.time, "sleep"):
+                driver = MockCompiledProbe()
+                driver.saver_overrides["insecure-fallback"] = override
+                verdict = cbv.verify_compiled_saver(driver, "http://127.0.0.1:9999/probe", "sample:web-js", "firefox")
+                fallback = verdict["scenarios"]["insecure-fallback"]
+                self.assertFalse(verdict["passed"])
+                self.assertFalse(fallback["passed"])
+                self.assertFalse(fallback["checks"][check])
+
+    def test_compiled_saver_rejects_incorrect_bytes_and_missing_activation(self) -> None:
+        driver = MockCompiledProbe(native_picker=True)
+        driver.picker_overrides = {"bytes": [0] * 40, "activated": False}
+        with mock.patch.object(cbv.time, "sleep"):
+            verdict = cbv.verify_compiled_saver(driver, "http://127.0.0.1:9999/probe", "sample:web-js", "chrome")
+        self.assertFalse(verdict["passed"])
+        checks = verdict["scenarios"]["chooser-success"]["checks"]
+        self.assertFalse(checks["written_bytes"])
+        self.assertFalse(checks["picker_called_in_user_activation"])
+
+    def test_compiled_cookies_follow_server_logout_and_real_path_navigation(self) -> None:
+        base = "http://127.0.0.1:9999"
+        driver = MockCompiledProbe()
+        with mock.patch.object(cbv.time, "sleep") as wait:
+            verdict = cbv.verify_compiled_cookies(driver, base, "sample-wasm", "sample:web-wasm")
+        self.assertTrue(verdict["passed"], verdict)
+        self.assertEqual(wait.call_count, 4)
+        self.assertEqual(driver.log, [
+            ("navigate", f"{base}/sample-wasm/index.html?nativecmpkit_probe=1"),
+            ("fetch", "/set-httponly"), ("click", "probe-cookies-run"),
+            ("fetch", "/echo-cookies"), ("fetch", "/logout-httponly"), ("fetch", "/echo-cookies"),
+            ("click", "probe-cookies-seed-paths"),
+            ("navigate", f"{base}/scoped/path-a/?nativecmpkit_probe=1&bundle=sample-wasm"),
+            ("click", "probe-cookies-read-path"),
+            ("navigate", f"{base}/scoped/path-b/?nativecmpkit_probe=1&bundle=sample-wasm"),
+            ("click", "probe-cookies-read-path"),
+        ])
+
+    def test_compiled_cookies_reject_lost_validations_or_lingering_http_only_cookie(self) -> None:
+        base = "http://127.0.0.1:9999"
+        for check in ("setMalformed", "setHttpOnly", "removeAllCookies", "http_only_removed_by_server_logout"):
+            with self.subTest(check=check), mock.patch.object(cbv.time, "sleep"):
+                driver = MockCompiledProbe()
+                if check == "http_only_removed_by_server_logout":
+                    driver.lingering_http_only = True
+                else:
+                    driver.cookie_step_overrides["run"] = {check: {"status": "ok"}}
+                verdict = cbv.verify_compiled_cookies(driver, base, "sample-js", "sample:web-js")
+                self.assertFalse(verdict["passed"])
+                self.assertFalse(verdict["checks"][check])
+
+    def test_compiled_cookies_reject_http_only_visibility_and_wrong_path_reads(self) -> None:
+        driver = MockCompiledProbe()
+        driver.cookie_step_overrides = {
+            "run": {"beforeSet": {"status": "ok", "value": {"cookies": [], "documentCookie": "srv_httponly=opaque"}}},
+            "read-path": {"otherPath": {"status": "ok", "value": {"cookies": [], "documentCookie": ""}}},
+        }
+        with mock.patch.object(cbv.time, "sleep"):
+            verdict = cbv.verify_compiled_cookies(driver, "http://127.0.0.1:9999", "sample-js", "sample:web-js")
+        self.assertFalse(verdict["passed"])
+        self.assertFalse(verdict["checks"]["beforeSet"])
+        self.assertFalse(verdict["checks"]["path-a"])
+        self.assertFalse(verdict["checks"]["path-b"])
+
     def test_run_suite_against_mock_webdriver_passes_all_checks(self) -> None:
         port = cbv.find_free_port()
         wd_server = cbv.ReusableTCPServer(("127.0.0.1", port), MockWebDriverHandler)
         wd_server.resize_count = 0
         wd_server.actions = []
+        wd_server.probe = MockCompiledProbe()
         thread = threading.Thread(target=wd_server.serve_forever, daemon=True)
         thread.start()
         try:
@@ -209,17 +460,16 @@ class CrossBrowserVerifyTests(unittest.TestCase):
             client.wait_ready(deadline_seconds=5.0)
             caps = client.start_session({"alwaysMatch": {"browserName": "firefox"}})
             self.assertEqual(caps["browserName"], "firefox")
-            report = cbv.run_suite(
-                client=client,
-                base_url="http://127.0.0.1:9999",
-                browser="firefox",
-                check_js_sample=True,
-                check_wasm_sample=True,
-            )
+            with mock.patch.object(cbv.time, "sleep"):
+                report = cbv.run_suite(client, "http://127.0.0.1:9999", "firefox", True, True)
             self.assertTrue(report["overall_passed"])
             self.assertEqual(len(report["checks"]["issue_170_zoom_focus"]["levels"]), 4)
             self.assertTrue(report["checks"]["issues_48_49_blob_saver"]["passed"])
             self.assertTrue(report["checks"]["issue_69_cookie_manager"]["passed"])
+            for name in ("compiled_saver", "compiled_cookies"):
+                probe = report["checks"][name]
+                self.assertTrue(probe["all_passed"])
+                self.assertEqual([bundle["label"] for bundle in probe["bundles"]], ["sample:web-js", "sample:web-wasm"])
             bundles = report["checks"]["showcase_samples"]["bundles"]
             self.assertEqual(len(bundles), 2)
             requested_actions = []
@@ -249,6 +499,15 @@ class CrossBrowserVerifyTests(unittest.TestCase):
                     self.assertIs(type(actions[0]["y"]), int)
                 else:
                     self.assertEqual(actions, [{"type": "keyDown", "value": "\ue007"}, {"type": "keyUp", "value": "\ue007"}])
+            for name, state in (
+                ("compiled_saver", {"saver_overrides": {"download": {"events": []}}}),
+                ("compiled_cookies", {"lingering_http_only": True}),
+            ):
+                with self.subTest(name=name), mock.patch.multiple(wd_server.probe, **state), mock.patch.object(cbv.time, "sleep"):
+                    failed = cbv.run_suite(client, "http://127.0.0.1:9999", "firefox", True, False)
+                self.assertFalse(failed["overall_passed"])
+                self.assertFalse(failed["checks"][name]["all_passed"])
+                self.assertTrue(failed["checks"]["showcase_samples"]["passed"])
             client.close()
         finally:
             wd_server.shutdown()
@@ -264,7 +523,9 @@ class CrossBrowserVerifyTests(unittest.TestCase):
         client = cbv.WebDriverClient("http://127.0.0.1:9")
         client.session_id = "sid"
         with mock.patch.object(client, "_req", return_value={"value": True}) as request, \
-                mock.patch.object(cbv, "verify_sample_bundle", return_value={"passed": True}) as sample:
+                mock.patch.object(cbv, "verify_sample_bundle", return_value={"passed": True}) as sample, \
+                mock.patch.object(cbv, "verify_compiled_saver", return_value={"passed": True}), \
+                mock.patch.object(cbv, "verify_compiled_cookies", return_value={"passed": True}):
             responses = [True, "Safari", *([{"aligned": True}] * 4), {"detached": True}, []]
             with mock.patch.object(client, "execute_sync", side_effect=responses), \
                     mock.patch.object(client, "execute_async", return_value={}):

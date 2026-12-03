@@ -8,8 +8,8 @@ Uses Python's standard library only (no pip installs, no external dependencies) 
 
 Verifies:
 1. #170 Browser zoom (80%, 100%, 125%, 200%) & iframe alignment/hit-testing/focus/disposal
-2. #48 (IO-011) & #49 (IO-012) Web Saver download initiation & deferred Blob URL revocation
-3. #69 (NATIVE-011) Browser CookieManager (session/expiry/deletion/path & HttpOnly invisibility)
+2. #48 (IO-011) & #49 (IO-012) Compiled saver outcomes and harness Blob URL retention
+3. #69 (NATIVE-011) Compiled CookieManager behavior and server-observed HttpOnly logout
 4. Live Showcase Web JS & WasmJS bundle load, canvas mount, zero uncaught errors, and input
 """
 
@@ -37,6 +37,10 @@ from typing import Any
 ZOOM_LEVELS = (0.8, 1.0, 1.25, 2.0)
 SAMPLE_ZOOM_LEVELS = (0.5, 1.0, 1.5, 2.0)
 HTTP_ONLY_COOKIE = "srv_httponly=opaque; HttpOnly; Path=/"
+COOKIE_SCOPE_PATHS = ("/scoped/path-a/", "/scoped/path-b/")
+PROBE_QUERY = "nativecmpkit_probe=1"
+SAVER_FILE_NAME = "nativecmpkit-probe.txt"
+SAVER_PAYLOAD = b"NativeCmpKit-CrossBrowser-Verify-Payload"
 SAMPLE_BOOTSTRAP = """
 <script>
 (() => {
@@ -281,6 +285,7 @@ class ReusableTCPServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
 
 def start_fixture_server(js_dist: Path | None, wasm_dist: Path | None) -> tuple[ReusableTCPServer, int]:
     port = find_free_port()
+    distributions = {"sample-js": js_dist, "sample-wasm": wasm_dist}
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:
@@ -297,7 +302,9 @@ def start_fixture_server(js_dist: Path | None, wasm_dist: Path | None) -> tuple[
             self.end_headers()
             self.wfile.write(data)
 
-        def _serve_dir(self, root: Path, rel_path: str, zoom: str | None) -> None:
+        def _serve_dir(
+            self, root: Path, rel_path: str, zoom: str | None, *, base_href: str = ""
+        ) -> None:
             clean = rel_path.lstrip("/") or "index.html"
             target = (root / clean).resolve()
             root_resolved = root.resolve()
@@ -312,14 +319,16 @@ def start_fixture_server(js_dist: Path | None, wasm_dist: Path | None) -> tuple[
                 mime, _ = mimetypes.guess_type(target.name)
                 mime = mime or "application/octet-stream"
             data = target.read_bytes()
+            prefix_html = f'<base href="{base_href}">' if base_href else ""
             if clean == "index.html" and zoom in {str(level) for level in SAMPLE_ZOOM_LEVELS}:
-                bootstrap = SAMPLE_BOOTSTRAP.replace("ZOOM_LEVEL", zoom).encode("utf-8")
+                prefix_html += SAMPLE_BOOTSTRAP.replace("ZOOM_LEVEL", zoom)
+            if prefix_html:
                 # Start collecting errors before the sample's first script runs.
                 head = re.search(rb"<head(?:\s[^>]*)?>", data, re.IGNORECASE)
                 doctype = re.match(rb"\s*<!doctype[^>]*>", data, re.IGNORECASE)
                 prefix = head or doctype
                 offset = prefix.end() if prefix else 0
-                data = data[:offset] + bootstrap + data[offset:]
+                data = data[:offset] + prefix_html.encode("utf-8") + data[offset:]
             self._send_bytes(200, mime, data)
 
         def _echo_cookies(self, set_cookie: str | None = None) -> None:
@@ -335,7 +344,8 @@ def start_fixture_server(js_dist: Path | None, wasm_dist: Path | None) -> tuple[
 
         def do_GET(self) -> None:
             path, _, query = self.path.partition("?")
-            zoom = urllib.parse.parse_qs(query).get("nc_verify_zoom", [None])[0]
+            params = urllib.parse.parse_qs(query)
+            zoom = params.get("nc_verify_zoom", [None])[0]
             if path == "/harness.html":
                 self._send_bytes(
                     200,
@@ -345,20 +355,26 @@ def start_fixture_server(js_dist: Path | None, wasm_dist: Path | None) -> tuple[
                 )
             elif path == "/frame.html":
                 self._send_bytes(200, "text/html; charset=utf-8", FRAME_HTML.encode("utf-8"))
-            elif path in ("/echo-cookies", "/scoped/path-a/", "/scoped/path-b/"):
+            elif path in COOKIE_SCOPE_PATHS and params.get("nativecmpkit_probe") == ["1"]:
+                bundle = params.get("bundle", [""])[0]
+                if (root := distributions.get(bundle)) is not None:
+                    # Keep the document at the exact cookie path and namespace its relative assets.
+                    self._serve_dir(root, "index.html", None, base_href=f"{path}{bundle}/")
+                else:
+                    self._send_bytes(404, "text/plain; charset=utf-8", b"Not Found")
+            elif path == "/echo-cookies" or path in COOKIE_SCOPE_PATHS:
                 self._echo_cookies()
             elif path == "/set-httponly":
                 self._echo_cookies(HTTP_ONLY_COOKIE)
             elif path == "/logout-httponly":
                 self._echo_cookies("srv_httponly=; HttpOnly; Path=/; Max-Age=0")
-            elif js_dist is not None and (path == "/sample-js" or path.startswith("/sample-js/")):
-                rel = path[len("/sample-js"):]
-                self._serve_dir(js_dist, rel, zoom)
-            elif wasm_dist is not None and (path == "/sample-wasm" or path.startswith("/sample-wasm/")):
-                rel = path[len("/sample-wasm"):]
-                self._serve_dir(wasm_dist, rel, zoom)
             else:
-                self._send_bytes(404, "text/plain; charset=utf-8", b"Not Found")
+                scope = next((scope for scope in COOKIE_SCOPE_PATHS if path.startswith(scope)), "/")
+                bundle, _, asset = path[len(scope):].partition("/")
+                if (root := distributions.get(bundle)) is not None:
+                    self._serve_dir(root, asset, zoom)
+                else:
+                    self._send_bytes(404, "text/plain; charset=utf-8", b"Not Found")
 
     server = ReusableTCPServer(("127.0.0.1", port), Handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -457,6 +473,17 @@ class WebDriverClient:
             except Exception:  # noqa: BLE001
                 pass
             self.session_id = None
+
+
+def perform_trusted_click(client: WebDriverClient, x: int, y: int) -> None:
+    client.perform_actions({
+        "type": "pointer", "id": "mouse", "parameters": {"pointerType": "mouse"},
+        "actions": [
+            {"type": "pointerMove", "origin": "viewport", "duration": 0, "x": int(x), "y": int(y)},
+            {"type": "pointerDown", "button": 0},
+            {"type": "pointerUp", "button": 0},
+        ],
+    })
 
 
 def build_driver_command_and_caps(
@@ -662,14 +689,7 @@ def verify_sample_level(
 
         center = resized["homeButtonCenter"]
         detail["attempted"] = True
-        client.perform_actions({
-            "type": "pointer", "id": "mouse", "parameters": {"pointerType": "mouse"},
-            "actions": [
-                {"type": "pointerMove", "origin": "viewport", "duration": 0, "x": center["x"], "y": center["y"]},
-                {"type": "pointerDown", "button": 0},
-                {"type": "pointerUp", "button": 0},
-            ],
-        })
+        perform_trusted_click(client, center["x"], center["y"])
         pointer = wait_for_sample_state(client, min(deadline, time.monotonic() + 8), buttons_open)
         detail["navState"] = {
             "homeStillThere": pointer.get("hasHomeButtonNode", False),
@@ -757,6 +777,252 @@ def verify_sample_bundle(
     }
 
 
+PROBE_RESULT = """
+const result = document.getElementById(arguments[0]);
+return result && result.textContent ? JSON.parse(result.textContent) : null;
+"""
+
+PROBE_BUTTON_CENTER = """
+const button = document.getElementById(arguments[0]);
+if (!button || button.disabled) return null;
+button.scrollIntoView({block: 'center', inline: 'center'});
+const rect = button.getBoundingClientRect();
+const x = Math.floor(rect.left + rect.width / 2);
+const y = Math.floor(rect.top + rect.height / 2);
+return button.contains(document.elementFromPoint(x, y)) ? {x, y} : null;
+"""
+
+
+def wait_for_probe_result(
+    client: WebDriverClient, probe: str, scenario: str | None, wait_seconds: float
+) -> dict[str, Any]:
+    result_id = f"probe-{probe}-result"
+    statuses = {"ready"} if scenario is None else {"done", "error"}
+    deadline = time.monotonic() + wait_seconds
+    while True:
+        result = client.execute_sync(PROBE_RESULT, [result_id])
+        if isinstance(result, dict) and result.get("scenario") == scenario and result.get("status") in statuses:
+            return result
+        if time.monotonic() >= deadline:
+            raise RuntimeError(f"Timed out waiting for #{result_id} ({scenario or 'ready'}); last result: {result!r}")
+        time.sleep(0.2)
+
+
+def click_probe(
+    client: WebDriverClient, probe: str, scenario: str, wait_seconds: float
+) -> dict[str, Any]:
+    button_id = f"probe-{probe}-{scenario}"
+    center = client.execute_sync(PROBE_BUTTON_CENTER, [button_id])
+    if not center:
+        raise RuntimeError(f"#{button_id} is missing, disabled, or outside the clickable viewport")
+    perform_trusted_click(client, center["x"], center["y"])
+    return wait_for_probe_result(client, probe, scenario, wait_seconds)
+
+
+SETUP_SAVER_PICKER = """
+const scenario = arguments[0];
+const picker = window.__ncProbePicker = {calls: 0, activated: false, writes: 0, bytes: [], closed: false};
+const available = typeof window.showSaveFilePicker === 'function' && window.isSecureContext;
+if (scenario === 'insecure-fallback') {
+  if (typeof window.showSaveFilePicker === 'function') {
+    Object.defineProperty(window, 'showSaveFilePicker', {configurable: true, value: undefined});
+  }
+  return false;
+}
+// Preserve the default capability without opening an unattended OS dialog.
+if (scenario === 'download' && !available) return false;
+const mock = async ({suggestedName}) => {
+  picker.calls++;
+  picker.activated = navigator.userActivation?.isActive === true;
+  if (scenario === 'chooser-cancel') throw new DOMException('Aborted', 'AbortError');
+  const chunks = [];
+  return {
+    createWritable: async () => ({
+      write: async (chunk) => {
+        picker.writes++;
+        if (scenario === 'chooser-error') throw new Error('probe write failed');
+        chunks.push(chunk);
+        picker.bytes.push(...new Uint8Array(await chunk.arrayBuffer()));
+      },
+      close: async () => { picker.closed = true; },
+      abort: async () => {},
+    }),
+    getFile: async () => new File(chunks, suggestedName, {type: chunks[0].type}),
+  };
+};
+Object.defineProperty(window, 'showSaveFilePicker', {configurable: true, value: mock});
+return true;
+"""
+
+
+def verify_compiled_saver(
+    client: WebDriverClient, url: str, label: str, browser: str, wait_seconds: float = 30.0
+) -> dict[str, Any]:
+    scenarios = ["download", "insecure-fallback"]
+    if browser in {"chrome", "chromium"}:
+        scenarios.extend(["chooser-success", "chooser-cancel", "chooser-error"])
+    evidence: dict[str, Any] = {"label": label, "url": url, "passed": False, "scenarios": {}}
+    try:
+        client.navigate(url)
+        wait_for_probe_result(client, "saver", None, wait_seconds)
+    except Exception as exc:
+        evidence["error"] = str(exc)
+        return evidence
+
+    for scenario in scenarios:
+        detail: dict[str, Any] = {"passed": False}
+        evidence["scenarios"][scenario] = detail
+        try:
+            picker_active = client.execute_sync(SETUP_SAVER_PICKER, [scenario])
+            detail["result"] = result = click_probe(client, "saver", scenario, wait_seconds)
+            expected_event = {
+                "insecure-fallback": "DownloadStarted", "chooser-success": "Saved",
+                "chooser-cancel": "Cancelled", "chooser-error": "Failed",
+            }.get(scenario, "Saved" if picker_active else "DownloadStarted")
+            expected_status = "error" if expected_event == "Failed" else "done"
+            expected_capability = "SaveDestination" if picker_active else "DownloadOnly"
+            events = result.get("events", [])
+            event = events[0] if len(events) == 1 else {}
+            checks = {
+                "status": result.get("status") == expected_status,
+                "capability": result.get("capability") == expected_capability,
+                "callback_count": type(result.get("callbackCount")) is int and result["callbackCount"] == 1,
+                "event": event.get("type") == expected_event,
+            }
+            if expected_event in {"Saved", "DownloadStarted"}:
+                checks["file_name"] = event.get("fileName") == SAVER_FILE_NAME
+            if expected_event == "Failed":
+                checks["error_metadata"] = bool(event.get("errorType") and event.get("errorMessage"))
+            if picker_active or scenario.startswith("chooser-"):
+                detail["picker"] = picker = client.execute_sync("return window.__ncProbePicker;")
+                checks["picker_called_in_user_activation"] = (
+                    picker.get("calls") == 1 and picker.get("activated") is True
+                )
+            if expected_event == "Saved":
+                checks["file_metadata"] = event.get("size") == len(SAVER_PAYLOAD) and event.get("mimeType") == "text/plain"
+                checks["written_bytes"] = picker.get("closed") is True and picker.get("bytes") == list(SAVER_PAYLOAD)
+            if scenario == "chooser-error":
+                checks["write_attempted"] = picker.get("writes") == 1 and picker.get("closed") is False
+            detail["checks"] = checks
+            detail["passed"] = all(checks.values())
+        except Exception as exc:
+            detail["error"] = str(exc)
+    evidence["passed"] = all(detail["passed"] for detail in evidence["scenarios"].values())
+    return evidence
+
+
+FETCH_COOKIE_ENDPOINT = """
+const done = arguments[arguments.length - 1];
+fetch(arguments[0], {credentials: 'include'}).then(response => {
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  return response.json();
+}).then(done, error => done({error: String(error)}));
+"""
+
+
+def fetch_cookie_endpoint(client: WebDriverClient, endpoint: str) -> dict[str, Any]:
+    result = client.execute_async(FETCH_COOKIE_ENDPOINT, [endpoint])
+    if not isinstance(result, dict) or not isinstance(result.get("cookies"), dict):
+        raise RuntimeError(f"{endpoint} did not return a cookie receipt: {result!r}")
+    return result
+
+
+def cookie_snapshot_matches(steps: dict[str, Any], step: str, expected: dict[str, list[str]]) -> bool:
+    snapshot = steps.get(step, {})
+    if snapshot.get("status") != "ok" or not isinstance(snapshot.get("value"), dict):
+        return False
+    value = snapshot["value"]
+    cookies, document_cookie = value.get("cookies"), value.get("documentCookie")
+    if not isinstance(cookies, list) or not isinstance(document_cookie, str):
+        return False
+    document_entries = [entry.strip().partition("=") for entry in document_cookie.split(";")]
+    return all(
+        [cookie.get("value") for cookie in cookies if cookie.get("name") == name] == values
+        and [value for key, sep, value in document_entries if sep and key == name] == values
+        for name, values in expected.items()
+    )
+
+
+def cookie_step_failed(steps: dict[str, Any], step: str, error_type: str) -> bool:
+    result = steps.get(step, {})
+    return result.get("status") == "error" and result.get("errorType") == error_type
+
+
+def verify_compiled_cookies(
+    client: WebDriverClient, base_url: str, bundle: str, label: str, wait_seconds: float = 30.0
+) -> dict[str, Any]:
+    url = f"{base_url}/{bundle}/index.html?{PROBE_QUERY}"
+    evidence: dict[str, Any] = {"label": label, "url": url, "passed": False, "checks": {}, "paths": {}}
+    checks = evidence["checks"]
+    server: dict[str, Any] = {}
+    evidence["server"] = server
+    client_cookie = "nativecmpkit_probe_client"
+    expiry_cookie = "nativecmpkit_probe_expiry"
+    scoped_cookie = "nativecmpkit_probe_scoped"
+    http_only = "srv_httponly"
+    round_trip = ["nativecmpkit_round_trip"]
+    unsupported = "UnsupportedCookieOperationException"
+    stage = "round trip"
+    try:
+        client.navigate(url)
+        wait_for_probe_result(client, "cookies", None, wait_seconds)
+        server["set"] = fetch_cookie_endpoint(client, "/set-httponly")
+        evidence["run"] = run = click_probe(client, "cookies", "run", wait_seconds)
+        server["before_logout"] = fetch_cookie_endpoint(client, "/echo-cookies")
+        server["logout"] = fetch_cookie_endpoint(client, "/logout-httponly")
+        server["after_logout"] = fetch_cookie_endpoint(client, "/echo-cookies")
+        checks["http_only_survives_client_removal"] = server["before_logout"]["cookies"].get(http_only) == "opaque"
+        checks["http_only_removed_by_server_logout"] = http_only not in server["after_logout"]["cookies"]
+        steps = run.get("steps", {})
+        checks.update({
+            "run_completed": run.get("status") == "done",
+            "beforeSet": cookie_snapshot_matches(steps, "beforeSet", {http_only: [], client_cookie: [], expiry_cookie: []}),
+            "setValid": steps.get("setValid", {}).get("status") == "ok",
+            "setFutureExpiry": steps.get("setFutureExpiry", {}).get("status") == "ok",
+            "afterSet": cookie_snapshot_matches(steps, "afterSet", {client_cookie: round_trip, expiry_cookie: round_trip}),
+            "setPastExpiry": steps.get("setPastExpiry", {}).get("status") == "ok",
+            "afterPastExpiry": cookie_snapshot_matches(steps, "afterPastExpiry", {client_cookie: round_trip, expiry_cookie: []}),
+            "setMalformed": cookie_step_failed(steps, "setMalformed", "IllegalArgumentException"),
+            "setHttpOnly": cookie_step_failed(steps, "setHttpOnly", unsupported),
+            "removeAllCookies": cookie_step_failed(steps, "removeAllCookies", unsupported),
+            "afterRemoveAll": cookie_snapshot_matches(steps, "afterRemoveAll", {client_cookie: round_trip, expiry_cookie: []}),
+            "removeCookiesSetByThisManager": steps.get("removeCookiesSetByThisManager", {}).get("status") == "ok",
+            "afterRemoveOwned": cookie_snapshot_matches(steps, "afterRemoveOwned", {client_cookie: [], expiry_cookie: [], http_only: []}),
+        })
+
+        stage = "seed path cookies"
+        # The two bundle runs share a cookie jar. Clear earlier path fixtures before seeding.
+        client.execute_sync("""
+            for (const path of arguments[1]) {
+              document.cookie = arguments[0] + '=; Path=' + path + '; Max-Age=0';
+            }
+        """, [scoped_cookie, list(COOKIE_SCOPE_PATHS)])
+        evidence["seed"] = seed = click_probe(client, "cookies", "seed-paths", wait_seconds)
+        checks["seed_paths"] = seed.get("status") == "done" and all(
+            seed.get("steps", {}).get(step, {}).get("status") == "ok" for step in ("setPathA", "setPathB")
+        )
+        for path in COOKIE_SCOPE_PATHS:
+            stage = path
+            name = path.strip("/").rsplit("/", 1)[-1]
+            path_url = f"{base_url}{path}?{PROBE_QUERY}&bundle={bundle}"
+            client.navigate(path_url)
+            wait_for_probe_result(client, "cookies", None, wait_seconds)
+            evidence["paths"][name] = read = click_probe(client, "cookies", "read-path", wait_seconds)
+            steps = read.get("steps", {})
+            checks[name] = (
+                read.get("status") == "done"
+                and urllib.parse.urlsplit(read.get("url", "")).path == path
+                and cookie_snapshot_matches(steps, "currentPath", {scoped_cookie: [name]})
+                and cookie_step_failed(steps, "otherPath", unsupported)
+                and cookie_step_failed(steps, "otherOrigin", unsupported)
+            )
+    except Exception as exc:
+        evidence["error"] = f"{stage}: {exc}"
+        return evidence
+    evidence["passed"] = all(checks.values())
+    return evidence
+
+
 def run_suite(
     client: WebDriverClient,
     base_url: str,
@@ -810,14 +1076,22 @@ def run_suite(
 
     harness_errors = client.execute_sync("return window.__errors || [];")
 
-    # 4. Showcase Web JS / WasmJS bundles (optional)
+    # 4. Showcase and compiled verification probes in the supplied bundles.
     samples: list[dict[str, Any]] = []
-    if check_js_sample:
+    compiled_saver: list[dict[str, Any]] = []
+    compiled_cookies: list[dict[str, Any]] = []
+    for enabled, bundle, label, focus_canvas in (
+        (check_js_sample, "sample-js", "sample:web-js", browser == "safari"),
+        (check_wasm_sample, "sample-wasm", "sample:web-wasm", False),
+    ):
+        if not enabled:
+            continue
+        url = f"{base_url}/{bundle}/index.html"
         samples.append(verify_sample_bundle(
-            client, f"{base_url}/sample-js/index.html", "sample:web-js", focus_canvas=browser == "safari"
+            client, url, label, focus_canvas=focus_canvas
         ))
-    if check_wasm_sample:
-        samples.append(verify_sample_bundle(client, f"{base_url}/sample-wasm/index.html", "sample:web-wasm"))
+        compiled_saver.append(verify_compiled_saver(client, f"{url}?{PROBE_QUERY}", label, browser))
+        compiled_cookies.append(verify_compiled_cookies(client, base_url, bundle, label))
 
     harness_zoom_ok = all(
         r.get("aligned") and r.get("hitMatchesIframe") and r.get("focusHeld") and r.get("focusReturnedToCanvas")
@@ -841,7 +1115,11 @@ def run_suite(
     )
 
     samples_ok = all(s.get("passed") for s in samples)
-    overall_passed = harness_zoom_ok and blob_ok and cookie_ok and samples_ok and len(harness_errors) == 0
+    compiled_saver_ok = all(s["passed"] for s in compiled_saver)
+    compiled_cookies_ok = all(c["passed"] for c in compiled_cookies)
+    overall_passed = all((
+        harness_zoom_ok, blob_ok, cookie_ok, samples_ok, compiled_saver_ok, compiled_cookies_ok, not harness_errors,
+    ))
 
     return {
         "browser": browser,
@@ -855,6 +1133,8 @@ def run_suite(
             "issues_48_49_blob_saver": {"passed": blob_ok, "result": blob_check},
             "issue_69_cookie_manager": {"passed": cookie_ok, "result": cookie_check},
             "showcase_samples": {"passed": samples_ok, "bundles": samples},
+            "compiled_saver": {"all_passed": compiled_saver_ok, "bundles": compiled_saver},
+            "compiled_cookies": {"all_passed": compiled_cookies_ok, "bundles": compiled_cookies},
         },
         "harness_errors": harness_errors,
     }
