@@ -4,6 +4,8 @@ package io.github.apdelrahman1911.nativecmpkit.camerapicker
 import androidx.compose.runtime.*
 import io.github.apdelrahman1911.nativecmpkit.io.KmpFile
 
+actual val isCameraPickerSupported: Boolean get() = false
+
 @Composable
 actual fun rememberCameraPickerLauncher(onResult: (KmpFile) -> Unit): CameraPickerLauncher =
     rememberCameraPickerResultLauncher { if (it is CameraPickerResult.Captured) onResult(it.file) }

@@ -5,6 +5,13 @@ import androidx.compose.runtime.Composable
 import io.github.apdelrahman1911.nativecmpkit.io.KmpFile
 
 
+/**
+ * Whether this platform has a camera picker implementation. This is true on Android and iOS
+ * and false on desktop and web. It does not check hardware, permission or presenter availability.
+ * Use [rememberCameraPickerResultLauncher] for the outcome of a specific launch.
+ */
+expect val isCameraPickerSupported: Boolean
+
 interface CameraPickerLauncher {
     fun launch()
 }

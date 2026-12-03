@@ -3,6 +3,7 @@ package io.github.apdelrahman1911.nativecmpkit.camerapicker
 import android.app.Application
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Looper
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,7 +15,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.LooperMode
 import java.io.File
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
 import kotlin.test.*
 
 /** Real library code, Android host services and cache files, with an external-camera result driver.
@@ -86,6 +90,97 @@ class AndroidCameraRequestTest {
             owner(state, ResultDriver()) {}.handleResult(false)
             assertTrue(unrelated.exists())
         } finally { unrelated.delete() }
+    }
+
+    @Test fun mismatchedSavedUriCannotCancelAnotherRequestsOutput() {
+        cameraAvailable()
+        val first = CameraRequestState()
+        val second = CameraRequestState()
+        val firstOwner = owner(first, ResultDriver()) {}
+        val secondOwner = owner(second, ResultDriver()) {}
+        firstOwner.launch()
+        secondOwner.launch()
+        val request = assertNotNull(first.pending)
+        val other = assertNotNull(second.pending)
+        val otherOutput = File(other.ownedPath)
+        val expected = byteArrayOf(2, 4, 6)
+        try {
+            otherOutput.writeBytes(expected)
+            val results = mutableListOf<CameraPickerResult>()
+            val mismatched = CameraRequestState(request.copy(ownedPath = other.ownedPath))
+            owner(mismatched, ResultDriver(), results::add).handleResult(false)
+            assertEquals(CameraPickerResult.Cancelled, results.single())
+            assertNull(mismatched.pending)
+            assertTrue(File(request.ownedPath).isFile)
+            assertContentEquals(expected, otherOutput.readBytes())
+        } finally {
+            firstOwner.handleResult(false)
+            secondOwner.handleResult(false)
+        }
+    }
+
+    @Test @LooperMode(LooperMode.Mode.PAUSED)
+    fun offMainLaunchAndResultDispatchToMainAndDisposedOwnerIgnoresQueuedWork() {
+        cameraAvailable()
+        val state = CameraRequestState()
+        val driver = ResultDriver { assertSame(Looper.getMainLooper(), Looper.myLooper()) }
+        val results = mutableListOf<CameraPickerResult>()
+        val launcher = owner(state, driver) {
+            assertSame(Looper.getMainLooper(), Looper.myLooper())
+            results += it
+        }
+        val main = shadowOf(Looper.getMainLooper())
+        offMain { launcher.launch() }
+        assertTrue(driver.launched.isEmpty())
+        main.idle()
+        val output = File(assertNotNull(state.pending).ownedPath)
+        try {
+            offMain { launcher.handleResult(false) }
+            assertTrue(results.isEmpty())
+            main.idle()
+            assertEquals(CameraPickerResult.Cancelled, results.single())
+            assertFalse(output.exists())
+
+            offMain {
+                launcher.launch()
+                launcher.handleResult(true)
+            }
+            launcher.dispose(false)
+            main.idle()
+            assertEquals(1, driver.launched.size)
+            assertEquals(1, results.size)
+            assertNull(state.pending)
+        } finally {
+            output.delete()
+        }
+    }
+
+    @Test fun noCameraReturnsUnavailableAndDoesNotStartActivity() {
+        shadowOf(application.packageManager).setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, false)
+        val results = mutableListOf<CameraPickerResult>()
+        val driver = ResultDriver()
+        assertTrue(isCameraPickerSupported)
+        owner(CameraRequestState(), driver, results::add).launch()
+        assertIs<CameraPickerResult.Unavailable>(results.single())
+        assertTrue(driver.launched.isEmpty())
+    }
+
+    @Test fun securityExceptionReportsPermissionAndCleansOnlyFailedLaunchOutput() {
+        cameraAvailable()
+        val state = CameraRequestState()
+        val results = mutableListOf<CameraPickerResult>()
+        val before = File(application.cacheDir, "nativecmpkit-camera").listFiles().orEmpty().toSet()
+        val driver = ResultDriver { throw SecurityException("synthetic permission denial") }
+        owner(state, driver, results::add).launch()
+        assertEquals(CameraFailureReason.Permission, assertIs<CameraPickerResult.Failed>(results.single()).reason)
+        assertNull(state.pending)
+        assertEquals(before, File(application.cacheDir, "nativecmpkit-camera").listFiles().orEmpty().toSet())
+    }
+
+    private fun offMain(action: () -> Unit) {
+        val task = FutureTask<Unit> { action() }
+        Thread(task).start()
+        task.get(5, TimeUnit.SECONDS)
     }
 
     @Test @Config(sdk = [34]) fun missingFileProviderIsAConfigurationFailureNotACrash() {

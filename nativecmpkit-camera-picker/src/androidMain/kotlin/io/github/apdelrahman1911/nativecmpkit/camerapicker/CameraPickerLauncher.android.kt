@@ -77,11 +77,11 @@ internal class CameraPickerLauncherAndroidImpl(
     fun handleResult(success: Boolean) = onMain {
         if (disposed) return@onMain
         val pending = request.takePending() ?: return@onMain // duplicates/stale registry results
-        val file = ownedFile(pending.ownedPath)
+        val file = ownedFile(pending)
         val result = when {
-            !success -> { deleteOwnedFile(pending.ownedPath); CameraPickerResult.Cancelled }
+            !success -> { file?.delete(); CameraPickerResult.Cancelled }
             file == null || !file.isFile || file.length() == 0L -> {
-                deleteOwnedFile(pending.ownedPath)
+                file?.delete()
                 CameraPickerResult.Failed(CameraFailureReason.Io, "The camera did not produce a readable non-empty output")
             }
             else -> CameraPickerResult.Captured(KmpFile(Uri.parse(pending.uri)))
@@ -101,10 +101,30 @@ internal class CameraPickerLauncherAndroidImpl(
     }
 
     private fun ownedFile(path: String): File? = try {
-        val file = File(path).canonicalFile
+        val candidate = File(path)
+        val file = candidate.canonicalFile
         val directory = File(context.cacheDir, CAMERA_DIRECTORY).canonicalFile
-        file.takeIf { it.parentFile == directory && it.name.startsWith("capture-") && it.name.endsWith(".jpg") }
+        file.takeIf {
+            it == File(directory, candidate.name) && candidate.parentFile?.canonicalFile == directory &&
+                it.name.startsWith("capture-") && it.name.endsWith(".jpg")
+        }
     } catch (_: IOException) { null }
+
+    private fun ownedFile(request: PendingCameraCapture): File? {
+        val file = ownedFile(request.ownedPath) ?: return null
+        val uri = Uri.parse(request.uri)
+        val authority = uri.authority ?: return null
+        // A restored path and URI must still identify the same output. Current options can
+        // change in flight, so derive the authority from the admitted request.
+        val expectedUri = try {
+            FileProvider.getUriForFile(context, authority, file)
+        } catch (_: IllegalArgumentException) {
+            return null
+        } catch (_: SecurityException) {
+            return null
+        }
+        return file.takeIf { uri == expectedUri }
+    }
 
     private fun deleteOwnedFile(path: String) { ownedFile(path)?.delete() }
 }
@@ -128,6 +148,8 @@ internal fun Context.retainCameraRequestForActivityRestoration(): Boolean {
     return activity.isChangingConfigurations || activity.isDestroyed ||
         (activity as? LifecycleOwner)?.lifecycle?.currentState == Lifecycle.State.DESTROYED
 }
+
+actual val isCameraPickerSupported: Boolean get() = true
 
 @Composable
 actual fun rememberCameraPickerLauncher(onResult: (KmpFile) -> Unit): CameraPickerLauncher =
