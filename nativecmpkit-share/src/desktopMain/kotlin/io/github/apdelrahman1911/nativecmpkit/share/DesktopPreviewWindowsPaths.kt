@@ -209,10 +209,15 @@ private fun windowsPreviewSddlRejectionReason(
     val header = sddlHeader.matchEntire(sddl.substring(0, start)) ?: return "invalid-header"
     val daclFlags = daclFlag.findAll(header.groupValues[3]).map { it.value }.toList()
     if (daclFlags.size != daclFlags.toSet().size) return "duplicate-dacl-flag"
-    val owner = canonicalSid(header.groupValues[1]) ?: return "invalid-owner"
+    val processSidAliases = buildMap {
+        if (processSid.startsWith("S-1-5-21-") && processSid.endsWith("-500")) {
+            put("LA", processSid)
+        }
+    }
+    val owner = canonicalSid(header.groupValues[1], processSidAliases) ?: return "invalid-owner"
     val trusted = systemSids + processSid + TRUSTED_INSTALLER_SID
     if (owner !in trusted) return "untrusted-owner"
-    if (header.groups[2]?.let { canonicalSid(it.value) == null } == true) return "invalid-group"
+    if (header.groups[2]?.let { canonicalSid(it.value, processSidAliases) == null } == true) return "invalid-group"
     val allowedWriters = if (requireOwnerOnly) systemSids + owner + processSid else trusted
     val allowedAncestorMask = READ_TRAVERSE_MASK or WINDOWS_CREATION_MASK
 
@@ -230,7 +235,7 @@ private fun windowsPreviewSddlRejectionReason(
         if (flags.size * 2 != fields[1].length) return "duplicate-ace-flag"
         val rights = fields[2]
         val mask = sddlRightsMask(rights) ?: return "invalid-rights"
-        val trustee = canonicalSid(fields[5]) ?: return "invalid-trustee"
+        val trustee = canonicalSid(fields[5], processSidAliases) ?: return "invalid-trustee"
         daclAceCount++
         if (fields[0] == "A" && mask != 0L) {
             if (trustee in allowedWriters) {
@@ -276,7 +281,8 @@ private fun sddlRightsMask(rights: String): Long? {
     return mask
 }
 
-private fun canonicalSid(sid: String): String? = when {
+private fun canonicalSid(sid: String, extraAliases: Map<String, String> = emptyMap()): String? = when {
+    sid in extraAliases -> extraAliases[sid]
     isNumericSid(sid) || sid in knownSidAliases -> sid
     else -> sidAliases[sid]
 }

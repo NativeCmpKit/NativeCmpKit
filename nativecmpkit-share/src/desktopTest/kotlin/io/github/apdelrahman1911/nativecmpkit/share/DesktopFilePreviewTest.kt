@@ -386,6 +386,17 @@ class DesktopFilePreviewTest {
         val elevatedWithForeignUser = windowsDescriptor("O:BAG:S-1-5-21-200-300-400-513D:PAI" +
             "(A;OICI;FA;;;BA)(A;OICI;FA;;;S-1-5-21-200-300-400-600)")
         assertFalse(isProtectedWindowsPreviewSddl(elevatedWithForeignUser, requireOwnerOnly = true))
+        val localAdminAlias = WindowsPreviewDescriptor(
+            sddl = "O:LAG:S-1-5-21-200-300-400-513D:AI(A;OICIID;FA;;;SY)(A;OICIID;FA;;;BA)(A;OICIID;FA;;;LA)",
+            processSid = previewUserSid,
+        )
+        assertTrue(isProtectedWindowsPreviewSddl(localAdminAlias))
+        assertTrue(isProtectedWindowsPreviewSddl(localAdminAlias, requireOwnerOnly = true))
+        assertFalse(
+            isProtectedWindowsPreviewSddl(
+                localAdminAlias.copy(processSid = "S-1-5-21-200-300-400-1001"),
+            ),
+        )
     }
 
     @Test fun windowsSddlRejectsConditionalAndOtherUnsupportedAceTypes() {
