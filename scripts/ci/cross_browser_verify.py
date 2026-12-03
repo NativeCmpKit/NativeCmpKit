@@ -466,9 +466,20 @@ def verify_sample_bundle(client: WebDriverClient, url: str, label: str, wait_sec
     while time.monotonic() < deadline:
         info = client.execute_sync(
             """
-            const canvas = document.querySelector('canvas');
+            function deepQuery(root, selector) {
+              const direct = root.querySelector(selector);
+              if (direct) return direct;
+              for (const el of root.querySelectorAll('*')) {
+                if (el.shadowRoot) {
+                  const found = deepQuery(el.shadowRoot, selector);
+                  if (found) return found;
+                }
+              }
+              return null;
+            }
+            const canvas = deepQuery(document, 'canvas');
             const rect = canvas ? canvas.getBoundingClientRect() : null;
-            const homeBtn = document.querySelector('#cmp_a11y_root [id="home.entry.Button"]');
+            const homeBtn = deepQuery(document, '[id="home.entry.Button"]');
             const btnRect = homeBtn ? homeBtn.getBoundingClientRect() : null;
             return {
               readyState: document.readyState,
@@ -522,9 +533,20 @@ def verify_sample_bundle(client: WebDriverClient, url: str, label: str, wait_sec
             while time.monotonic() < nav_deadline:
                 nav_state = client.execute_sync(
                     """
-                    const root = document.getElementById('cmp_a11y_root');
+                    function deepQuery(root, selector) {
+                      const direct = root.querySelector(selector);
+                      if (direct) return direct;
+                      for (const el of root.querySelectorAll('*')) {
+                        if (el.shadowRoot) {
+                          const found = deepQuery(el.shadowRoot, selector);
+                          if (found) return found;
+                        }
+                      }
+                      return null;
+                    }
+                    const root = deepQuery(document, '#cmp_a11y_root');
                     const text = root ? (root.textContent || '') : '';
-                    const homeStillThere = Boolean(document.querySelector('#cmp_a11y_root [id="home.entry.Button"]'));
+                    const homeStillThere = Boolean(deepQuery(document, '[id="home.entry.Button"]'));
                     return { homeStillThere, navigatedToButtons: text.includes('Clicked 0 times') };
                     """
                 )

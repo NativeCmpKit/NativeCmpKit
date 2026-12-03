@@ -46,6 +46,8 @@ class OtpCodeParserTest {
         assertNull(parser.parse("Order 123-456"))
         assertNull(parser.parse("Code: 555-0123"))
         assertNull(parser.parse("Code: 1234, USD"))
+        assertNull(parser.parse("Code: 1234     USD"))
+        assertNull(parser.parse("Code: 1234     %"))
     }
 
     @Test fun longMessagesParseInLinearTimeWithoutBacktrackingStalls() {

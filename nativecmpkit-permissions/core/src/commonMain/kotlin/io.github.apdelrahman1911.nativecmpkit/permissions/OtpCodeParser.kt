@@ -160,7 +160,7 @@ class OtpCodeParser(
             """(?:\b(?:USD|EUR|GBP)\s+|[$€£]\s*|\+\d+(?:[ ()-]+\d+)*[ ()-]+)$""",
             RegexOption.IGNORE_CASE,
         )
-        val currencyOrPercentAfter = Regex("""^[.,;:\s]{0,4}(?:%|USD\b|EUR\b|GBP\b)""", RegexOption.IGNORE_CASE)
+        val currencyOrPercentAfter = Regex("""^[.,;:]?\s*(?:%|USD\b|EUR\b|GBP\b)""", RegexOption.IGNORE_CASE)
         val monthDateBefore = Regex(
             """\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|""" +
                 """Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+$""",

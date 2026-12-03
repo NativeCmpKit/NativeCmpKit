@@ -57,7 +57,7 @@ class MockWebDriverHandler(http.server.BaseHTTPRequestHandler):
                 self._send({"value": {"detached": True, "remaining": 0}})
             elif "__errors" in script:
                 self._send({"value": []})
-            elif "querySelector('canvas')" in script:
+            elif "deepQuery(document, 'canvas')" in script:
                 self._send({"value": {
                     "readyState": "complete", "hasCanvas": True,
                     "canvasWidth": 1280, "canvasHeight": 720,
@@ -168,7 +168,7 @@ class CrossBrowserVerifyTests(unittest.TestCase):
                 return {"value": None}
 
             def execute_sync(self, script: str, args=None):  # noqa: ANN001
-                if "querySelector('canvas')" in script:
+                if "deepQuery(document, 'canvas')" in script:
                     return dict(base_canvas)
                 if "navigatedToButtons" in script:
                     return dict(self.nav_state)
