@@ -8,10 +8,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
@@ -20,20 +22,25 @@ import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.viewinterop.UIKitView
 import androidx.compose.ui.viewinterop.UIKitInteropInteractionMode
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import io.github.apdelrahman1911.nativecmpkit.ui.ExperimentalNativeCmpKitUiApi
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.isIOS26OrAbove
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -110,11 +117,27 @@ private fun LiquidGlassExpandableFAB(
         onDispose { fabManager.detach() }
     }
 
-    val nativeHeight = EXPANDABLE_FAB_SIZE +
-        if (expanded) iosItems.size.toDouble() * EXPANDABLE_FAB_ITEM_STRIDE else 0.0
+    val preferredHeight = (EXPANDABLE_FAB_SIZE +
+        if (expanded) iosItems.size * EXPANDABLE_FAB_ITEM_STRIDE else 0.0).toFloat().dp
+    var anchorBottom by remember { mutableFloatStateOf(Float.NaN) }
+    val windowHeight = LocalWindowInfo.current.containerSize.height
+    val topInset = WindowInsets.safeDrawing.getTop(density)
+    // A scaffold places the FAB above its bottom bar. Size upwards from the actual
+    // anchor so the native scroll viewport also fits when the scaffold offsets it.
+    val viewportHeight = if (windowHeight > 0) {
+        val bottom = if (anchorBottom.isFinite()) minOf(anchorBottom, windowHeight.toFloat()) else windowHeight.toFloat()
+        val available = with(density) { (bottom - topInset).toDp() }
+        minOf(preferredHeight, available.coerceAtLeast(EXPANDABLE_FAB_SIZE.toFloat().dp))
+    } else {
+        preferredHeight
+    }
     UIKitView(
         factory = fabManager::createView,
-        modifier = modifier.width(EXPANDABLE_FAB_SIZE.toFloat().dp).height(nativeHeight.toFloat().dp),
+        modifier = modifier.width(EXPANDABLE_FAB_SIZE.toFloat().dp).height(viewportHeight)
+            .onGloballyPositioned { coordinates ->
+                val bottom = coordinates.localToWindow(Offset(0f, coordinates.size.height.toFloat())).y
+                if (bottom.isFinite()) anchorBottom = bottom
+            },
         update = {
             fabManager.applyLayoutDirection(layoutDirection)
             fabManager.updateItems(mainImage, iosItems, density.density)

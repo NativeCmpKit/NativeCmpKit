@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.Color
  *   Maps to [UITabBar.tintColor] on iOS.
  * @param unselectedItemColor The color for unselected tab bar items (icon + label).
  *   Maps to [UITabBar.unselectedItemTintColor] on iOS.
- *   Note: Liquid Glass (iOS 26+) ignores this property; not yet supported.
+ *   The iOS 26+ Liquid Glass appearance uses its system unselected tint even when UIKit stores this value.
  * @param isTranslucent Whether the tab bar is translucent.
  */
 @Immutable

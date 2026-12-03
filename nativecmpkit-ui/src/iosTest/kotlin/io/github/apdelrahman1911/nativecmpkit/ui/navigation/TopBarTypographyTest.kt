@@ -6,10 +6,10 @@ package io.github.apdelrahman1911.nativecmpkit.ui.navigation
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.runNativeUiTest
-import io.github.apdelrahman1911.nativecmpkit.ui.utils.isIOS26OrAbove
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.toUIColor
 import platform.UIKit.NSFontAttributeName
 import platform.UIKit.NSForegroundColorAttributeName
+import platform.UIKit.UIColor
 import platform.UIKit.UIFont
 import platform.UIKit.UIFontWeightBold
 import platform.UIKit.UIFontWeightMedium
@@ -23,7 +23,16 @@ import kotlin.test.assertNotNull
 class TopBarTypographyTest {
     @Test
     fun typographyAndColorComposeAndRestoreEachAppearanceDefaults() = runNativeUiTest {
-        val bar = UINavigationBar()
+        assertAppearanceOverrides(useLiquidGlass = false)
+    }
+
+    @Test
+    fun liquidGlassAppearanceAppliesTintAndRestoresSystemTypography() = runNativeUiTest {
+        assertAppearanceOverrides(useLiquidGlass = true)
+    }
+
+    private fun assertAppearanceOverrides(useLiquidGlass: Boolean) {
+        val bar = UINavigationBar().apply { tintColor = UIColor.grayColor }
         val original = listOf(16.0, 17.0, 18.0).map { size ->
             UINavigationBarAppearance().apply {
                 titleTextAttributes = mapOf(NSFontAttributeName to UIFont.systemFontOfSize(size))
@@ -37,16 +46,20 @@ class TopBarTypographyTest {
         val initial = UIKitNavigationBarConfiguration(prefersLargeTitles = true)
         val styled = initial.copy(
             titleColor = Color.Red,
+            tintColor = Color.Blue,
             titleTypography = UIKitNavigationBarTitleTypography(21.0, FontWeight.Medium),
             largeTitleTypography = UIKitNavigationBarTitleTypography(35.0, FontWeight.Bold),
         )
         fun update(configuration: UIKitNavigationBarConfiguration) {
-            manager.update("Title", emptyList(), emptyList(), configuration, isIOS26OrAbove(), 1f)
+            manager.update("Title", emptyList(), emptyList(), configuration, useLiquidGlass, 1f)
         }
         fun appearances() = listOf(bar.standardAppearance, assertNotNull(bar.scrollEdgeAppearance),
             assertNotNull(bar.compactAppearance))
 
+        update(initial)
+        assertEquals(UIColor.grayColor, bar.tintColor)
         update(styled)
+        assertEquals(Color.Blue.toUIColor(), bar.tintColor)
         for (appearance in appearances()) {
             assertFont(21.0, UIFontWeightMedium, appearance.titleTextAttributes)
             assertFont(35.0, UIFontWeightBold, appearance.largeTitleTextAttributes)
@@ -63,6 +76,7 @@ class TopBarTypographyTest {
         }
 
         update(initial)
+        assertEquals(Color.Blue.toUIColor(), bar.tintColor)
         for ((appearance, baseline) in appearances().zip(original)) {
             assertEquals(baseline.titleTextAttributes, appearance.titleTextAttributes)
             assertEquals(baseline.largeTitleTextAttributes, appearance.largeTitleTextAttributes)

@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.cinterop.useContents
 import platform.CoreGraphics.CGPointMake
 import platform.CoreGraphics.CGRectMake
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.sameNativeObject
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.runNativeUiTest
 import platform.UIKit.*
 import kotlin.test.Test
@@ -169,6 +170,37 @@ class ExpandableFABManagerTest {
     }
 
     @Test
+    fun overflowingOptionsScrollInsideTheHostWhileTheMainButtonStaysPinned() = runNativeUiTest {
+        val fixture = Fixture()
+        val options = List(10) { "Option ${it + 1}" }
+        try {
+            fixture.update("Menu", options, expanded = true, maxHeight = 174.0)
+            val scroll = fixture.host.subviews.filterIsInstance<UIScrollView>().single()
+            assertEquals(124.0, scroll.bounds.useContents { size.height })
+            assertEquals(620.0, scroll.contentSize.useContents { height })
+            assertEquals(496.0, scroll.contentOffset.useContents { y })
+            assertEquals(149.0, fixture.main.center.useContents { y })
+            assertTrue(sameNativeObject(fixture.main, fixture.host.hitTest(CGPointMake(25.0, 149.0), withEvent = null)))
+
+            val lastOption = fixture.options.last()
+            assertNull(fixture.host.hitTest(CGPointMake(25.0, -1.0), withEvent = null))
+            scroll.setContentOffset(CGPointMake(0.0, 0.0), animated = false)
+            assertTrue(assertNotNull(fixture.host.hitTest(CGPointMake(25.0, 25.0), withEvent = null))
+                .isDescendantOfView(lastOption))
+            lastOption.sendActionsForControlEvents(UIControlEventTouchUpInside)
+            assertEquals(listOf(9), fixture.selected)
+            assertEquals(listOf(false), fixture.expansionRequests)
+
+            fixture.update("Menu", options, expanded = false, maxHeight = 174.0)
+            assertNull(scroll.superview)
+            assertEquals(50.0, fixture.host.bounds.useContents { size.height })
+            assertTrue(fixture.options.none { it.isAccessibilityElement || it.userInteractionEnabled })
+        } finally {
+            fixture.close()
+        }
+    }
+
+    @Test
     fun delayedReleaseOfOldHostDoesNotDetachTheNewHost() = runNativeUiTest {
         val fixture = Fixture()
         fixture.update("Old", listOf("One"), expanded = true)
@@ -176,7 +208,7 @@ class ExpandableFABManagerTest {
         val newHost = fixture.manager.createView()
         fixture.manager.updateItems(UIKitExpandableFABItem("New"), listOf(UIKitExpandableFABItem("Two")), 1f)
         fixture.manager.detach(oldHost)
-        val newOption = newHost.subviews.filterIsInstance<UIButton>().single { it.tag == 0L }
+        val newOption = newHost.optionButtons().single()
         newOption.sendActionsForControlEvents(UIControlEventTouchUpInside)
         assertEquals(listOf(0), fixture.selected)
         assertEquals(listOf(false), fixture.expansionRequests)
@@ -197,7 +229,7 @@ class ExpandableFABManagerTest {
         val host = manager.createView()
         manager.updateItems(UIKitExpandableFABItem("Main"), listOf(UIKitExpandableFABItem("One")), 1f)
         manager.setExpanded(true)
-        host.subviews.filterIsInstance<UIButton>().single { it.tag == 0L }
+        host.optionButtons().single()
             .sendActionsForControlEvents(UIControlEventTouchUpInside)
         assertEquals(listOf(0), selected)
         assertTrue(expansionRequests.isEmpty())
@@ -229,12 +261,12 @@ class ExpandableFABManagerTest {
         )
         val host = manager.createView()
         val main: UIButton get() = host.subviews.filterIsInstance<UIButton>().single { it.tag == -1L }
-        val options: List<UIButton> get() = host.subviews.filterIsInstance<UIButton>().filter { it.tag >= 0 }.sortedBy { it.tag }
+        val options: List<UIButton> get() = host.optionButtons()
 
-        fun update(mainTitle: String, titles: List<String>, expanded: Boolean) {
+        fun update(mainTitle: String, titles: List<String>, expanded: Boolean, maxHeight: Double = Double.POSITIVE_INFINITY) {
             manager.updateItems(UIKitExpandableFABItem(mainTitle), titles.map { UIKitExpandableFABItem(it) }, 1f)
             manager.setExpanded(expanded)
-            val height = EXPANDABLE_FAB_SIZE + if (expanded) titles.size * EXPANDABLE_FAB_ITEM_STRIDE else 0.0
+            val height = minOf(maxHeight, EXPANDABLE_FAB_SIZE + if (expanded) titles.size * EXPANDABLE_FAB_ITEM_STRIDE else 0.0)
             host.setFrame(CGRectMake(0.0, 0.0, EXPANDABLE_FAB_SIZE, height))
             host.setNeedsLayout()
             host.layoutIfNeeded()
@@ -242,4 +274,10 @@ class ExpandableFABManagerTest {
 
         fun close() = manager.detach()
     }
+}
+
+
+private fun UIView.optionButtons(): List<UIButton> {
+    val optionViews = subviews.filterIsInstance<UIScrollView>().singleOrNull()?.subviews ?: subviews
+    return optionViews.filterIsInstance<UIButton>().filter { it.tag >= 0 }.sortedBy { it.tag }
 }

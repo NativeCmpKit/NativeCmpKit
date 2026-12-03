@@ -45,6 +45,22 @@ class AndroidPermissionRequestTest {
         assertEquals(PermissionAccess.Approximate, plan.snapshot(coarse, { it == AndroidPermissionRequestPlan.COARSE }, { false }).details.access)
     }
 
+    @Test fun approximateForegroundLeavesFineRequestabilityUnknownAndDoesNotRequireSettings() {
+        val plan = plan(listOf(fine, coarse), 34)
+        val approximate = plan.snapshot(fine, { it == AndroidPermissionRequestPlan.COARSE }, { false })
+        assertEquals(PermissionStatus.Denied(false), approximate.status)
+        assertEquals(PermissionAvailability.Available, approximate.details.availability)
+        assertEquals(PermissionAccess.Approximate, approximate.details.access)
+        assertEquals(PermissionRequestability.Unknown, approximate.details.requestability)
+        assertNull(approximate.details.capability)
+        assertNull(approximate.details.lastRequest)
+
+        val precise = plan.snapshot(fine, { true }, { false })
+        assertEquals(PermissionStatus.Granted, precise.status)
+        assertEquals(PermissionAccess.Full, precise.details.access)
+        assertEquals(PermissionRequestability.NotRequired, precise.details.requestability)
+    }
+
     @Test fun selectedPhotosExposeLimitedScopeWithoutPretendingToGrantFullRead() {
         val image = Permission("test-images")
         val plan = AndroidPermissionRequestPlan(listOf(image), 34) {

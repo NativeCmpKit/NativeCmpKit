@@ -63,8 +63,7 @@ internal class NativeBarHost(private val bar: UIView) : UIView(frame = CGRectMak
         if (proposedSize.useContents { width <= 0.0 }) return
 
         val fittedHeight = bar.sizeThatFits(proposedSize).useContents { height }
-        val unchanged = kotlin.math.abs(fittedHeight - lastHeight) < 0.01
-        if (!fittedHeight.isFinite() || fittedHeight <= 0.0 || unchanged) return
+        if (!shouldReportNativeBarHeight(fittedHeight, lastHeight)) return
 
         lastHeight = fittedHeight
         onMeasuredHeight?.invoke(fittedHeight)

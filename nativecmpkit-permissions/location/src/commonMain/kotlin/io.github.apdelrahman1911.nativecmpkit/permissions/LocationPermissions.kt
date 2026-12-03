@@ -1,5 +1,11 @@
 package io.github.apdelrahman1911.nativecmpkit.permissions
 
+/**
+ * Precise foreground location. With iOS reduced accuracy, the associated state
+ * reports [PermissionAccess.Approximate] and [PermissionRequestability.SettingsOnly].
+ * The permission helper does not make Core Location temporary full-accuracy
+ * requests or use the app's temporary purpose-key dictionary.
+ */
 val Permission.Companion.FineLocation: Permission
     get() = PermissionFineLocation
 

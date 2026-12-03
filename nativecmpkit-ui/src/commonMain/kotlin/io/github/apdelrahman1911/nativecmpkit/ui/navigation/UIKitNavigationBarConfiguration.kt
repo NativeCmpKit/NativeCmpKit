@@ -48,6 +48,7 @@ data class UIKitNavigationBarConfiguration(
 /**
  * An explicit UIKit system font for an [AdaptiveTopBar] title.
  * [fontSizePoints] is a fixed UIKit point size. [fontWeight] maps to the nearest UIKit system weight.
+ * Custom font families and Compose font resources are outside this configuration.
  */
 @Immutable
 data class UIKitNavigationBarTitleTypography(

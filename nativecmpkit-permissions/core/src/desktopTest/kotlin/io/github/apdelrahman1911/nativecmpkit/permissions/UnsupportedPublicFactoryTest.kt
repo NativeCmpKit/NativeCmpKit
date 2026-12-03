@@ -3,8 +3,11 @@ package io.github.apdelrahman1911.nativecmpkit.permissions
 import kotlinx.coroutines.test.TestResult
 import kotlin.test.Test
 
-/** Real public platform factories; six finite scenarios, not helper/preview substitutes. */
+/** Real public platform factories; real runtime scenarios. */
 class UnsupportedPublicFactoryTest {
+    @Test fun settingsKeepsFineLocationUnsupported(): TestResult =
+        UnsupportedPublicFactoryFixture().settingsDoesNotTurnUnsupportedFineLocationIntoADenialOrPrecisionCapability()
+
     @Test fun allNamedSingleRequestsCompleteOnceWithoutImplyingAuthorization(): TestResult =
         UnsupportedPublicFactoryFixture().allNamedSingleRequestsCompleteOnceWithoutImplyingAuthorization()
 
