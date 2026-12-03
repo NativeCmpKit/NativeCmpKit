@@ -10,9 +10,11 @@ No fetching, workflow skip output, GitHub mutation, cache, or publication occurs
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack
 import datetime as dt
 import hashlib
 import io
+from itertools import islice
 import json
 import math
 import os
@@ -50,10 +52,10 @@ TOOLS = {"python3": ("--version",), "git": ("--version",), "bash": ("--version",
 MAX_JSON_BYTES = 16 * 1024**2
 MAX_ARCHIVE_BYTES = 32 * 1024**2
 MAX_LOG_BYTES = 16 * 1024**2
-# One complete producer is amortized by authenticated same-HEAD reuse. The
-# previous CI scope alone reported 771.198s; reserve time for all ten scopes
-# and leave a separate five-minute workflow margin for setup/cleanup/evidence.
+# All ten scopes share one deadline, leaving five minutes of the tooling job
+# for setup, cleanup and evidence.
 TOTAL_SCOPE_SECONDS = 1500
+CI_SCOPE_WORKERS = 4
 SCOPE_HEARTBEAT_SECONDS = 60
 MAX_SCOPE_HEARTBEATS = 32
 MAX_SCOPE_EVENT_BYTES = 4096
@@ -62,7 +64,10 @@ MAX_SOURCE_FILES = 100000
 MAX_INPUT_BYTES = 128 * 1024**2
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
-ENVIRONMENT_RECIPE = "fresh-home-tmp;fixed-ci-locale;no-source-overrides-user-site-git-global;observed-path-cargo-rustup-v1;ci-whole-module-fork2-private-home-tmp-v1"
+ENVIRONMENT_RECIPE = (
+    "fresh-home-tmp;fixed-ci-locale;no-source-overrides-user-site-git-global;observed-path-cargo-rustup-v1;"
+    f"ci-fixture-component-fork-private-home-tmp-ordered-log-v1;ci-max-workers={CI_SCOPE_WORKERS}"
+)
 
 
 def digest(value: bytes) -> str:
@@ -77,7 +82,7 @@ def scope_command(directory: str, pattern: str) -> list[str]:
     if (directory, pattern) not in SCOPES:
         raise ValueError("Only an exact fixed offline discovery scope is permitted")
     if (directory, pattern) == ("scripts/ci", "test_*.py"):
-        return ["python3", "-B", "scripts/ci/offline_tooling_ci_parallel734.py"]
+        return ["python3", "-B", "scripts/ci/offline_tooling_reuse.py", "ci-scope"]
     return ["python3", "-B", "-m", "unittest", "discover", "-s", directory, "-p", pattern, "-v"]
 
 
@@ -142,7 +147,9 @@ def command(root: Path, *argv: str) -> bytes:
 def capture_source(root: Path) -> dict:
     """Bind the Git tree and raw bytes of the tracked verification inputs."""
     protected = "scripts/ci/test_javafx_ordinary_success_trace.py"
-    status = ("git", "status", "--porcelain=v1", "--untracked-files=all", "--", ".", f":(exclude){protected}")
+    hosted = os.environ.get("GITHUB_ACTIONS") == "true" and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
+    exclusions = () if hosted else (f":(exclude){protected}",)
+    status = ("git", "status", "--porcelain=v1", "--untracked-files=all", "--", ".", *exclusions)
     require(not command(root, *status).strip(),
             "An immutable, clean raw-current checkout is required")
     revision = command(root, "git", "rev-parse", "HEAD").decode().strip()
@@ -155,7 +162,7 @@ def capture_source(root: Path) -> dict:
         metadata, name = entry.split(b"\t", 1)
         mode, kind, oid = metadata.decode("ascii").split(" ")
         relative = name.decode("utf-8", errors="strict")
-        if relative == protected:
+        if not hosted and relative == protected:
             continue
         require(kind == "blob" and mode in ("100644", "100755") and bool(SHA.fullmatch(oid)) and relative not in inputs,
                 "Unknown, duplicate or nonordinary tracked source refused")
@@ -943,7 +950,150 @@ def write_owned(root: Path, relative: str, value: dict) -> None:
         stream.write(data)
 
 
+def run_ci_modules(modules, home: Path, temporary: Path, workers: int) -> int:
+    """Run complete fixture components under the enclosing scope's Linux session."""
+    import offline_tooling_ci_parallel734 as runner
+
+    require(1 <= workers <= CI_SCOPE_WORKERS, "Unknown CI worker count")
+    require(runner.threading.active_count() == 1 and runner.threading.current_thread() is runner.threading.main_thread(),
+            "CI module fork requires a fresh single-threaded dispatcher")
+    leader = os.getpid()
+    require(os.getpgid(0) == leader and os.getsid(0) == leader, "CI dispatcher is not the original scope leader")
+    started = time.monotonic()
+    suite = runner._discover(modules)
+    expected_total = suite.countTestCases()
+    # Reuse the historical runner's validation and fixture-owner interval
+    # planner. Allocate one lane per component, then schedule those components
+    # within the worker cap. Suites sharing fixture ownership stay together.
+    previous_capacity = runner.WORKERS
+    try:
+        runner.WORKERS = runner.MAX_MODULE_SUITES
+        plan = sorted(runner._plan(suite), key=lambda unit: unit[0][0])
+    finally:
+        runner.WORKERS = previous_capacity
+    pending = iter(enumerate(plan))
+    active, outcomes, ready = {}, [], {}
+    retained_bytes = 0
+    next_output = 0
+
+    # Flush complete logs in discovery order, even when tests finish in a
+    # different order. Include both flushed and spooled bytes in the same cap.
+    def emit_ready():
+        nonlocal next_output
+        while next_output in ready:
+            output, outcome = ready.pop(next_output)
+            sys.stderr.buffer.write(output)
+            sys.stderr.flush()
+            outcomes.append(outcome)
+            next_output += 1
+
+    with ExitStack() as files:
+        try:
+            while len(outcomes) != len(plan):
+                for lane, (indexes, cases, expected) in islice(pending, workers - len(active)):
+                    worker_home = home / f"module-{lane}"
+                    worker_tmp = temporary / f"module-{lane}"
+                    worker_home.mkdir()
+                    worker_tmp.mkdir()
+                    result = files.enter_context(tempfile.TemporaryFile(dir=temporary))
+                    log = files.enter_context(tempfile.TemporaryFile(dir=temporary))
+                    sys.stdout.flush()
+                    sys.stderr.flush()
+                    pid = os.fork()
+                    if pid == 0:
+                        try:
+                            for _, _, other_result, other_log in active.values():
+                                other_result.close()
+                                other_log.close()
+                            os.dup2(log.fileno(), 1)
+                            os.dup2(log.fileno(), 2)
+                            log.close()
+                            runner._worker(lane, indexes, cases, expected, worker_home, worker_tmp,
+                                           result.fileno(), leader)
+                        finally:
+                            os._exit(2)
+                    active[lane] = (pid, (indexes, expected), result, log)
+
+                require(retained_bytes + sum(os.fstat(log.fileno()).st_size for _, _, _, log in active.values())
+                        <= MAX_LOG_BYTES, "Offline scope exceeded its aggregate output bound")
+                completed = False
+                for lane, (pid, (indexes, expected), result, log) in list(active.items()):
+                    observed = runner._retain(pid)
+                    if observed is None:
+                        continue
+                    require(os.getpgid(pid) == leader and os.getsid(pid) == leader,
+                            "Direct CI worker left the original scope group")
+                    descriptor = result.fileno()
+                    before = os.fstat(descriptor)
+                    require(stat.S_ISREG(before.st_mode) and before.st_nlink == 0
+                            and before.st_size <= runner.MAX_RESULT_BYTES, "Nonordinary or unbounded worker result")
+                    raw = os.pread(descriptor, runner.MAX_RESULT_BYTES + 1, 0)
+                    after = os.fstat(descriptor)
+                    identity = lambda info: (info.st_dev, info.st_ino, info.st_mode, info.st_nlink,
+                                             info.st_uid, info.st_gid, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+                    require(identity(before) == identity(after) and len(raw) == before.st_size,
+                            "Worker result changed during its fresh read")
+                    output = os.pread(log.fileno(), MAX_LOG_BYTES - retained_bytes + 1, 0)
+                    retained_bytes += len(output)
+                    require(retained_bytes <= MAX_LOG_BYTES, "Offline scope exceeded its aggregate output bound")
+                    code = observed.si_status if observed.si_code == os.CLD_EXITED else -observed.si_status
+                    try:
+                        outcome = runner._packet(raw, lane, indexes, expected, code)
+                    except ValueError:
+                        outcome = None
+                        output += (f"\nCI worker result refused for {', '.join(modules[i] for i in indexes)} "
+                                   f"(exit {code})\n").encode()
+                    del active[lane]
+                    runner._dispose([pid], leader)
+                    result.close()
+                    log.close()
+                    ready[lane] = (output, outcome)
+                    completed = True
+                emit_ready()
+                if not completed:
+                    require(bool(active), "Incomplete CI module execution")
+                    time.sleep(0.02)
+        finally:
+            primary = sys.exc_info()[1]
+            try:
+                runner._dispose([pid for pid, _, _, _ in active.values()], leader)
+            except BaseException as error:
+                if primary is None:
+                    raise
+                primary.add_note("Owned CI worker cleanup also refused: " + type(error).__name__)
+
+    if any(value is None for value in outcomes):
+        return 2
+    total = sum(value["tests_run"] for value in outcomes)
+    passed = total == expected_total and all(value["passed"] for value in outcomes)
+    totals = {name: sum(value[name] for value in outcomes) for name in runner.METRICS}
+    totals["worker_refusals"] = sum(not value["complete"] for value in outcomes)
+    for outcome in outcomes:
+        if not outcome["passed"]:
+            report = {name: outcome[name] for name in ("lane", *runner.METRICS, "failed_case_digests")}
+            report["modules"] = [modules[i] for i in outcome["units"]]
+            print("[offline-ci-failed-cases] " + canonical(report).decode(), file=sys.stderr)
+    print(f"\nRan {total} tests in {time.monotonic() - started:.3f}s", file=sys.stderr)
+    labels = ", ".join(f"{name}={count}" for name, count in totals.items() if count)
+    print("\nOK" if passed else f"\nFAILED ({labels or 'incomplete discovery'})", file=sys.stderr, flush=True)
+    return 0 if passed else 1
+
+
+def ci_scope() -> int:
+    require(sys.platform == "linux" and Path.cwd().resolve() == ROOT, "Fixed CI discovery requires its Linux checkout")
+    home, temporary = Path(os.environ["HOME"]), Path(os.environ["TMPDIR"])
+    require(home.is_absolute() and temporary.is_absolute() and home.is_dir() and temporary.is_dir()
+            and not home.is_symlink() and not temporary.is_symlink()
+            and home.parent == temporary.parent and home != temporary
+            and os.environ.get("PYTHONDONTWRITEBYTECODE") == "1" and sys.dont_write_bytecode,
+            "Missing original private scope environment")
+    modules = sorted(path.stem for path in (ROOT / "scripts/ci").glob("test_*.py") if path.is_file())
+    return run_ci_modules(modules, home, temporary, min(CI_SCOPE_WORKERS, len(os.sched_getaffinity(0))))
+
+
 def main() -> int:
+    if sys.argv[1:] == ["ci-scope"]:
+        return ci_scope()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("capture", "run", "check"))
     parser.add_argument("--output", required=True)

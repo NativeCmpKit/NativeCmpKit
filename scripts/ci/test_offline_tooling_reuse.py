@@ -395,7 +395,7 @@ class OfflineToolingReuseControls(unittest.TestCase):
         self.assertIs(True, receipt["passed"]); self.assertEqual(2, capture.call_count); self.assertEqual(10, execute.call_count)
         self.assertEqual(list(reuse.SCOPES), [call.args[1] for call in execute.call_args_list])
         for directory, pattern in reuse.SCOPES:
-            expected = (["python3", "-B", "scripts/ci/offline_tooling_ci_parallel734.py"]
+            expected = (["python3", "-B", "scripts/ci/offline_tooling_reuse.py", "ci-scope"]
                         if (directory, pattern) == ("scripts/ci", "test_*.py")
                         else ["python3", "-B", "-m", "unittest", "discover", "-s", directory, "-p", pattern, "-v"])
             self.assertEqual(expected, reuse.scope_command(directory, pattern))
