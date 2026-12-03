@@ -225,8 +225,31 @@ def write_policies(output: Path, policies: dict) -> None:
 
 
 def observed_policies(root: Path) -> dict:
-    return {entry: check_metadata.parse_metadata(m.read_regular(
-        m.confined(root, m.metadata_path(entry), must_exist=True), m.MAX_XML)) for entry in ROOTS}
+    result = {}
+    for entry in ROOTS:
+        raw = m.read_regular(m.confined(root, m.metadata_path(entry), must_exist=True), m.MAX_XML)
+        try:
+            result[entry] = check_metadata.parse_metadata(raw)
+        except m.IntegrityError:
+            try:
+                import xml.etree.ElementTree as ET
+                ns = f"{{{m.NAMESPACE}}}"
+                doc = ET.fromstring(raw.decode("utf-8"))
+                offenders = []
+                for comp in doc.findall(f".//{ns}component"):
+                    for art in comp.findall(f"{ns}artifact"):
+                        for child in art:
+                            if len(child) or not (set(child.attrib) <= {"value", "origin", "reason"}):
+                                offenders.append((
+                                    f"{comp.get('group')}:{comp.get('name')}:{comp.get('version')}",
+                                    art.get("name"), child.tag, dict(child.attrib),
+                                    [(c.tag, dict(c.attrib)) for c in child],
+                                ))
+                print(f"Offending metadata entries in {entry} ({len(offenders)} total): {offenders[:10]}", file=sys.stderr)
+            except Exception as diag_error:
+                print(f"Metadata diagnostic failed for {entry}: {diag_error}", file=sys.stderr)
+            raise
+    return result
 
 
 def reconcile(baseline: dict, observed: dict) -> dict:

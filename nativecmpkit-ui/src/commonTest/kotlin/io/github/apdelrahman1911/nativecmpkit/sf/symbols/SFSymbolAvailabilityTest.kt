@@ -18,6 +18,15 @@ class SFSymbolAvailabilityTest {
     }
 
     @Test
+    fun recordedCoreGlyphsMetadataProvidesVersionsAndAppleFallbacks() {
+        assertEquals(SFSymbolAvailability.Known(13, 0), SFSymbol.availability(SFSymbol._0Circle))
+        assertEquals(SFSymbolAvailability.Known(13, 0), SFSymbol.availability(SFSymbol.checkmark))
+        val zipper = SFSymbol.metadata("zipper.page")
+        assertEquals(SFSymbolAvailability.Known(18, 0), zipper.availability)
+        assertTrue("doc.zipper" in zipper.fallbackNames)
+    }
+
+    @Test
     fun unrecordedNamesHaveUnknownAvailability() {
         val metadata = SFSymbol.metadata("nativecmpkit.test.invalid.symbol")
         assertEquals(SFSymbolAvailability.Unknown, metadata.availability)
