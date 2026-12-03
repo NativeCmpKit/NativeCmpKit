@@ -214,4 +214,16 @@ enum class Screen(
         icon = Icons.Outlined.Info,
         category = ScreenCategory.PlatformAPIs,
     ),
+    FilePreview(
+        title = "Native File Preview",
+        description = "Pick a file and open it with the platform viewer",
+        icon = Icons.Outlined.AttachFile,
+        category = ScreenCategory.PlatformAPIs,
+    ),
+    ContactsOtp(
+        title = "Contacts Picker & OTP",
+        description = "Select one contact, try SMS retrieval, and parse a sample one-time code",
+        icon = Icons.Outlined.Security,
+        category = ScreenCategory.PlatformAPIs,
+    ),
 }

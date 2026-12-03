@@ -7,10 +7,10 @@ Regenerate both files with `python3 showcase/generate_coverage.py`.
 
 Statuses: **passed** = a functional flow asserted observable state; **captured** = a reviewed screenshot only; **failed** = flow ran and the assertion failed; **blocked** = the pinned harness cannot drive the surface; **not-run** = no hosted evidence yet; **not-applicable** = the API or sample section does not exist on that platform.
 
-- android: 21 not-applicable, 68 not-run
-- ios: 11 not-applicable, 78 not-run
-- desktop: 38 not-applicable, 51 not-run
-- web: 38 not-applicable, 51 not-run
+- android: 21 not-applicable, 72 not-run
+- ios: 12 not-applicable, 81 not-run
+- desktop: 40 not-applicable, 53 not-run
+- web: 39 not-applicable, 54 not-run
 
 The driver writes functional evidence to `<output-root>/<platform>/functional-<device>.json`.
 
@@ -102,6 +102,10 @@ The driver writes functional evidence to `<output-root>/<platform>/functional-<d
 | IO-SAVE-002 | FileSaverEventLauncher | bounded image export | supported | supported | ProfilePicture | not-run | not-run |
 | NAV-003 | rememberNavController | saveable state restoration | supported | supported | Home | not-run | not-run |
 | GEO-003 | ExtendedLocation types | altitude, speed, azimuth | supported | supported | Geo | not-run | not-run |
+| SHARE-PREVIEW-001 | rememberFilePreviewLauncher | file selection and native preview | supported | supported | FilePreview | not-run | not-run |
+| PERM-CONTACT-PICKER-001 | rememberContactPickerLauncher | single contact selection | supported | supported | ContactsOtp | not-run | not-run |
+| PERM-OTP-RETRIEVE-001 | rememberOtpRetrieverLauncher | consent-based SMS retrieval | supported | unsupported | ContactsOtp | not-run | not-applicable |
+| PERM-OTP-PARSE-001 | OtpCodeParser | live sample SMS parsing | supported | supported | ContactsOtp | not-run | not-run |
 | EXCL-MAPS-001 | maps | excluded build-only module | unsupported | unsupported | Limitations | not-applicable | not-applicable |
 | EXCL-MEDIA-001 | media | excluded module | unsupported | unsupported | Limitations | not-applicable | not-applicable |
 | EXCL-NOTIF-001 | notification scheduler | excluded module | unsupported | unsupported | Limitations | not-applicable | not-applicable |

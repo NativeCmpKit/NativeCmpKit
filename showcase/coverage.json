@@ -4925,6 +4925,243 @@
       "limitations": []
     },
     {
+      "id": "SHARE-PREVIEW-001",
+      "module": "nativecmpkit-share",
+      "component": "rememberFilePreviewLauncher",
+      "variant": "file selection and native preview",
+      "support": {
+        "android": "supported",
+        "ios": "supported",
+        "desktop": "supported",
+        "web": "supported"
+      },
+      "windowClass": "phone",
+      "route": "FilePreview",
+      "setup": [],
+      "steps": [
+        "Read the preview capabilities",
+        "Pick a test PDF or PNG",
+        "Tap Preview file",
+        "Close the viewer if dismissal is observed"
+      ],
+      "expected": [
+        "The screen reports availability, dismissal observation and user gesture requirements",
+        "The result readout displays Opened, Dismissed, Cancelled, Unsupported or Error as returned"
+      ],
+      "flowId": "android-phone-rememberfilepreviewlauncher-file-selection-and-native-preview",
+      "screenshot": {
+        "android": "screenshots/android/rememberfilepreviewlauncher/file-selection-and-native-preview/api35-phone.png",
+        "ios": "screenshots/ios/rememberfilepreviewlauncher/file-selection-and-native-preview/iphone-simulator.png"
+      },
+      "execution": {
+        "android": {
+          "status": "not-run",
+          "run": null,
+          "attempt": null,
+          "job": null
+        },
+        "ios": {
+          "status": "not-run",
+          "run": null,
+          "attempt": null,
+          "job": null
+        },
+        "desktop": {
+          "status": "not-run",
+          "run": null,
+          "attempt": null,
+          "job": null
+        },
+        "web": {
+          "status": "not-run",
+          "run": null,
+          "attempt": null,
+          "job": null
+        }
+      },
+      "defect": null,
+      "limitations": [
+        "Requires a compatible file and a viewer or browser preview API. Only the owned iOS preview observes dismissal."
+      ]
+    },
+    {
+      "id": "PERM-CONTACT-PICKER-001",
+      "module": "nativecmpkit-permissions-contacts",
+      "component": "rememberContactPickerLauncher",
+      "variant": "single contact selection",
+      "support": {
+        "android": "supported",
+        "ios": "supported",
+        "desktop": "unsupported",
+        "web": "unsupported"
+      },
+      "windowClass": "phone",
+      "route": "ContactsOtp",
+      "setup": [],
+      "steps": [
+        "Read the contact picker capabilities",
+        "Tap Pick one contact",
+        "Select a fixture contact",
+        "Launch again and cancel"
+      ],
+      "expected": [
+        "Success displays the selected name and counts of phone and email fields",
+        "Cancelling displays Cancelled"
+      ],
+      "flowId": "android-phone-remembercontactpickerlauncher-single-contact-selection",
+      "screenshot": {
+        "android": "screenshots/android/remembercontactpickerlauncher/single-contact-selection/api35-phone.png",
+        "ios": "screenshots/ios/remembercontactpickerlauncher/single-contact-selection/iphone-simulator.png"
+      },
+      "execution": {
+        "android": {
+          "status": "not-run",
+          "run": null,
+          "attempt": null,
+          "job": null
+        },
+        "ios": {
+          "status": "not-run",
+          "run": null,
+          "attempt": null,
+          "job": null
+        },
+        "desktop": {
+          "status": "not-applicable",
+          "run": null,
+          "attempt": null,
+          "job": null
+        },
+        "web": {
+          "status": "not-applicable",
+          "run": null,
+          "attempt": null,
+          "job": null
+        }
+      },
+      "defect": null,
+      "limitations": [
+        "Desktop and web return Unsupported. The browser API availability flag is reported separately from launcher support."
+      ]
+    },
+    {
+      "id": "PERM-OTP-RETRIEVE-001",
+      "module": "nativecmpkit-permissions-core",
+      "component": "rememberOtpRetrieverLauncher",
+      "variant": "consent-based SMS retrieval",
+      "support": {
+        "android": "supported",
+        "ios": "unsupported",
+        "desktop": "unsupported",
+        "web": "supported"
+      },
+      "windowClass": "phone",
+      "route": "ContactsOtp",
+      "setup": [],
+      "steps": [
+        "Read the SMS retrieval and autofill capabilities",
+        "Tap Start OTP retrieval",
+        "Send a fixture SMS matching the platform format and approve the prompt if shown",
+        "Start another session and cancel"
+      ],
+      "expected": [
+        "Success displays the extracted code",
+        "Cancelling displays Cancelled",
+        "An unavailable mechanism displays Unsupported with its reason"
+      ],
+      "flowId": "android-phone-rememberotpretrieverlauncher-consent-based-sms-retrieval",
+      "screenshot": {
+        "android": "screenshots/android/rememberotpretrieverlauncher/consent-based-sms-retrieval/api35-phone.png",
+        "ios": "screenshots/ios/rememberotpretrieverlauncher/consent-based-sms-retrieval/iphone-simulator.png"
+      },
+      "execution": {
+        "android": {
+          "status": "not-run",
+          "run": null,
+          "attempt": null,
+          "job": null
+        },
+        "ios": {
+          "status": "not-applicable",
+          "run": null,
+          "attempt": null,
+          "job": null
+        },
+        "desktop": {
+          "status": "not-applicable",
+          "run": null,
+          "attempt": null,
+          "job": null
+        },
+        "web": {
+          "status": "not-run",
+          "run": null,
+          "attempt": null,
+          "job": null
+        }
+      },
+      "defect": null,
+      "limitations": [
+        "Android needs SMS User Consent support. Web needs WebOTP in a supported secure context. iOS reports its keyboard autofill capability and returns Unsupported for SMS retrieval."
+      ]
+    },
+    {
+      "id": "PERM-OTP-PARSE-001",
+      "module": "nativecmpkit-permissions-core",
+      "component": "OtpCodeParser",
+      "variant": "live sample SMS parsing",
+      "support": {
+        "android": "supported",
+        "ios": "supported",
+        "desktop": "supported",
+        "web": "supported"
+      },
+      "windowClass": "phone",
+      "route": "ContactsOtp",
+      "setup": [],
+      "steps": [
+        "Read the default parsed code",
+        "Replace the message with 'Your one-time code is 045678.'",
+        "Replace the message with 'The total is 123456 USD.'"
+      ],
+      "expected": [
+        "The readout changes from 123456 to 045678 and then to No matching code"
+      ],
+      "flowId": "android-phone-otpcodeparser-live-sample-sms-parsing",
+      "screenshot": {
+        "android": "screenshots/android/otpcodeparser/live-sample-sms-parsing/api35-phone.png",
+        "ios": "screenshots/ios/otpcodeparser/live-sample-sms-parsing/iphone-simulator.png"
+      },
+      "execution": {
+        "android": {
+          "status": "not-run",
+          "run": null,
+          "attempt": null,
+          "job": null
+        },
+        "ios": {
+          "status": "not-run",
+          "run": null,
+          "attempt": null,
+          "job": null
+        },
+        "desktop": {
+          "status": "not-run",
+          "run": null,
+          "attempt": null,
+          "job": null
+        },
+        "web": {
+          "status": "not-run",
+          "run": null,
+          "attempt": null,
+          "job": null
+        }
+      },
+      "defect": null,
+      "limitations": []
+    },
+    {
       "id": "EXCL-MAPS-001",
       "module": "nativecmpkit-maps",
       "component": "maps",
