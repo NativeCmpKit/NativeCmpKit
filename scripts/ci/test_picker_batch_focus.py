@@ -53,7 +53,7 @@ class PickerBatchFocusTests(unittest.TestCase):
         self.assertEqual(11, len(matrix.matrix("all")["include"]))
         self.assertTrue(all("test-focus" not in row for row in matrix.matrix("all")["include"]))
 
-    def test_seven_exact_declared_methods_use_one_owned_library_filter_and_no_complete_suite_claim(self):
+    def test_eight_exact_declared_methods_use_one_owned_library_filter_and_no_complete_suite_claim(self):
         plan = self.plan()
         self.assertTrue(r.validate_test_focus(plan))
         self.assertFalse(plan["complete_suite_requested"])
@@ -62,13 +62,13 @@ class PickerBatchFocusTests(unittest.TestCase):
                          r.gradle_command("desktop", plan)[-3:])
         result = self.collect()
         self.assertEqual([], result["errors"])
-        self.assertEqual(7, result["totals"]["executed"])
+        self.assertEqual(8, result["totals"]["executed"])
 
     def test_native_host_na_is_exactly_three_portal_methods_not_missing_renderer_or_general_ui_skips(self):
         for host in ("Darwin", "Windows"):
             result = self.collect(host=host)
             self.assertEqual([], result["errors"])
-            self.assertEqual(4, result["totals"]["passed"])
+            self.assertEqual(5, result["totals"]["passed"])
             self.assertEqual(3, result["totals"]["not_applicable"])
             self.assertEqual(0, result["totals"]["unexpected_skipped"])
             self.assertTrue(self.collect(self.cases("Linux"), host=host)["errors"])
@@ -76,7 +76,8 @@ class PickerBatchFocusTests(unittest.TestCase):
             for status in ("failed", "error", "skipped"):
                 cases = self.cases(host); cases[0]["status"] = status
                 self.assertTrue(self.collect(cases, host=host)["errors"])
-        cases = self.cases(); cases[3]["status"] = "skipped"
+        cases = self.cases()
+        next(case for case in cases if case["name"].removesuffix("[desktop]") in policy.PICKER_LINUX_PORTAL_METHODS)["status"] = "skipped"
         self.assertTrue(self.collect(cases)["errors"])
 
     def test_missing_duplicate_foreign_stale_and_no_actual_task_are_not_success(self):
@@ -124,7 +125,7 @@ class PickerBatchFocusTests(unittest.TestCase):
         self.assertIn("implementation(compose.desktop.currentOs)", test_section)
         self.assertEqual(1, source.count("compose.desktop.currentOs"))
         production = (r.ROOT / "nativecmpkit-file-picker/src/desktopMain/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/FilePickerLauncher.desktop.kt").read_text()
-        self.assertIn("onError, onResult, PlatformFilePicker::pick", production)
+        self.assertIn("onError, onResult, PlatformFilePicker::pick,", production)
         self.assertIn("internal fun rememberDesktopFilePickerLauncher", production)
         self.assertIn("val launchPickFiles = currentPickFiles", production)
         tests = (r.ROOT / r.PICKER_LIFETIME_SOURCE).read_text()

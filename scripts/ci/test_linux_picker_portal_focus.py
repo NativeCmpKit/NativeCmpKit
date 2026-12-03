@@ -55,12 +55,13 @@ class LinuxPickerPortalFocusTests(unittest.TestCase):
 
     def test_full_desktop_NA_is_exactly_new_linux_methods_not_a_focused_skip_waiver(self):
         for host in ("Linux", "Darwin", "Windows"):
-            cases = [{**c, "status": "passed" if host == "Linux" or i < 3 else "skipped"}
-                     for i, c in enumerate(r.picker_lifetime_identities())]
+            cases = [{**c, "status": "skipped" if host != "Linux" and
+                      c["name"].removesuffix("[desktop]") in policy.PICKER_LINUX_PORTAL_METHODS else "passed"}
+                     for c in r.picker_lifetime_identities()]
             cases += [{**c, "status": "passed" if host == "Linux" else "skipped"} for c in r.linux_picker_portal_identities()]
             scenarios, errors = policy.apply("nativecmpkit-file-picker", "desktop", cases, host, False)
             self.assertEqual([], errors)
-            self.assertEqual(9, len(scenarios))
+            self.assertEqual(11, len(scenarios))
             self.assertEqual(0 if host == "Linux" else 6, sum(c.get("disposition") == "not-applicable" for c in cases))
             for invalid in (cases[:-1], cases + [copy.deepcopy(cases[-1])]):
                 self.assertTrue(policy.apply("nativecmpkit-file-picker", "desktop", invalid, host, False)[1])

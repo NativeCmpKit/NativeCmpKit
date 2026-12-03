@@ -1,6 +1,7 @@
 """Owning Android input/finite-recovery fixtures; not actual library/native passes."""
 from collections import Counter
 from copy import deepcopy
+import hashlib
 import io
 from pathlib import Path
 import tempfile
@@ -56,7 +57,7 @@ class DropdownAndroidRecoveryTests(unittest.TestCase):
         self.assertEqual(11, len(wm.matrix('all')['include']))
         for row in wm.matrix('ui-dropdown-platforms')['include']:
             full = lt.plan(lt.ROOT, row['suite'], only_modules=('nativecmpkit-ui',), focus=lt.DROPDOWN_FOCUS)
-            self.assertEqual(4, len(full['expected'][0]['required_testcases']))
+            self.assertEqual(5 if row['suite'] == 'desktop' else 4, len(full['expected'][0]['required_testcases']))
 
     def test_actual_library_device_and_workflow_cli_preflights_allow_only_the_finite_recovery(self):
         import android_device_tests as device
@@ -97,16 +98,20 @@ class DropdownAndroidRecoveryTests(unittest.TestCase):
         self.assertNotIn('-Pandroid.testInstrumentationRunnerArguments.class='+lt.DROPDOWN_CLASS+'.'+lt.DROPDOWN_METHODS[-1], command)
         self.assertNotIn('--tests', command)
 
-    def test_accepted_skiko_shared_material_and_wrapper_bytes_remain_unchanged(self):
+    def test_accepted_shared_material_and_platform_wrappers_match_reviewed_source(self):
         revision = '36ec139b2a0e6ead1b161abcd72afef493d7665d'
         paths = [lt.DROPDOWN_SCENARIOS_SOURCE,
                  'nativecmpkit-ui/src/materialMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dropdown/AdaptiveDropDown.material.kt']
-        for suite in ['desktop', 'js', 'wasm']:
+        paths += [lt.dropdown_platform_source('desktop')]
+        for suite in ['js', 'wasm']:
             paths += [lt.dropdown_source(suite), lt.dropdown_platform_source(suite)]
         paths += [lt.dropdown_source('android-device')]
         for path in paths:
             original = migrated_kotlin_identity(original_kotlin_source(revision, path))
             self.assertEqual(original.encode('utf-8'), (lt.ROOT/path).read_bytes())
+        desktop = (lt.ROOT / lt.dropdown_source('desktop')).read_bytes()
+        self.assertEqual('6a5c6a1155c6c538ad83d3b92c1e052c51eec0265a79587bce87b8e60b4114b7',
+                         hashlib.sha256(desktop).hexdigest())
         path = lt.dropdown_platform_source('android-device')
         before = migrated_kotlin_identity(original_kotlin_source(revision, path))
         actual = (lt.ROOT/path).read_text()
