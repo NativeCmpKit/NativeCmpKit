@@ -1,0 +1,141 @@
+"""Offline unit tests for scripts/ci/cross_browser_verify.py using a local mock W3C WebDriver."""
+
+from __future__ import annotations
+
+import http.server
+import json
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cross_browser_verify as cbv  # noqa: E402
+
+
+class MockWebDriverHandler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, format: str, *args):  # noqa: ANN001, A002
+        pass
+
+    def _send(self, payload: dict) -> None:
+        raw = json.dumps(payload).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def do_GET(self) -> None:
+        if self.path == "/status":
+            self._send({"value": {"ready": True}})
+        else:
+            self._send({"value": None})
+
+    def do_DELETE(self) -> None:
+        self._send({"value": None})
+
+    def do_POST(self) -> None:
+        length = int(self.headers.get("Content-Length", "0"))
+        body = json.loads(self.rfile.read(length).decode("utf-8")) if length else {}
+        if self.path == "/session":
+            self._send({"value": {"sessionId": "mock-sid", "capabilities": {"browserName": "firefox", "browserVersion": "135.0"}}})
+            return
+        if self.path.endswith("/execute/sync"):
+            script = body.get("script", "")
+            args = body.get("args", [])
+            if "navigator.userAgent" in script:
+                self._send({"value": "Mozilla/5.0 MockFirefox/135.0"})
+            elif "__runZoomCheck" in script:
+                lvl = args[0]
+                self._send({"value": {
+                    "level": lvl, "dpr": 1.0, "aligned": True,
+                    "hitMatchesIframe": True, "focusHeld": True, "focusReturnedToCanvas": True,
+                }})
+            elif "__runIframeDisposalCheck" in script:
+                self._send({"value": {"detached": True, "remaining": 0}})
+            elif "__errors" in script:
+                self._send({"value": []})
+            elif "querySelector('canvas')" in script:
+                self._send({"value": {
+                    "readyState": "complete", "hasCanvas": True,
+                    "canvasWidth": 1280, "canvasHeight": 720,
+                    "backingWidth": 1280, "backingHeight": 720, "errors": [],
+                }})
+            elif "frame-input" in script:
+                self._send({"value": True})
+            else:
+                self._send({"value": None})
+            return
+        if self.path.endswith("/execute/async"):
+            script = body.get("script", "")
+            if "__runBlobDownloadCheck" in script:
+                self._send({"value": {"clickDispatched": True, "immediateReadMatches": True, "revokedAfterDelay": True}})
+            elif "__runCookieCheck" in script:
+                self._send({"value": {
+                    "hasSession": True, "hasFuture": True, "createdBeforeDelete": True,
+                    "deletedAfterZeroMaxAge": True, "subPathHiddenAtRoot": True,
+                    "serverSawHttpOnly": True, "jsSawHttpOnly": False,
+                }})
+            else:
+                self._send({"value": {}})
+            return
+        self._send({"value": None})
+
+
+class CrossBrowserVerifyTests(unittest.TestCase):
+    def test_fixture_server_serves_harness_httponly_and_wasm_mime(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            wasm_dir = Path(tmp)
+            (wasm_dir / "app.wasm").write_bytes(b"\x00asm\x01\x00\x00\x00")
+            server, port = cbv.start_fixture_server(js_dist=None, wasm_dist=wasm_dir)
+            try:
+                import urllib.request
+
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/harness.html") as resp:
+                    self.assertEqual(resp.status, 200)
+                    self.assertIn("HttpOnly", resp.headers.get("Set-Cookie", ""))
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/sample-wasm/app.wasm") as resp:
+                    self.assertEqual(resp.status, 200)
+                    self.assertEqual(resp.headers.get("Content-Type"), "application/wasm")
+            finally:
+                server.shutdown()
+                server.server_close()
+
+    def test_run_suite_against_mock_webdriver_passes_all_checks(self) -> None:
+        port = cbv.find_free_port()
+        wd_server = cbv.ReusableTCPServer(("127.0.0.1", port), MockWebDriverHandler)
+        thread = threading.Thread(target=wd_server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            client = cbv.WebDriverClient(f"http://127.0.0.1:{port}")
+            client.wait_ready(deadline_seconds=5.0)
+            caps = client.start_session({"alwaysMatch": {"browserName": "firefox"}})
+            self.assertEqual(caps["browserName"], "firefox")
+            report = cbv.run_suite(
+                client=client,
+                base_url="http://127.0.0.1:9999",
+                browser="firefox",
+                check_js_sample=True,
+                check_wasm_sample=True,
+            )
+            self.assertTrue(report["overall_passed"])
+            self.assertEqual(len(report["checks"]["issue_170_zoom_focus"]["levels"]), 4)
+            self.assertTrue(report["checks"]["issues_48_49_blob_saver"]["passed"])
+            self.assertTrue(report["checks"]["issue_69_cookie_manager"]["passed"])
+            self.assertEqual(len(report["checks"]["showcase_samples"]["bundles"]), 2)
+            client.close()
+        finally:
+            wd_server.shutdown()
+            wd_server.server_close()
+
+    def test_safari_command_uses_safaridriver_port(self) -> None:
+        with mock.patch("pathlib.Path.exists", return_value=True):
+            cmd, caps = cbv.build_driver_command_and_caps("safari", 4444, driver_bin="/usr/bin/safaridriver")
+        self.assertEqual(cmd, ["/usr/bin/safaridriver", "-p", "4444"])
+        self.assertEqual(caps["alwaysMatch"]["browserName"], "safari")
+
+
+if __name__ == "__main__":
+    unittest.main()
