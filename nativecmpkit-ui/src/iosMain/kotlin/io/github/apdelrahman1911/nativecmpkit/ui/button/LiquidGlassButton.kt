@@ -1,8 +1,10 @@
 // Modified for nativeCmpkit (2026-10-24): correctness, lifecycle, testing and build hardening.
 package io.github.apdelrahman1911.nativecmpkit.ui.button
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,15 +14,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -41,8 +46,11 @@ import com.kyant.shapes.Capsule
 import com.kyant.shapes.RoundedRectangularShape
 import io.github.apdelrahman1911.nativecmpkit.ui.ExperimentalNativeCmpKitUiApi
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.InteractiveHighlight
-import io.github.apdelrahman1911.nativecmpkit.ui.utils.LocalInteractiveHighlightConstructionObserver
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.LocalBackdrop
+import io.github.apdelrahman1911.nativecmpkit.ui.utils.LocalInteractiveHighlightConstructionObserver
+import io.github.apdelrahman1911.nativecmpkit.ui.utils.LocalLiquidGlassEffectsPolicy
+import io.github.apdelrahman1911.nativecmpkit.ui.utils.contrastingGlassContent
+import io.github.apdelrahman1911.nativecmpkit.ui.utils.opaqueGlassColor
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -89,17 +97,107 @@ internal fun LiquidGlassButtonImpl(
     disabledAlpha: Float,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val backdrop = LocalBackdrop.current ?: rememberLayerBackdrop()
+    val policy = LocalLiquidGlassEffectsPolicy.current
     val animationScope = rememberCoroutineScope()
     val constructionObserver = LocalInteractiveHighlightConstructionObserver.current
-
-    val interactiveHighlight = remember(animationScope) {
-        InteractiveHighlight(animationScope = animationScope).also { constructionObserver?.invoke(it) }
+    val interactiveHighlight = remember(animationScope, policy) {
+        InteractiveHighlight(animationScope, { _, offset -> offset }, policy)
+            .also { constructionObserver?.invoke(it) }
     }
     DisposableEffect(interactiveHighlight) { onDispose { interactiveHighlight.dispose() } }
-    LaunchedEffect(enabled) { if (!enabled) interactiveHighlight.cancelGesture() }
+    LaunchedEffect(enabled, interactiveHighlight) { if (!enabled) interactiveHighlight.cancelGesture() }
 
-    val contentColor = if (enabled) colors.contentColor else colors.disabledContentColor
+    val requestedContentColor = if (enabled) colors.contentColor else colors.disabledContentColor
+    val deformsOnPress = enabled && policy.usesBackdrop && policy.animatesDeformation
+    val flatPressed = if (enabled && !deformsOnPress) {
+        val pressed by interactionSource.collectIsPressedAsState()
+        pressed
+    } else {
+        false
+    }
+    val solidSurface = if (policy.usesBackdrop) {
+        Color.Unspecified
+    } else {
+        val scheme = MaterialTheme.colorScheme
+        val base = if (enabled) scheme.surface else scheme.surfaceVariant
+        val preferred = if (colors.surfaceColor.isSpecified) colors.surfaceColor else colors.tintColor
+        val tint = if (enabled || !preferred.isSpecified) preferred else preferred.copy(alpha = preferred.alpha * .55f)
+        val surface = tint.opaqueGlassColor(base)
+        if (flatPressed) {
+            surface.contrastingGlassContent(requestedContentColor).copy(alpha = .12f).opaqueGlassColor(surface)
+        } else {
+            surface
+        }
+    }
+    val contentColor = if (policy.usesBackdrop) {
+        requestedContentColor
+    } else {
+        solidSurface.contrastingGlassContent(requestedContentColor)
+    }
+    val surfaceModifier = if (policy.usesBackdrop) {
+        val backdrop = LocalBackdrop.current ?: rememberLayerBackdrop()
+        Modifier.drawBackdrop(
+            backdrop = backdrop,
+            shape = { shape },
+            effects = {
+                vibrancy()
+                blur(2.dp.toPx())
+                // The public Shape contract is wider than Backdrop's
+                // rounded-rectangle lens shader. Keep caller clipping,
+                // blur and surface colors for every other outline; do
+                // not crash or replace it with a different shape.
+                if (shape is RoundedRectangularShape || shape is CornerBasedShape) {
+                    lens(12.dp.toPx(), 24.dp.toPx())
+                }
+            },
+            layerBlock = when {
+                deformsOnPress -> ({
+                    val progress = if (size.width > 0f && size.height > 0f) interactiveHighlight.pressProgress else 0f
+                    val width = size.width.coerceAtLeast(1f)
+                    val height = size.height.coerceAtLeast(1f)
+                    val scale = lerp(1f, 1f + 4.dp.toPx() / height, progress)
+
+                    val maxOffset = size.minDimension.coerceAtLeast(1f)
+                    val initialDerivative = 0.05f
+                    val offset = interactiveHighlight.offset
+                    translationX =
+                        maxOffset * tanh(initialDerivative * offset.x / maxOffset)
+                    translationY =
+                        maxOffset * tanh(initialDerivative * offset.y / maxOffset)
+
+                    val maxDragScale = 4.dp.toPx() / height
+                    val offsetAngle = atan2(offset.y, offset.x)
+                    scaleX =
+                        scale +
+                                maxDragScale * abs(cos(offsetAngle) * offset.x / size.maxDimension.coerceAtLeast(1f)) *
+                                (width / height).fastCoerceAtMost(1f)
+                    scaleY =
+                        scale +
+                                maxDragScale * abs(sin(offsetAngle) * offset.y / size.maxDimension.coerceAtLeast(1f)) *
+                                (height / width).fastCoerceAtMost(1f)
+                })
+                !enabled -> ({ alpha = disabledAlpha })
+                else -> null
+            },
+            onDrawSurface = {
+                val tint = colors.tintColor
+                if (tint.isSpecified) {
+                    drawRect(tint, blendMode = BlendMode.Hue)
+                    drawRect(tint.copy(alpha = tint.alpha * 0.75f))
+                }
+                val surface = colors.surfaceColor
+                if (surface.isSpecified) {
+                    drawRect(surface)
+                }
+                if (flatPressed) {
+                    val feedback = if (requestedContentColor.isSpecified) requestedContentColor else Color.White
+                    drawRect(feedback.copy(alpha = .12f))
+                }
+            },
+        )
+    } else {
+        Modifier.clip(shape).background(solidSurface)
+    }
 
     ProvideTextStyle(
         value = TextStyle(
@@ -113,69 +211,8 @@ internal fun LiquidGlassButtonImpl(
                 verticalAlignment = Alignment.CenterVertically,
                 content = content,
                 modifier = modifier
-                    .drawBackdrop(
-                        backdrop = backdrop,
-                        shape = { shape },
-                        effects = {
-                            vibrancy()
-                            blur(2.dp.toPx())
-                            // The public Shape contract is wider than Backdrop's
-                            // rounded-rectangle lens shader. Keep caller clipping,
-                            // blur and surface colors for every other outline; do
-                            // not crash or replace it with a different shape.
-                            if (shape is RoundedRectangularShape || shape is CornerBasedShape) {
-                                lens(12.dp.toPx(), 24.dp.toPx())
-                            }
-                        },
-                        layerBlock = if (enabled) {
-                            {
-                                val progress = if (size.width > 0f && size.height > 0f) interactiveHighlight.pressProgress else 0f
-                                val width = size.width.coerceAtLeast(1f)
-                                val height = size.height.coerceAtLeast(1f)
-                                val scale = lerp(1f, 1f + 4.dp.toPx() / height, progress)
-
-                                val maxOffset = size.minDimension.coerceAtLeast(1f)
-                                val initialDerivative = 0.05f
-                                val offset = interactiveHighlight.offset
-                                translationX =
-                                    maxOffset * tanh(initialDerivative * offset.x / maxOffset)
-                                translationY =
-                                    maxOffset * tanh(initialDerivative * offset.y / maxOffset)
-
-                                val maxDragScale = 4.dp.toPx() / height
-                                val offsetAngle = atan2(offset.y, offset.x)
-                                scaleX =
-                                    scale +
-                                            maxDragScale * abs(cos(offsetAngle) * offset.x / size.maxDimension.coerceAtLeast(1f)) *
-                                            (width / height).fastCoerceAtMost(1f)
-                                scaleY =
-                                    scale +
-                                            maxDragScale * abs(sin(offsetAngle) * offset.y / size.maxDimension.coerceAtLeast(1f)) *
-                                            (height / width).fastCoerceAtMost(1f)
-                            }
-                        } else {
-                            {
-                                alpha = disabledAlpha
-                            }
-                        },
-                        onDrawSurface = {
-                            val tint = colors.tintColor
-                            if (tint.isSpecified) {
-                                drawRect(tint, blendMode = BlendMode.Hue)
-                                drawRect(tint.copy(alpha = tint.alpha * 0.75f))
-                            }
-                            val surface = colors.surfaceColor
-                            if (surface.isSpecified) {
-                                drawRect(surface)
-                            }
-                        },
-                    )
-                    .then(
-                        if (enabled)
-                            interactiveHighlight.gestureModifier
-                        else
-                            Modifier
-                    )
+                    .then(surfaceModifier)
+                    .then(if (deformsOnPress) interactiveHighlight.gestureModifier else Modifier)
                     .clickable(
                         interactionSource = interactionSource,
                         indication = null,
@@ -184,7 +221,7 @@ internal fun LiquidGlassButtonImpl(
                         onClick = onClick,
                     )
                     .heightIn(min = LiquidGlassButtonDefaults.Height)
-                    .padding(contentPadding)
+                    .padding(contentPadding),
             )
         }
     }

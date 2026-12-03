@@ -13,6 +13,7 @@ import androidx.core.content.FileProvider
 import io.github.apdelrahman1911.nativecmpkit.io.KmpFile
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
@@ -30,7 +31,7 @@ class AndroidShareTest {
     private val authority: String get() = "${application.packageName}.nativecmpkit.test.$providerId"
     private val options: ShareOptions get() = ShareOptions(androidFileProviderAuthority = authority)
 
-    private fun installProvider() {
+    private fun installProvider(providerAuthority: String = authority) {
         val resources = application.resources
         val xml = sequenceOf(application.packageName, "io.github.apdelrahman1911.nativecmpkit.nativecmpkitshare")
             .map { resources.getIdentifier("nativecmpkit_share_test_paths", "xml", it) }.firstOrNull { it != 0 }
@@ -38,7 +39,7 @@ class AndroidShareTest {
         val info = ProviderInfo().apply {
             name = FileProvider::class.java.name
             packageName = application.packageName
-            authority = this@AndroidShareTest.authority
+            authority = providerAuthority
             exported = false
             grantUriPermissions = true
             metaData = Bundle().apply { putInt("android.support.FILE_PROVIDER_PATHS", xml) }
@@ -46,13 +47,91 @@ class AndroidShareTest {
         shadowOf(application.packageManager).addOrUpdateProvider(info)
         val provider = FileProvider()
         provider.attachInfo(application, info)
-        ShadowContentResolver.registerProviderInternal(authority, provider)
+        ShadowContentResolver.registerProviderInternal(providerAuthority, provider)
     }
 
     private fun withFile(action: (File) -> Unit) {
         val directory = File(application.cacheDir, "nativecmpkit-share-test").apply { mkdirs() }
         val file = File.createTempFile("share-", ".txt", directory).apply { writeText("recipient fixture") }
         try { action(file) } finally { file.delete() }
+    }
+
+    @Test fun previewPreservesContentUriAndAddsOnlyReadAccess() {
+        installProvider()
+        withFile { file ->
+            val uri = FileProvider.getUriForFile(application, authority, file)
+            val intent = PreviewContent(KmpFile(uri), "Preview", " Text/Plain ").toPreviewIntent(application)
+            assertEquals(Intent.ACTION_VIEW, intent.action)
+            assertEquals(uri, intent.data)
+            assertEquals(uri, intent.clipData!!.getItemAt(0).uri)
+            assertEquals("text/plain", intent.type)
+            assertEquals("Preview", intent.getStringExtra(Intent.EXTRA_TITLE))
+            assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION, intent.flags)
+            assertEquals(PreviewResult.Opened, dispatchAndroidPreview(application, intent))
+            assertTrue(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+        }
+    }
+
+    @Test fun previewConvertsLocalFileUsingProviderAndInfersMime() {
+        val defaultAuthority = "${application.packageName}.provider"
+        installProvider(defaultAuthority)
+        withFile { file ->
+            val intent = PreviewContent(KmpFile(Uri.fromFile(file))).toPreviewIntent(application)
+            assertEquals(defaultAuthority, intent.data?.authority)
+            assertEquals("text/plain", intent.type)
+            val contents = application.contentResolver.openInputStream(assertNotNull(intent.data))
+            assertEquals("recipient fixture", contents!!.bufferedReader().use { it.readText() })
+        }
+    }
+
+    @Test fun previewRejectsWrongSchemeMissingLocalFileAndMalformedMime() {
+        withFile { file ->
+            assertFailsWith<IllegalArgumentException> {
+                PreviewContent(KmpFile(Uri.fromFile(file)), mimeType = "text/*").toPreviewIntent(application)
+            }
+            assertTrue(file.delete())
+            assertFailsWith<IllegalArgumentException> {
+                PreviewContent(KmpFile(Uri.fromFile(file))).toPreviewIntent(application)
+            }
+        }
+        assertFailsWith<IllegalArgumentException> {
+            PreviewContent(KmpFile(Uri.parse("https://example.invalid/file.txt"))).toPreviewIntent(application)
+        }
+    }
+
+    @Test fun previewRejectsMissingProviderFile() {
+        installProvider()
+        withFile { file ->
+            val uri = FileProvider.getUriForFile(application, authority, file)
+            assertTrue(file.delete())
+            assertFailsWith<java.io.FileNotFoundException> {
+                PreviewContent(KmpFile(uri)).toPreviewIntent(application)
+            }
+        }
+    }
+
+    @Test fun previewReportsNoViewerAndRevokedAccess() {
+        val notFound = object : ContextWrapper(application) {
+            override fun startActivity(intent: Intent) { throw ActivityNotFoundException("fixture") }
+        }
+        assertIs<PreviewResult.Unsupported>(dispatchAndroidPreview(notFound, Intent(Intent.ACTION_VIEW)))
+        val denied = SecurityException("fixture")
+        val inaccessible = object : ContextWrapper(application) {
+            override fun startActivity(intent: Intent) { throw denied }
+        }
+        assertSame(denied, assertIs<PreviewResult.Error>(dispatchAndroidPreview(inaccessible, Intent(Intent.ACTION_VIEW))).cause)
+    }
+
+    @Test fun previewRefusesToLaunchFromFinishingActivity() {
+        val host = Robolectric.buildActivity(android.app.Activity::class.java).setup()
+        try {
+            val activity = host.get()
+            activity.finish()
+            assertIs<PreviewResult.Error>(dispatchAndroidPreview(activity, Intent(Intent.ACTION_VIEW)))
+            assertNull(shadowOf(activity).nextStartedActivity)
+        } finally {
+            host.pause().stop().destroy()
+        }
     }
 
     @Test fun localFileIsConvertedToAReadableContentUriWithReadGrant() {

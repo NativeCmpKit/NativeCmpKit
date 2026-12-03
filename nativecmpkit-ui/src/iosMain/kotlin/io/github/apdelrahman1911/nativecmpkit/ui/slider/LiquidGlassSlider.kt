@@ -4,6 +4,8 @@ package io.github.apdelrahman1911.nativecmpkit.ui.slider
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -23,6 +26,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
@@ -39,6 +43,9 @@ import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
 import io.github.apdelrahman1911.nativecmpkit.ui.ExperimentalNativeCmpKitUiApi
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.LocalBackdrop
+import io.github.apdelrahman1911.nativecmpkit.ui.utils.LocalLiquidGlassEffectsPolicy
+import io.github.apdelrahman1911.nativecmpkit.ui.utils.contrastingGlassContent
+import io.github.apdelrahman1911.nativecmpkit.ui.utils.opaqueGlassColor
 
 /**
  * Controlled Liquid Glass slider. Values must be finite; out-of-range values are clamped.
@@ -76,36 +83,59 @@ internal fun LiquidGlassSliderImpl(
     activeTickColor: Color = colors.thumbColor,
     inactiveTickColor: Color = colors.thumbColor,
 ) {
-    val backdrop = LocalBackdrop.current ?: rememberLayerBackdrop()
-    val trackBackdrop = rememberLayerBackdrop()
+    val policy = LocalLiquidGlassEffectsPolicy.current
+    val trackBackdrop = if (policy.usesBackdrop) rememberLayerBackdrop() else null
     val domain = remember(valueRange, steps) { SliderValueDomain(valueRange, steps) }
     val fraction = domain.fraction(value)
     val ticks = remember(steps) { sliderTickFractions(steps) }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val dragged by interactionSource.collectIsDraggedAsState()
-    val active = enabled && (pressed || dragged)
-    val pressProgress by animateFloatAsState(if (active) 1f else 0f, spring(1f, 1_000f))
-    val thumbScale by animateFloatAsState(
-        if (active) LiquidGlassSliderDefaults.PressedScale else 1f, spring(.7f, 250f)
-    )
+    val animatesGlass = policy.usesBackdrop && policy.animatesDeformation
+    val active = if (animatesGlass) {
+        val pressed by interactionSource.collectIsPressedAsState()
+        val dragged by interactionSource.collectIsDraggedAsState()
+        enabled && (pressed || dragged)
+    } else {
+        false
+    }
+    val pressProgress = if (animatesGlass) {
+        animateFloatAsState(if (active) 1f else 0f, spring(1f, 1_000f)).value
+    } else {
+        0f
+    }
+    val thumbScale = if (animatesGlass) {
+        animateFloatAsState(if (active) LiquidGlassSliderDefaults.PressedScale else 1f, spring(.7f, 250f)).value
+    } else {
+        1f
+    }
+    val controlAlpha = if (enabled) 1f else disabledAlpha
+    val solidBase = MaterialTheme.colorScheme.surface
+    fun displayedColor(color: Color): Color = when {
+        policy.usesBackdrop -> color
+        !color.isSpecified -> Color.Unspecified.opaqueGlassColor(solidBase)
+        else -> color.copy(alpha = color.alpha * controlAlpha).opaqueGlassColor(solidBase)
+    }
+    val trackColor = displayedColor(colors.trackColor)
+    val activeTrackColor = displayedColor(colors.activeTrackColor)
+    val activeMark = if (policy.usesBackdrop) activeTickColor else activeTrackColor.contrastingGlassContent(activeTickColor)
+    val inactiveMark = if (policy.usesBackdrop) inactiveTickColor else trackColor.contrastingGlassContent(inactiveTickColor)
 
     SliderLayout(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.graphicsLayer { alpha = if (enabled) 1f else disabledAlpha },
+        modifier = if (policy.usesBackdrop) modifier.graphicsLayer { alpha = controlAlpha } else modifier,
         enabled = enabled,
         valueRange = valueRange,
         steps = steps,
         onValueChangeFinished = onValueChangeFinished,
         interactionSource = interactionSource,
         track = {
-            Canvas(Modifier.layerBackdrop(trackBackdrop).clip(Capsule()).fillMaxWidth().height(LiquidGlassSliderDefaults.TrackHeight)) {
+            val trackLayer = if (trackBackdrop != null) Modifier.layerBackdrop(trackBackdrop) else Modifier
+            Canvas(trackLayer.clip(Capsule()).fillMaxWidth().height(LiquidGlassSliderDefaults.TrackHeight)) {
                 val corner = CornerRadius(size.height / 2f)
-                drawRoundRect(colors.trackColor, cornerRadius = corner)
+                drawRoundRect(trackColor, cornerRadius = corner)
                 val activeWidth = size.width * fraction
                 if (activeWidth > 0f) {
                     drawRoundRect(
-                        colors.activeTrackColor,
+                        activeTrackColor,
                         topLeft = Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - activeWidth else 0f, 0f),
                         size = Size(activeWidth, size.height), cornerRadius = corner,
                     )
@@ -113,14 +143,19 @@ internal fun LiquidGlassSliderImpl(
                 for (tick in ticks) {
                     val x = size.width * if (layoutDirection == LayoutDirection.Rtl) 1f - tick else tick
                     drawCircle(
-                        if (tick <= fraction) activeTickColor else inactiveTickColor,
+                        if (tick <= fraction) activeMark else inactiveMark,
                         radius = 1.dp.toPx(), center = Offset(x, center.y),
                     )
                 }
             }
         },
         thumb = {
-            Box(
+            val thumbModifier = if (trackBackdrop == null) {
+                val thumb = displayedColor(colors.thumbColor)
+                Modifier.background(thumb, Capsule())
+                    .border(1.dp, thumb.contrastingGlassContent(Color.Unspecified), Capsule())
+            } else {
+                val backdrop = LocalBackdrop.current ?: rememberLayerBackdrop()
                 Modifier.drawBackdrop(
                     backdrop = rememberCombinedBackdrop(
                         backdrop,
@@ -144,8 +179,9 @@ internal fun LiquidGlassSliderImpl(
                     innerShadow = { InnerShadow(radius = 4.dp * pressProgress, alpha = pressProgress) },
                     layerBlock = { scaleX = thumbScale; scaleY = thumbScale },
                     onDrawSurface = { drawRect(colors.thumbColor.copy(alpha = colors.thumbColor.alpha * (1f - pressProgress))) },
-                ).size(LiquidGlassSliderDefaults.ThumbWidth, LiquidGlassSliderDefaults.ThumbHeight)
-            )
+                )
+            }
+            Box(thumbModifier.size(LiquidGlassSliderDefaults.ThumbWidth, LiquidGlassSliderDefaults.ThumbHeight))
         },
     )
 }

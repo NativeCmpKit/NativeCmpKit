@@ -3,6 +3,7 @@ package io.github.apdelrahman1911.nativecmpkit.ui.toggle
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.DragInteraction
@@ -14,7 +15,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -52,6 +56,9 @@ import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
 import io.github.apdelrahman1911.nativecmpkit.ui.ExperimentalNativeCmpKitUiApi
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.LocalBackdrop
+import io.github.apdelrahman1911.nativecmpkit.ui.utils.LocalLiquidGlassEffectsPolicy
+import io.github.apdelrahman1911.nativecmpkit.ui.utils.contrastingGlassContent
+import io.github.apdelrahman1911.nativecmpkit.ui.utils.opaqueGlassColor
 
 /**
  * Controlled glass switch. [checked] remains authoritative after a tap or drag proposal.
@@ -82,8 +89,8 @@ internal fun LiquidGlassSwitchImpl(
     disabledCheckedTrackBorderColor: Color = Color.Transparent,
     disabledUncheckedTrackBorderColor: Color = Color.Transparent,
 ) {
-    val backdrop = LocalBackdrop.current ?: rememberLayerBackdrop()
-    val trackBackdrop = rememberLayerBackdrop()
+    val policy = LocalLiquidGlassEffectsPolicy.current
+    val trackBackdrop = if (policy.usesBackdrop) rememberLayerBackdrop() else null
     val dragWidth = with(LocalDensity.current) { LiquidGlassSwitchDefaults.DragWidth.toPx() }
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val interactive = enabled && onCheckedChange != null
@@ -93,14 +100,34 @@ internal fun LiquidGlassSwitchImpl(
     // External changes cancel the preview immediately, even before a LaunchedEffect could run.
     val dragState = remember(checked, interactive, isLtr, dragWidth, interactionSource) { ControlledSwitchDragState() }
     val targetFraction = dragState.previewFraction ?: if (checked) 1f else 0f
-    val fraction by animateFloatAsState(targetFraction, spring(1f, 1_000f))
-    val pressed by interactionSource.collectIsPressedAsState()
-    val dragged by interactionSource.collectIsDraggedAsState()
-    val active = interactive && (pressed || dragged)
-    val pressProgress by animateFloatAsState(if (active) 1f else 0f, spring(1f, 1_000f))
-    val thumbScale by animateFloatAsState(if (active) 1.5f else 1f, spring(.7f, 250f))
+    val fraction = if (policy.animatesDeformation) {
+        animateFloatAsState(targetFraction, spring(1f, 1_000f)).value
+    } else {
+        targetFraction
+    }
+    val animatesGlass = policy.usesBackdrop && policy.animatesDeformation
+    val active = if (animatesGlass) {
+        val pressed by interactionSource.collectIsPressedAsState()
+        val dragged by interactionSource.collectIsDraggedAsState()
+        interactive && (pressed || dragged)
+    } else {
+        false
+    }
+    val pressProgress = if (animatesGlass) {
+        animateFloatAsState(if (active) 1f else 0f, spring(1f, 1_000f)).value
+    } else {
+        0f
+    }
+    val thumbScale = if (animatesGlass) {
+        animateFloatAsState(if (active) 1.5f else 1f, spring(.7f, 250f)).value
+    } else {
+        1f
+    }
     val trackColor = lerp(colors.trackColor(enabled, false), colors.trackColor(enabled, true), fraction)
     val thumbColor = lerp(colors.thumbColor(enabled, false), colors.thumbColor(enabled, true), fraction)
+    val base = MaterialTheme.colorScheme.surface
+    val solidTrack = if (policy.usesBackdrop) trackColor else trackColor.opaqueGlassColor(base)
+    val solidThumb = if (policy.usesBackdrop) thumbColor else thumbColor.opaqueGlassColor(solidTrack)
     val trackBorderColor = if (enabled) {
         lerp(colors.uncheckedTrackBorderColor, colors.checkedTrackBorderColor, fraction)
     } else {
@@ -161,13 +188,43 @@ internal fun LiquidGlassSwitchImpl(
             .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
             .size(LiquidGlassSwitchDefaults.TrackWidth, 44.dp)
     ) {
+        val trackLayer = if (trackBackdrop != null) Modifier.layerBackdrop(trackBackdrop) else Modifier
         Box(
-            Modifier.layerBackdrop(trackBackdrop)
-                .clip(Capsule())
-                .drawBehind { drawRect(trackColor) }
+            trackLayer.clip(Capsule())
+                .drawBehind { drawRect(solidTrack) }
                 .border(1.dp, trackBorderColor, Capsule())
                 .size(LiquidGlassSwitchDefaults.TrackWidth, LiquidGlassSwitchDefaults.TrackHeight)
         )
+        val thumbSurface = if (trackBackdrop == null) {
+            Modifier.background(solidThumb, Capsule())
+        } else {
+            val backdrop = LocalBackdrop.current ?: rememberLayerBackdrop()
+            Modifier.drawBackdrop(
+                backdrop = rememberCombinedBackdrop(
+                    backdrop,
+                    rememberBackdrop(trackBackdrop) { drawBackdrop ->
+                        scale(lerp(2f / 3f, .75f, pressProgress), .75f * pressProgress) { drawBackdrop() }
+                    }
+                ),
+                shape = { Capsule() },
+                effects = {
+                    blur(8.dp.toPx() * (1f - pressProgress))
+                    lens(5.dp.toPx() * pressProgress, 10.dp.toPx() * pressProgress, chromaticAberration = true)
+                },
+                highlight = {
+                    Highlight.Ambient.copy(
+                        width = Highlight.Ambient.width / 1.5f,
+                        blurRadius = Highlight.Ambient.blurRadius / 1.5f,
+                        alpha = pressProgress,
+                    )
+                },
+                shadow = { Shadow(radius = 4.dp, color = Color.Black.copy(alpha = .05f)) },
+                innerShadow = { InnerShadow(radius = 4.dp * pressProgress, alpha = pressProgress) },
+                layerBlock = { scaleX = thumbScale; scaleY = thumbScale },
+                onDrawSurface = { drawRect(thumbColor.copy(alpha = thumbColor.alpha * (1f - pressProgress))) },
+            )
+        }
+        val border = if (policy.usesBackdrop) thumbBorderColor else solidThumb.contrastingGlassContent(thumbBorderColor)
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -175,33 +232,17 @@ internal fun LiquidGlassSwitchImpl(
                     val padding = LiquidGlassSwitchDefaults.TrackPadding.toPx()
                     translationX = (padding + dragWidth * fraction) * if (isLtr) 1f else -1f
                 }
-                .drawBackdrop(
-                    backdrop = rememberCombinedBackdrop(
-                        backdrop,
-                        rememberBackdrop(trackBackdrop) { drawBackdrop ->
-                            scale(lerp(2f / 3f, .75f, pressProgress), .75f * pressProgress) { drawBackdrop() }
-                        }
-                    ),
-                    shape = { Capsule() },
-                    effects = {
-                        blur(8.dp.toPx() * (1f - pressProgress))
-                        lens(5.dp.toPx() * pressProgress, 10.dp.toPx() * pressProgress, chromaticAberration = true)
-                    },
-                    highlight = {
-                        Highlight.Ambient.copy(
-                            width = Highlight.Ambient.width / 1.5f,
-                            blurRadius = Highlight.Ambient.blurRadius / 1.5f,
-                            alpha = pressProgress,
-                        )
-                    },
-                    shadow = { Shadow(radius = 4.dp, color = Color.Black.copy(alpha = .05f)) },
-                    innerShadow = { InnerShadow(radius = 4.dp * pressProgress, alpha = pressProgress) },
-                    layerBlock = { scaleX = thumbScale; scaleY = thumbScale },
-                    onDrawSurface = { drawRect(thumbColor.copy(alpha = thumbColor.alpha * (1f - pressProgress))) },
-                )
-                .border(1.dp, thumbBorderColor, Capsule())
+                .then(thumbSurface)
+                .border(1.dp, border, Capsule())
                 .size(LiquidGlassSwitchDefaults.ThumbWidth, LiquidGlassSwitchDefaults.ThumbHeight)
-        ) { thumbContent?.invoke() }
+        ) {
+            if (policy.usesBackdrop) {
+                thumbContent?.invoke()
+            } else {
+                val contentColor = solidThumb.contrastingGlassContent(LocalContentColor.current)
+                CompositionLocalProvider(LocalContentColor provides contentColor) { thumbContent?.invoke() }
+            }
+        }
     }
 }
 

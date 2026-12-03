@@ -65,10 +65,16 @@ private val runtimeShaderSupport: Boolean by lazy {
 internal val LocalInteractiveHighlightConstructionObserver =
     staticCompositionLocalOf<((InteractiveHighlight) -> Unit)?> { null }
 
-class InteractiveHighlight(
+class InteractiveHighlight internal constructor(
     val animationScope: CoroutineScope,
-    val position: (size: Size, offset: Offset) -> Offset = { _, offset -> offset }
+    val position: (size: Size, offset: Offset) -> Offset,
+    private val effectsPolicy: LiquidGlassEffectsPolicy,
 ) {
+    /** Captures the current iOS accessibility preferences for this helper's lifetime. */
+    constructor(
+        animationScope: CoroutineScope,
+        position: (size: Size, offset: Offset) -> Offset = { _, offset -> offset },
+    ) : this(animationScope, position, systemLiquidGlassEffectsPolicy())
     private val pressSpec = spring(.5f, 300f, .001f)
     private val positionSpec = spring(.5f, 300f, Offset.VisibilityThreshold)
     private val pressAnimation = Animatable(0f, .001f)
@@ -85,13 +91,20 @@ class InteractiveHighlight(
     internal val ownedDrawingShader: RuntimeShader? get() = shader
     internal val isDisposed: Boolean get() = disposed
 
-    val pressProgress: Float get() = if (disposed) 0f else pressAnimation.value.coerceIn(0f, 1f)
-    val offset: Offset get() = if (disposed) Offset.Zero else currentPosition - startPosition
+    val pressProgress: Float
+        get() = when {
+            disposed -> 0f
+            !effectsPolicy.animatesDeformation -> if (pressed) 1f else 0f
+            else -> pressAnimation.value.coerceIn(0f, 1f)
+        }
+
+    val offset: Offset
+        get() = if (disposed || !effectsPolicy.animatesDeformation) Offset.Zero else currentPosition - startPosition
     private val currentPosition: Offset get() = if (pressed) pointerPosition else positionAnimation.value
 
     // The button uses only gestureModifier/animation state. No shader is constructed for that path.
     private fun drawingShader(): RuntimeShader? {
-        if (disposed) return null
+        if (disposed || !effectsPolicy.usesHighlightShader) return null
         if (!attemptedShader) {
             attemptedShader = true
             shader = try {
@@ -147,10 +160,12 @@ class InteractiveHighlight(
                         startPosition = down.position
                         pointerPosition = down.position
                         pressed = true
-                        feedbackJob?.cancel()
-                        feedbackJob = animationScope.launch {
-                            launch { pressAnimation.animateTo(1f, pressSpec) }
-                            launch { positionAnimation.snapTo(startPosition) }
+                        if (effectsPolicy.animatesDeformation) {
+                            feedbackJob?.cancel()
+                            feedbackJob = animationScope.launch {
+                                launch { pressAnimation.animateTo(1f, pressSpec) }
+                                launch { positionAnimation.snapTo(startPosition) }
+                            }
                         }
                     }
                 },
@@ -165,8 +180,9 @@ class InteractiveHighlight(
 
     internal fun cancelGesture() {
         if (disposed || !pressed) return
-        val last = pointerPosition
         pressed = false
+        if (!effectsPolicy.animatesDeformation) return
+        val last = pointerPosition
         feedbackJob?.cancel()
         feedbackJob = animationScope.launch(start = CoroutineStart.UNDISPATCHED) {
             positionAnimation.snapTo(last)
