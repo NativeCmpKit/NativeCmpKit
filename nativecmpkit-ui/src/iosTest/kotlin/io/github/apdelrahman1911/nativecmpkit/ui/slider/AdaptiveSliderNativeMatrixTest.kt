@@ -207,14 +207,10 @@ class AdaptiveSliderNativeMatrixTest {
                         colors = colors, interactionSource = interactions)
                 }
                 val failure = assertFailsWith<IllegalArgumentException> {
-                    if (branch == AdaptiveControlBranch.Pre26) {
-                        // An initial-composition exception stalls the iOS 18.6 UI test host.
-                        // Drive the composer directly and catch the public guard before applying changes.
-                        trace("compose-content-enter")
-                        composition.composeContent(content)
-                    } else {
-                        composition.setContent(content)
-                    }
+                    // Drive the composer directly so the public guard throws to the caller.
+                    // setContent routes initial-composition failures through the Recomposer.
+                    trace("compose-content-enter")
+                    composition.composeContent(content)
                     trace("compose-content-returned")
                 }
                 trace("validation-caught")
