@@ -19,8 +19,8 @@ class SFSymbolAvailabilityTest {
 
     @Test
     fun recordedCoreGlyphsMetadataProvidesVersionsAndAppleFallbacks() {
-        assertEquals(SFSymbolAvailability.Known(13, 0), SFSymbol.availability(SFSymbol._0Circle))
-        assertEquals(SFSymbolAvailability.Known(13, 0), SFSymbol.availability(SFSymbol.checkmark))
+        assertEquals(SFSymbolAvailability.Known(13, 0), SFSymbol.metadata(SFSymbol._0Circle).availability)
+        assertEquals(SFSymbolAvailability.Known(13, 0), SFSymbol.metadata(SFSymbol.checkmark).availability)
         val zipper = SFSymbol.metadata("zipper.page")
         assertEquals(SFSymbolAvailability.Known(18, 0), zipper.availability)
         assertTrue("doc.zipper" in zipper.fallbackNames)
