@@ -223,9 +223,17 @@ def gradle_graphs(workspace: Path, scratch: Path, graphs: Path, host: str, phase
                 with log.open("rb") as stream:
                     stream.seek(max(0, log.stat().st_size - 8192))
                     tail = stream.read().decode(errors="replace")
-            if attempt < 3 and "Received status code 429" in tail:
+            transient = (
+                "Received status code 429",
+                "Operation timed out",
+                "Connect timed out",
+                "Connection timed out",
+                "Connection reset",
+                "Read timed out",
+            )
+            if attempt < 3 and any(marker in tail for marker in transient):
                 print(
-                    f"Transient HTTP 429 in Gradle {phase}/{name} (attempt {attempt}/3); retrying after 30s backoff...",
+                    f"Transient network error in Gradle {phase}/{name} (attempt {attempt}/3); retrying after 30s backoff...",
                     file=sys.stderr,
                 )
                 time.sleep(30)
