@@ -105,7 +105,7 @@ internal fun ShareContent.toShareIntent(context: Context, options: ShareOptions)
 private fun onAndroidShareMain(action: () -> Unit) {
     if (Looper.myLooper() == Looper.getMainLooper()) action() else Handler(Looper.getMainLooper()).post(action)
 }
-private fun Context.findActivity(): Activity? = when (this) {
+internal fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.takeUnless { it === this }?.findActivity()
     else -> null
