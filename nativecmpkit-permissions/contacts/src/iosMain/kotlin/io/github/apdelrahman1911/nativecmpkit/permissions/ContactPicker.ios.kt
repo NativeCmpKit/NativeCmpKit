@@ -49,119 +49,72 @@ internal class IosContactPickerLauncher(
     private val present: (CNContactPickerViewController, () -> Unit) -> Unit = { picker, completion ->
         presenter.presentViewController(picker, animated = true, completion = completion)
     },
-    private val scheduleCheck: (() -> Unit) -> Unit = ::scheduleContactPickerCheck,
-    private val onResult: (ContactPickerResult) -> Unit,
+    scheduleCheck: (() -> Unit) -> Unit = ::scheduleContactPickerCheck,
+    private val hasPresenter: (CNContactPickerViewController) -> Boolean = { it.presentingViewController != null },
+    private val hasWindow: (CNContactPickerViewController) -> Boolean = { it.viewIfLoaded?.window != null },
+    private val dismiss: (CNContactPickerViewController, Boolean, (() -> Unit)?) -> Unit = { picker, animated, completion ->
+        picker.dismissViewControllerAnimated(animated, completion)
+    },
+    onResult: (ContactPickerResult) -> Unit,
 ) : ContactPickerLauncher {
-    private class Request(val picker: CNContactPickerViewController) {
-        var delegate: CNContactPickerDelegateProtocol? = null
-        var observedController: UIPresentationController? = null
-        var presented = false
-        var dismissing = false
-        var result: ContactPickerResult? = null
-    }
-
     override val capabilities = ContactPickerCapabilities(canPickContact = true)
-    private var active: Request? = null
-    private var disposed = false
+    private val controller = ContactPickerPresentationController(canPresent, scheduleCheck, onResult)
 
-    override fun launch() = onContactPickerMain {
-        if (disposed || active != null) return@onContactPickerMain
-        if (!canPresent()) {
-            onResult(ContactPickerResult.Error("No available view controller for contact selection"))
-            return@onContactPickerMain
-        }
+    override fun launch() = onContactPickerMain { controller.launch { PickerPresentation() } }
 
-        val picker = CNContactPickerViewController()
-        val request = Request(picker)
-        request.delegate = object : NSObject(), CNContactPickerDelegateProtocol, UIAdaptivePresentationControllerDelegateProtocol {
+    fun dispose() = onContactPickerMain { controller.dispose() }
+
+    private inner class PickerPresentation : ContactPickerPresentationController.Presentation {
+        private val picker = CNContactPickerViewController()
+        private var observedController: UIPresentationController? = null
+        private val delegate = object : NSObject(),
+            CNContactPickerDelegateProtocol, UIAdaptivePresentationControllerDelegateProtocol {
             override fun presentationControllerDidDismiss(presentationController: UIPresentationController) {
-                release(request, ContactPickerResult.Cancelled)
+                controller.didDismiss(this@PickerPresentation)
             }
 
             override fun contactPickerDidCancel(picker: CNContactPickerViewController) {
-                finish(request, ContactPickerResult.Cancelled)
+                controller.finish(this@PickerPresentation, ContactPickerResult.Cancelled)
             }
 
             @ObjCSignatureOverride
             override fun contactPicker(picker: CNContactPickerViewController, didSelectContact: CNContact) {
-                if (active !== request || request.result != null) return
+                if (!controller.canFinish(this@PickerPresentation)) return
                 val result = try {
                     ContactPickerResult.Success(didSelectContact.toPickedContact())
                 } catch (failure: Exception) {
                     ContactPickerResult.Error("Could not read the selected contact", failure)
                 }
-                finish(request, result)
+                controller.finish(this@PickerPresentation, result)
             }
         }
-        picker.delegate = request.delegate
-        active = request
-        present(picker) {
-            if (active === request && !request.presented) completeAdmission(request)
+
+        override val hasPresenter: Boolean get() = this@IosContactPickerLauncher.hasPresenter(picker)
+        override val hasWindow: Boolean get() = this@IosContactPickerLauncher.hasWindow(picker)
+        override val isBeingDismissed: Boolean get() = picker.isBeingDismissed()
+
+        override fun present(completion: () -> Unit) {
+            picker.delegate = delegate
+            this@IosContactPickerLauncher.present(picker, completion)
         }
-        if (active === request) {
-            observeDismissal(request)
-            scheduleCheck { checkPresentation(request) }
+
+        override fun observeDismissal() {
+            val presentationController = picker.presentationController ?: return
+            if (observedController === presentationController) return
+            observedController?.delegate = null
+            presentationController.delegate = delegate
+            observedController = presentationController
         }
-    }
 
-    private fun observeDismissal(request: Request) {
-        val controller = request.picker.presentationController ?: return
-        if (request.observedController === controller) return
-        request.observedController?.delegate = null
-        controller.delegate = request.delegate as UIAdaptivePresentationControllerDelegateProtocol
-        request.observedController = controller
-    }
-
-    private fun completeAdmission(request: Request) {
-        if (request.picker.presentingViewController == null || request.picker.viewIfLoaded?.window == null) {
-            release(request, ContactPickerResult.Error("UIKit did not present the contact picker"))
-            return
+        override fun clearDelegates() {
+            picker.delegate = null
+            observedController?.delegate = null
+            observedController = null
         }
-        request.presented = true
-        observeDismissal(request)
-        dismissIfReady(request)
-    }
 
-    private fun checkPresentation(request: Request) {
-        if (active !== request) return
-        val picker = request.picker
-        when {
-            // UIKit may refuse presentation without calling its completion.
-            !request.presented -> completeAdmission(request)
-            // Programmatic dismissal need not notify the adaptive delegate.
-            picker.presentingViewController == null && !picker.isBeingDismissed() ->
-                release(request, ContactPickerResult.Cancelled)
+        override fun dismiss(animated: Boolean, completion: (() -> Unit)?) {
+            this@IosContactPickerLauncher.dismiss(picker, animated, completion)
         }
-        if (active === request) scheduleCheck { checkPresentation(request) }
-    }
-
-    private fun release(request: Request, fallback: ContactPickerResult) {
-        if (active !== request) return
-        request.picker.delegate = null
-        request.observedController?.delegate = null
-        request.observedController = null
-        request.delegate = null
-        active = null
-        if (!disposed) onResult(request.result ?: fallback)
-    }
-
-    private fun finish(request: Request, result: ContactPickerResult) {
-        if (active !== request || request.result != null) return
-        request.result = result
-        dismissIfReady(request)
-    }
-
-    private fun dismissIfReady(request: Request) {
-        if (!request.presented || request.dismissing || request.result == null) return
-        request.dismissing = true
-        val complete = { release(request, ContactPickerResult.Cancelled) }
-        if (request.picker.presentingViewController == null) complete()
-        else request.picker.dismissViewControllerAnimated(!disposed, complete)
-    }
-
-    fun dispose() = onContactPickerMain {
-        disposed = true
-        active?.let { finish(it, ContactPickerResult.Cancelled) }
     }
 }
 
