@@ -129,8 +129,41 @@ gradle.projectsEvaluated {
             }
         }
     }
+    def allowedRootTasks = [
+        "nativeCmpkitVerificationGraphPart",
+        "nativeCmpkitVerificationGraphs",
+        "kotlinNodeJsSetup",
+        "kotlinYarnSetup",
+        "kotlinWasmNodeJsSetup",
+        "kotlinWasmYarnSetup",
+        "kotlinBinaryenSetup",
+        "kotlinWasmBinaryenSetup",
+        "serializeSwiftPMDependenciesMetadataForLockFiles",
+        "downloadKotlinNativeDistribution",
+    ] as Set
+    def extraTasks = []
+    if (owner == ".") {
+        [
+            "kotlinNodeJsSetup",
+            "kotlinYarnSetup",
+            "kotlinWasmNodeJsSetup",
+            "kotlinWasmYarnSetup",
+            "kotlinBinaryenSetup",
+            "kotlinWasmBinaryenSetup",
+        ].each { setupName ->
+            if (root.tasks.names.contains(setupName)) {
+                extraTasks.add(root.tasks.named(setupName))
+            }
+        }
+        root.allprojects.sort { it.path }.each { project ->
+            if (project.tasks.names.contains("serializeSwiftPMDependenciesMetadataForLockFiles")) {
+                extraTasks.add(project.tasks.named("serializeSwiftPMDependenciesMetadataForLockFiles"))
+            }
+        }
+    }
     root.tasks.register("nativeCmpkitVerificationGraphs") {
         dependsOn(parts)
+        dependsOn(extraTasks)
         dependsOn(gradle.includedBuilds.collect { build ->
             buildPath(build.projectDir)
             build.task(":nativeCmpkitVerificationGraphs")
@@ -139,11 +172,23 @@ gradle.projectsEvaluated {
 }
 
 gradle.taskGraph.whenReady { graph ->
+    def allowedRootTasks = [
+        "nativeCmpkitVerificationGraphPart",
+        "nativeCmpkitVerificationGraphs",
+        "kotlinNodeJsSetup",
+        "kotlinYarnSetup",
+        "kotlinWasmNodeJsSetup",
+        "kotlinWasmYarnSetup",
+        "kotlinBinaryenSetup",
+        "kotlinWasmBinaryenSetup",
+        "serializeSwiftPMDependenciesMetadataForLockFiles",
+        "downloadKotlinNativeDistribution",
+    ] as Set
     graph.allTasks.each { task ->
         def owner = buildPath(task.project.rootDir)
         def name = task.name.toLowerCase(Locale.ROOT)
         if (name.contains("publish") || name.contains("release") || name.contains("deploy") ||
-                (owner == "." && !(task.name in ["nativeCmpkitVerificationGraphPart", "nativeCmpkitVerificationGraphs"]))) {
+                (owner == "." && !(task.name in allowedRootTasks))) {
             throw new GradleException("Unexpected task in SHA-256 graph capture: ${task.path}")
         }
     }
