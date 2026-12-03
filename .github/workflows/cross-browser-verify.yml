@@ -43,9 +43,14 @@ jobs:
         if: inputs.include_samples
         shell: bash
         run: |
-          ./gradlew :sample:web-js:jsBrowserDevelopmentExecutableDistribution :sample:web-wasm:wasmJsBrowserDevelopmentExecutableDistribution \
-            --max-workers=2 --no-configuration-cache \
-            '-Dorg.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF-8'
+          ./gradlew :sample:web-js:jsBrowserDevelopmentExecutableDistribution \
+            --max-workers=1 --no-configuration-cache --no-daemon \
+            '-Dorg.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8' \
+            -Pkotlin.compiler.execution.strategy=in-process
+          ./gradlew :sample:web-wasm:wasmJsBrowserDevelopmentExecutableDistribution \
+            --max-workers=1 --no-configuration-cache --no-daemon \
+            '-Dorg.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8' \
+            -Pkotlin.compiler.execution.strategy=in-process
           ls -la sample/web-js/build/dist/js/developmentExecutable sample/web-wasm/build/dist/wasmJs/developmentExecutable
       - name: Run real Firefox and Chromium cross-browser verification
         shell: bash
