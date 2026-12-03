@@ -413,13 +413,15 @@ class DesktopFilePreviewTest {
 
     @Test fun windowsSddlRetainsPlainDefaultDriveRootGrantsOnlyOnTheAncestorRoot() {
         val baseline = "O:BAG:SYD:(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;GRGX;;;BU)(A;OICIIO;FA;;;CO)"
-        val volume = windowsDescriptor("$baseline(A;;LC;;;AU)(A;OICIIO;0x1301bf;;;AU)")
-        assertTrue(isProtectedWindowsPreviewSddl(volume, allowDefaultVolumeGrants = true))
-        assertFalse(isProtectedWindowsPreviewSddl(volume))
-        for (ace in listOf("(A;;DC;;;AU)", "(A;;LC;;;WD)", "(A;OICI;0x1301bf;;;AU)",
+        val volume = windowsDescriptor("$baseline(A;CI;LC;;;BU)(A;CI;DC;;;BU)(A;;LC;;;AU)(A;OICIIO;0x1301bf;;;AU)S:AI(ML;;NW;;;HI)")
+        assertTrue(isProtectedWindowsPreviewSddl(volume, protectCreation = false))
+        assertFalse(isProtectedWindowsPreviewSddl(volume, protectCreation = true))
+        for (ace in listOf(
+            "(A;OICI;0x1301bf;;;AU)",
+            "(A;;SD;;;BU)",
             "(XA;OICIIO;0x1301bf;;;AU;(Exists WIN://SYSAPPID))",
         )) {
-            assertFalse(isProtectedWindowsPreviewSddl(windowsDescriptor(baseline + ace), allowDefaultVolumeGrants = true), ace)
+            assertFalse(isProtectedWindowsPreviewSddl(windowsDescriptor(baseline + ace), protectCreation = false), ace)
         }
     }
 

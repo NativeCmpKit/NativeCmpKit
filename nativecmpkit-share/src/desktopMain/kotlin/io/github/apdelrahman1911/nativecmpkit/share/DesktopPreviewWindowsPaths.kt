@@ -72,7 +72,7 @@ internal fun verifyWindowsPreviewAcl(path: Path, protectCreation: Boolean, requi
     check(isProtectedWindowsPreviewAcl(view.acl, trustedWindowsPreviewOwners, protectCreation)) {
         "The desktop preview ACL grants mutation to an untrusted principal or cannot be verified"
     }
-    verifyWindowsPreviewSddl(path, allowDefaultVolumeGrants = path == path.root && !protectCreation)
+    verifyWindowsPreviewSddl(path, protectCreation = protectCreation)
 }
 
 internal fun isProtectedWindowsPreviewAcl(
@@ -98,11 +98,11 @@ internal data class WindowsPreviewDescriptor(val sddl: String, val processSid: S
 internal fun verifyWindowsPreviewSddl(
     path: Path,
     requireOwnerOnly: Boolean = false,
-    allowDefaultVolumeGrants: Boolean = false,
+    protectCreation: Boolean = true,
     readDescriptor: (Path) -> WindowsPreviewDescriptor? = ::readWindowsPreviewDescriptor,
 ) {
     val descriptor = readDescriptor(path)
-    check(descriptor != null && isProtectedWindowsPreviewSddl(descriptor, requireOwnerOnly, allowDefaultVolumeGrants)) {
+    check(descriptor != null && isProtectedWindowsPreviewSddl(descriptor, requireOwnerOnly, protectCreation)) {
         "The desktop preview native DACL grants untrusted access or cannot be verified"
     }
 }
@@ -143,8 +143,9 @@ private val sddlHeader = Regex("""O:([^:()\s]+?)(?:G:([^:()\s]+))?D:((?:P|AI|AR)
 private val daclFlag = Regex("P|AI|AR")
 private val aceFlags = Regex("(?:OI|CI|NP|IO|ID){0,5}")
 private val hexRights = Regex("0x[0-9A-Fa-f]{1,8}")
-private val readRights = setOf("FR", "FX", "GR", "GX", "RC")
 private const val READ_TRAVERSE_MASK = 0xa01200a9L  // GR, GX, SYNCHRONIZE, READ_CONTROL and file read/execute
+private val readRights = setOf("FR", "FX", "GR", "GX", "RC")
+private const val WINDOWS_CREATION_MASK = 0x6L  // WRITE_DATA (0x2), APPEND_DATA (0x4)
 private val sddlRights = mapOf(
     "GA" to 0x10000000L, "GX" to 0x20000000L, "GW" to 0x40000000L, "GR" to 0x80000000L,
     "SD" to 0x10000L, "RC" to 0x20000L, "WD" to 0x40000L, "WO" to 0x80000L,
@@ -157,7 +158,7 @@ private val sddlRights = mapOf(
 internal fun isProtectedWindowsPreviewSddl(
     descriptor: WindowsPreviewDescriptor,
     requireOwnerOnly: Boolean = false,
-    allowDefaultVolumeGrants: Boolean = false,
+    protectCreation: Boolean = true,
 ): Boolean {
     val (sddl, processSid) = descriptor
     if (!isNumericSid(processSid)) return false
@@ -172,9 +173,13 @@ internal fun isProtectedWindowsPreviewSddl(
     val trusted = systemSids + processSid + TRUSTED_INSTALLER_SID
     if (owner !in trusted || header.groups[2]?.let { canonicalSid(it.value) == null } == true) return false
     val allowedWriters = if (requireOwnerOnly) systemSids + owner else trusted
+    val allowedAncestorMask = READ_TRAVERSE_MASK or WINDOWS_CREATION_MASK
 
     var index = start
+    var daclAceCount = 0
+    var hasTrustedActiveAllow = false
     while (index < sddl.length) {
+        if (sddl.startsWith("S:", index)) break
         val end = endOfSddlAce(sddl, index) ?: return false
         val fields = sddl.substring(index + 1, end).split(';', limit = 7)
         if (fields.size != 6 || (fields[0] != "A" && fields[0] != "D") || !aceFlags.matches(fields[1]) ||
@@ -185,18 +190,29 @@ internal fun isProtectedWindowsPreviewSddl(
         val rights = fields[2]
         val mask = sddlRightsMask(rights) ?: return false
         val trustee = canonicalSid(fields[5]) ?: return false
-        if (fields[0] == "A" && mask != 0L && trustee !in allowedWriters) {
-            if (requireOwnerOnly) return false
-            val creatorOwnerTemplate = trustee == CREATOR_OWNER_SID && "IO" in flags && ("OI" in flags || "CI" in flags)
-            val readOnly = if (hexRights.matches(rights)) mask and READ_TRAVERSE_MASK.inv() == 0L
-            else rights.chunked(2).all(readRights::contains)
-            val defaultVolumeGrant = allowDefaultVolumeGrants && trustee == AUTHENTICATED_USERS_SID &&
-                isDefaultWindowsVolumeGrant(mask, flags)
-            if (!creatorOwnerTemplate && !readOnly && !defaultVolumeGrant) return false
+        daclAceCount++
+        if (fields[0] == "A" && mask != 0L) {
+            if (trustee in allowedWriters) {
+                if ("IO" !in flags) hasTrustedActiveAllow = true
+            } else {
+                if (requireOwnerOnly) return false
+                val creatorOwnerTemplate = trustee == CREATOR_OWNER_SID && "IO" in flags && ("OI" in flags || "CI" in flags)
+                val readOnly = if (hexRights.matches(rights)) {
+                    mask and READ_TRAVERSE_MASK.inv() == 0L
+                } else {
+                    rights.chunked(2).all(readRights::contains)
+                }
+                val allowedOnAncestor = !protectCreation && (
+                    "IO" in flags || mask and allowedAncestorMask.inv() == 0L
+                )
+                if (!creatorOwnerTemplate && !readOnly && !allowedOnAncestor) {
+                    return false
+                }
+            }
         }
         index = end + 1
     }
-    return true
+    return daclAceCount > 0 && hasTrustedActiveAllow
 }
 
 private fun endOfSddlAce(sddl: String, start: Int): Int? {
@@ -210,13 +226,6 @@ private fun endOfSddlAce(sddl: String, start: Int): Int? {
     }
     return null
 }
-
-private fun isDefaultWindowsVolumeGrant(mask: Long, flags: Set<String>): Boolean =
-    // The default drive root can grant Authenticated Users add-subdirectory on
-    // the root and Modify on descendants via an inherit-only ACE. Every
-    // existing descendant in the preview path is checked independently.
-    (mask == 0x4L && flags.isEmpty()) ||
-        (mask in setOf(0x1301bfL, 0x301bfL) && flags == setOf("OI", "CI", "IO"))
 
 private fun sddlRightsMask(rights: String): Long? {
     if (hexRights.matches(rights)) return rights.substring(2).toLong(16)
