@@ -241,6 +241,8 @@ internal class IosWebViewRequest(
 actual class WebViewState actual constructor(
     webContent: WebContent
 ) : NSObject(), WKNavigationDelegateProtocol {
+    internal actual var isCurrentRequestRejected by mutableStateOf(false)
+
     actual var requestedUrl: String? by mutableStateOf(null)
         internal set
 

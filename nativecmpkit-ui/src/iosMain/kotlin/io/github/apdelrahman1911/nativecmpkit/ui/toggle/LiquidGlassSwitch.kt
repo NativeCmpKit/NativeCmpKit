@@ -56,9 +56,9 @@ import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
 import io.github.apdelrahman1911.nativecmpkit.ui.ExperimentalNativeCmpKitUiApi
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.LocalBackdrop
-import io.github.apdelrahman1911.nativecmpkit.ui.utils.LocalLiquidGlassEffectsPolicy
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.contrastingGlassContent
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.opaqueGlassColor
+import io.github.apdelrahman1911.nativecmpkit.ui.utils.rememberLiquidGlassEffectsPolicy
 
 /**
  * Controlled glass switch. [checked] remains authoritative after a tap or drag proposal.
@@ -89,7 +89,7 @@ internal fun LiquidGlassSwitchImpl(
     disabledCheckedTrackBorderColor: Color = Color.Transparent,
     disabledUncheckedTrackBorderColor: Color = Color.Transparent,
 ) {
-    val policy = LocalLiquidGlassEffectsPolicy.current
+    val policy = rememberLiquidGlassEffectsPolicy()
     val trackBackdrop = if (policy.usesBackdrop) rememberLayerBackdrop() else null
     val dragWidth = with(LocalDensity.current) { LiquidGlassSwitchDefaults.DragWidth.toPx() }
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr

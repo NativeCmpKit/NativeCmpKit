@@ -3,6 +3,8 @@
 
 package io.github.apdelrahman1911.nativecmpkit.ui.utils
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalWithComputedDefaultOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,27 +37,64 @@ val LocalLiquidGlassEffectsPolicy = compositionLocalWithComputedDefaultOf { syst
 private val conservativeEffectsPolicy = LiquidGlassEffectsPolicy(reducedMotion = true, reducedTransparency = true)
 
 internal fun systemLiquidGlassEffectsPolicy(): LiquidGlassEffectsPolicy =
-    if (NSThread.isMainThread) systemEffectsPolicy.value else conservativeEffectsPolicy
+    if (NSThread.isMainThread) systemEffectsPolicy.observedPolicy ?: readUIKitEffectsPolicy() else conservativeEffectsPolicy
 
 private fun readUIKitEffectsPolicy() = LiquidGlassEffectsPolicy(
     reducedMotion = UIAccessibilityIsReduceMotionEnabled(),
     reducedTransparency = UIAccessibilityIsReduceTransparencyEnabled(),
 )
 
-// One process-wide pair of observers, independent of the number of controls.
-// The callbacks only retain shared state, and UIKit reads run on the main queue.
-private val systemEffectsPolicy by lazy {
-    val state = mutableStateOf(readUIKitEffectsPolicy())
-    val center = NSNotificationCenter.defaultCenter
-    for (name in listOfNotNull(
-        UIAccessibilityReduceMotionStatusDidChangeNotification,
-        UIAccessibilityReduceTransparencyStatusDidChangeNotification,
-    )) {
-        center.addObserverForName(name, null, NSOperationQueue.mainQueue) {
-            state.value = readUIKitEffectsPolicy()
+@Composable
+internal fun rememberLiquidGlassEffectsPolicy(): LiquidGlassEffectsPolicy {
+    DisposableEffect(Unit) {
+        systemEffectsPolicy.acquire()
+        onDispose { systemEffectsPolicy.release() }
+    }
+    return LocalLiquidGlassEffectsPolicy.current
+}
+
+internal class LiquidGlassEffectsObservers<Token : Any>(
+    private val readPolicy: () -> LiquidGlassEffectsPolicy,
+    private val register: (() -> Unit) -> List<Token>,
+    private val remove: (Token) -> Unit,
+) {
+    private var consumers = 0
+    private var tokens = emptyList<Token>()
+    private val policy = mutableStateOf<LiquidGlassEffectsPolicy?>(null)
+    val observedPolicy: LiquidGlassEffectsPolicy? get() = policy.value
+
+    fun acquire() {
+        if (consumers == 0) {
+            tokens = register { if (consumers > 0) policy.value = readPolicy() }
+            policy.value = readPolicy()
+        }
+        consumers++
+    }
+
+    fun release() {
+        check(consumers > 0)
+        if (--consumers == 0) {
+            tokens.forEach(remove)
+            tokens = emptyList()
+            policy.value = null
         }
     }
-    state
+}
+
+private val systemEffectsPolicy by lazy {
+    val center = NSNotificationCenter.defaultCenter
+    LiquidGlassEffectsObservers(
+        readPolicy = ::readUIKitEffectsPolicy,
+        register = { update ->
+            listOfNotNull(
+                UIAccessibilityReduceMotionStatusDidChangeNotification,
+                UIAccessibilityReduceTransparencyStatusDidChangeNotification,
+            ).map { name ->
+                center.addObserverForName(name, null, NSOperationQueue.mainQueue) { update() }
+            }
+        },
+        remove = { center.removeObserver(it) },
+    )
 }
 
 internal fun Color.opaqueGlassColor(base: Color): Color =

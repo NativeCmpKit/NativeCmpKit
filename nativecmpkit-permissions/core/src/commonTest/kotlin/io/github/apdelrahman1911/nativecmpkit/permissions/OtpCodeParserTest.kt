@@ -14,6 +14,25 @@ class OtpCodeParserTest {
         assertEquals("0047", parser.parse(" 0047 "))
     }
 
+    @Test fun rejectsOtherKindsOfCodeInEitherOrder() {
+        assertNull(parser.parse("Your postal code is 90210"))
+        val labels = listOf("zip", "area", "country", "promo", "coupon", "discount", "referral",
+            "product", "order", "color", "error", "status")
+        for (label in labels) {
+            assertNull(parser.parse("Your $label code is 90210"), label)
+            assertNull(parser.parse("90210 is your $label code"), label)
+        }
+        assertEquals("123456", parser.parse("Postal code: 90210. OTP: 123456."))
+        assertEquals("123456", parser.parse("Your OTP is 123456 and your postal code is 90210."))
+    }
+
+    @Test fun acceptsCodesInParenthesesBracketsAndQuotes() {
+        assertEquals("123456", parser.parse("Your verification code is (123456)"))
+        assertEquals("123456", parser.parse("Your verification code is [123456]"))
+        assertEquals("123456", parser.parse("Your verification code is \"123456\""))
+        assertEquals("123456", parser.parse("‘123456’ is your one-time code"))
+    }
+
     @Test fun respectsLengthAndCodeMode() {
         assertEquals("AB12", OtpCodeParser(4..4, OtpCodeMode.Alphanumeric).parse("OTP: AB12"))
         assertNull(parser.parse("OTP: AB12"))

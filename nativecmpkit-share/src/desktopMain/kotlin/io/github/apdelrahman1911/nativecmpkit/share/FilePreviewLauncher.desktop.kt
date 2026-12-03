@@ -42,6 +42,13 @@ private fun desktopPreviewAvailable(): Boolean = try {
     false
 }
 
+private val previewExtensions = setOf(
+    "pdf", "txt", "md", "csv", "json", "rtf",
+    "png", "jpg", "jpeg", "webp", "gif", "bmp", "tif", "tiff", "heic", "heif", "avif",
+    "mp3", "wav", "m4a", "ogg", "flac", "mp4", "mov", "webm", "mkv",
+    "docx", "xlsx", "pptx", "odt", "ods", "odp",
+)
+
 internal fun launchDesktopPreview(
     content: PreviewContent,
     isAvailable: () -> Boolean = ::desktopPreviewAvailable,
@@ -50,11 +57,15 @@ internal fun launchDesktopPreview(
     content.validateMimeType()
     val file = content.file.file
     require(file.isFile && file.canRead()) { "The preview file is missing, unreadable, or a directory" }
-    if (isAvailable()) {
-        open(file)
-        PreviewResult.Opened
-    } else {
-        PreviewResult.Unsupported("The desktop environment does not provide a file opener")
+    val target = file.canonicalFile
+    when {
+        file.extension.lowercase() !in previewExtensions || target.extension.lowercase() !in previewExtensions ->
+            PreviewResult.Unsupported("The desktop file preview supports only recognized document and media extensions")
+        !isAvailable() -> PreviewResult.Unsupported("The desktop environment does not provide a file opener")
+        else -> {
+            open(target)
+            PreviewResult.Opened
+        }
     }
 } catch (error: UnsupportedOperationException) {
     PreviewResult.Unsupported(error.message ?: "The desktop file opener is unavailable")

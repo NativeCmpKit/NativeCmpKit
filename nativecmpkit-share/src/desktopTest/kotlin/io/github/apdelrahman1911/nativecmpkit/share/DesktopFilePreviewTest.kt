@@ -18,7 +18,27 @@ class DesktopFilePreviewTest {
         val opened = mutableListOf<File>()
         val result = launchDesktopPreview(PreviewContent(KmpFile(file)), { true }) { opened += it }
         assertEquals(PreviewResult.Opened, result)
-        assertEquals(listOf(file), opened)
+        assertEquals(listOf(file.canonicalFile), opened)
+    }
+
+    @Test fun onlyAllowsDocumentAndMediaExtensions() = withDirectory { directory ->
+        val opened = mutableListOf<File>()
+        for (name in listOf("program.exe", "run.bat", "run.sh", "page.html", "image.svg", "README")) {
+            val file = File(directory, name).apply { writeText("fixture") }
+            assertIs<PreviewResult.Unsupported>(
+                launchDesktopPreview(PreviewContent(KmpFile(file), mimeType = "text/plain"), { true }) { opened += it },
+                name,
+            )
+        }
+        assertEquals(emptyList(), opened)
+
+        val allowed = listOf("report.PDF", "notes.txt", "photo.png").map {
+            File(directory, it).apply { writeText("fixture") }.canonicalFile
+        }
+        for (file in allowed) {
+            assertEquals(PreviewResult.Opened, launchDesktopPreview(PreviewContent(KmpFile(file)), { true }) { opened += it })
+        }
+        assertEquals(allowed, opened)
     }
 
     @Test fun missingFilesDirectoriesAndInvalidMimeNeverReachOpener() = withDirectory { directory ->

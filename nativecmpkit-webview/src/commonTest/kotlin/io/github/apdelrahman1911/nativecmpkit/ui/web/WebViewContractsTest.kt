@@ -149,7 +149,7 @@ class WebContentContractsTest {
         assertNull(restorableWebUrl("file:///private/document"))
     }
 
-    @Test fun rejectedHeadersCannotTurnIntoAnUnqualifiedGetOnRestore() {
+    @Test fun rejectedHeadersCannotTurnIntoAnUnqualifiedGetOnRestoreAfterClearingErrors() {
         val url = "https://example.test/one-time"
         val content = WebContent.Url(url, mapOf("Authorization" to "requires-header"))
         val saver = urlReloadWebStateSaver()
@@ -159,9 +159,15 @@ class WebContentContractsTest {
             assertFalse(state.acceptContent(content, platform))
             assertEquals(url, state.requestedUrl)
             assertEquals(-2, state.errorsForCurrentRequest.single().code)
+            assertNull(state.urlForGetRestoration())
+            state.errorsForCurrentRequest = emptyList()
             val saved = with(saver) { scope.save(state) }!!
             assertFalse(saved.toString().contains(url))
             assertEquals(WebContent.NavigatorOnly, saver.restore(saved)!!.content)
+
+            assertTrue(state.acceptContent(WebContent.Url(url), platform))
+            val accepted = with(saver) { scope.save(state) }!!
+            assertEquals(WebContent.Url(url), saver.restore(accepted)!!.content)
         }
     }
     @Test fun javascriptResultEnvelopeDistinguishesNullUndefinedAndFailure() {

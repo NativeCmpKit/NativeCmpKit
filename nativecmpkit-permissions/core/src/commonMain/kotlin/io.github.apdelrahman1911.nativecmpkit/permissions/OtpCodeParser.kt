@@ -62,19 +62,23 @@ class OtpCodeParser(
     private fun hasOtpContext(message: String, range: IntRange): Boolean {
         val before = message.substring(maxOf(0, range.first - 80), range.first)
         val after = message.substring(range.last + 1, minOf(message.length, range.last + 81))
-        return keywordBefore.containsMatchIn(before) || keywordAfter.containsMatchIn(after) ||
-            keywordMatcher != null
+        if (nonOtpBefore.containsMatchIn(before)) return false
+        if (keywordBefore.containsMatchIn(before)) return true
+        return !nonOtpAfter.containsMatchIn(after) &&
+            (keywordAfter.containsMatchIn(after) || keywordMatcher != null)
     }
 
     private companion object {
         val originFooter = Regex("@([A-Za-z0-9.-]+) +#([A-Za-z0-9]+)(?: +@[A-Za-z0-9.-]+)?")
         val token = Regex("[A-Za-z0-9_]+")
         const val otpLabel = "(?:otp|passcode|(?:one[- ]time |verification |security |confirmation )?code)"
-        val keywordBefore = Regex("\\b$otpLabel(?:\\s+(?:is|equals))?[\\s:=#*-]*$", RegexOption.IGNORE_CASE)
-        val keywordAfter = Regex(
-            "^\\s+(?:is +)?(?:your +)?(?:[A-Za-z]+ +){0,3}?$otpLabel\\b",
-            RegexOption.IGNORE_CASE,
-        )
+        const val nonOtpLabel = "(?:postal|zip|area|country|promo|coupon|discount|referral|product|order|color|error|status)\\s+code"
+        const val beforeSuffix = """(?:\s+(?:is|equals))?[\s:=#*('“‘"\[\-]*$"""
+        const val afterPrefix = """^[)'”’"\]]*\s+(?:is +)?(?:your +)?(?:[A-Za-z]+ +){0,3}?"""
+        val keywordBefore = Regex("\\b$otpLabel$beforeSuffix", RegexOption.IGNORE_CASE)
+        val keywordAfter = Regex("$afterPrefix$otpLabel\\b", RegexOption.IGNORE_CASE)
+        val nonOtpBefore = Regex("\\b$nonOtpLabel$beforeSuffix", RegexOption.IGNORE_CASE)
+        val nonOtpAfter = Regex("$afterPrefix$nonOtpLabel\\b", RegexOption.IGNORE_CASE)
         val nonCodeFields = Regex(
             """(?:[a-z][a-z0-9+.-]*://|www\.)\S+|[a-z0-9.-]+\.[a-z]{2,}/\S*|\S+@\S+|""" +
                 """(?:\b(?:USD|EUR|GBP)\s*|[$€£]\s*)\d[\d,.]*|\d[\d,.]*\s*(?:%|USD\b|EUR\b|GBP\b)|""" +
