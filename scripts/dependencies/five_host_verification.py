@@ -20,7 +20,7 @@ import integrity_model as m
 ROOTS = (".", "convention-plugins")
 ENTRIES = {".": "composite", "convention-plugins": "standalone"}
 MIN_FREE = 8192
-GRAPH_CONFIGURATION = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.\-:$+@()\[\] ]{0,511}\Z")
+GRAPH_CONFIGURATION = re.compile(r"[A-Za-z0-9_(][A-Za-z0-9_.\-:$+@(),\[\] ]{0,511}\Z")
 JAVAFX_CLASSIFIERS = {
     "linux-x64": "linux", "linux-arm64": "linux-aarch64",
     "macos-x64": "mac", "macos-arm64": "mac-aarch64", "windows-x64": "win",
