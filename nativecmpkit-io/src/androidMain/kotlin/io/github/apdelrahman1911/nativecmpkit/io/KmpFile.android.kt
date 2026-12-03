@@ -82,8 +82,10 @@ private fun KmpFile.queryProviderSize(context: PlatformContext): Long? =
 actual fun KmpFile.getMimeType(context: PlatformContext): String? {
     val providerType = if (uri.scheme == ContentResolver.SCHEME_CONTENT) {
         try {
-            context.contentResolver.getType(uri)
-        } catch (e: SecurityException) {
+            context.contentResolver.getType(metadataUri(context))
+        } catch (_: SecurityException) {
+            null
+        } catch (_: IllegalArgumentException) {
             null
         }
     } else {

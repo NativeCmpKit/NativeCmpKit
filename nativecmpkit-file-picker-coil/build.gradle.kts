@@ -12,6 +12,9 @@ composeCompiler {
 }
 
 kotlin {
+    sourceSets.named("androidHostTest") { kotlin.srcDir("src/jvmHostTest/kotlin") }
+    sourceSets.desktopTest { kotlin.srcDir("src/jvmHostTest/kotlin") }
+
     sourceSets.named("androidHostTest").dependencies {
         implementation(libs.junit)
         implementation(libs.robolectric)

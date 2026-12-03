@@ -61,7 +61,7 @@ jobs:
             EXTRA=(--js-dist sample/web-js/build/dist/js/developmentExecutable --wasm-dist sample/web-wasm/build/dist/wasmJs/developmentExecutable)
           fi
           mkdir -p "$RUNNER_TEMP/browser-evidence"
-          python3 -B scripts/ci/cross_browser_verify.py --browser firefox "${EXTRA[@]}" \
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 python3 -B scripts/ci/cross_browser_verify.py --browser firefox "${EXTRA[@]}" \
             --output "$RUNNER_TEMP/browser-evidence/linux-firefox.json"
           python3 -B scripts/ci/cross_browser_verify.py --browser chrome "${EXTRA[@]}" \
             --output "$RUNNER_TEMP/browser-evidence/linux-chrome.json"

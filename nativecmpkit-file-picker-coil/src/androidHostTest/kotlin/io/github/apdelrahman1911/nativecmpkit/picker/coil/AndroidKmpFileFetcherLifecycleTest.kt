@@ -75,6 +75,32 @@ class AndroidKmpFileFetcherLifecycleTest {
         assertReleased()
     }
 
+    @Test fun largeProviderImageBoundsEncodedAllocationAndPeakBuffering() = mainTest {
+        val probe = EncodedImageStreamingProbe(local)
+        probe.verify(KmpFileFetcher(file, Options(context)))
+        assertReleased(local.length())
+    }
+
+    @Test fun localFileKeyChangesWithTimestampOrSizeAndProviderHasNoKey() {
+        val keyer = KmpFileKeyer()
+        val options = Options(context)
+        val localFile = KmpFile(Uri.fromFile(local))
+        val first = assertNotNull(keyer.key(localFile, options))
+        assertEquals(first, keyer.key(KmpFile(Uri.fromFile(local)), options))
+        assertNull(keyer.key(file, options))
+
+        val advanced = local.lastModified() + 60_000
+        assertTrue(local.setLastModified(advanced))
+        val sameSize = assertNotNull(keyer.key(localFile, options))
+        assertNotEquals(first, sameSize)
+
+        local.appendBytes(byteArrayOf(1))
+        assertTrue(local.setLastModified(advanced))
+        assertNotEquals(sameSize, assertNotNull(keyer.key(localFile, options)))
+        assertNull(keyer.key(KmpFile(Uri.fromFile(File(local.parentFile, "$authority.missing"))), options))
+        assertEquals(0, opens.get())
+    }
+
     @Test fun metadataFailureAfterSourceOpenClosesBeforePropagating() = mainTest {
         val failure = IllegalStateException("provider MIME lookup failed after opening")
         provider.failure = failure
@@ -143,12 +169,12 @@ class AndroidKmpFileFetcherLifecycleTest {
         } finally { job.cancelAndJoin(); loader.shutdown() }
     }
 
-    private fun assertReleased() {
+    private fun assertReleased(expectedSize: Long = 300_000L) {
         assertEquals(1, opens.get())
         assertEquals(1, closes.get())
         assertFalse(checkNotNull(input).fd.valid(), "Real FileInputStream descriptor must be invalid, not just a recorded close callback")
         assertFailsWith<IOException> { checkNotNull(input).read() }
-        assertEquals(300_000L, local.length())
+        assertEquals(expectedSize, local.length())
     }
 
     private fun mainTest(block: suspend TestScope.() -> Unit) = runTest {

@@ -405,7 +405,14 @@ def build_driver_command_and_caps(
         driver = driver_bin or shutil.which("geckodriver")
         if not driver:
             raise RuntimeError("geckodriver not found on PATH")
-        ff_opts: dict[str, Any] = {"args": ["-headless"]}
+        ff_opts: dict[str, Any] = {
+            "args": ["-headless"],
+            "prefs": {
+                "webgl.force-enabled": True,
+                "webgl.disabled": False,
+                "gfx.webrender.software": True,
+            },
+        }
         if browser_bin:
             ff_opts["binary"] = browser_bin
         caps = {"alwaysMatch": {"browserName": "firefox", "moz:firefoxOptions": ff_opts}}
@@ -420,6 +427,9 @@ def build_driver_command_and_caps(
                 "--headless=new",
                 "--no-sandbox",
                 "--disable-dev-shm-usage",
+                "--use-gl=angle",
+                "--use-angle=swiftshader",
+                "--enable-unsafe-swiftshader",
                 "--window-size=1280,900",
             ]
         }
