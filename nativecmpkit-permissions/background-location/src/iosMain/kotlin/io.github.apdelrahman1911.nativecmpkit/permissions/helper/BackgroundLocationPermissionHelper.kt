@@ -49,10 +49,15 @@ internal class BackgroundLocationPermissionHelper(
                         PermissionRequestability.Requestable, PermissionRequestability.Unknown,
                     )
                 ) {
-                    request.cancelTimeout = scheduleTimeout {
+                    val cancelTimeout = scheduleTimeout {
                         complete(request, false, PermissionRequestOutcome.TimedOut)
                     }
-                    if (pendingRequest === request) currentManager.requestAuthorization()
+                    if (pendingRequest === request) {
+                        request.cancelTimeout = cancelTimeout
+                        currentManager.requestAuthorization()
+                    } else {
+                        cancelTimeout()
+                    }
                 } else {
                     complete(request, snapshot.status.isGranted, null)
                 }
@@ -110,6 +115,10 @@ internal class BackgroundLocationPermissionHelper(
         val request = pendingRequest ?: return
         dispatch {
             if (disposed || pendingRequest !== request || request.initial == null) return@dispatch
+            // A delayed delegate event can arrive after another request has started.
+            // Confirm its payload still describes the manager before consuming this request.
+            val currentManager = checkNotNull(manager)
+            if (status != currentManager.authorizationStatus()) return@dispatch
             if (!backgroundLocationIsTerminal(checkNotNull(request.initial), authorization(status))) return@dispatch
             val granted = snapshot(status).status.isGranted
             complete(request, granted, if (granted) PermissionRequestOutcome.Granted else PermissionRequestOutcome.Denied)

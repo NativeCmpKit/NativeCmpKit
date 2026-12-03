@@ -317,6 +317,43 @@ class LocationPermissionHelperTest {
     }
 
     @Test
+    fun lateDeprecatedPayloadCannotCompleteAReentrantRequest() {
+        val fixture = LocationFixture()
+        val results = mutableListOf<Boolean>()
+        fixture.helper.launchPermissionRequest {
+            results.add(it)
+            fixture.manager.status = kCLAuthorizationStatusNotDetermined
+            fixture.helper.launchPermissionRequest { next -> results.add(next) }
+        }
+        fixture.manager.emit(kCLAuthorizationStatusAuthorizedWhenInUse)
+
+        fixture.manager.emit(kCLAuthorizationStatusAuthorizedWhenInUse, updateStatus = false)
+        assertEquals(listOf(true), results)
+        fixture.manager.emit(kCLAuthorizationStatusDenied)
+        assertEquals(listOf(true, false), results)
+        fixture.helper.dispose()
+    }
+
+    @Test
+    fun immediateTimeoutCancelsItsTimerAndDoesNotLaunchNativeRequest() {
+        val manager = ControlledLocationManager()
+        var cancelledTimers = 0
+        val helper = LocationPermissionHelper({ manager }, { it() }, scheduleTimeout = { expire ->
+            expire()
+            val cancel: () -> Unit = { cancelledTimers++ }
+            cancel
+        })
+        val results = mutableListOf<Boolean>()
+
+        helper.launchPermissionRequest { results.add(it) }
+
+        assertEquals(listOf(false), results)
+        assertEquals(0, manager.requests)
+        assertEquals(1, cancelledTimers)
+        helper.dispose()
+    }
+
+    @Test
     fun queuedDuplicateCannotCompleteAReentrantGeneration() {
         val fixture = LocationFixture()
         val results = mutableListOf<String>()
@@ -450,8 +487,9 @@ internal class ControlledLocationManager : LocationPermissionManager {
         authorization: CLAuthorizationStatus,
         modern: Boolean = false,
         target: CLLocationManagerDelegateProtocol? = delegate,
+        updateStatus: Boolean = true,
     ) {
-        status = authorization
+        if (updateStatus) status = authorization
         if (modern) target?.locationManagerDidChangeAuthorization(callbackArgument)
         else target?.locationManager(callbackArgument, didChangeAuthorizationStatus = authorization)
     }

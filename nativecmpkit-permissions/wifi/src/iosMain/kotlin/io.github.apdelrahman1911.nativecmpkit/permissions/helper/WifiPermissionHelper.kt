@@ -14,7 +14,24 @@ import platform.UIKit.UIApplicationState.UIApplicationStateActive
 import platform.darwin.NSObject
 
 /** Legacy Wi-Fi aliases only probe local-network access, not SSID/configuration rights. */
-internal class WifiPermissionHelper : PermissionSnapshotHelper, PermissionLifecycleHelper {
+internal class WifiPermissionHelper(
+    private val createProbe: () -> LocalNetworkProbe = { AppleLocalNetworkProbe() },
+    private val isConfigured: () -> Boolean = {
+        val bundle = NSBundle.mainBundle
+        localNetworkConfigurationValid(
+            bundle.objectForInfoDictionaryKey("NSLocalNetworkUsageDescription"),
+            bundle.objectForInfoDictionaryKey("NSBonjourServices"),
+        )
+    },
+    private val isActive: () -> Boolean = {
+        UIApplication.sharedApplication.applicationState == UIApplicationStateActive
+    },
+    private val scheduleTimeout: (() -> Unit) -> (() -> Unit) = { expired ->
+        val timer = NSTimer.scheduledTimerWithTimeInterval(60.0, repeats = false) { expired() }
+        val cancel: () -> Unit = { timer.invalidate() }
+        cancel
+    },
+) : PermissionSnapshotHelper, PermissionLifecycleHelper {
     private var current: LocalNetworkRequest? = null
     private var snapshot = localNetworkSnapshot()
     private var disposed = false
@@ -28,11 +45,9 @@ internal class WifiPermissionHelper : PermissionSnapshotHelper, PermissionLifecy
     override fun launchPermissionRequest(onPermissionResult: (Boolean) -> Unit) {
         if (disposed) return
         if (current != null) { onPermissionResult(false); return }
-        val bundle = NSBundle.mainBundle
         val failure = when {
-            !localNetworkConfigurationValid(bundle.objectForInfoDictionaryKey("NSLocalNetworkUsageDescription"),
-                bundle.objectForInfoDictionaryKey("NSBonjourServices")) -> PermissionRequestOutcome.ConfigurationError
-            UIApplication.sharedApplication.applicationState != UIApplicationStateActive -> PermissionRequestOutcome.AppInactive
+            !isConfigured() -> PermissionRequestOutcome.ConfigurationError
+            !isActive() -> PermissionRequestOutcome.AppInactive
             else -> null
         }
         if (failure != null) {
@@ -40,11 +55,7 @@ internal class WifiPermissionHelper : PermissionSnapshotHelper, PermissionLifecy
             onPermissionResult(false)
             return
         }
-        val request = LocalNetworkRequest(AppleLocalNetworkProbe(), scheduleTimeout = { expired ->
-            val timer = NSTimer.scheduledTimerWithTimeInterval(60.0, repeats = false) { expired() }
-            val cancel: () -> Unit = { timer.invalidate() }
-            cancel
-        }) { completed, outcome ->
+        val request = LocalNetworkRequest(createProbe(), scheduleTimeout) { completed, outcome ->
             if (current === completed && !disposed) {
                 current = null // Clear native ownership BEFORE the application can reenter.
                 snapshot = localNetworkSnapshot(outcome)
