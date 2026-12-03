@@ -93,7 +93,8 @@ class IconCatalogueTest(unittest.TestCase):
 
     def test_unverified_os_versions_cannot_turn_into_support_promises(self):
         self.assertEqual(6984, len(self.symbols))
-        self.assertTrue(all(entry["introduced_ios"] is None for entry in self.symbols))
+        self.assertEqual("coreglyphs", self.manifest["sf_availability"]["status"])
+        self.assertTrue(all(entry["introduced_ios"] is not None for entry in self.symbols))
         data = copy.deepcopy(self.symbols)
         data[0]["introduced_ios"] = "13.0"
         with self.assertRaises(ValueError):

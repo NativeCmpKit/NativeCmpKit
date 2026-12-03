@@ -274,7 +274,23 @@ class SFSymbolCatalogueTest(unittest.TestCase):
 
     def test_cli_check_is_idempotent_before_and_after_mocked_apple_import(self):
         self.copy_catalogue()
+        inputs = self.root / generator.INPUTS
+        manifest = json.loads((inputs / "manifest.json").read_bytes())
+        unverified_symbols = [
+            {"identifier": entry["identifier"], "system_name": entry["system_name"], "introduced_ios": None}
+            for entry in json.loads((inputs / "sf-symbols.json").read_bytes())
+        ]
+        raw_symbols = generator.json_bytes(unverified_symbols)
+        (inputs / "sf-symbols.json").write_bytes(raw_symbols)
+        manifest["inputs"]["sf-symbols.json"] = generator.sha256(raw_symbols)
+        manifest["sf_availability"] = {
+            "status": "not-authoritatively-verified",
+            "null_meaning": manifest["sf_availability"]["null_meaning"],
+            "authoritative_source": None,
+        }
+        (inputs / "manifest.json").write_bytes(generator.json_bytes(manifest))
         run = self.run_cli
+        self.assertEqual(0, run("--write"))
         self.assertEqual(0, run("--check"))
         with (patch.object(generator.sys, "platform", "darwin"),
               patch.object(generator, "SYSTEM_COREGLYPHS", self.bundle),
