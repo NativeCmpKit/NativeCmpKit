@@ -220,6 +220,21 @@ class DateCalendarIdentityTest {
     }
 
     @Test
+    fun nativeComponentsRoundTripAcrossBothDstChanges() {
+        val calendar = gregorianCalendar(TimeZone.of("America/Los_Angeles").toNSTimeZone())
+        for ((month, transitionDay) in listOf(3 to 8, 11 to 1)) {
+            val day = utcDay(2026, month, transitionDay)
+            val utcDays = listOf(day - MILLIS_PER_DAY, day, day + MILLIS_PER_DAY)
+            for (utcDay in utcDays) {
+                val components = utcDayToDateComponents(utcDay, calendar.timeZone)
+                val nativeDate = assertNotNull(calendar.dateFromComponents(components))
+                assertEquals(utcDay, nativeDate.toUtcDayMillis(calendar))
+                assertEquals(utcDay, components.toUtcDayMillis(calendar))
+            }
+        }
+    }
+
+    @Test
     fun boundsStayInclusiveOnTheirGregorianDays() {
         val min = utcDay(2024, 2, 28)
         val max = utcDay(2024, 3, 1)

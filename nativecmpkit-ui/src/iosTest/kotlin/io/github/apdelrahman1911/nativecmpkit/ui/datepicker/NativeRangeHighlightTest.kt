@@ -39,6 +39,32 @@ class NativeRangeHighlightTest {
     }
 
     @Test
+    fun changingEndpointsKeepsRuleWorkBoundedByTheVisibleWindow() = onMain {
+        val visibleStart = utcDay(20485) // 2026-02-01
+        val visibleEnd = utcDay(20573) // 2026-04-30
+        val march14 = utcDay(20526)
+        Fixture(selection = DateRangeSelection(null, null), timeZone = TimeZone.UTC).use { fixture ->
+            fixture.showMarch()
+            val cases = listOf(
+                DateRangeSelection(march14, march14) to listOf(march14),
+                DateRangeSelection(utcDay(20454), utcDay(20818)) to (20485L..20573L).map(::utcDay),
+                DateRangeSelection(utcDay(-25567), utcDay(47846)) to (20485L..20573L).map(::utcDay),
+            )
+            for ((selection, expected) in cases) {
+                val callsBefore = fixture.totalRuleCalls
+                fixture.backend.setSelectedRange(selection)
+                assertEquals(expected, fixture.selectedDays())
+                // UIKit can query the delegate too. Allow repeat evaluations of the 89
+                // visible-window dates while rejecting work proportional to the selected span.
+                assertTrue(fixture.totalRuleCalls - callsBefore in 1..(3 * 89), "selection=$selection")
+            }
+            assertEquals(visibleStart, fixture.selectedDays().first())
+            assertEquals(visibleEnd, fixture.selectedDays().last())
+            assertEquals(0, fixture.ownerCalls)
+        }
+    }
+
+    @Test
     fun replacingRulesAndBoundsRebuildsHighlightsWithUnchangedEndpoints() = onMain {
         Fixture().use { fixture ->
             fixture.showMarch()

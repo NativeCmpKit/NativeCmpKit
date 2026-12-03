@@ -15,13 +15,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -29,6 +32,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.apdelrahman1911.nativecmpkit.ui.ExperimentalNativeCmpKitUiApi
@@ -99,6 +103,9 @@ class LiquidGlassControlTest {
         runOnIdle { enabled.value = false }
         val atDisable = value.value
         onNodeWithTag("slider").performTouchInput { moveBy(Offset(-30f, 0f)); up() }
+        val semantics = onNodeWithTag("slider").fetchSemanticsNode().config
+        assertTrue(semantics.contains(SemanticsProperties.Disabled))
+        assertEquals(ProgressBarRangeInfo(atDisable, -2f..2f, 3), semantics[SemanticsProperties.ProgressBarRangeInfo])
         onNodeWithTag("slider").performSemanticsAction(SemanticsActions.SetProgress) { assertFalse(it(0f)) }
         assertEquals(atDisable, value.value)
         assertEquals(2, finished)
@@ -124,12 +131,16 @@ class LiquidGlassControlTest {
     }
 
     @Test fun switchReadOnlyHasStateButNoToggleActionOrEnglishDescription() = runComposeUiTest {
-        setContent { LiquidGlassSwitch(false, null, Modifier.testTag("switch")) }
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
+                LiquidGlassSwitch(false, null, Modifier.testTag("switch"))
+            }
+        }
         val node = onNodeWithTag("switch").fetchSemanticsNode()
         assertEquals(ToggleableState.Off, node.config[SemanticsProperties.ToggleableState])
         assertFalse(node.config.contains(SemanticsActions.OnClick))
         assertFalse(node.config.contains(SemanticsProperties.StateDescription))
-        onNodeWithTag("switch").assertHeightIsAtLeast(44.dp)
+        onNodeWithTag("switch").assertHeightIsAtLeast(44.dp).assertWidthIsAtLeast(44.dp)
         onNodeWithTag("switch").performTouchInput { click(); swipe(center, center + Offset(60f, 0f), 150) }
         assertEquals(ToggleableState.Off, onNodeWithTag("switch").fetchSemanticsNode().config[SemanticsProperties.ToggleableState])
     }

@@ -161,7 +161,9 @@ class DampedDragAnimation(
         }
     }
 
-    fun updateValue(value: Float) = startValueAnimation(value, releaseWhenFinished = false)
+    // A controlled value update can arrive during a tap animation. Its replacement
+    // still owns the tap feedback until a real press takes over or the value settles.
+    fun updateValue(value: Float) = startValueAnimation(value, releaseWhenFinished = programmaticAnimation)
 
     fun animateToValue(value: Float) {
         require(value.isFinite()) { "Value must be finite" }

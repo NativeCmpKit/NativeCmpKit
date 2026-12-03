@@ -22,12 +22,14 @@ class TimePickerStateContractTest {
     @Suppress("UNCHECKED_CAST")
     @Test fun saverRoundTripAndCorruptedInputValidation() {
         val saver = AdaptiveTimePickerState.Saver() as Saver<AdaptiveTimePickerState, Any>
-        val original = AdaptiveTimePickerState(23, 59, true)
-        val saved = requireNotNull(with(saver) { SaverScope { true }.save(original) })
-        val restored = requireNotNull(saver.restore(saved))
-        assertEquals(23, restored.hour)
-        assertEquals(59, restored.minute)
-        assertTrue(restored.is24hour)
+        for (is24Hour in listOf(false, true)) {
+            val original = AdaptiveTimePickerState(23, 59, is24Hour)
+            val saved = requireNotNull(with(saver) { SaverScope { true }.save(original) })
+            val restored = requireNotNull(saver.restore(saved))
+            assertEquals(23, restored.hour)
+            assertEquals(59, restored.minute)
+            assertEquals(is24Hour, restored.is24hour)
+        }
         assertFailsWith<IllegalArgumentException> { saver.restore(listOf(0, 60, true)) }
     }
 }
