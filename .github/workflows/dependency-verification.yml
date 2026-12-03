@@ -60,6 +60,22 @@ jobs:
           name: dependency-${{ inputs.mode }}-${{ github.run_attempt }}-${{ env.VERIFY_HOST }}
           path: ${{ runner.temp }}/dependency-evidence
           if-no-files-found: error
+      - name: Export first-party Apple CoreGlyphs SF Symbols availability
+        if: env.VERIFY_HOST == 'macos-arm64' && inputs.mode == 'acquire'
+        shell: bash
+        run: |
+          sf_bundle=/System/Library/CoreServices/CoreGlyphs.bundle
+          python3 -B scripts/development/generate_icon_catalogues.py --import-sf-availability "$sf_bundle"
+          python3 -B scripts/development/generate_icon_catalogues.py --verify-sf-availability "$sf_bundle"
+          mkdir -p "$RUNNER_TEMP/sf-symbols-availability"
+          cp tools/icon-catalogues/manifest.json tools/icon-catalogues/sf-symbols.json "$RUNNER_TEMP/sf-symbols-availability/"
+      - name: Upload Apple CoreGlyphs SF Symbols availability artifact
+        if: env.VERIFY_HOST == 'macos-arm64' && inputs.mode == 'acquire'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: sf-symbols-availability-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/sf-symbols-availability
+          if-no-files-found: error
 
   # Sequence the host jobs to avoid reserving a five-job matrix at once.
   linux-arm64:
