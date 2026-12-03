@@ -2,6 +2,84 @@
 
 [Namespace migration and upstream PR review](nativecmpkit-identity-migration.md)
 
+## TASK-40 dependency graphs and iOS 26 customization — 2026-12-03
+
+The patch starts from `3619f605917c9bf9df832edf58195bade0958c87`. Hosted run
+`47020811538`, job `143961744155`, reached an optional KMP commonized-cinterop
+configuration whose dependencies lacked matching variants. The graph task now
+records these configurations, resolves available module artifacts under strict
+dependency verification, and propagates all failures other than the typed
+variant mismatch. Downstream verification hosts require a successful predecessor.
+The SF Symbols export keeps its own acquisition condition.
+The graph collector also captures configurations registered during resolution
+and verifies that every captured configuration is still present and retains
+its resolvability.
+
+Following hosted run `47013336794`, the iOS 26 customization matrix uses an
+11 sp bold thumb glyph and still inherits the text color from `LocalContentColor`.
+The native runner checks the new Kotlin source hash.
+
+| Command | Exit | Executed |
+| --- | ---: | --- |
+| `python3 -B -m unittest discover -s scripts/dependencies -p 'test_*.py'` | 0 | 402 tests |
+| `python3 -B scripts/migration/verify_migration.py --workflow-source-only` | 0 | 131 source checks |
+| `python3 -B scripts/development/verify_namespace.py` | 0 | 1,937 files checked, 0 findings |
+| `python3 -B scripts/ci/test_adaptive_controls_native_matrix_source.py` | 0 | 8 source tests |
+| `python3 -B scripts/ci/test_ios_adaptive_controls_native_focus.py` | 0 | 7 source and orchestration tests |
+| `python3 -B scripts/ci/test_ios_ui_related_native_wiring.py` | 0 | 12 source and orchestration tests |
+| `python3 -B scripts/ci/test_ios_ui_split664_native_routing.py` | 0 | 71 source and orchestration tests |
+| `python3 -B scripts/ci/test_ios_ui_related_source_projection.py` | 1 | 11 tests, 9 errors identical to baseline |
+
+The Python reruns used a disposable disk-backed `TMPDIR` where needed. The
+archived source-projection errors concern existing exact manifest schemas.
+
+The real-repo Linux x64 acquisition used JDK 17 and Gradle 9.7.1.
+
+```sh
+JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ANDROID_HOME=/opt/android-sdk \
+  ANDROID_SDK_ROOT=/opt/android-sdk vps-build run --profile normal --memory-gib 5 \
+  --label NativeCmpKit-task40 -- python3 -B scripts/dependencies/five_host_verification.py \
+  acquire --source . --host linux-x64 --scratch "$DISPOSABLE/work" --output "$DISPOSABLE/evidence"
+```
+
+The first acquisition exited 1 after 12 Gradle tasks because TLS handshakes
+failed while resolving JUnit and Compose Foundation. The warm retry passed the
+root and convention-plugin graph parts. It stopped with Gradle exit 143 while
+camera-picker waited on dependency metadata and available VPS memory fell
+below the project reserve. Both runs executed zero library tests.
+The first focused core/UI invocation exited 1 after 10 Gradle tasks. Core
+reached the original configuration inventory guard after resolving its graph,
+which prompted the inventory capture change.
+
+The corrected focused run used the same acquisition driver and selected the two
+requested graph parts through `:nativeCmpkitVerificationGraphs`, excluding the
+other graph parts. It reused the private Gradle cache and a shared read-only
+dependency cache, with `--offline --continue` for the Gradle invocation.
+
+```sh
+JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ANDROID_HOME=/opt/android-sdk \
+  ANDROID_SDK_ROOT=/opt/android-sdk PYTHONPATH=scripts/dependencies \
+  vps-build run --profile normal --memory-gib 5 --label NativeCmpKit-task40-core-ui-retry \
+  -- python3 -B "$DISPOSABLE/focused-retry.py"
+```
+
+The focused run exited 0 with 11 executed Gradle tasks, including both requested
+graph parts, and zero library tests. Core captured 414 project configurations
+and 3,965 artifact-view outputs. UI captured 431 project configurations and
+5,143 artifact-view outputs. Each recorded `appleMainCInterop`, `iosMainCInterop`
+and `nativeMainCInterop` as optional, and each captured one buildscript
+configuration. The Gradle log SHA-256 was
+`da1ee013e8f7bc159939948254db32f7a4d3608edf8ebd8942a85faf75b3af4d`.
+
+A disposable Gradle 9.7.1 Maven fixture acquired and strictly replayed the same
+graphs with exit 0 in both phases. It exercised both cinterop attribute checks,
+recorded one matching cinterop artifact and its SHA-256, tolerated a missing
+variant for the optional configurations, and rejected the same mismatch in an
+ordinary configuration with exit 1. A missing module and a corrupted matching
+cinterop artifact each failed with exit 1 during strict replay.
+The fixture also registered a new resolvable configuration during graph
+resolution and observed the same late configuration and artifact in both phases.
+
 ## Independent Peer Review #6 fixes — 2026-12-03
 
 TASK-38 starts from `e91ff33095da8d3c220bc07808468b4dee1d5c41` on

@@ -3,6 +3,10 @@ import groovy.json.JsonOutput
 import org.gradle.api.GradleException
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
+import org.gradle.api.attributes.Usage
+import org.gradle.internal.component.resolution.failure.exception.VariantSelectionByAttributesException
+import org.gradle.internal.component.resolution.failure.type.NoCompatibleVariantsFailure
+import org.gradle.internal.exceptions.MultiCauseException
 import java.nio.file.Files
 import java.nio.file.StandardOpenOption
 
@@ -30,24 +34,54 @@ def buildPath = { File directory ->
     throw new GradleException("Unexpected owning build for SHA-256 graph capture")
 }
 
+// Gradle 9.7.1 exposes the mismatch as a typed failure, even when it is
+// wrapped for an unresolved edge or grouped in the artifact collection.
+def isOnlyVariantMismatch
+isOnlyVariantMismatch = { Throwable failure ->
+    if (failure == null || failure.suppressed.length != 0) return false
+    if (failure instanceof VariantSelectionByAttributesException) {
+        return failure.failure instanceof NoCompatibleVariantsFailure && failure.cause == null
+    }
+    if (failure instanceof MultiCauseException) {
+        return !failure.causes.empty && failure.causes.every { isOnlyVariantMismatch(it) }
+    }
+    return false
+}
+
 def capture = { configuration ->
     def data = [resolvable: configuration.canBeResolved, modules: [], edges: [], artifacts: []]
     if (configuration.canBeResolved) {
+        def attributes = configuration.attributes
+        def optionalCinterop = attributes.getAttribute(Usage.USAGE_ATTRIBUTE)?.name == "kotlin-commonized-cinterop" ||
+                attributes.keySet().any { it.name == "org.jetbrains.kotlin.cinteropCommonizerArtifactType" }
+        if (optionalCinterop) data.lenient_cinterop = true
         def result = configuration.incoming.resolutionResult
         data.modules = result.allComponents.collect { it.id }.findAll { it instanceof ModuleComponentIdentifier }
                 .collect { [it.group, it.module, it.version] }.sort { it.join(":") }
-        data.edges = result.allDependencies.collect { edge ->
+        data.edges = result.allDependencies.findAll { edge ->
             if (!(edge instanceof ResolvedDependencyResult)) {
+                if (optionalCinterop && isOnlyVariantMismatch(edge.failure)) return false
                 throw new GradleException("Unresolved dependency in ${configuration.name}", edge.failure)
             }
+            true
+        }.collect { edge ->
             [from: edge.from.id.displayName, requested: edge.requested.displayName,
              selected: edge.selected.id.displayName, constraint: edge.constraint]
         }.sort { [it.from, it.requested, it.selected, it.constraint].toString() }
         // Gradle verifies repository bytes before artifact transforms. The file names
         // below describe artifact-view outputs, which can have transformed names.
-        data.artifacts = configuration.incoming.artifactView {
+        def artifacts = configuration.incoming.artifactView {
+            if (optionalCinterop) lenient(true)
             componentFilter { it instanceof ModuleComponentIdentifier }
-        }.artifacts.artifacts.collect { artifact ->
+        }.artifacts
+        if (optionalCinterop) {
+            artifacts.failures.each { failure ->
+                if (!isOnlyVariantMismatch(failure)) {
+                    throw new GradleException("Could not resolve artifacts in ${configuration.name}", failure)
+                }
+            }
+        }
+        data.artifacts = artifacts.artifacts.collect { artifact ->
             def id = artifact.id.componentIdentifier
             [component: [id.group, id.module, id.version], file: artifact.file.name, variant: artifact.variant.displayName]
         }.sort { (it.component + [it.file, it.variant]).join(":") }
@@ -65,13 +99,24 @@ gradle.projectsEvaluated {
                 def identities = { configurations -> configurations.collectEntries { [(it.name): it.canBeResolved] } }
                 def configs = entries.collectEntries { scope, configurations ->
                     def before = identities(configurations)
-                    def observed = configurations.sort { it.name }.collectEntries { configuration ->
-                        [(configuration.name): capture(configuration)]
+                    def observed = [:]
+                    // Plugin resolution may register more configurations. Capture each addition
+                    // with the same checks and require the inventory to stabilize.
+                    while (true) {
+                        configurations.sort { it.name }.findAll { !observed.containsKey(it.name) }.each { configuration ->
+                            observed[configuration.name] = capture(configuration)
+                        }
+                        def after = identities(configurations)
+                        def captured = observed.collectEntries { name, data -> [(name): data.resolvable] }
+                        if (!after.entrySet().containsAll(before.entrySet()) ||
+                                !after.entrySet().containsAll(captured.entrySet())) {
+                            throw new GradleException("Configuration removed or changed during resolution for ${project.path} (${scope})")
+                        }
+                        if (after == captured) {
+                            return [(scope): observed.sort()]
+                        }
+                        before = after
                     }
-                    if (before != identities(configurations)) {
-                        throw new GradleException("Configuration inventory changed during resolution for ${project.path} (${scope})")
-                    }
-                    [(scope): observed]
                 }
                 def projectDir = root.projectDir.toPath().relativize(project.projectDir.toPath()).toString().replace(File.separator, "/")
                 def key = project.path == ":" ? "root" : "project-" + project.path.substring(1).replace(":", "/") + "/owner"
