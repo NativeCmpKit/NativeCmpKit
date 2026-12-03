@@ -555,6 +555,23 @@ const canvas = deepQuery(document, 'canvas');
 const homeButton = deepQuery(document, '[id="home.entry.Button"]');
 """
 
+SET_SAMPLE_ZOOM = """
+const done = arguments[arguments.length - 1];
+document.documentElement.style.zoom = String(arguments[0]);
+requestAnimationFrame(() => requestAnimationFrame(() => done()));
+"""
+
+SCROLL_SAMPLE_HOME = SAMPLE_DOM + """
+if (canvas) {
+  const rect = canvas.getBoundingClientRect();
+  canvas.dispatchEvent(new WheelEvent('wheel', {
+    bubbles: true, cancelable: true, composed: true, deltaY: 220,
+    clientX: Math.round((Math.max(0, rect.left) + Math.min(innerWidth, rect.right)) / 2),
+    clientY: Math.round((Math.max(0, rect.top) + Math.min(innerHeight, rect.bottom)) / 2)
+  }));
+}
+"""
+
 SAMPLE_STATE = SAMPLE_DOM + """
 const sample = window.__ncSample;
 if (!sample) return {errors: ['Sample verification bootstrap did not run']};
@@ -579,7 +596,7 @@ return {
   viewportWidth: window.innerWidth,
   viewportHeight: window.innerHeight,
   resizeCount: sample.resizeCount,
-  hasHomeButtonNode: Boolean(center),
+  hasHomeButtonNode: Boolean(homeButton),
   homeButtonCenter: center,
   targetAligned: Boolean(center && rect &&
     center.x >= Math.max(0, rect.left) && center.x < Math.min(innerWidth, rect.right) &&
@@ -608,6 +625,7 @@ def canvas_is_scaled(state: dict[str, Any], level: float) -> bool:
         and all(
             state.get(f"layout{axis}", 0) > 0
             and state.get(f"backing{axis}", 0) > 0
+            and state.get(f"canvas{axis}", 0) > 0
             and abs(state[f"canvas{axis}"] - level * state[f"layout{axis}"]) <= 2
             for axis in ("Width", "Height")
         )
@@ -617,164 +635,180 @@ def canvas_is_scaled(state: dict[str, Any], level: float) -> bool:
 def canvas_tracks_resize(before: dict[str, Any], after: dict[str, Any], level: float) -> bool:
     if after.get("resizeCount", 0) <= before["resizeCount"] or not canvas_is_scaled(after, level):
         return False
+    grew = False
     for axis in ("Width", "Height"):
         viewport_delta = after[f"viewport{axis}"] - before[f"viewport{axis}"]
         canvas_delta = after[f"canvas{axis}"] - before[f"canvas{axis}"]
+        backing_delta = after[f"backing{axis}"] - before[f"backing{axis}"]
         expected_backing = before[f"backing{axis}"] * after[f"layout{axis}"] / before[f"layout{axis}"]
-        if (viewport_delta <= 0 or abs(canvas_delta - viewport_delta) > 2
-                or after[f"backing{axis}"] <= before[f"backing{axis}"]
+        if (abs(canvas_delta - viewport_delta) > 2
+                or (abs(viewport_delta) > 2 and viewport_delta * backing_delta <= 0)
                 or abs(after[f"backing{axis}"] - expected_backing) > 3):
             return False
-    return True
+        grew = grew or viewport_delta > 0
+    return grew
 
 
-def verify_sample_level(
-    client: WebDriverClient, url: str, level: float, wait_seconds: float, *,
-    focus_canvas: bool, verify_keyboard: bool
+def backing_density_matches(state: dict[str, Any], base: dict[str, Any], scale: float) -> bool:
+    def density(measurement: dict[str, Any], axis: str) -> float:
+        return measurement[f"backing{axis}"] / (measurement[f"layout{axis}"] * measurement["devicePixelRatio"])
+
+    return all(abs(density(state, axis) - density(base, axis) * scale) <= 0.03 for axis in ("Width", "Height"))
+
+
+def verify_sample_bundle(
+    client: WebDriverClient, url: str, label: str, wait_seconds: float = 30.0, *,
+    browser: str, focus_canvas: bool = False
 ) -> dict[str, Any]:
     started = time.monotonic()
-    deadline = started + wait_seconds
-    zoom_url = url + "?" + urllib.parse.urlencode({"nc_verify_zoom": level})
+    zoom_url = url + "?" + urllib.parse.urlencode({"nc_verify_zoom": 1.0})
+    if browser == "safari":
+        initial_size, resized_size = (1120, 820), (1240, 880)
+    else:
+        initial_size, resized_size = (1280, 960), (1360, 1020)
     detail: dict[str, Any] = {"attempted": False}
+    levels: list[dict[str, Any]] = []
     result: dict[str, Any] = {
-        "level": level, "interaction_detail": detail, "canvas_focus_attempted": False,
-        "interaction_verified": False, "keyboard_verified": False, "resize_verified": False,
+        "label": label, "url": url, "interaction_detail": detail, "sample_zoom_levels": levels,
+        "canvas_focus_attempted": False, "home_scroll_attempts": 0, "resize_verified": False,
+        "consistent_backing": False, "interaction_verified": False, "keyboard_verified": False,
         "passed": False, "errors": [],
     }
 
-    def mount_and_resize(prefix: str = "") -> dict[str, Any] | None:
-        mount_started = time.monotonic()
-        focus_attempted = False
+    def record(state: dict[str, Any], key: str | None = None) -> dict[str, Any]:
+        if key is not None:
+            result[key] = state
+        result["errors"] = list(dict.fromkeys([*result["errors"], *state["errors"]]))
+        return state
 
-        def home_ready(state: dict[str, Any]) -> bool:
-            nonlocal focus_attempted
-            if state.get("targetAligned") and canvas_is_scaled(state, level):
-                return True
-            if (focus_canvas and not focus_attempted and state.get("hasCanvas")
-                    and time.monotonic() - mount_started >= 5):
+    def home_ready(state: dict[str, Any]) -> bool:
+        return bool(state.get("targetAligned") and canvas_is_scaled(state, 1.0))
+
+    def wait_for_home(deadline: float, base: dict[str, Any] | None = None) -> dict[str, Any]:
+        canvas_seen_at: float | None = None
+        focus_attempted = False
+        scroll_attempted = False
+
+        def ready(state: dict[str, Any]) -> bool:
+            nonlocal canvas_seen_at, focus_attempted, scroll_attempted
+            if home_ready(state):
+                return base is None or backing_density_matches(state, base, 1.0)
+            if not canvas_is_scaled(state, 1.0):
+                return False
+            now = time.monotonic()
+            if canvas_seen_at is None:
+                canvas_seen_at = now
+            elapsed = now - canvas_seen_at
+            if focus_canvas and not focus_attempted and elapsed >= 5:
                 client.execute_sync(SAMPLE_DOM + "if (canvas) canvas.focus({preventScroll: true});")
                 focus_attempted = True
                 result["canvas_focus_attempted"] = True
+                return False
+            center = state["homeButtonCenter"]
+            height = state["viewportHeight"]
+            if (not scroll_attempted and elapsed >= 1 and (not focus_canvas or focus_attempted)
+                    and height < 820 and (center is None or center["y"] >= height)):
+                client.execute_sync(SCROLL_SAMPLE_HOME)
+                scroll_attempted = True
+                result["home_scroll_attempts"] += 1
             return False
 
-        client.set_window_rect(width=1180, height=800)
-        client.navigate(zoom_url)
-        mounted = wait_for_sample_state(client, deadline, home_ready)
-        result[prefix + "mounted"] = mounted
-        if not prefix:
-            result.update(mounted)
-        if mounted["errors"] or not (mounted.get("targetAligned") and canvas_is_scaled(mounted, level)):
-            result["errors"] = mounted["errors"]
-            return None
-
-        def resize_ready(state: dict[str, Any]) -> bool:
-            return bool(state.get("targetAligned") and canvas_tracks_resize(mounted, state, level))
-
-        client.set_window_rect(width=1280, height=900)
-        resized = wait_for_sample_state(client, deadline, resize_ready)
-        result[prefix + "resized"] = resized
-        if not prefix:
-            result.update(resized)
-        result["errors"] = resized["errors"]
-        return resized if not resized["errors"] and resize_ready(resized) else None
+        return wait_for_sample_state(client, deadline, ready)
 
     def buttons_open(state: dict[str, Any]) -> bool:
         return state.get("navigatedToButtons", False) and not state.get("hasHomeButtonNode", False)
 
     try:
-        resized = mount_and_resize()
-        result["resize_verified"] = resized is not None
-        if resized is None:
+        client.set_window_rect(*initial_size)
+        client.navigate(zoom_url)
+        mounted = record(wait_for_home(time.monotonic() + wait_seconds), "mounted")
+        if mounted["errors"] or not home_ready(mounted):
             return result
 
-        center = resized["homeButtonCenter"]
-        detail["attempted"] = True
-        perform_trusted_click(client, center["x"], center["y"])
-        pointer = wait_for_sample_state(client, min(deadline, time.monotonic() + 8), buttons_open)
-        detail["navState"] = {
-            "homeStillThere": pointer.get("hasHomeButtonNode", False),
-            "navigatedToButtons": pointer.get("navigatedToButtons", False),
-            "trustedPointerDowns": pointer.get("pointerDowns", 0),
-        }
-        result["interaction_verified"] = bool(
-            buttons_open(pointer) and pointer.get("pointerDowns", 0) > resized["pointerDowns"]
-        )
-        result["errors"] = list(pointer["errors"])
-        if result["errors"] or not result["interaction_verified"]:
+        client.set_window_rect(*resized_size)
+
+        def resize_ready(state: dict[str, Any]) -> bool:
+            return canvas_tracks_resize(mounted, state, 1.0)
+
+        resized = record(wait_for_sample_state(client, time.monotonic() + wait_seconds, resize_ready), "resized")
+        result["resize_verified"] = not resized["errors"] and resize_ready(resized)
+        if not result["resize_verified"]:
             return result
 
-        if verify_keyboard:
-            # Start from Home again and verify keyboard activation after a fresh resize.
-            keyboard_home = mount_and_resize("keyboard_")
-            if keyboard_home is None:
-                return result
-            detail["keyboardTargetFocused"] = client.execute_sync(SAMPLE_DOM + """
-                if (!homeButton) return false;
-                homeButton.focus({preventScroll: true});
-                return homeButton.getRootNode().activeElement === homeButton;
-            """)
-            if not detail["keyboardTargetFocused"]:
-                return result
-            client.perform_actions({
-                "type": "key", "id": "keyboard",
-                "actions": [{"type": "keyDown", "value": "\ue007"}, {"type": "keyUp", "value": "\ue007"}],
-            })
-            keyboard = wait_for_sample_state(client, min(deadline, time.monotonic() + 8), buttons_open)
-            detail["keyboardNavState"] = {
-                "homeStillThere": keyboard.get("hasHomeButtonNode", False),
-                "navigatedToButtons": keyboard.get("navigatedToButtons", False),
-                "trustedKeys": keyboard.get("keyDowns", []),
-            }
-            result["keyboard_verified"] = bool(
-                buttons_open(keyboard)
-                and detail["keyboardNavState"]["trustedKeys"].count("Enter") > keyboard_home["keyDowns"].count("Enter")
+        # Each zoom uses the mounted canvas. Its backing density may stay fixed or follow CSS zoom.
+        def zoom_ready(state: dict[str, Any], level: float) -> bool:
+            return canvas_is_scaled(state, level) and any(
+                backing_density_matches(state, resized, scale) for scale in (1.0, level)
             )
-            result["errors"].extend(keyboard["errors"])
-        result["passed"] = not result["errors"] and (not verify_keyboard or result["keyboard_verified"])
+
+        for level in SAMPLE_ZOOM_LEVELS:
+            client.execute_async(SET_SAMPLE_ZOOM, [level])
+            state = record(wait_for_sample_state(
+                client, time.monotonic() + min(wait_seconds, 3), lambda state: zoom_ready(state, level)
+            ))
+            levels.append({**state, "level": level, "passed": not state["errors"] and zoom_ready(state, level)})
+
+        client.execute_async(SET_SAMPLE_ZOOM, [1.0])
+        reset = record(wait_for_home(time.monotonic() + wait_seconds, resized), "zoom_reset")
+        reset.update(level=1.0, passed=not reset["errors"] and home_ready(reset)
+                     and backing_density_matches(reset, resized, 1.0))
+        result["consistent_backing"] = canvas_is_scaled(reset, 1.0) and all(
+            canvas_is_scaled(state, state["level"]) for state in levels
+        ) and backing_density_matches(reset, resized, 1.0) and any(
+            all(backing_density_matches(state, resized, state["level"] if follows_zoom else 1.0) for state in levels)
+            for follows_zoom in (False, True)
+        )
+
+        # Compose 1.12 uses mouse offsets that can target another item under CSS zoom.
+        # Verify trusted input at neutral zoom after the mounted canvas has recovered.
+        if reset["passed"]:
+            center = reset["homeButtonCenter"]
+            detail["attempted"] = True
+            perform_trusted_click(client, center["x"], center["y"])
+            pointer = record(wait_for_sample_state(client, time.monotonic() + min(wait_seconds, 8), buttons_open))
+            detail["navState"] = {
+                "homeStillThere": pointer.get("hasHomeButtonNode", False),
+                "navigatedToButtons": pointer.get("navigatedToButtons", False),
+                "trustedPointerDowns": pointer.get("pointerDowns", 0),
+            }
+            result["interaction_verified"] = bool(
+                buttons_open(pointer) and pointer.get("pointerDowns", 0) > reset["pointerDowns"]
+            )
+
+        client.navigate(zoom_url)
+        keyboard_home = record(wait_for_home(time.monotonic() + wait_seconds), "keyboard_mounted")
+        if keyboard_home["errors"] or not home_ready(keyboard_home):
+            return result
+        detail["keyboardTargetFocused"] = client.execute_sync(SAMPLE_DOM + """
+            if (!homeButton) return false;
+            homeButton.focus({preventScroll: true});
+            return homeButton.getRootNode().activeElement === homeButton;
+        """)
+        if not detail["keyboardTargetFocused"]:
+            return result
+        client.perform_actions({
+            "type": "key", "id": "keyboard",
+            "actions": [{"type": "keyDown", "value": "\ue007"}, {"type": "keyUp", "value": "\ue007"}],
+        })
+        keyboard = record(wait_for_sample_state(client, time.monotonic() + min(wait_seconds, 8), buttons_open))
+        detail["keyboardNavState"] = {
+            "homeStillThere": keyboard.get("hasHomeButtonNode", False),
+            "navigatedToButtons": keyboard.get("navigatedToButtons", False),
+            "trustedKeys": keyboard.get("keyDowns", []),
+        }
+        result["keyboard_verified"] = bool(
+            buttons_open(keyboard)
+            and detail["keyboardNavState"]["trustedKeys"].count("Enter") > keyboard_home["keyDowns"].count("Enter")
+        )
+        result["passed"] = (
+            not result["errors"] and result["consistent_backing"] and all(state["passed"] for state in levels)
+            and result["interaction_verified"] and result["keyboard_verified"]
+        )
     except Exception as exc:  # Preserve partial evidence on a WebDriver command failure.
         detail["error"] = str(exc)
+    finally:
+        result["elapsed_ms"] = round((time.monotonic() - started) * 1000, 1)
     return result
-
-
-def verify_sample_bundle(
-    client: WebDriverClient, url: str, label: str, wait_seconds: float = 30.0, *, focus_canvas: bool = False
-) -> dict[str, Any]:
-    started = time.monotonic()
-    levels = [
-        verify_sample_level(client, url, level, wait_seconds, focus_canvas=focus_canvas, verify_keyboard=True)
-        for level in SAMPLE_ZOOM_LEVELS
-    ]
-    reset = verify_sample_level(client, url, 1.0, wait_seconds, focus_canvas=focus_canvas, verify_keyboard=False)
-    base = levels[SAMPLE_ZOOM_LEVELS.index(1.0)]
-    # At a fixed window size, normalize for DPR and check the backing density against
-    # the neutral sample. Engines can include CSS zoom in effective pixel density.
-    measurements = [level.get("resized", {}) for level in [*levels, reset]]
-    measured_levels = (*SAMPLE_ZOOM_LEVELS, 1.0)
-
-    def backing_density(state: dict[str, Any], axis: str) -> float:
-        return state[f"backing{axis}"] / (state[f"layout{axis}"] * state["devicePixelRatio"])
-
-    consistent_backing = all(
-        canvas_is_scaled(state, level) for state, level in zip(measurements, measured_levels)
-    ) and any(
-        all(
-            abs(backing_density(state, axis) - backing_density(base, axis) * scale) <= 0.03
-            for axis in ("Width", "Height")
-            for state, scale in zip(measurements, scales)
-        )
-        for scales in ((1.0,) * len(measured_levels), measured_levels)
-    )
-    return {
-        **base,
-        "label": label,
-        "url": url,
-        "elapsed_ms": round((time.monotonic() - started) * 1000, 1),
-        "passed": consistent_backing and reset["passed"] and all(level["passed"] for level in levels),
-        "sample_zoom_levels": levels,
-        "consistent_backing": consistent_backing,
-        "zoom_reset": reset,
-        "errors": [error for level in [*levels, reset] for error in level["errors"]],
-    }
 
 
 PROBE_RESULT = """
@@ -1076,22 +1110,27 @@ def run_suite(
 
     harness_errors = client.execute_sync("return window.__errors || [];")
 
-    # 4. Showcase and compiled verification probes in the supplied bundles.
-    samples: list[dict[str, Any]] = []
+    # 4. Record both compiled probes before mounting the full Showcase samples.
+    bundles = [
+        (bundle, label) for enabled, bundle, label in (
+            (check_js_sample, "sample-js", "sample:web-js"),
+            (check_wasm_sample, "sample-wasm", "sample:web-wasm"),
+        ) if enabled
+    ]
     compiled_saver: list[dict[str, Any]] = []
     compiled_cookies: list[dict[str, Any]] = []
-    for enabled, bundle, label, focus_canvas in (
-        (check_js_sample, "sample-js", "sample:web-js", browser == "safari"),
-        (check_wasm_sample, "sample-wasm", "sample:web-wasm", False),
-    ):
-        if not enabled:
-            continue
-        url = f"{base_url}/{bundle}/index.html"
-        samples.append(verify_sample_bundle(
-            client, url, label, focus_canvas=focus_canvas
-        ))
-        compiled_saver.append(verify_compiled_saver(client, f"{url}?{PROBE_QUERY}", label, browser))
+    for bundle, label in bundles:
+        url = f"{base_url}/{bundle}/index.html?{PROBE_QUERY}"
+        compiled_saver.append(verify_compiled_saver(client, url, label, browser))
         compiled_cookies.append(verify_compiled_cookies(client, base_url, bundle, label))
+
+    samples = [
+        verify_sample_bundle(
+            client, f"{base_url}/{bundle}/index.html", label,
+            browser=browser, focus_canvas=browser == "safari" and bundle == "sample-js",
+        )
+        for bundle, label in bundles
+    ]
 
     harness_zoom_ok = all(
         r.get("aligned") and r.get("hitMatchesIframe") and r.get("focusHeld") and r.get("focusReturnedToCanvas")

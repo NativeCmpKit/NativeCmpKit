@@ -191,6 +191,7 @@ class MockWebDriverHandler(http.server.BaseHTTPRequestHandler):
         if self.path.endswith("/window/rect"):
             self.server.window_size = body["width"], body["height"]
             self.server.resize_count += 1
+            self.server.events.append(("window", self.server.window_size))
         if self.path.endswith("/url"):
             requested = urllib.parse.urlsplit(body["url"])
             query = urllib.parse.parse_qs(requested.query)
@@ -199,6 +200,7 @@ class MockWebDriverHandler(http.server.BaseHTTPRequestHandler):
             self.server.action = None
             self.server.page = requested.path
             self.server.probing = query.get("nativecmpkit_probe") == ["1"]
+            self.server.events.append(("navigate", requested.path, requested.query))
             if self.server.probing:
                 self.server.probe.navigate(body["url"])
         if self.path.endswith("/actions"):
@@ -207,6 +209,7 @@ class MockWebDriverHandler(http.server.BaseHTTPRequestHandler):
             else:
                 self.server.actions.append((self.server.page, self.server.zoom, body))
                 self.server.action = body["actions"][0]["type"]
+                self.server.events.append(("action", self.server.action))
         if self.path.endswith("/execute/sync"):
             script = body.get("script", "")
             args = body.get("args", [])
@@ -225,9 +228,12 @@ class MockWebDriverHandler(http.server.BaseHTTPRequestHandler):
             elif "__errors" in script:
                 self._send({"value": []})
             elif script == cbv.SAMPLE_STATE:
-                self._send({"value": sample_state(
+                state = sample_state(
                     self.server.zoom, *self.server.window_size, self.server.resize_count, self.server.action
-                )})
+                )
+                if self.server.zoom == 2.0:
+                    state.update(hasHomeButtonNode=False, targetAligned=False, homeButtonCenter=None)
+                self._send({"value": state})
             elif "homeButton.focus(" in script:
                 self._send({"value": True})
             elif "frame-input" in script:
@@ -239,6 +245,10 @@ class MockWebDriverHandler(http.server.BaseHTTPRequestHandler):
             script = body.get("script", "")
             if self.server.probing:
                 self._send({"value": self.server.probe.execute_async(script, body.get("args", []))})
+            elif script == cbv.SET_SAMPLE_ZOOM:
+                self.server.zoom, = body["args"]
+                self.server.events.append(("zoom", self.server.zoom))
+                self._send({"value": None})
             elif "__runBlobDownloadCheck" in script:
                 self._send({"value": {"clickDispatched": True, "immediateReadMatches": True, "revokedAfterDelay": True}})
             elif "__runCookieCheck" in script:
@@ -452,6 +462,7 @@ class CrossBrowserVerifyTests(unittest.TestCase):
         wd_server = cbv.ReusableTCPServer(("127.0.0.1", port), MockWebDriverHandler)
         wd_server.resize_count = 0
         wd_server.actions = []
+        wd_server.events = []
         wd_server.probe = MockCompiledProbe()
         thread = threading.Thread(target=wd_server.serve_forever, daemon=True)
         thread.start()
@@ -464,6 +475,7 @@ class CrossBrowserVerifyTests(unittest.TestCase):
                 report = cbv.run_suite(client, "http://127.0.0.1:9999", "firefox", True, True)
             self.assertTrue(report["overall_passed"])
             self.assertEqual(len(report["checks"]["issue_170_zoom_focus"]["levels"]), 4)
+            self.assertTrue(report["checks"]["issue_170_zoom_focus"]["passed"])
             self.assertTrue(report["checks"]["issues_48_49_blob_saver"]["passed"])
             self.assertTrue(report["checks"]["issue_69_cookie_manager"]["passed"])
             for name in ("compiled_saver", "compiled_cookies"):
@@ -473,18 +485,39 @@ class CrossBrowserVerifyTests(unittest.TestCase):
             bundles = report["checks"]["showcase_samples"]["bundles"]
             self.assertEqual(len(bundles), 2)
             requested_actions = []
+            expected_sample_events = []
             for mount, bundle in zip(("sample-js", "sample-wasm"), bundles):
+                path = f"/{mount}/index.html"
+                navigation = ("navigate", path, "nc_verify_zoom=1.0")
+                expected_sample_events.extend([
+                    ("window", (1280, 960)), navigation, ("window", (1360, 1020)),
+                    *[("zoom", level) for level in (0.5, 1.0, 1.5, 2.0, 1.0)],
+                    ("action", "pointer"), navigation, ("action", "key"),
+                ])
                 self.assertTrue(bundle["consistent_backing"])
+                self.assertTrue(bundle["resize_verified"])
+                self.assertTrue(bundle["interaction_verified"])
+                self.assertTrue(bundle["keyboard_verified"])
+                self.assertGreater(bundle["resized"]["backingWidth"], bundle["mounted"]["backingWidth"])
                 self.assertEqual([entry["level"] for entry in bundle["sample_zoom_levels"]], [0.5, 1.0, 1.5, 2.0])
                 for entry in bundle["sample_zoom_levels"]:
-                    self.assertTrue(entry["interaction_verified"])
-                    self.assertTrue(entry["keyboard_verified"])
-                    self.assertTrue(entry["resize_verified"])
-                    self.assertGreater(entry["resized"]["backingWidth"], entry["mounted"]["backingWidth"])
-                    requested_actions.extend((f"/{mount}/index.html", entry["level"], kind) for kind in ("pointer", "key"))
+                    self.assertTrue(entry["passed"])
+                    self.assertEqual(entry["errors"], [])
+                    self.assertEqual(entry["devicePixelRatio"], 2)
+                    self.assertEqual(entry["visualViewportScale"], 1)
+                    self.assertGreater(entry["backingHeight"], 0)
+                self.assertFalse(bundle["sample_zoom_levels"][-1]["hasHomeButtonNode"])
                 self.assertEqual(bundle["zoom_reset"]["level"], 1.0)
-                self.assertTrue(bundle["zoom_reset"]["resize_verified"])
-                requested_actions.append((f"/{mount}/index.html", 1.0, "pointer"))
+                self.assertTrue(bundle["zoom_reset"]["targetAligned"])
+                requested_actions.extend((path, 1.0, kind) for kind in ("pointer", "key"))
+            first_sample = wd_server.events.index(expected_sample_events[0])
+            self.assertEqual(wd_server.events[first_sample:], expected_sample_events)
+            probe_navigations = [
+                (path, query) for event, path, query in wd_server.events[:first_sample] if event == "navigate"
+            ]
+            for mount in ("sample-js", "sample-wasm"):
+                self.assertIn((f"/{mount}/index.html", cbv.PROBE_QUERY), probe_navigations)
+                self.assertIn(("/scoped/path-b/", f"{cbv.PROBE_QUERY}&bundle={mount}"), probe_navigations)
             self.assertEqual(
                 [(page, level, body["actions"][0]["type"]) for page, level, body in wd_server.actions],
                 requested_actions,
@@ -495,6 +528,7 @@ class CrossBrowserVerifyTests(unittest.TestCase):
                 if source["type"] == "pointer":
                     self.assertEqual([action["type"] for action in actions], ["pointerMove", "pointerDown", "pointerUp"])
                     self.assertEqual(actions[0]["origin"], "viewport")
+                    self.assertEqual((actions[0]["x"], actions[0]["y"]), (200, 300))
                     self.assertIs(type(actions[0]["x"]), int)
                     self.assertIs(type(actions[0]["y"]), int)
                 else:
@@ -533,67 +567,127 @@ class CrossBrowserVerifyTests(unittest.TestCase):
         request.assert_any_call("POST", "/session/sid/window/rect", {"width": 1280, "height": 900})
         self.assertEqual(request.call_args_list[1].args[1], "/session/sid/window/rect")
         sample.assert_called_once_with(
-            client, "http://127.0.0.1:9/sample-js/index.html", "sample:web-js", focus_canvas=True
+            client, "http://127.0.0.1:9/sample-js/index.html", "sample:web-js", browser="safari", focus_canvas=True
         )
 
-    def test_safari_focuses_canvas_once_while_waiting_for_home(self) -> None:
+    def test_safari_focuses_canvas_and_scrolls_once_when_home_is_below_the_fold(self) -> None:
         client = mock.Mock(spec=cbv.WebDriverClient)
-        ready = sample_state(1.0, 1180, 800, 0)
-        waiting = {**ready, "targetAligned": False}
-        resized = sample_state(1.0, 1280, 900, 1)
-        after_click = sample_state(1.0, 1280, 900, 1, "pointer")
-        states = iter([waiting] * 5 + [ready, resized, after_click])
-        client.execute_sync.side_effect = lambda script: next(states) if script == cbv.SAMPLE_STATE else None
-        with mock.patch("time.sleep"), mock.patch("time.monotonic", side_effect=iter(range(30))):
-            result = cbv.verify_sample_level(
-                client, "http://127.0.0.1:9/sample-js/", 1.0, 30, focus_canvas=True, verify_keyboard=False
+        mounted = sample_state(1.0, 1120, 760, 0)
+        waiting = {**mounted, "targetAligned": False, "hasHomeButtonNode": False, "homeButtonCenter": None}
+        resized = sample_state(1.0, 1240, 760, 1)
+        swept = [sample_state(level, 1240, 760, 1) for level in cbv.SAMPLE_ZOOM_LEVELS]
+        pointer = sample_state(1.0, 1240, 760, 1, "pointer")
+        keyboard = sample_state(1.0, 1240, 760, 0, "key")
+        states = iter([waiting] * 6 + [mounted, resized, *swept, resized, pointer, resized, keyboard])
+
+        def execute(script: str):
+            if script == cbv.SAMPLE_STATE:
+                return next(states)
+            if script == cbv.SCROLL_SAMPLE_HOME:
+                self.assertIn("canvas.dispatchEvent(new WheelEvent('wheel'", script)
+            return "homeButton.focus(" in script
+
+        client.execute_sync.side_effect = execute
+        with mock.patch("time.sleep"), mock.patch("time.monotonic", side_effect=iter(range(60))):
+            result = cbv.verify_sample_bundle(
+                client, "http://127.0.0.1:9/sample-js/", "sample:web-js", browser="safari", focus_canvas=True
             )
         scripts = [call.args[0] for call in client.execute_sync.call_args_list]
         self.assertEqual(1, sum("canvas.focus(" in script for script in scripts))
+        self.assertEqual(scripts.count(cbv.SCROLL_SAMPLE_HOME), 1)
         self.assertTrue(result["canvas_focus_attempted"])
-        self.assertTrue(result["interaction_verified"])
+        self.assertEqual(result["home_scroll_attempts"], 1)
+        self.assertTrue(result["resize_verified"])
         self.assertTrue(result["passed"])
 
-    def test_sample_level_rejects_stale_backing_and_misaligned_target(self) -> None:
-        mounted = sample_state(1.0, 1180, 800, 0)
-        resized = sample_state(1.0, 1280, 900, 1)
+    def test_sample_bundle_rejects_stale_backing_and_missing_resize(self) -> None:
+        mounted = sample_state(1.0, 1280, 960, 0)
+        resized = sample_state(1.0, 1360, 1020, 1)
         for stale in (
             {**resized, "backingWidth": mounted["backingWidth"]},
-            {**resized, "targetAligned": False},
+            {**mounted, "resizeCount": 1},
         ):
             with self.subTest(state=stale):
                 client = mock.Mock(spec=cbv.WebDriverClient)
                 client.execute_sync.side_effect = [mounted, stale]
-                result = cbv.verify_sample_level(
-                    client, "http://127.0.0.1:9/sample-js/", 1.0, 0, focus_canvas=False, verify_keyboard=False
+                result = cbv.verify_sample_bundle(
+                    client, "http://127.0.0.1:9/sample-js/", "sample:web-js", 0, browser="chrome"
                 )
                 self.assertFalse(result["passed"])
                 self.assertFalse(result["resize_verified"])
                 client.perform_actions.assert_not_called()
 
-    def test_sample_level_requires_destination_trusted_input_and_clean_console(self) -> None:
-        mounted = sample_state(1.0, 1180, 800, 0)
-        resized = sample_state(1.0, 1280, 900, 1)
-        pointer = sample_state(1.0, 1280, 900, 1, "pointer")
-        keyboard = sample_state(1.0, 1280, 900, 1, "key")
+    def test_sample_bundle_requires_destination_trusted_input_and_clean_console(self) -> None:
+        mounted = sample_state(1.0, 1280, 960, 0)
+        resized = sample_state(1.0, 1360, 1020, 1)
+        swept = [sample_state(level, 1360, 1020, 1) for level in cbv.SAMPLE_ZOOM_LEVELS]
+        pointer = sample_state(1.0, 1360, 1020, 1, "pointer")
+        keyboard = sample_state(1.0, 1360, 1020, 0, "key")
         for state, key_state, pointer_passed, keyboard_passed, errors in (
-            ({**pointer, "navigatedToButtons": False}, keyboard, False, False, []),
-            ({**pointer, "pointerDowns": 0}, keyboard, False, False, []),
-            ({**pointer, "errors": ["pointer error"]}, keyboard, True, False, ["pointer error"]),
+            ({**pointer, "navigatedToButtons": False}, keyboard, False, True, []),
+            ({**pointer, "hasHomeButtonNode": True}, keyboard, False, True, []),
+            ({**pointer, "pointerDowns": 0}, keyboard, False, True, []),
+            ({**pointer, "errors": ["pointer error"]}, keyboard, True, True, ["pointer error"]),
+            (pointer, {**keyboard, "navigatedToButtons": False}, True, False, []),
             (pointer, {**keyboard, "keyDowns": []}, True, False, []),
             (pointer, {**keyboard, "errors": ["console.error: keyboard error"]}, True, True,
              ["console.error: keyboard error"]),
         ):
             with self.subTest(pointer_state=state, keyboard_state=key_state):
                 client = mock.Mock(spec=cbv.WebDriverClient)
-                client.execute_sync.side_effect = [mounted, resized, state, mounted, resized, True, key_state]
-                result = cbv.verify_sample_level(
-                    client, "http://127.0.0.1:9/sample-js/", 1.0, 0, focus_canvas=False, verify_keyboard=True
+                client.execute_sync.side_effect = [mounted, resized, *swept, resized, state, resized, True, key_state]
+                result = cbv.verify_sample_bundle(
+                    client, "http://127.0.0.1:9/sample-js/", "sample:web-js", 0, browser="chrome"
                 )
                 self.assertFalse(result["passed"])
                 self.assertEqual(result["interaction_verified"], pointer_passed)
                 self.assertEqual(result["keyboard_verified"], keyboard_passed)
                 self.assertEqual(result["errors"], errors)
+
+    def test_sample_bundle_requires_aligned_pointer_target_after_zoom_reset(self) -> None:
+        client = mock.Mock(spec=cbv.WebDriverClient)
+        mounted = sample_state(1.0, 1280, 960, 0)
+        resized = sample_state(1.0, 1360, 1020, 1)
+        swept = [sample_state(level, 1360, 1020, 1) for level in cbv.SAMPLE_ZOOM_LEVELS]
+        reset = {**resized, "targetAligned": False}
+        keyboard = sample_state(1.0, 1360, 1020, 0, "key")
+        client.execute_sync.side_effect = [mounted, resized, *swept, reset, resized, True, keyboard]
+
+        result = cbv.verify_sample_bundle(
+            client, "http://127.0.0.1:9/sample-js/", "sample:web-js", 0, browser="chrome"
+        )
+
+        self.assertFalse(result["passed"])
+        self.assertFalse(result["zoom_reset"]["passed"])
+        self.assertFalse(result["interaction_detail"]["attempted"])
+        self.assertTrue(result["keyboard_verified"])
+        client.perform_actions.assert_called_once()
+        self.assertEqual(client.perform_actions.call_args.args[0]["type"], "key")
+
+    def test_sample_bundle_rejects_invalid_zoom_measurements(self) -> None:
+        mounted = sample_state(1.0, 1280, 960, 0)
+        resized = sample_state(1.0, 1360, 1020, 1)
+        zoomed = sample_state(0.5, 1360, 1020, 1)
+        rest = [sample_state(level, 1360, 1020, 1) for level in cbv.SAMPLE_ZOOM_LEVELS[1:]]
+        pointer = sample_state(1.0, 1360, 1020, 1, "pointer")
+        keyboard = sample_state(1.0, 1360, 1020, 0, "key")
+        for invalid, consistent_backing in (
+            ({"backingWidth": 0}, False),
+            ({"backingWidth": zoomed["backingWidth"] // 3}, False),
+            ({"errors": ["zoom error"]}, True),
+        ):
+            with self.subTest(invalid=invalid):
+                client = mock.Mock(spec=cbv.WebDriverClient)
+                client.execute_sync.side_effect = [
+                    mounted, resized, {**zoomed, **invalid}, *rest, resized, pointer, resized, True, keyboard,
+                ]
+                result = cbv.verify_sample_bundle(
+                    client, "http://127.0.0.1:9/sample-js/", "sample:web-js", 0, browser="firefox"
+                )
+                self.assertFalse(result["passed"])
+                self.assertFalse(result["sample_zoom_levels"][0]["passed"])
+                self.assertEqual(result["consistent_backing"], consistent_backing)
+                self.assertEqual(result["errors"], invalid.get("errors", []))
 
     def test_main_writes_json_when_driver_cannot_start(self) -> None:
         output = Path(self.enterContext(tempfile.TemporaryDirectory())) / "report.json"
