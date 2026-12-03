@@ -85,6 +85,8 @@ internal fun WebContent.unsupportedOptions(platform: WebContentPlatform): List<S
     }
 }
 
+private const val unsupportedContentErrorPrefix = "Unsupported on "
+
 internal fun WebViewState.acceptContent(content: WebContent, platform: WebContentPlatform): Boolean {
     if (content == WebContent.NavigatorOnly) return false
     // Desktop's native inline data URL carries the entire document, not a public request URL.
@@ -95,7 +97,7 @@ internal fun WebViewState.acceptContent(content: WebContent, platform: WebConten
     })
     val unsupported = content.unsupportedOptions(platform)
     if (unsupported.isEmpty()) return true
-    errorsForCurrentRequest = listOf(WebViewError(-2, "Unsupported on $platform: ${unsupported.joinToString()}"))
+    errorsForCurrentRequest = listOf(WebViewError(-2, "$unsupportedContentErrorPrefix$platform: ${unsupported.joinToString()}"))
     loadingState = LoadingState.Finished
     return false
 }
@@ -110,13 +112,19 @@ internal fun restorableWebUrl(url: String?): String? = url?.takeIf {
  * loads, that content may still contain a previous URL and must not resurrect it. A known final
  * non-HTTP URL is not replaced with the old HTTP request merely to make it saveable.
  */
-internal fun WebViewState.urlForGetRestoration(): String? = restorableWebUrl(
-    when (loadingState) {
-        LoadingState.Initializing -> requestedUrl ?: (content as? WebContent.Url)?.url
-        is LoadingState.Loading -> requestedUrl
-        LoadingState.Finished -> lastLoadedUrl?.takeIf { it.isNotBlank() } ?: requestedUrl
+internal fun WebViewState.urlForGetRestoration(): String? {
+    // A plain GET on remount would bypass the loader's rejection of the original options.
+    if (errorsForCurrentRequest.any { it.code == -2 && it.description.startsWith(unsupportedContentErrorPrefix) }) {
+        return null
     }
-)
+    return restorableWebUrl(
+        when (loadingState) {
+            LoadingState.Initializing -> requestedUrl ?: (content as? WebContent.Url)?.url
+            is LoadingState.Loading -> requestedUrl
+            LoadingState.Finished -> lastLoadedUrl?.takeIf { it.isNotBlank() } ?: requestedUrl
+        }
+    )
+}
 
 /** Native history is unavailable: persist only an HTTP(S) GET URL, never authentication headers. */
 internal fun urlReloadWebStateSaver(): Saver<WebViewState, Any> = mapSaver(

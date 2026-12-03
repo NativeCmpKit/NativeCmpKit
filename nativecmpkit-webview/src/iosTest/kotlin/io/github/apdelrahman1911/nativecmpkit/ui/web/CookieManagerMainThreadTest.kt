@@ -12,13 +12,16 @@ import kotlinx.coroutines.launch
 import platform.Foundation.NSDate
 import platform.Foundation.NSHTTPCookie
 import platform.Foundation.NSHTTPCookieDomain
+import platform.Foundation.NSHTTPCookieExpires
 import platform.Foundation.NSHTTPCookieName
 import platform.Foundation.NSHTTPCookiePath
+import platform.Foundation.NSHTTPCookieSecure
 import platform.Foundation.NSHTTPCookieValue
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSRunLoop
 import platform.Foundation.NSThread
 import platform.Foundation.dateWithTimeIntervalSinceNow
+import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.Foundation.runUntilDate
 import platform.Foundation.timeIntervalSince1970
 import kotlin.math.abs
@@ -79,6 +82,62 @@ class CookieManagerMainThreadTest {
 
         assertTrue(cookies.isEmpty())
         assertEquals(1, store.getAllCalls, "The store read must run exactly once on the main boundary")
+    }
+
+    @Test
+    fun requestScopeRetainsDuplicateNamesAndExcludesNonmatchingNativeCookies() {
+        val hostOnly = nativeCookie("scope", "root", "/")
+        val domain = nativeCookie("scope", "domain", "/foo", domain = ".$COOKIE_DOMAIN")
+        val secure = nativeCookie("scope", "secure", "/foo/child", secure = true)
+        val privatePath = nativeCookie("scope", "private", "/private")
+        assertEquals(COOKIE_DOMAIN, hostOnly.domain)
+        assertEquals(".$COOKIE_DOMAIN", domain.domain)
+        assertTrue(secure.isSecure())
+        val store = FakeCookieStore().apply { cookies += listOf(hostOnly, domain, secure, privatePath) }
+        val manager = CookieManager(store)
+
+        runBackgroundPumping {
+            suspend fun values(url: String) = manager.getCookies(url).map { it.value }.sorted()
+            val host = "https://$COOKIE_DOMAIN"
+            assertEquals(listOf("domain", "root"), values("$host/foo"))
+            assertEquals(listOf("domain", "root", "secure"), values("$host/foo/child/page"))
+            assertEquals(listOf("root"), values("$host/foobar"))
+            assertEquals(listOf("root"), values("$host/foo%2Fchild/page"))
+            assertEquals(listOf("private", "root"), values("$host/private"))
+            assertEquals(listOf("root"), values("$host/public"))
+            assertEquals(listOf("domain", "root"), values("http://$COOKIE_DOMAIN/foo/child"))
+            assertEquals(listOf("domain"), values("https://sub.$COOKIE_DOMAIN/foo/child"))
+            assertEquals(emptyList(), values("https://other-$COOKIE_DOMAIN/foo/child"))
+        }
+    }
+
+    @Test
+    fun expiryIsExclusiveAtTheTimeTheStoreReadCompletes() {
+        val expiry = 2_050_000_000.0
+        val native = nativeCookie("expiry", "value", "/", expiry = expiry)
+        assertEquals(expiry, native.expiresDate?.timeIntervalSince1970)
+        val store = FakeCookieStore().apply { add(native) }
+        var readTime = expiry - 1.0
+        val manager = CookieManager(store) { readTime }
+        val url = "https://$COOKIE_DOMAIN/"
+        assertEquals("expiry", runBackgroundPumping { manager.getCookies(url) }.single().name)
+
+        store.holdGetCompletion = true
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val pending = scope.async { manager.getCookies(url) }
+            pumpMainRunLoop(2.0) { store.getAllCalls == 2 }
+            assertEquals(2, store.getAllCalls)
+            readTime = expiry
+            store.completePendingGet()
+            assertTrue(awaitPumping(pending, 2.0).isEmpty())
+        } finally {
+            scope.cancel()
+        }
+
+        store.holdGetCompletion = false
+        readTime = expiry + 1.0
+        assertTrue(runBackgroundPumping { manager.getCookies(url) }.isEmpty())
     }
 
     @Test
@@ -345,6 +404,8 @@ private fun nativeCookie(
     value: String,
     path: String,
     domain: String = COOKIE_DOMAIN,
+    secure: Boolean = false,
+    expiry: Double? = null,
 ): NSHTTPCookie = checkNotNull(
     NSHTTPCookie.cookieWithProperties(
         mutableMapOf<Any?, Any?>(
@@ -352,7 +413,10 @@ private fun nativeCookie(
             NSHTTPCookieValue to value,
             NSHTTPCookieDomain to domain,
             NSHTTPCookiePath to path,
-        ),
+        ).apply {
+            if (secure) put(NSHTTPCookieSecure, "TRUE")
+            expiry?.let { put(NSHTTPCookieExpires, NSDate.dateWithTimeIntervalSince1970(it)) }
+        },
     ),
 ) { "The test could not construct the native cookie it owns" }
 

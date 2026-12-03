@@ -100,6 +100,9 @@ class DesktopWebViewContentPolicyAcceptanceTest {
                     if (entry == "state") state.content = WebContent.Url(url, fixture.initialHeaders)
                     else host.navigator.loadUrl(url, fixture.initialHeaders)
                     awaitRejected(host, "additionalHttpHeaders")
+                    onFxThread {
+                        assertEquals(WebContent.NavigatorOnly, assertNotNull(WebStateSaver.restore(save(state))).content)
+                    }
                     assertEquals(oldDocument, host.evaluate("document.documentElement.outerHTML"))
                     exact(fixture, "$entry-headers", "get" to 0)
                     val base = fixture.baseUrl("$entry-base")
