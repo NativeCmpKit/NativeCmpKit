@@ -42,7 +42,9 @@ class NavSampleContractTest(unittest.TestCase):
 
     def test_image_demo_uses_bounded_preparation_and_lazy_bounded_previews(self):
         saver = (SCREENS / "FileSaverScreen.kt").read_text()
-        self.assertIn("readByteArray(maxBytes = MAX_SAMPLE_IMAGE_BYTES)", saver)
+        work = (ROOT / "sample/common/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit.sample/utils/SampleImageWork.kt").read_text()
+        self.assertIn("prepareSampleImage(it, circleCrop = true)", saver)
+        self.assertIn("readByteArray(maxBytes = MAX_SAMPLE_IMAGE_BYTES)", work)
         self.assertNotIn("model = selectedFile", saver)
         self.assertIn("model = preparedImage", saver)
         self.assertIn("if (selectionVersion == generation)", saver)

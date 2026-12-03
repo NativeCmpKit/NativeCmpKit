@@ -33,7 +33,7 @@ def verified_tests(report: Path, previous_signature) -> list[str]:
     if current is None or current == previous_signature:
         raise ValueError(f"No fresh test report at {report}")
     cases = ET.parse(report).getroot().findall("testcase")
-    names = [case.get("name", "").removesuffix("()") for case in cases]
+    names = [case.get("name", "").removesuffix("[desktop]").removesuffix("()") for case in cases]
     if len(names) != len(EXPECTED) or set(names) != EXPECTED:
         raise ValueError(f"Expected {sorted(EXPECTED)}, got {names}")
     for case in cases:
