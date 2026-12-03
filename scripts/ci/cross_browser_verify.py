@@ -20,19 +20,48 @@ import http.server
 import json
 import mimetypes
 import os
+import re
 import shutil
 import socket
 import socketserver
 import subprocess
-import sys
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 ZOOM_LEVELS = (0.8, 1.0, 1.25, 2.0)
+SAMPLE_ZOOM_LEVELS = (0.5, 1.0, 1.5, 2.0)
+HTTP_ONLY_COOKIE = "srv_httponly=opaque; HttpOnly; Path=/"
+SAMPLE_BOOTSTRAP = """
+<script>
+(() => {
+  document.documentElement.style.zoom = String(ZOOM_LEVEL);
+  const sample = {errors: [], resizeCount: 0, pointerDowns: 0, keyDowns: []};
+  window.__ncSample = sample;
+  window.addEventListener('error', (event) => {
+    sample.errors.push(event.message || 'resource error: ' + (event.target.src || event.target.href));
+  }, true);
+  window.addEventListener('unhandledrejection', (event) => sample.errors.push(String(event.reason)));
+  const consoleError = console.error;
+  console.error = function(...args) {
+    sample.errors.push('console.error: ' + args.map(String).join(' '));
+    return consoleError.apply(console, args);
+  };
+  window.addEventListener('resize', () => sample.resizeCount++);
+  window.addEventListener('pointerdown', (event) => {
+    if (event.isTrusted) sample.pointerDowns++;
+  }, true);
+  window.addEventListener('keydown', (event) => {
+    if (event.isTrusted) sample.keyDowns.push(event.key);
+  }, true);
+})();
+</script>
+"""
 
 FRAME_HTML = """<!doctype html>
 <html>
@@ -268,11 +297,11 @@ def start_fixture_server(js_dist: Path | None, wasm_dist: Path | None) -> tuple[
             self.end_headers()
             self.wfile.write(data)
 
-        def _serve_dir(self, root: Path, rel_path: str) -> None:
+        def _serve_dir(self, root: Path, rel_path: str, zoom: str | None) -> None:
             clean = rel_path.lstrip("/") or "index.html"
             target = (root / clean).resolve()
             root_resolved = root.resolve()
-            if not str(target).startswith(str(root_resolved)) or not target.is_file():
+            if not target.is_relative_to(root_resolved) or not target.is_file():
                 self._send_bytes(404, "text/plain; charset=utf-8", b"Not Found")
                 return
             if target.suffix == ".wasm":
@@ -282,28 +311,52 @@ def start_fixture_server(js_dist: Path | None, wasm_dist: Path | None) -> tuple[
             else:
                 mime, _ = mimetypes.guess_type(target.name)
                 mime = mime or "application/octet-stream"
-            self._send_bytes(200, mime, target.read_bytes())
+            data = target.read_bytes()
+            if clean == "index.html" and zoom in {str(level) for level in SAMPLE_ZOOM_LEVELS}:
+                bootstrap = SAMPLE_BOOTSTRAP.replace("ZOOM_LEVEL", zoom).encode("utf-8")
+                # Start collecting errors before the sample's first script runs.
+                head = re.search(rb"<head(?:\s[^>]*)?>", data, re.IGNORECASE)
+                doctype = re.match(rb"\s*<!doctype[^>]*>", data, re.IGNORECASE)
+                prefix = head or doctype
+                offset = prefix.end() if prefix else 0
+                data = data[:offset] + bootstrap + data[offset:]
+            self._send_bytes(200, mime, data)
+
+        def _echo_cookies(self, set_cookie: str | None = None) -> None:
+            cookie_header = self.headers.get("Cookie", "")
+            cookies = {}
+            for entry in cookie_header.split(";"):
+                name, separator, value = entry.strip().partition("=")
+                if name and separator:
+                    cookies.setdefault(name, value)
+            payload = json.dumps({"cookieHeader": cookie_header, "cookies": cookies}).encode("utf-8")
+            headers = {"Set-Cookie": set_cookie} if set_cookie else None
+            self._send_bytes(200, "application/json; charset=utf-8", payload, headers)
 
         def do_GET(self) -> None:
-            path = self.path.split("?", 1)[0]
+            path, _, query = self.path.partition("?")
+            zoom = urllib.parse.parse_qs(query).get("nc_verify_zoom", [None])[0]
             if path == "/harness.html":
                 self._send_bytes(
                     200,
                     "text/html; charset=utf-8",
                     HARNESS_HTML.encode("utf-8"),
-                    extra_headers={"Set-Cookie": "srv_httponly=opaque; HttpOnly; Path=/"},
+                    extra_headers={"Set-Cookie": HTTP_ONLY_COOKIE},
                 )
             elif path == "/frame.html":
                 self._send_bytes(200, "text/html; charset=utf-8", FRAME_HTML.encode("utf-8"))
-            elif path == "/echo-cookies":
-                payload = json.dumps({"cookieHeader": self.headers.get("Cookie", "")}).encode("utf-8")
-                self._send_bytes(200, "application/json; charset=utf-8", payload)
+            elif path in ("/echo-cookies", "/scoped/path-a/", "/scoped/path-b/"):
+                self._echo_cookies()
+            elif path == "/set-httponly":
+                self._echo_cookies(HTTP_ONLY_COOKIE)
+            elif path == "/logout-httponly":
+                self._echo_cookies("srv_httponly=; HttpOnly; Path=/; Max-Age=0")
             elif js_dist is not None and (path == "/sample-js" or path.startswith("/sample-js/")):
                 rel = path[len("/sample-js"):]
-                self._serve_dir(js_dist, rel)
+                self._serve_dir(js_dist, rel, zoom)
             elif wasm_dist is not None and (path == "/sample-wasm" or path.startswith("/sample-wasm/")):
                 rel = path[len("/sample-wasm"):]
-                self._serve_dir(wasm_dist, rel)
+                self._serve_dir(wasm_dist, rel, zoom)
             else:
                 self._send_bytes(404, "text/plain; charset=utf-8", b"Not Found")
 
@@ -368,6 +421,10 @@ class WebDriverClient:
     def set_window_rect(self, width: int, height: int) -> None:
         assert self.session_id is not None
         self._req("POST", f"/session/{self.session_id}/window/rect", {"width": width, "height": height})
+
+    def perform_actions(self, source: dict[str, Any]) -> None:
+        assert self.session_id is not None
+        self._req("POST", f"/session/{self.session_id}/actions", {"actions": [source]})
 
     def execute_sync(self, script: str, args: list[Any] | None = None) -> Any:
         assert self.session_id is not None
@@ -455,167 +512,248 @@ def build_driver_command_and_caps(
     raise ValueError(f"Unsupported browser: {browser}")
 
 
-def verify_sample_bundle(
-    client: WebDriverClient, url: str, label: str, wait_seconds: float = 45.0, *, focus_canvas: bool = False
+SAMPLE_DOM = """
+function deepQuery(root, selector) {
+  const direct = root.querySelector(selector);
+  if (direct) return direct;
+  for (const element of root.querySelectorAll('*')) {
+    if (element.shadowRoot) {
+      const match = deepQuery(element.shadowRoot, selector);
+      if (match) return match;
+    }
+  }
+  return null;
+}
+const canvas = deepQuery(document, 'canvas');
+const homeButton = deepQuery(document, '[id="home.entry.Button"]');
+"""
+
+SAMPLE_STATE = SAMPLE_DOM + """
+const sample = window.__ncSample;
+if (!sample) return {errors: ['Sample verification bootstrap did not run']};
+const rect = canvas && canvas.getBoundingClientRect();
+const target = homeButton && homeButton.getBoundingClientRect();
+const center = target && target.width > 0 && target.height > 0
+  ? {x: Math.round(target.left + target.width / 2), y: Math.round(target.top + target.height / 2)}
+  : null;
+const root = deepQuery(document, '#cmp_a11y_root');
+return {
+  readyState: document.readyState,
+  webgl2: canvas ? (sample.webgl2 ??= Boolean(document.createElement('canvas').getContext('webgl2'))) : false,
+  hasCanvas: Boolean(canvas),
+  canvasWidth: rect ? rect.width : 0,
+  canvasHeight: rect ? rect.height : 0,
+  layoutWidth: canvas ? canvas.clientWidth : 0,
+  layoutHeight: canvas ? canvas.clientHeight : 0,
+  backingWidth: canvas ? canvas.width : 0,
+  backingHeight: canvas ? canvas.height : 0,
+  devicePixelRatio: window.devicePixelRatio,
+  visualViewportScale: window.visualViewport ? window.visualViewport.scale : null,
+  viewportWidth: window.innerWidth,
+  viewportHeight: window.innerHeight,
+  resizeCount: sample.resizeCount,
+  hasHomeButtonNode: Boolean(center),
+  homeButtonCenter: center,
+  targetAligned: Boolean(center && rect &&
+    center.x >= Math.max(0, rect.left) && center.x < Math.min(innerWidth, rect.right) &&
+    center.y >= Math.max(0, rect.top) && center.y < Math.min(innerHeight, rect.bottom)),
+  navigatedToButtons: Boolean(root && (root.textContent || '').includes('Clicked 0 times')),
+  pointerDowns: sample.pointerDowns,
+  keyDowns: sample.keyDowns,
+  errors: sample.errors
+};
+"""
+
+
+def wait_for_sample_state(
+    client: WebDriverClient, deadline: float, ready: Callable[[dict[str, Any]], bool]
 ) -> dict[str, Any]:
-    client.navigate(url)
-    started = time.monotonic()
-    client.execute_sync(
-        """
-        window.__ncSampleErrors = [];
-        window.addEventListener('error', (e) => window.__ncSampleErrors.push(e.message || String(e)));
-        window.addEventListener('unhandledrejection', (e) => window.__ncSampleErrors.push(String(e.reason)));
-        """
-    )
-    deadline = started + wait_seconds
-    canvas_info: dict[str, Any] | None = None
-    canvas_focus_attempted = False
-    while time.monotonic() < deadline:
-        info = client.execute_sync(
-            """
-            function deepQuery(root, selector) {
-              const direct = root.querySelector(selector);
-              if (direct) return direct;
-              for (const el of root.querySelectorAll('*')) {
-                if (el.shadowRoot) {
-                  const found = deepQuery(el.shadowRoot, selector);
-                  if (found) return found;
-                }
-              }
-              return null;
-            }
-            const canvas = deepQuery(document, 'canvas');
-            const rect = canvas ? canvas.getBoundingClientRect() : null;
-            const homeBtn = deepQuery(document, '[id="home.entry.Button"]');
-            const btnRect = homeBtn ? homeBtn.getBoundingClientRect() : null;
-            return {
-              readyState: document.readyState,
-              webgl2: Boolean(document.createElement('canvas').getContext('webgl2')),
-              hasCanvas: Boolean(canvas),
-              canvasWidth: rect ? rect.width : 0,
-              canvasHeight: rect ? rect.height : 0,
-              backingWidth: canvas ? canvas.width : 0,
-              backingHeight: canvas ? canvas.height : 0,
-              hasHomeButtonNode: Boolean(homeBtn && btnRect && btnRect.width > 0 && btnRect.height > 0),
-              homeButtonCenter: (btnRect && btnRect.width > 0 && btnRect.height > 0)
-                ? { x: Math.round(btnRect.left + btnRect.width / 2), y: Math.round(btnRect.top + btnRect.height / 2) }
-                : null,
-              errors: window.__ncSampleErrors || []
-            };
-            """
+    while True:
+        state = client.execute_sync(SAMPLE_STATE)
+        if state["errors"] or ready(state) or time.monotonic() >= deadline:
+            return state
+        time.sleep(0.2)
+
+
+def canvas_is_scaled(state: dict[str, Any], level: float) -> bool:
+    return (
+        state.get("devicePixelRatio", 0) > 0
+        and all(
+            state.get(f"layout{axis}", 0) > 0
+            and state.get(f"backing{axis}", 0) > 0
+            and abs(state[f"canvas{axis}"] - level * state[f"layout{axis}"]) <= 2
+            for axis in ("Width", "Height")
         )
-        canvas_info = info
-        if info and info.get("hasCanvas") and info.get("canvasWidth", 0) > 0 and info.get("canvasHeight", 0) > 0:
-            if info.get("hasHomeButtonNode"):
-                break
-        if (focus_canvas and not canvas_focus_attempted and info and info.get("hasCanvas")
-                and not info.get("hasHomeButtonNode") and time.monotonic() - started >= 10):
-            client.execute_sync(
-                """
-                function focusCanvas(root) {
-                  const canvas = root.querySelector('canvas');
-                  if (canvas) {
-                    canvas.focus({preventScroll: true});
-                    return true;
-                  }
-                  for (const el of root.querySelectorAll('*')) {
-                    if (el.shadowRoot && focusCanvas(el.shadowRoot)) return true;
-                  }
-                  return false;
-                }
-                return focusCanvas(document);
-                """
+    )
+
+
+def canvas_tracks_resize(before: dict[str, Any], after: dict[str, Any], level: float) -> bool:
+    if after.get("resizeCount", 0) <= before["resizeCount"] or not canvas_is_scaled(after, level):
+        return False
+    for axis in ("Width", "Height"):
+        viewport_delta = after[f"viewport{axis}"] - before[f"viewport{axis}"]
+        canvas_delta = after[f"canvas{axis}"] - before[f"canvas{axis}"]
+        expected_backing = before[f"backing{axis}"] * after[f"layout{axis}"] / before[f"layout{axis}"]
+        if (viewport_delta <= 0 or abs(canvas_delta - viewport_delta) > 2
+                or after[f"backing{axis}"] <= before[f"backing{axis}"]
+                or abs(after[f"backing{axis}"] - expected_backing) > 3):
+            return False
+    return True
+
+
+def verify_sample_level(
+    client: WebDriverClient, url: str, level: float, wait_seconds: float, *,
+    focus_canvas: bool, verify_keyboard: bool
+) -> dict[str, Any]:
+    started = time.monotonic()
+    deadline = started + wait_seconds
+    zoom_url = url + "?" + urllib.parse.urlencode({"nc_verify_zoom": level})
+    detail: dict[str, Any] = {"attempted": False}
+    result: dict[str, Any] = {
+        "level": level, "interaction_detail": detail, "canvas_focus_attempted": False,
+        "interaction_verified": False, "keyboard_verified": False, "resize_verified": False,
+        "passed": False, "errors": [],
+    }
+
+    def mount_and_resize(prefix: str = "") -> dict[str, Any] | None:
+        mount_started = time.monotonic()
+        focus_attempted = False
+
+        def home_ready(state: dict[str, Any]) -> bool:
+            nonlocal focus_attempted
+            if state.get("targetAligned") and canvas_is_scaled(state, level):
+                return True
+            if (focus_canvas and not focus_attempted and state.get("hasCanvas")
+                    and time.monotonic() - mount_started >= 5):
+                client.execute_sync(SAMPLE_DOM + "if (canvas) canvas.focus({preventScroll: true});")
+                focus_attempted = True
+                result["canvas_focus_attempted"] = True
+            return False
+
+        client.set_window_rect(width=1180, height=800)
+        client.navigate(zoom_url)
+        mounted = wait_for_sample_state(client, deadline, home_ready)
+        result[prefix + "mounted"] = mounted
+        if not prefix:
+            result.update(mounted)
+        if mounted["errors"] or not (mounted.get("targetAligned") and canvas_is_scaled(mounted, level)):
+            result["errors"] = mounted["errors"]
+            return None
+
+        def resize_ready(state: dict[str, Any]) -> bool:
+            return bool(state.get("targetAligned") and canvas_tracks_resize(mounted, state, level))
+
+        client.set_window_rect(width=1280, height=900)
+        resized = wait_for_sample_state(client, deadline, resize_ready)
+        result[prefix + "resized"] = resized
+        if not prefix:
+            result.update(resized)
+        result["errors"] = resized["errors"]
+        return resized if not resized["errors"] and resize_ready(resized) else None
+
+    def buttons_open(state: dict[str, Any]) -> bool:
+        return state.get("navigatedToButtons", False) and not state.get("hasHomeButtonNode", False)
+
+    try:
+        resized = mount_and_resize()
+        result["resize_verified"] = resized is not None
+        if resized is None:
+            return result
+
+        center = resized["homeButtonCenter"]
+        detail["attempted"] = True
+        client.perform_actions({
+            "type": "pointer", "id": "mouse", "parameters": {"pointerType": "mouse"},
+            "actions": [
+                {"type": "pointerMove", "origin": "viewport", "duration": 0, "x": center["x"], "y": center["y"]},
+                {"type": "pointerDown", "button": 0},
+                {"type": "pointerUp", "button": 0},
+            ],
+        })
+        pointer = wait_for_sample_state(client, min(deadline, time.monotonic() + 8), buttons_open)
+        detail["navState"] = {
+            "homeStillThere": pointer.get("hasHomeButtonNode", False),
+            "navigatedToButtons": pointer.get("navigatedToButtons", False),
+            "trustedPointerDowns": pointer.get("pointerDowns", 0),
+        }
+        result["interaction_verified"] = bool(
+            buttons_open(pointer) and pointer.get("pointerDowns", 0) > resized["pointerDowns"]
+        )
+        result["errors"] = list(pointer["errors"])
+        if result["errors"] or not result["interaction_verified"]:
+            return result
+
+        if verify_keyboard:
+            # Start from Home again and verify keyboard activation after a fresh resize.
+            keyboard_home = mount_and_resize("keyboard_")
+            if keyboard_home is None:
+                return result
+            detail["keyboardTargetFocused"] = client.execute_sync(SAMPLE_DOM + """
+                if (!homeButton) return false;
+                homeButton.focus({preventScroll: true});
+                return homeButton.getRootNode().activeElement === homeButton;
+            """)
+            if not detail["keyboardTargetFocused"]:
+                return result
+            client.perform_actions({
+                "type": "key", "id": "keyboard",
+                "actions": [{"type": "keyDown", "value": "\ue007"}, {"type": "keyUp", "value": "\ue007"}],
+            })
+            keyboard = wait_for_sample_state(client, min(deadline, time.monotonic() + 8), buttons_open)
+            detail["keyboardNavState"] = {
+                "homeStillThere": keyboard.get("hasHomeButtonNode", False),
+                "navigatedToButtons": keyboard.get("navigatedToButtons", False),
+                "trustedKeys": keyboard.get("keyDowns", []),
+            }
+            result["keyboard_verified"] = bool(
+                buttons_open(keyboard)
+                and detail["keyboardNavState"]["trustedKeys"].count("Enter") > keyboard_home["keyDowns"].count("Enter")
             )
-            canvas_focus_attempted = True
-        time.sleep(0.5)
+            result["errors"].extend(keyboard["errors"])
+        result["passed"] = not result["errors"] and (not verify_keyboard or result["keyboard_verified"])
+    except Exception as exc:  # Preserve partial evidence on a WebDriver command failure.
+        detail["error"] = str(exc)
+    return result
 
-    assert canvas_info is not None
-    interaction_verified = False
-    interaction_detail: dict[str, Any] = {"attempted": False}
-    center = canvas_info.get("homeButtonCenter")
-    if center and client.session_id is not None:
-        interaction_detail["attempted"] = True
-        try:
-            # Send a real W3C WebDriver pointer click at the Compose semantics button center
-            client._req(
-                "POST",
-                f"/session/{client.session_id}/actions",
-                {
-                    "actions": [
-                        {
-                            "type": "pointer",
-                            "id": "mouse",
-                            "parameters": {"pointerType": "mouse"},
-                            "actions": [
-                                {"type": "pointerMove", "duration": 0, "x": int(center["x"]), "y": int(center["y"])},
-                                {"type": "pointerDown", "button": 0},
-                                {"type": "pointerUp", "button": 0},
-                            ],
-                        }
-                    ]
-                },
-            )
-            nav_deadline = time.monotonic() + 8.0
-            while time.monotonic() < nav_deadline:
-                nav_state = client.execute_sync(
-                    """
-                    function deepQuery(root, selector) {
-                      const direct = root.querySelector(selector);
-                      if (direct) return direct;
-                      for (const el of root.querySelectorAll('*')) {
-                        if (el.shadowRoot) {
-                          const found = deepQuery(el.shadowRoot, selector);
-                          if (found) return found;
-                        }
-                      }
-                      return null;
-                    }
-                    const root = deepQuery(document, '#cmp_a11y_root');
-                    const text = root ? (root.textContent || '') : '';
-                    const homeStillThere = Boolean(deepQuery(document, '[id="home.entry.Button"]'));
-                    return { homeStillThere, navigatedToButtons: text.includes('Clicked 0 times') };
-                    """
-                )
-                interaction_detail["navState"] = nav_state
-                if nav_state and nav_state.get("navigatedToButtons") is True:
-                    interaction_verified = True
-                    break
-                time.sleep(0.25)
-        except Exception as exc:  # noqa: BLE001
-            interaction_detail["error"] = str(exc)
 
-    post_errors: list[Any] = []
-    if client.session_id is not None:
-        try:
-            refreshed = client.execute_sync("return window.__ncSampleErrors || [];")
-            if isinstance(refreshed, list):
-                post_errors = refreshed
-        except Exception as exc:  # noqa: BLE001
-            post_errors = [f"post-interaction error readback failed: {exc}"]
+def verify_sample_bundle(
+    client: WebDriverClient, url: str, label: str, wait_seconds: float = 30.0, *, focus_canvas: bool = False
+) -> dict[str, Any]:
+    started = time.monotonic()
+    levels = [
+        verify_sample_level(client, url, level, wait_seconds, focus_canvas=focus_canvas, verify_keyboard=True)
+        for level in SAMPLE_ZOOM_LEVELS
+    ]
+    reset = verify_sample_level(client, url, 1.0, wait_seconds, focus_canvas=focus_canvas, verify_keyboard=False)
+    base = levels[SAMPLE_ZOOM_LEVELS.index(1.0)]
+    # At a fixed window size, normalize for DPR and check the backing density against
+    # the neutral sample. Engines can include CSS zoom in effective pixel density.
+    measurements = [level.get("resized", {}) for level in [*levels, reset]]
+    measured_levels = (*SAMPLE_ZOOM_LEVELS, 1.0)
 
-    combined_errors = list(canvas_info.get("errors", []))
-    for item in post_errors:
-        if item not in combined_errors:
-            combined_errors.append(item)
-    canvas_info["errors"] = combined_errors
+    def backing_density(state: dict[str, Any], axis: str) -> float:
+        return state[f"backing{axis}"] / (state[f"layout{axis}"] * state["devicePixelRatio"])
 
-    elapsed_ms = round((time.monotonic() - started) * 1000, 1)
-    passed = (
-        bool(canvas_info.get("hasCanvas"))
-        and float(canvas_info.get("canvasWidth", 0)) > 0
-        and float(canvas_info.get("canvasHeight", 0)) > 0
-        and interaction_verified
-        and len(combined_errors) == 0
+    consistent_backing = all(
+        canvas_is_scaled(state, level) for state, level in zip(measurements, measured_levels)
+    ) and any(
+        all(
+            abs(backing_density(state, axis) - backing_density(base, axis) * scale) <= 0.03
+            for axis in ("Width", "Height")
+            for state, scale in zip(measurements, scales)
+        )
+        for scales in ((1.0,) * len(measured_levels), measured_levels)
     )
     return {
+        **base,
         "label": label,
         "url": url,
-        "elapsed_ms": elapsed_ms,
-        "passed": passed,
-        "interaction_verified": interaction_verified,
-        "canvas_focus_attempted": canvas_focus_attempted,
-        "interaction_detail": interaction_detail,
-        **canvas_info,
+        "elapsed_ms": round((time.monotonic() - started) * 1000, 1),
+        "passed": consistent_backing and reset["passed"] and all(level["passed"] for level in levels),
+        "sample_zoom_levels": levels,
+        "consistent_backing": consistent_backing,
+        "zoom_reset": reset,
+        "errors": [error for level in [*levels, reset] for error in level["errors"]],
     }
 
 
@@ -681,7 +819,7 @@ def run_suite(
     if check_wasm_sample:
         samples.append(verify_sample_bundle(client, f"{base_url}/sample-wasm/index.html", "sample:web-wasm"))
 
-    zoom_ok = all(
+    harness_zoom_ok = all(
         r.get("aligned") and r.get("hitMatchesIframe") and r.get("focusHeld") and r.get("focusReturnedToCanvas")
         for r in zoom_results
     ) and bool(disposal.get("detached"))
@@ -703,14 +841,17 @@ def run_suite(
     )
 
     samples_ok = all(s.get("passed") for s in samples)
-    overall_passed = zoom_ok and blob_ok and cookie_ok and samples_ok and len(harness_errors) == 0
+    overall_passed = harness_zoom_ok and blob_ok and cookie_ok and samples_ok and len(harness_errors) == 0
 
     return {
         "browser": browser,
         "user_agent": user_agent,
         "overall_passed": overall_passed,
         "checks": {
-            "issue_170_zoom_focus": {"passed": zoom_ok, "levels": zoom_results, "disposal": disposal},
+            "issue_170_zoom_focus": {
+                "passed": harness_zoom_ok and samples_ok, "levels": zoom_results, "disposal": disposal,
+                "harness_passed": harness_zoom_ok, "samples_passed": samples_ok if samples else None,
+            },
             "issues_48_49_blob_saver": {"passed": blob_ok, "result": blob_check},
             "issue_69_cookie_manager": {"passed": cookie_ok, "result": cookie_check},
             "showcase_samples": {"passed": samples_ok, "bundles": samples},
@@ -729,13 +870,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
 
-    server, http_port = start_fixture_server(args.js_dist, args.wasm_dist)
-    driver_port = find_free_port()
+    server: ReusableTCPServer | None = None
     driver_proc: subprocess.Popen[str] | None = None
     client: WebDriverClient | None = None
+    session_caps: dict[str, Any] = {}
     try:
+        server, http_port = start_fixture_server(args.js_dist, args.wasm_dist)
+        driver_port = find_free_port()
         cmd, caps = build_driver_command_and_caps(args.browser, driver_port, args.driver_bin, args.browser_bin)
-        driver_proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        driver_proc = subprocess.Popen(cmd, text=True)
         client = WebDriverClient(f"http://127.0.0.1:{driver_port}")
         client.wait_ready(deadline_seconds=25.0)
         session_caps = client.start_session(caps)
@@ -746,15 +889,8 @@ def main(argv: list[str] | None = None) -> int:
             check_js_sample=args.js_dist is not None,
             check_wasm_sample=args.wasm_dist is not None,
         )
-        report["session_capabilities"] = {
-            "browserName": session_caps.get("browserName"),
-            "browserVersion": session_caps.get("browserVersion"),
-            "platformName": session_caps.get("platformName"),
-        }
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-        print(json.dumps(report, indent=2))
-        return 0 if report["overall_passed"] else 1
+    except Exception as exc:
+        report = {"browser": args.browser, "overall_passed": False, "error": str(exc)}
     finally:
         if client is not None:
             client.close()
@@ -764,8 +900,19 @@ def main(argv: list[str] | None = None) -> int:
                 driver_proc.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 driver_proc.kill()
-        server.shutdown()
-        server.server_close()
+                driver_proc.wait()
+        if server is not None:
+            server.shutdown()
+            server.server_close()
+    report["session_capabilities"] = {
+        "browserName": session_caps.get("browserName"),
+        "browserVersion": session_caps.get("browserVersion"),
+        "platformName": session_caps.get("platformName"),
+    }
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(report, indent=2))
+    return 0 if report["overall_passed"] else 1
 
 
 if __name__ == "__main__":
