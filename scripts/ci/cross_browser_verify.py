@@ -465,6 +465,8 @@ def verify_sample_bundle(client: WebDriverClient, url: str, label: str, wait_sec
             """
             const canvas = document.querySelector('canvas');
             const rect = canvas ? canvas.getBoundingClientRect() : null;
+            const homeBtn = document.querySelector('#cmp_a11y_root [id="home.entry.Button"]');
+            const btnRect = homeBtn ? homeBtn.getBoundingClientRect() : null;
             return {
               readyState: document.readyState,
               hasCanvas: Boolean(canvas),
@@ -472,21 +474,70 @@ def verify_sample_bundle(client: WebDriverClient, url: str, label: str, wait_sec
               canvasHeight: rect ? rect.height : 0,
               backingWidth: canvas ? canvas.width : 0,
               backingHeight: canvas ? canvas.height : 0,
+              hasHomeButtonNode: Boolean(homeBtn && btnRect && btnRect.width > 0 && btnRect.height > 0),
+              homeButtonCenter: (btnRect && btnRect.width > 0 && btnRect.height > 0)
+                ? { x: Math.round(btnRect.left + btnRect.width / 2), y: Math.round(btnRect.top + btnRect.height / 2) }
+                : null,
               errors: window.__ncSampleErrors || []
             };
             """
         )
         canvas_info = info
         if info and info.get("hasCanvas") and info.get("canvasWidth", 0) > 0 and info.get("canvasHeight", 0) > 0:
-            break
+            if info.get("hasHomeButtonNode"):
+                break
         time.sleep(0.5)
 
-    elapsed_ms = round((time.monotonic() - started) * 1000, 1)
     assert canvas_info is not None
+    interaction_verified = False
+    interaction_detail: dict[str, Any] = {"attempted": False}
+    center = canvas_info.get("homeButtonCenter")
+    if center and client.session_id is not None:
+        interaction_detail["attempted"] = True
+        try:
+            # Send a real W3C WebDriver pointer click at the Compose semantics button center
+            client._req(
+                "POST",
+                f"/session/{client.session_id}/actions",
+                {
+                    "actions": [
+                        {
+                            "type": "pointer",
+                            "id": "mouse",
+                            "parameters": {"pointerType": "mouse"},
+                            "actions": [
+                                {"type": "pointerMove", "duration": 0, "x": int(center["x"]), "y": int(center["y"])},
+                                {"type": "pointerDown", "button": 0},
+                                {"type": "pointerUp", "button": 0},
+                            ],
+                        }
+                    ]
+                },
+            )
+            nav_deadline = time.monotonic() + 8.0
+            while time.monotonic() < nav_deadline:
+                nav_state = client.execute_sync(
+                    """
+                    const root = document.getElementById('cmp_a11y_root');
+                    const text = root ? (root.textContent || '') : '';
+                    const homeStillThere = Boolean(document.querySelector('#cmp_a11y_root [id="home.entry.Button"]'));
+                    return { homeStillThere, navigatedToButtons: text.includes('Clicked 0 times') };
+                    """
+                )
+                interaction_detail["navState"] = nav_state
+                if nav_state and (nav_state.get("navigatedToButtons") or not nav_state.get("homeStillThere")):
+                    interaction_verified = True
+                    break
+                time.sleep(0.25)
+        except Exception as exc:  # noqa: BLE001
+            interaction_detail["error"] = str(exc)
+
+    elapsed_ms = round((time.monotonic() - started) * 1000, 1)
     passed = (
         bool(canvas_info.get("hasCanvas"))
         and float(canvas_info.get("canvasWidth", 0)) > 0
         and float(canvas_info.get("canvasHeight", 0)) > 0
+        and interaction_verified
         and len(canvas_info.get("errors", [])) == 0
     )
     return {
@@ -494,6 +545,8 @@ def verify_sample_bundle(client: WebDriverClient, url: str, label: str, wait_sec
         "url": url,
         "elapsed_ms": elapsed_ms,
         "passed": passed,
+        "interaction_verified": interaction_verified,
+        "interaction_detail": interaction_detail,
         **canvas_info,
     }
 

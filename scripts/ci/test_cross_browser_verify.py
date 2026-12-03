@@ -61,8 +61,13 @@ class MockWebDriverHandler(http.server.BaseHTTPRequestHandler):
                 self._send({"value": {
                     "readyState": "complete", "hasCanvas": True,
                     "canvasWidth": 1280, "canvasHeight": 720,
-                    "backingWidth": 1280, "backingHeight": 720, "errors": [],
+                    "backingWidth": 1280, "backingHeight": 720,
+                    "hasHomeButtonNode": True,
+                    "homeButtonCenter": {"x": 200, "y": 300},
+                    "errors": [],
                 }})
+            elif "navigatedToButtons" in script:
+                self._send({"value": {"homeStillThere": False, "navigatedToButtons": True}})
             elif "frame-input" in script:
                 self._send({"value": True})
             else:

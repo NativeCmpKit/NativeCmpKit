@@ -110,8 +110,9 @@ jobs:
           if [[ "${{ inputs.include_samples }}" == "true" ]]; then
             JS_DIR=$(find "$RUNNER_TEMP/downloaded" -type d -path "*/web-js/build/dist/js/developmentExecutable" | head -1)
             WASM_DIR=$(find "$RUNNER_TEMP/downloaded" -type d -path "*/web-wasm/build/dist/wasmJs/developmentExecutable" | head -1)
-            if [[ -n "$JS_DIR" ]]; then EXTRA+=(--js-dist "$JS_DIR"); fi
-            if [[ -n "$WASM_DIR" ]]; then EXTRA+=(--wasm-dist "$WASM_DIR"); fi
+            test -n "$JS_DIR" || { echo "Missing downloaded JS distribution directory" >&2; exit 2; }
+            test -n "$WASM_DIR" || { echo "Missing downloaded WasmJS distribution directory" >&2; exit 2; }
+            EXTRA+=(--js-dist "$JS_DIR" --wasm-dist "$WASM_DIR")
           fi
           mkdir -p "$RUNNER_TEMP/safari-evidence"
           python3 -B scripts/ci/cross_browser_verify.py --browser safari "${EXTRA[@]}" \
