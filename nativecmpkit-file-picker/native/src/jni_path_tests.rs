@@ -420,11 +420,14 @@ fn actual_jni_creates_only_unparented_configs_for_all_three_kinds() {
         Java_io_github_apdelrahman1911_nativecmpkit_picker_platform_NativeFilePickerBridge_createDirectoryDialog as create_directory,
         Java_io_github_apdelrahman1911_nativecmpkit_picker_platform_NativeFilePickerBridge_createFileDialog as create_file,
         Java_io_github_apdelrahman1911_nativecmpkit_picker_platform_NativeFilePickerBridge_createSaveDialog as create_save,
+        Java_io_github_apdelrahman1911_nativecmpkit_picker_platform_NativeFilePickerBridge_destroyDialog as destroy,
+        Java_io_github_apdelrahman1911_nativecmpkit_picker_platform_NativeFilePickerBridge_showFileDialog as show_file,
     };
     use jni::objects::JClass;
 
     let mut env = vm().attach_current_thread().unwrap();
-    for parent in [i64::MIN, -1, 1, i64::MAX, 0] {
+    let mut retired = Vec::new();
+    for parent in [0, i64::MIN, -1, 1, i64::MAX, 0] {
         for kind in 0..3 {
             // SAFETY: these calls synchronously borrow the attached thread's JNI frame.
             let entry = unsafe { env.unsafe_clone() };
@@ -459,7 +462,24 @@ fn actual_jni_creates_only_unparented_configs_for_all_three_kinds() {
                 assert!(handle > 0);
                 assert!(!env.exception_check().unwrap());
                 assert!(super::configs().lease(handle).is_ok());
-                super::configs().close(handle).unwrap();
+                assert!(!retired.contains(&handle));
+                for &stale in &retired {
+                    // SAFETY: each call borrows this attached thread's JNI frame.
+                    let result = show_file(unsafe { env.unsafe_clone() }, JClass::default(), stale);
+                    assert!(result.is_null());
+                    let failure = env.exception_occurred().unwrap();
+                    env.exception_clear().unwrap();
+                    assert!(env
+                        .is_instance_of(&failure, "java/lang/IllegalStateException")
+                        .unwrap());
+                    env.delete_local_ref(failure).unwrap();
+                }
+                for _ in 0..2 {
+                    // SAFETY: destroy returns synchronously on this JNI frame.
+                    destroy(unsafe { env.unsafe_clone() }, JClass::default(), handle);
+                    assert!(!env.exception_check().unwrap());
+                }
+                retired.push(handle);
             } else {
                 assert_eq!(0, handle);
                 let failure = env.exception_occurred().unwrap();

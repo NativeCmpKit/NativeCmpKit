@@ -1,146 +1,149 @@
 package io.github.apdelrahman1911.nativecmpkit.picker.platform
 
+import io.github.apdelrahman1911.nativecmpkit.picker.DesktopPickerParentException
+import io.github.apdelrahman1911.nativecmpkit.picker.DesktopPickerParentException.Reason
 import java.awt.EventQueue
 import java.awt.Frame
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.FutureTask
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicLong
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
+import kotlin.test.assertNotEquals
+import kotlin.test.assertSame
 
 class PickerParentLeaseTest {
     @Test
-    fun admissionAndReleaseAreEdtConfined() = runBlocking {
-        val owner = frame()
-        try {
-            assertFailsWith<IllegalStateException> { PickerParentLease(owner) { error("Unexpected cancellation") } }
-            val listeners = edt { owner.hierarchyListeners.toList() }
-            val lease = edt { PickerParentLease(owner) { error("Unexpected cancellation") } }
-            assertFailsWith<IllegalStateException> { lease.close() }
-            edt { lease.close() }
-            assertEquals(listeners, edt { owner.hierarchyListeners.toList() })
-        } finally {
-            edt { owner.dispose() }
+    fun admissionAndIdempotentReleaseAreEdtConfined() = withFrame { owner ->
+        assertFailsWith<IllegalStateException> { PickerParentLease.acquire(owner) }
+        val listeners = edt { owner.hierarchyListeners.toList() }
+        val lease = edt { PickerParentLease.acquire(owner) }
+        assertFailsWith<IllegalStateException> { lease.close() }
+        edt {
+            lease.close()
+            lease.close()
         }
+        assertEquals(listeners, edt { owner.hierarchyListeners.toList() })
+        assertEquals(Reason.Stale, assertFailsWith<DesktopPickerParentException> { lease.requireCurrent() }.reason)
     }
 
     @Test
-    fun hiddenAndDisposedOwnersNeverEnterNativeShow() = runBlocking {
+    fun onlyExplicitAbsenceCanAllocateAnUnparentedNativeConfig(): Unit = runBlocking {
         val owner = frame()
-        val closes = AtomicInteger()
+        var created = 0
+        var destroyed = 0
+        suspend fun request(parent: Frame?) = withPickerParent(parent) { binding ->
+            if (parent == null) assertSame(ParentBinding.None, binding)
+            withUnparentedNativePicker(binding, { ++created; 42L }, { ++destroyed }) { it }
+        }
+
         try {
+            assertEquals(42L, request(null))
+            assertEquals(Reason.Unsupported, assertFailsWith<DesktopPickerParentException> { request(owner) }.reason)
             edt { owner.isVisible = false }
-            assertTrue(edt { owner.isDisplayable })
-            val handle = AtomicLong()
-            suspend fun request() = withPickerDialog(
-                owner, Unit, { createDirectory().also(handle::set) },
-                { NativeFilePickerBridge.destroyDialog(it); closes.incrementAndGet() },
-            ) { error("Native show was reached") }
-            assertFailsWith<IllegalStateException> { request() }
-            assertFailsWith<IllegalStateException> { NativeFilePickerBridge.showFileDialog(handle.get()) }
+            assertEquals(Reason.Unavailable, assertFailsWith<DesktopPickerParentException> { request(owner) }.reason)
             edt { owner.dispose() }
-            assertFalse(edt { owner.isDisplayable })
-            assertFailsWith<IllegalStateException> { request() }
-            assertFailsWith<IllegalStateException> { NativeFilePickerBridge.showFileDialog(handle.get()) }
-            assertEquals(2, closes.get())
+            assertEquals(Reason.Unavailable, assertFailsWith<DesktopPickerParentException> { request(owner) }.reason)
+            assertEquals(1, created)
+            assertEquals(1, destroyed)
         } finally {
             edt { owner.dispose() }
         }
     }
 
     @Test
-    fun disposingAndRecreatingParentRetiresNativeIdAndDiscardsSelection() = runBlocking {
-        val owner = frame()
-        val closes = AtomicInteger()
+    fun recreatedPeerInvalidatesAllOldLeasesBeforeNewGenerationIsAdmitted() = withFrame { owner ->
+        val first = edt { PickerParentLease.acquire(owner) }
+        val sameGeneration = edt { PickerParentLease.acquire(owner) }
         try {
-            val listeners = edt { owner.hierarchyListeners.toList() }
-            val result = withPickerDialog(
-                owner, emptyList(), ::createDirectory,
-                {
-                    assertTrue(EventQueue.isDispatchThread())
-                    NativeFilePickerBridge.destroyDialog(it)
-                    closes.incrementAndGet()
-                },
-            ) { id ->
-                assertFalse(EventQueue.isDispatchThread())
-                assertEquals(0, NativeFilePickerBridge.showFileDialog(id).size) // Directory kind does not open a file dialog.
-                edt {
-                    owner.dispose()
-                    owner.isVisible = true
-                }
-                assertFailsWith<IllegalStateException> { NativeFilePickerBridge.showFileDialog(id) }
-                listOf("late result from the native chooser")
-            }
-            assertEquals(emptyList(), result)
-            assertEquals(1, closes.get())
-            assertTrue(edt { owner.isShowing })
-            assertEquals(listeners, edt { owner.hierarchyListeners.toList() })
-        } finally {
-            edt { owner.dispose() }
-        }
-    }
-
-    @Test
-    fun disposalRacingNativeLeaseAcquisitionReturnsCancellation() = runBlocking {
-        val owner = frame()
-        try {
-            val result = withPickerDialog(owner, emptyList(), ::createDirectory, NativeFilePickerBridge::destroyDialog) { id ->
-                edt { owner.dispose() }
-                NativeFilePickerBridge.showFileDialog(id).toList()
-            }
-            assertEquals(emptyList(), result)
-        } finally {
-            edt { owner.dispose() }
-        }
-    }
-
-    @Test
-    fun workerCancellationReleasesTheListenerAndNativeIdWhenShowReturns(): Unit = runBlocking {
-        val owner = frame()
-        val entered = CountDownLatch(1)
-        val release = CountDownLatch(1)
-        val opened = AtomicLong()
-        val closes = AtomicInteger()
-        try {
-            val listeners = edt { owner.hierarchyListeners.toList() }
-            val operation = async(Dispatchers.IO) {
-                withPickerDialog(owner, emptyList(), ::createDirectory, {
-                    NativeFilePickerBridge.destroyDialog(it)
-                    closes.incrementAndGet()
-                }) { id ->
-                    opened.set(id)
-                    entered.countDown()
-                    check(release.await(10, TimeUnit.SECONDS))
-                    NativeFilePickerBridge.showFileDialog(id).toList()
-                }
+            assertEquals(first.token, sameGeneration.token)
+            val replacement = edt {
+                owner.dispose()
+                owner.isVisible = true
+                PickerParentLease.acquire(owner)
             }
             try {
-                assertTrue(entered.await(10, TimeUnit.SECONDS))
-                operation.cancel()
-                assertEquals(0, closes.get())
-                assertEquals(listeners.size + 1, edt { owner.hierarchyListeners.size })
+                assertEquals(first.token.logicalOwnerId, replacement.token.logicalOwnerId)
+                assertNotEquals(first.token.generation, replacement.token.generation)
+                for (lease in listOf(first, sameGeneration)) {
+                    assertEquals(Reason.Stale, assertFailsWith<DesktopPickerParentException> { lease.requireCurrent() }.reason)
+                    edt { lease.close() }
+                }
+                replacement.requireCurrent()
             } finally {
-                release.countDown()
-                operation.join()
+                edt { replacement.close() }
             }
-            assertTrue(operation.isCancelled)
-            assertEquals(1, closes.get())
+        } finally {
+            edt {
+                first.close()
+                sameGeneration.close()
+            }
+        }
+    }
+
+    @Test
+    fun lateResultFromRetiredGenerationIsRejected(): Unit = runBlocking {
+        val owner = frame()
+        val entered = CompletableDeferred<Unit>()
+        val finish = CompletableDeferred<Unit>()
+        try {
+            val listeners = edt { owner.hierarchyListeners.toList() }
+            val operation = async {
+                runCatching {
+                    withPickerParent(owner) {
+                        entered.complete(Unit)
+                        finish.await()
+                        "late result"
+                    }
+                }
+            }
+            entered.await()
+            try {
+                edt { owner.dispose(); owner.isVisible = true }
+            } finally {
+                finish.complete(Unit)
+            }
+            assertEquals(Reason.Stale, (operation.await().exceptionOrNull() as DesktopPickerParentException).reason)
             assertEquals(listeners, edt { owner.hierarchyListeners.toList() })
-            assertFailsWith<IllegalStateException> { NativeFilePickerBridge.showFileDialog(opened.get()) }
         } finally {
             edt { owner.dispose() }
         }
     }
 
-    private fun createDirectory() = NativeFilePickerBridge.createDirectoryDialog(null, null, 0L)
+    @Test
+    fun cancellationReleasesTheListenerAndRetiresTheLease(): Unit = runBlocking {
+        val owner = frame()
+        val entered = CompletableDeferred<PickerParentLease>()
+        try {
+            val listeners = edt { owner.hierarchyListeners.toList() }
+            val operation = async<Unit> {
+                withPickerParent(owner) { binding ->
+                    entered.complete(binding as PickerParentLease)
+                    awaitCancellation()
+                }
+            }
+            val lease = entered.await()
+            assertEquals(listeners.size + 1, edt { owner.hierarchyListeners.size })
+            operation.cancelAndJoin()
+            assertEquals(listeners, edt { owner.hierarchyListeners.toList() })
+            assertEquals(Reason.Stale, assertFailsWith<DesktopPickerParentException> { lease.requireCurrent() }.reason)
+        } finally {
+            edt { owner.dispose() }
+        }
+    }
+
+    private fun withFrame(work: (Frame) -> Unit) {
+        val owner = frame()
+        try {
+            work(owner)
+        } finally {
+            edt { owner.dispose() }
+        }
+    }
 
     private fun frame() = edt { Frame().apply { setSize(160, 100); isVisible = true } }
 

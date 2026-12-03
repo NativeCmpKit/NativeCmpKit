@@ -15,33 +15,35 @@ internal object PlatformFilePicker {
     suspend fun pick(
         initialDirectory: String?, type: FilePickerFileType, selectionMode: FilePickerSelectionMode,
         title: String?, parentWindow: ComposeWindow?,
-    ): List<File> = withContext(Dispatchers.IO) {
-        withPickerDialog(
-            owner = parentWindow,
-            cancelled = emptyList(),
-            create = {
-                if (type == FilePickerFileType.Folder) createDirectoryPickerHandle(initialDirectory, title)
-                else createFilePickerHandle(initialDirectory, type, selectionMode, title)
-            },
-            destroy = ::destroyDialog,
-        ) { handle ->
-            if (type == FilePickerFileType.Folder) listOfNotNull(NativeFilePickerBridge.showDirectoryDialog(handle)?.let(::File))
-            else NativeFilePickerBridge.showFileDialog(handle).map(::File)
+    ): List<File> = withPickerParent(parentWindow) { binding ->
+        withContext(Dispatchers.IO) {
+            withUnparentedNativePicker(
+                binding = binding,
+                create = {
+                    if (type == FilePickerFileType.Folder) createDirectoryPickerHandle(initialDirectory, title)
+                    else createFilePickerHandle(initialDirectory, type, selectionMode, title)
+                },
+                destroy = ::destroyDialog,
+            ) { handle ->
+                if (type == FilePickerFileType.Folder) listOfNotNull(NativeFilePickerBridge.showDirectoryDialog(handle)?.let(::File))
+                else NativeFilePickerBridge.showFileDialog(handle).map(::File)
+            }
         }
     }
 
     suspend fun save(
         initialDirectory: String?, baseName: String, extension: String, title: String?,
         parentWindow: ComposeWindow?, source: File?, bytes: ByteArray?,
-    ): File? = withContext(Dispatchers.IO) {
-        val selected = withPickerDialog(
-            owner = parentWindow,
-            cancelled = null,
-            create = { createSaveDialogHandle(initialDirectory, baseName, extension, title) },
-            destroy = ::destroyDialog,
-            show = NativeFilePickerBridge::showSaveDialog,
-        )
-        saveSelectedDesktopFile(selected, source, bytes)
+    ): File? = withPickerParent(parentWindow) { binding ->
+        withContext(Dispatchers.IO) {
+            val selected = withUnparentedNativePicker(
+                binding = binding,
+                create = { createSaveDialogHandle(initialDirectory, baseName, extension, title) },
+                destroy = ::destroyDialog,
+                show = NativeFilePickerBridge::showSaveDialog,
+            )
+            saveSelectedDesktopFile(selected, source, bytes)
+        }
     }
 
     fun warmup() {

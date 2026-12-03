@@ -5,7 +5,6 @@ import io.github.apdelrahman1911.nativecmpkit.picker.platform.PlatformFilePicker
 import java.io.File
 import java.nio.file.Files
 import java.util.UUID
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -43,8 +42,8 @@ class NativeLinuxPortalFunctionalityTest {
                 PlatformFilePicker.pick(root.path, FilePickerFileType.All, FilePickerSelectionMode.Multiple(), multipleTitle, null)
             }) {
                 focus(it)
-                xdo("key", "--window", "$it", "--clearmodifiers", "ctrl+a")
-                xdo("key", "--window", "$it", "--clearmodifiers", "Return")
+                ownedXdotool("key", "--window", "$it", "--clearmodifiers", "ctrl+a")
+                ownedXdotool("key", "--window", "$it", "--clearmodifiers", "Return")
             }
             assertEquals(files.map { it.canonicalFile }.toSet(), multiple.map { it.canonicalFile }.toSet())
             assertEquals(3, multiple.size)
@@ -143,53 +142,45 @@ class NativeLinuxPortalFunctionalityTest {
 
     private fun visible(title: String): List<Long> {
         check(title.matches(Regex("NativeCmpKit-[A-Za-z0-9-]+")))
-        return xdo("search", "--all", "--onlyvisible", "--pid", checkNotNull(System.getenv("NATIVECMPKIT_PICKER_PORTAL_PID")),
+        return ownedXdotool("search", "--all", "--onlyvisible", "--pid", checkNotNull(System.getenv("NATIVECMPKIT_PICKER_PORTAL_PID")),
             "--name", "^$title$", allowEmpty = true).lines().filter { it.isNotBlank() }.map { it.toLong() }
     }
 
     private fun windowTitle(id: Long): String {
-        assertEquals(System.getenv("NATIVECMPKIT_PICKER_PORTAL_PID"), xdo("getwindowpid", "$id"))
-        return xdo("getwindowname", "$id")
+        assertEquals(System.getenv("NATIVECMPKIT_PICKER_PORTAL_PID"), ownedXdotool("getwindowpid", "$id"))
+        return ownedXdotool("getwindowname", "$id")
     }
 
-    private fun focus(id: Long) = xdo("windowfocus", "--sync", "$id")
+    private fun focus(id: Long) = ownedXdotool("windowfocus", "--sync", "$id")
     private fun escape(id: Long) {
         focus(id)
-        assertEquals(id.toString(), xdo("getwindowfocus"), "Cancellation requires the owned dialog to hold input focus")
+        assertEquals(id.toString(), ownedXdotool("getwindowfocus"), "Cancellation requires the owned dialog to hold input focus")
         // The display is owned by this test. Use XTEST input on the focused
         // dialog so that GTK receives an ordinary key rather than XSendEvent.
-        xdo("key", "--clearmodifiers", "Escape")
+        ownedXdotool("key", "--clearmodifiers", "Escape")
     }
 
     private suspend fun selectSavePath(id: Long, file: File) {
         val title = windowTitle(id)
         focus(id)
-        xdo("key", "--window", "$id", "--clearmodifiers", "ctrl+l")
+        ownedXdotool("key", "--window", "$id", "--clearmodifiers", "ctrl+l")
         // GTK save edits initially select the basename, not its existing extension.
         // Replace the complete entry; never "fix" an OS-selected destination path.
-        xdo("key", "--window", "$id", "--clearmodifiers", "ctrl+a")
-        xdo("type", "--window", "$id", "--clearmodifiers", "--delay", "1", file.absolutePath)
-        xdo("key", "--window", "$id", "--clearmodifiers", "Return")
+        ownedXdotool("key", "--window", "$id", "--clearmodifiers", "ctrl+a")
+        ownedXdotool("type", "--window", "$id", "--clearmodifiers", "--delay", "1", file.absolutePath)
+        ownedXdotool("key", "--window", "$id", "--clearmodifiers", "Return")
         delay(200)
-        if (visible(title).contains(id)) xdo("key", "--window", "$id", "--clearmodifiers", "Return")
+        if (visible(title).contains(id)) ownedXdotool("key", "--window", "$id", "--clearmodifiers", "Return")
     }
 
     private suspend fun selectPath(id: Long, file: File) {
         val title = windowTitle(id)
         focus(id)
-        xdo("key", "--window", "$id", "--clearmodifiers", "ctrl+l")
-        xdo("type", "--window", "$id", "--clearmodifiers", "--delay", "1", file.absolutePath)
-        xdo("key", "--window", "$id", "--clearmodifiers", "Return")
+        ownedXdotool("key", "--window", "$id", "--clearmodifiers", "ctrl+l")
+        ownedXdotool("type", "--window", "$id", "--clearmodifiers", "--delay", "1", file.absolutePath)
+        ownedXdotool("key", "--window", "$id", "--clearmodifiers", "Return")
         delay(200)
-        if (visible(title).contains(id)) xdo("key", "--window", "$id", "--clearmodifiers", "Return")
+        if (visible(title).contains(id)) ownedXdotool("key", "--window", "$id", "--clearmodifiers", "Return")
     }
 
-    private fun xdo(vararg arguments: String, allowEmpty: Boolean = false): String {
-        val process = ProcessBuilder(listOf("xdotool") + arguments).redirectErrorStream(true).start()
-        check(process.waitFor(5, TimeUnit.SECONDS)) { process.destroyForcibly(); "Owned window command timed out" }
-        val output = process.inputStream.bufferedReader().readText()
-        check(output.length < 8192)
-        check(process.exitValue() == 0 || (allowEmpty && process.exitValue() == 1 && output.isBlank())) { "Owned window operation ${arguments.first()} exited ${process.exitValue()}" }
-        return output.trim()
-    }
 }
