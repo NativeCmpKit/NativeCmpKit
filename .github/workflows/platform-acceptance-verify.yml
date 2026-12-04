@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nativecmpkit-platform-acceptance
+  group: nativecmpkit-platform-acceptance-${{ inputs.lane }}
   cancel-in-progress: false
 
 env:
