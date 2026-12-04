@@ -1,5 +1,20 @@
 # BUILD-007 dependency advisory and license triage
 
+## 2026-12-04 implementation disposition
+
+The owner explicitly approved the trust/license/advisory review and delegated
+compatible upgrades and residual-risk decisions. [TASK-105 sign-off](dependency-sbom-and-signoff-20261204.md)
+records the executed decisions; the **2026-12-03 findings below remain unchanged**.
+
+- Picker now uses `rustix 1.1.6` and `url 2.5.9` (with `form_urlencoded 1.2.3` selected by Cargo), resolving `RUSTSEC-2026-0486` and the newly discovered `RUSTSEC-2026-0592`. All three final versions returned no OSV matches. Final Linux tests: Picker **17/17**, Share **9/9**, both exit 0.
+- The current [SBOM](sbom-20261204.cdx.json) scan has **27 matching versions, 39 advisory/version pairs, 32 distinct IDs**: Maven **12/19/14**, npm **12/17/15**, Cargo **3/3/3**, Python and the Karma Git commit **0**. The three Cargo matches are informational unmaintained notices for `zbus_names 4.3.5`, `zvariant 5.15.1` and `zvariant_derive 5.15.1`; zbus 6 migration is a separate major API change. Share’s 47 registry versions have zero matches.
+- The new `cross-spawn 7.0.6` match `GHSA-m6qr-m48x-3xhh` concerns Windows argument injection; `7.1.0` fixes it and the earlier report. Parent-owned Windows JS command handling still needs compatibility verification before replacing the frozen lock.
+- The independently scanned **embedded KGP 2.4.20 Wasm tooling graph** adds a separate inventory of 485 npm versions plus the same Git fork: **32 matching versions, 78 pairs, 67 IDs**. The [complete matching-version table](dependency-sbom-and-signoff-20261204.md#embedded-wasm-tooling-matching-versions) is separate from the two-entry Wasm project lock. It is not described as vulnerability-free.
+- Under the owner’s delegated authority, retain the specifically listed AGP **9.4.0**, KGP **2.4.20**, Gradle **9.7.1** Kotlin DSL **6.7.3**, Robolectric **4.16.1**, Mocha/Karma/Webpack and Ktor **3.5.2** selections with the [exact compatibility and exposure dispositions](dependency-sbom-and-signoff-20261204.md#upstream-owned-selections-and-compatible-upgrade-disposition). In-range npm and Maven patch candidates are available but need the owning toolchain/strict-metadata/browser verification; global overrides were not assumed safe. Ktor’s exact `ws` request retains its conditional Node sample runtime exposure.
+- Maven license dispositions, including `org.sonatype.oss:oss-parent:4`, are accepted under the owner’s grant. Exact historical grant uncertainty remains documented. The five-host result at `47224828051` is [prior evidence with six additive metadata differences](dependency-sbom-and-signoff-20261204.md#prior-strict-five-host-evidence-and-final-replay-boundary); a final merged-source replay precedes issue closure.
+
+## Historical 2026-12-03 triage
+
 Reviewed on 2026-12-03 at `7375918905cf3c794deda426411fc5b92791ef04` for [issue #40](https://github.com/NativeCmpKit/NativeCmpKit/issues/40), using the [TASK-45 inventory](dependency-trust-review-20261203.md). The 29 distinct advisory IDs cover 36 advisory-version pairs and 25 exact versions. OSV rates 3 advisories critical, 11 high, 12 moderate and 2 low. RustSec supplies no numeric severity for its unsoundness advisory.
 
 Maven scope comes from the five hosts' strict replay receipts in [run 47066445412, attempt 1](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/47066445412). The five ZIPs matched their GitHub artifact SHA-256 digests. The review inspected 33 verify-phase owner/root receipts per host and traced selected non-constraint edges to the owning configurations. All 12 affected Maven versions are build or test dependencies in those receipts. The archived [generated npm manifests](evidence/build/yarn-materialization-003), [JS lock](../../kotlin-js-store/yarn.lock), [Wasm lock](../../kotlin-js-store/wasm/yarn.lock) and [Picker lock](../../nativecmpkit-file-picker/native/Cargo.lock) establish the other scopes. The Picker crate is in the Linux JNI runtime graph. Node `ws 8.20.1` is a Showcase sample runtime dependency. The other 11 npm versions are JS build, test or development-server dependencies.

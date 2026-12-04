@@ -1,5 +1,12 @@
 # BUILD-007 dependency and workflow trust review
 
+**2026-12-04 checkpoint:** The owner approved all six review areas and delegated
+compatible upgrades and residual-risk dispositions. The [TASK-105 sign-off](dependency-sbom-and-signoff-20261204.md)
+and [reproducible CycloneDX inventory](sbom-20261204.cdx.json) record the rustix/URL
+fixes, fresh scans, cold raw Yarn checks and exact verification counts. Final
+merged-source five-host replay remains lead-owned before issue closure. The
+2026-12-03 observations below are preserved as historical evidence.
+
 Reviewed on 2026-12-03 against `b8a6e49cad34f3c2e7379c35a6b0d138e65d138e`.
 Strict Gradle verification rejected a one-byte change to a verified JAR. Fresh
 frozen Yarn and hash-locked Python installations passed, and all seven active
@@ -231,12 +238,30 @@ stay open. [Dependency advisory and license triage](dependency-advisory-triage-2
 
 ### Owner sign-off checklist
 
+The owner’s **2026-12-04 approval** clears the decision gate for all six areas.
+Checked items below record approved dispositions; see the [sign-off and remaining
+technical boundaries](dependency-sbom-and-signoff-20261204.md), not the historical
+unchecked checklist, for current status. Approval does not certify an unexecuted
+final replay, a release-consumer SBOM, or ordinary KGP frozen-install enforcement.
+
+- [x] Publisher provenance disposition approved; [exact provenance evidence and unsigned-fork limit](dependency-sbom-and-signoff-20261204.md#karma-provenance-and-empty-package-cache-checks).
+- [x] Strict SHA-256 policy approved and source checks passed; [prior 5/5-host binding and final-replay requirement](dependency-sbom-and-signoff-20261204.md#prior-strict-five-host-evidence-and-final-replay-boundary).
+- [x] Maven license dispositions approved, including the previously accepted `oss-parent:4` residual uncertainty; [six-area sign-off](dependency-sbom-and-signoff-20261204.md#six-approved-review-areas).
+- [x] Reproducible SBOM disposition approved; [CycloneDX JSON](sbom-20261204.cdx.json) and [scope, hashes and validation](dependency-sbom-and-signoff-20261204.md#sbom-generation-and-validation).
+- [x] Security advisory dispositions approved under delegated technical authority; rustix/URL patched and [current exact-version results and retained upstream tooling risks](dependency-sbom-and-signoff-20261204.md#exact-version-osv-results) recorded.
+- [x] Workflow pin/read-only policy approved and rechecked; [154 source / 155 live-policy checks](dependency-sbom-and-signoff-20261204.md#verification-receipt).
+
+<details>
+<summary>Original 2026-12-03 checklist (historical, unchanged)</summary>
+
 - [ ] Independently bind every accepted artifact hash to a trusted publisher signature, authenticated upstream digest or documented reproducible review. Require distinct review of the twelve additive Kotlin resource ZIPs and of downloaded SDK and tooling payloads.
 - [ ] Review the nine unresolved Maven license declarations, the exact packaged licenses and notices, and obligations for bundled dependency contents. Approve the release SBOM against packaged consumers.
 - [ ] For each advisory row, record the owning build/runtime configuration, shipped scope, affected execution path and upgrade or documented risk acceptance. Include `rustix 1.1.5` in the Picker lock and the npm test/build dependencies. Re-run the exact-version scan after remediation.
 - [ ] Verify normal KGP JS and Wasm installs with empty caches and resolve the separate embedded Wasm tooling coverage. Establish independent provenance for the Karma commit archive and compare the fork against upstream advisory history.
 - [ ] Re-run five-host strict verification against the final metadata and source revision. Bind the reports to host, run, attempt, job and artifact, and retain a generated SBOM with graph and variant relationships alongside the advisory dispositions.
 - [ ] Verify the selected action commits and transitive execution inputs when changing Actions pins. Recheck repository token policy before release verification.
+
+</details>
 
 ### Repository invariant checks
 
