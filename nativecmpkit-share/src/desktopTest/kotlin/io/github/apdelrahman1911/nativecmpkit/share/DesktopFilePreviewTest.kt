@@ -11,9 +11,13 @@ import java.awt.GraphicsEnvironment
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
+import java.nio.channels.Channels
+import java.nio.channels.FileChannel
 import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.nio.file.StandardOpenOption.READ
 import java.nio.file.attribute.AclEntry
 import java.nio.file.attribute.AclEntryFlag.INHERIT_ONLY
 import java.nio.file.attribute.AclEntryPermission
@@ -169,7 +173,7 @@ class DesktopFilePreviewTest {
     }
 
     @Test fun namedPipeIsRejectedBeforeOpening() = withDirectory { directory, _ ->
-        if (!System.getProperty("os.name").startsWith("Linux")) return@withDirectory
+        assumeTrue(Files.getFileStore(directory.toPath()).supportsFileAttributeView("posix"))
 
         val fifo = File(directory, "pipe.txt")
         val create = ProcessBuilder("mkfifo", fifo.path).start()
@@ -177,6 +181,10 @@ class DesktopFilePreviewTest {
         assertEquals(0, create.exitValue())
         // A blocking FIFO open has no writer and must never stall the test worker.
         val preview = FutureTask {
+            val source = directory.toPath().toRealPath().resolve(fifo.name)
+            assertFailsWith<IllegalArgumentException> {
+                withPosixPreviewSource(source) { _, _ -> error("Unexpected source") }
+            }
             listOf(fifo, File(fifo, "nested.txt")).map {
                 launchWithoutStaging(PreviewContent(KmpFile(it)))
             }
@@ -198,6 +206,65 @@ class DesktopFilePreviewTest {
         Files.setPosixFilePermissions(shared, PosixFilePermissions.fromString("rwxrwxrwx"))
         val file = shared.resolve("report.txt").toFile().apply { writeText("fixture") }
         assertIs<PreviewResult.Error>(launchWithoutStaging(PreviewContent(KmpFile(file))))
+    }
+
+    @Test fun posixFallbackAcquiresRegularFileThroughProtectedAncestors() = withDirectory { directory, _ ->
+        val parent = directory.toPath().toRealPath()
+        assumeTrue(Files.getFileStore(parent).supportsFileAttributeView("posix"))
+        val source = Files.writeString(parent.resolve("report.txt"), "fixture")
+        withPosixPreviewSource(source) { channel, name ->
+            assertEquals(source.fileName, name)
+            assertContentEquals("fixture".encodeToByteArray(), Channels.newInputStream(channel).readAllBytes())
+        }
+    }
+
+    @Test fun posixFallbackRejectsLinksAndNonDirectoriesBeforeOpening() = withDirectory { directory, _ ->
+        val parent = directory.toPath().toRealPath()
+        assumeTrue(Files.getFileStore(parent).supportsFileAttributeView("posix"))
+        val source = Files.writeString(parent.resolve("report.txt"), "fixture")
+        val sourceLink = Files.createSymbolicLink(parent.resolve("alias.txt"), source)
+        val child = Files.createDirectory(parent.resolve("child"))
+        val parentLink = Files.createSymbolicLink(parent.resolve("alias-dir"), child)
+        for (path in listOf(sourceLink, parentLink.resolve(source.fileName))) {
+            assertFailsWith<UnsupportedOperationException> {
+                withPosixPreviewSource(path) { _, _ -> error("Unexpected source") }
+            }
+        }
+        assertFailsWith<IllegalStateException> {
+            withPosixPreviewSource(source.resolve("nested.txt")) { _, _ -> error("Unexpected source") }
+        }
+        assertFailsWith<IllegalArgumentException> {
+            withPosixPreviewSource(child) { _, _ -> error("Unexpected source") }
+        }
+    }
+
+    @Test fun posixFallbackRejectsForeignWritableIntermediateDirectories() = withDirectory { directory, _ ->
+        val parent = directory.toPath().toRealPath()
+        assumeTrue(Files.getFileStore(parent).supportsFileAttributeView("posix"))
+        val shared = Files.createDirectory(parent.resolve("shared"))
+        val nested = Files.createDirectory(shared.resolve("nested"))
+        val source = Files.writeString(nested.resolve("report.txt"), "fixture")
+        Files.setPosixFilePermissions(shared, PosixFilePermissions.fromString("rwxrwxrwx"))
+        val failure = assertFailsWith<IllegalStateException> {
+            withPosixPreviewSource(source) { _, _ -> error("Unexpected source") }
+        }
+        assertTrue(failure.message.orEmpty().contains("protected directory entries"))
+    }
+
+    @Test fun posixFallbackClosesChannelWhenSourceIdentityChangesDuringOpen() = withDirectory { directory, _ ->
+        val parent = directory.toPath().toRealPath()
+        assumeTrue(Files.getFileStore(parent).supportsFileAttributeView("posix"))
+        val source = Files.writeString(parent.resolve("report.txt"), "fixture")
+        val replacement = Files.writeString(parent.resolve("replacement.txt"), "replacement")
+        lateinit var opened: FileChannel
+        val failure = assertFailsWith<IOException> {
+            withPosixPreviewSource(source, openSource = { path ->
+                Files.move(replacement, path, REPLACE_EXISTING)
+                FileChannel.open(path, READ, NOFOLLOW_LINKS).also { opened = it }
+            }) { _, _ -> error("Unexpected source") }
+        }
+        assertEquals("The desktop preview source changed during acquisition", failure.message)
+        assertFalse(opened.isOpen)
     }
 
     @Test fun unavailableOpenerReturnsUnsupported() = withDirectory { directory, _ ->
@@ -327,12 +394,18 @@ class DesktopFilePreviewTest {
     @Test fun macOsAclAcceptsCleanAndDenyOnlyDirectories() {
         val path = Path.of("preview")
         val clean = "drwx------  2 owner staff 64 Dec 3 12:00 preview"
+        val uuid = "ABCDEFAB-1111-2222-3333-444455556666"
         val deny = " 0: group:everyone deny delete"
         for (listing in listOf(
             clean,
-            clean.replace("------ ", "------@ "),
+            "drwx------@ 2 runner  staff  64 Dec  4 01:49 /private/var/folders/preview",
+            "drwxrwxrwt  5 0  0  160 Jan 15  2025 /private/tmp",
             "${clean.replace("------ ", "------+ ")}\n$deny",
             "${clean.replace("------ ", "------@ ")}\n 0: group:everyone inherited deny delete,writeattr",
+            "drwx------@ 2 _preview-runner  Preview Test Group  64 Sep 24  2025 /private/var/preview\n" +
+                " 0: $uuid inherited deny delete,writeattr",
+            "drwx------+	2 Preview Test User  20  64 Nov  1 08:01 /private/var/preview with spaces\n" +
+                " 0: $uuid deny delete",
         )) {
             verifyMacOsPreviewDirectory(path) {
                 assertEquals(path, it)
@@ -347,12 +420,15 @@ class DesktopFilePreviewTest {
         for (listing in listOf(
             "$header\n 0: user:attacker allow add_file,delete_child",
             "${header.replace('+', '@')}\n 0: user:attacker allow writeattr",
+            "${header.replace('+', '@')}\n 0: ABCDEFAB-1111-2222-3333-444455556666 allow add_file",
             "${header.replace("+", "")}\n 0: user:attacker allow add_subdirectory",
             "$header\n 0: group:everyone deny delete\n 1: unrecognized ACL",
             "$header\n 0: group:everyone deny unknown_right",
             "$header\n 1: group:everyone deny delete",
             "$header\n",
             header.replaceFirst('d', '-'),
+            header.replace("Dec 3 12:00", "Dec 3 unknown"),
+            "drwx------ 2 owner    64 Dec 3 12:00 preview",
             "drwx------",
             "drwx------  2 owner staff",
             "",
