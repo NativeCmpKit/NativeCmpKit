@@ -16,7 +16,10 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.size.Precision
+import coil3.size.Scale
 import io.github.apdelrahman1911.nativecmpkit.io.KmpFile
+import io.github.apdelrahman1911.nativecmpkit.sample.utils.IMAGE_OUTPUT_EDGE
 import io.github.apdelrahman1911.nativecmpkit.sample.utils.SampleImageException
 import kotlinx.coroutines.CancellationException
 
@@ -68,6 +71,9 @@ internal fun SampleImagePreview(
 internal fun sampleImagePreviewRequest(context: coil3.PlatformContext, bytes: ByteArray): ImageRequest =
     ImageRequest.Builder(context)
         .data(bytes)
+        .size(IMAGE_OUTPUT_EDGE)
+        .scale(Scale.FIT)
+        .precision(Precision.INEXACT)
         .memoryCachePolicy(CachePolicy.DISABLED)
         .diskCachePolicy(CachePolicy.DISABLED)
         .build()

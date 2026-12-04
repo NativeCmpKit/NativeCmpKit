@@ -2,6 +2,7 @@ package io.github.apdelrahman1911.nativecmpkit.sample.utils
 
 import coil3.PlatformContext
 import coil3.request.CachePolicy
+import coil3.size.Size
 import io.github.apdelrahman1911.nativecmpkit.sample.components.sampleImagePreviewRequest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
@@ -149,10 +150,11 @@ class SampleImageWorkTest {
     }
 
     @Test
-    fun previewRequestsDoNotRetainOffscreenImagesInGlobalCaches() {
+    fun previewRequestsBoundDecodeSizeAndDoNotRetainOffscreenImagesInGlobalCaches() = runBlocking {
         val bytes = byteArrayOf(1, 2, 3)
         val request = sampleImagePreviewRequest(PlatformContext.INSTANCE, bytes)
         assertTrue(request.data === bytes)
+        assertEquals(Size(IMAGE_OUTPUT_EDGE, IMAGE_OUTPUT_EDGE), request.sizeResolver.size())
         assertEquals(CachePolicy.DISABLED, request.memoryCachePolicy)
         assertEquals(CachePolicy.DISABLED, request.diskCachePolicy)
     }

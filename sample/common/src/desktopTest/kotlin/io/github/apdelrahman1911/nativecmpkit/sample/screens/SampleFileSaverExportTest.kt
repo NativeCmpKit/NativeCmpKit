@@ -19,7 +19,13 @@ import io.github.apdelrahman1911.nativecmpkit.io.source
 import io.github.apdelrahman1911.nativecmpkit.picker.FileSaverEvent
 import io.github.apdelrahman1911.nativecmpkit.sample.ui.theme.NativeCmpKitTheme
 import io.github.apdelrahman1911.nativecmpkit.sample.utils.MAX_SAMPLE_IMAGE_BYTES
+import io.github.apdelrahman1911.nativecmpkit.sample.utils.SampleImageWorkQueue
+import io.github.apdelrahman1911.nativecmpkit.sample.utils.prepareSampleImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.io.Buffer
 import kotlinx.io.RawSource
 import java.awt.image.BufferedImage
@@ -147,6 +153,7 @@ class SampleFileSaverExportTest {
                         navigateBack = { visible.value = false },
                         rememberPick = { result -> { result(listOf(input)) } },
                         rememberSave = { { _, _ -> error("The image is still preparing") } },
+                        imageWork = SampleImageWorkQueue(Dispatchers.Unconfined),
                         prepareImage = { selected ->
                             selected.source().use {
                                 source = it
@@ -177,6 +184,78 @@ class SampleFileSaverExportTest {
             onNodeWithText("Ready to export").assertDoesNotExist()
         } finally {
             file.delete()
+        }
+    }
+
+    @Test
+    fun replacingAnInFlightExportCancelsItBeforePreparingTheNextAndRecoversFromAnError() = runComposeUiTest {
+        val directory = createTempDirectory("sample-replace-export-").toFile()
+        val slow = KmpFile(File(directory, "old.png"))
+        val corrupt = KmpFile(File(directory, "corrupt.png").apply { writeBytes(byteArrayOf(1)) })
+        val valid = KmpFile(File(directory, "valid.png").apply {
+            assertTrue(ImageIO.write(BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB), "png", this))
+        })
+        val finishCancellation = CompletableDeferred<Unit>()
+        try {
+            val released = mutableListOf<KmpFile>()
+            var selected = slow
+            var entered = false
+            var cancelling = false
+            var saves = 0
+            val prepared = mutableListOf<KmpFile>()
+            setContent {
+                NativeCmpKitTheme {
+                    FileSaverScreen(
+                        navigateBack = {},
+                        rememberPick = { result -> { result(listOf(selected)) } },
+                        rememberSave = { { _, _ -> saves++ } },
+                        imageWork = SampleImageWorkQueue(Dispatchers.Unconfined),
+                        prepareImage = { file ->
+                            prepared += file
+                            if (file == slow) {
+                                entered = true
+                                try {
+                                    awaitCancellation()
+                                } finally {
+                                    cancelling = true
+                                    withContext(NonCancellable) { finishCancellation.await() }
+                                }
+                            }
+                            prepareSampleImage(file, circleCrop = true)
+                        },
+                        releaseInput = { released += it },
+                    )
+                }
+            }
+
+            onNodeWithText("Choose Photo").performClick()
+            waitUntil(timeoutMillis = 5_000) { entered }
+            runOnIdle { selected = corrupt }
+            onNodeWithText("Change Photo").performClick()
+            waitUntil(timeoutMillis = 5_000) { cancelling }
+            onNodeWithText("Export in progress…").assertIsNotEnabled()
+            runOnIdle {
+                assertEquals(listOf(slow), prepared)
+                assertTrue(released.isEmpty())
+                finishCancellation.complete(Unit)
+            }
+            val error = "The image is corrupt or unsupported."
+            waitUntilAtLeastOneExists(hasText(error), timeoutMillis = 5_000)
+            onNodeWithText(error).assertIsDisplayed()
+            runOnIdle {
+                assertEquals(listOf(slow, corrupt), released)
+                selected = valid
+            }
+            onNodeWithText("Choose Photo").performClick()
+            waitUntilAtLeastOneExists(hasText("Ready to export"), timeoutMillis = 5_000)
+            onNodeWithText("Export Photo").assertIsEnabled().performClick()
+            runOnIdle {
+                assertEquals(listOf(slow, corrupt, valid), released)
+                assertEquals(1, saves)
+            }
+        } finally {
+            finishCancellation.complete(Unit)
+            directory.deleteRecursively()
         }
     }
 

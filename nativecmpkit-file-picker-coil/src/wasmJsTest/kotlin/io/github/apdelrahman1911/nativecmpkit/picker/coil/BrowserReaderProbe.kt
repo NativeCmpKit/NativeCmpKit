@@ -16,6 +16,7 @@ internal actual class BrowserReaderProbe actual constructor(failureName: String)
     actual val createdCount: Int get() = probeCreatedCount()
     actual val readCount: Int get() = probeReadCount()
     actual val lastReader: FileReader? get() = probeLastReader()
+    actual val resultBytes: Int get() = probeResultBytes()
     actual fun close() = closeReaderProbe()
 }
 
@@ -60,6 +61,14 @@ private fun probeLastReader(): FileReader? = js(
     "(function () { var readers = globalThis.__nativeCmpKitCoilReaderProbe.readers; return readers.length ? readers[readers.length - 1] : null; })()",
 )
 
+private fun probeResultBytes(): Int = js(
+    """(function () {
+        var readers = globalThis.__nativeCmpKitCoilReaderProbe.readers;
+        var result = readers.length && readers[readers.length - 1].result;
+        return result ? result.byteLength : 0;
+    })()""",
+)
+
 private fun closeReaderProbe(): Unit = js(
     """(function () {
         var state = globalThis.__nativeCmpKitCoilReaderProbe;
@@ -72,5 +81,12 @@ private fun closeReaderProbe(): Unit = js(
             if (Object.prototype.hasOwnProperty.call(reader, 'error')) delete reader.error;
             delete reader.readAsArrayBuffer;
         });
+    })()""",
+)
+
+internal actual fun browserRasterFile(headerBase64: String, pixelBytes: Int): File = js(
+    """(function () {
+        var header = Uint8Array.from(atob(headerBase64), function (value) { return value.charCodeAt(0); });
+        return new File([header, new Uint8Array(pixelBytes)], 'fixture.bmp', { type: 'image/bmp' });
     })()""",
 )
