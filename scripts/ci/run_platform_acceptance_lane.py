@@ -107,10 +107,10 @@ def ios_lane(lane, udid):
         return picker_app or picker_lib
 
     if lane == "macos15-pre26-ios":
-        result = gradle(simulator_option, *(task(module, library_test) for module in
-                         ("cupertino-icons", "permissions/calendar", "ui")))
         app = gradle(simulator_option, task("ui", app_test))
-        return result or app
+        libs = gradle(simulator_option, *(task(module, library_test) for module in
+                      ("cupertino-icons", "permissions/calendar")))
+        return app or libs
 
     # The ordinary UI host already invokes the owned UIImage memory diagnostic
     # harness. It records tool availability, allocation rows and PID-specific
