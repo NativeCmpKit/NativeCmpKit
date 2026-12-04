@@ -53,7 +53,8 @@ class PreviewBoundaryBatchTests(unittest.TestCase):
             ),
         }
         self.assertEqual(
-            {'gradle.yml', 'build-native-libs.yml', 'cross-browser-verify.yml', 'dependency-verification.yml', 'release.yml', 'showcase-ui.yml', *push_paths},
+            {'gradle.yml', 'build-native-libs.yml', 'cross-browser-verify.yml', 'platform-acceptance-verify.yml',
+             'dependency-verification.yml', 'release.yml', 'showcase-ui.yml', *push_paths},
             {path.name for path in workflows},
         )
         for path in workflows:
