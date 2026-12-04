@@ -36,12 +36,14 @@ class AppleImageProfileTests(unittest.TestCase):
         self.signed_hash = hashlib.sha256(self.binary.read_bytes()).hexdigest()
         self.plist_hash = hashlib.sha256(self.plist.read_bytes()).hexdigest()
         self.controls = []
+        self.control_timeouts = []
         self.commands = []
         self.driver = p.ImageProfileDriver(self.root, self.output, DEVICE, BUNDLE,
                                            self.signed_hash, self.plist_hash, self.control)
 
     def control(self, command, timeout):
         self.controls.append(command)
+        self.control_timeouts.append((tuple(command), timeout))
         if command[:4] == ["/usr/bin/xcrun", "xctrace", "list", "devices"]:
             return subprocess.CompletedProcess(command, 0, ("== Simulators ==\nOwned (" + DEVICE + ")\n").encode(), b"")
         if command[0] == "/usr/bin/codesign":
@@ -231,6 +233,18 @@ class AppleImageProfileTests(unittest.TestCase):
                            ("attempt_completion_ack_created", False), ("private_files_uploaded", True)):
             doc = copy.deepcopy(good); doc[key] = value
             self.assertFalse(p.validate_attempt(doc, DEVICE, BUNDLE))
+
+
+    def test_preflight_grants_bounded_post_link_timeout_budgets_for_xctrace_and_simctl(self):
+        self.prepare()
+        budgets = dict(self.control_timeouts)
+        self.assertEqual(p.XCTRACE_LIST_DEVICES_TIMEOUT_SECONDS,
+                         budgets[("/usr/bin/xcrun", "xctrace", "list", "devices")])
+        self.assertGreaterEqual(p.XCTRACE_LIST_DEVICES_TIMEOUT_SECONDS, 120)
+        self.assertEqual(p.CONTROL_TIMEOUT_SECONDS,
+                         budgets[("/usr/bin/xcrun", "simctl", "get_app_container", DEVICE, BUNDLE, "data")])
+        self.assertGreaterEqual(p.CONTROL_TIMEOUT_SECONDS, 60)
+        self.driver.close()
 
 
 if __name__ == "__main__": unittest.main()
