@@ -55,7 +55,8 @@ fun HomeScreen(
             query.isBlank() ||
                 screen.title.contains(query, ignoreCase = true) ||
                 screen.description.contains(query, ignoreCase = true) ||
-                screen.name.contains(query, ignoreCase = true)
+                screen.name.contains(query, ignoreCase = true) ||
+                screen.category.title.contains(query, ignoreCase = true)
         }
     val screensByCategory = visibleScreens.groupBy { it.category }
 
@@ -128,6 +129,14 @@ fun HomeScreen(
                 ShowcaseBanner(
                     onClick = { navigate(Screen.Showcase.name) },
                     modifier = Modifier.testTag("home.banner.showcase"),
+                )
+            }
+
+            item(key = "physical-verification-intro") {
+                Text(
+                    "Physical Device Verification · Four guided hardware test screens with exportable evidence. No hardware result is pre-verified.",
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(16.dp).testTag("home.physical-verification"),
                 )
             }
 

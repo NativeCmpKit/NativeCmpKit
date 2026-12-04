@@ -3,6 +3,8 @@
 <plist version="1.0">
 <!-- Modified for nativeCmpkit migration (2026-10-24): sample display name. -->
 <dict>
+	<key>NCKPhysicalApnsVariant</key>
+	<string>$(NCK_APNS_VARIANT)</string>
 	<key>CFBundleDisplayName</key>
 	<string>NativeCmpKit</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
@@ -18,6 +20,7 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
+		<string>remote-notification</string>
 	</array>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Just for tests</string>
