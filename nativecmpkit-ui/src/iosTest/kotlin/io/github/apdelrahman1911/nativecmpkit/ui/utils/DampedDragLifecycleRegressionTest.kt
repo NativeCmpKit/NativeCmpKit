@@ -8,12 +8,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.cancelScenePointerInput
 import kotlinx.coroutines.CoroutineScope
@@ -33,7 +33,7 @@ import kotlin.time.TimeSource
 class DampedDragLifecycleRegressionTest {
     @Test fun cancellationFromActualStartAndStopCallbacksCannotRecreateFeedbackAndNextGestureRecovers() {
         requireUiDragShaderApplication()
-        runComposeUiTest {
+        runUiDragShaderTest {
             lateinit var scope: CoroutineScope
             lateinit var animation: DampedDragAnimation
             lateinit var sibling: Job
@@ -95,7 +95,7 @@ class DampedDragLifecycleRegressionTest {
 
     @Test fun removingAnActiveActualModifierLeavesNoReleaseWorkInTheCallerScopeAndRangeReplacementRecovers() {
         requireUiDragShaderApplication()
-        runComposeUiTest {
+        runUiDragShaderTest {
             lateinit var scope: CoroutineScope
             lateinit var animation: DampedDragAnimation
             lateinit var retired: DampedDragAnimation
@@ -128,8 +128,15 @@ class DampedDragLifecycleRegressionTest {
                 runOnIdle { sibling = scope.launch(start = CoroutineStart.UNDISPATCHED) { awaitCancellation() } }
                 onNodeWithTag("drag").performTouchInput { down(center); moveBy(Offset(20f, 0f)) }
                 mainClock.advanceTimeBy(48)
-                runOnIdle { retired = animation; cleanupRetired = retired; shown.value = false }
-                // Reset injector AND the actual scene. The no-op injector alone is not native cancellation.
+                runOnUiThread {
+                    retired = animation
+                    cleanupRetired = retired
+                    shown.value = false
+                    Snapshot.sendApplyNotifications()
+                }
+                // A frozen clock needs an explicit frame for the active modifier to leave composition.
+                mainClock.advanceTimeUntil(timeoutMillis = 1_000) { disposals == 1 }
+                // Reset the injector and the actual scene only after the disposal has been observed.
                 onNodeWithTag("root").performTouchInput { cancel() }
                 cancelScenePointerInput()
                 mainClock.advanceTimeBy(64)
@@ -138,9 +145,11 @@ class DampedDragLifecycleRegressionTest {
                     assertEquals(0, retired.activeOwnedJobCount)
                     assertSame(sibling, scope.coroutineContext[Job]!!.children.filter { it.isActive }.single())
                     assertTrue(scope.isActive && sibling.isActive)
-                    range.value = -2f..2f; shown.value = true
+                    range.value = -2f..2f
+                    shown.value = true
+                    Snapshot.sendApplyNotifications()
                 }
-                waitForIdle()
+                mainClock.advanceTimeUntil(timeoutMillis = 1_000) { animation !== retired }
                 onNodeWithTag("drag").performTouchInput { down(center); moveBy(Offset(20f, 0f)); up() }
                 mainClock.advanceTimeBy(2_000)
                 runOnIdle {
@@ -164,7 +173,7 @@ class DampedDragLifecycleRegressionTest {
 
     @Test fun thousandSustainedUpdatesTraceActualJobTreesAcrossFramesAndRepressWithoutCancellingSiblingWork() {
         requireUiDragShaderApplication()
-        runComposeUiTest {
+        runUiDragShaderTest {
             lateinit var scope: CoroutineScope
             lateinit var animation: DampedDragAnimation
             lateinit var sibling: Job

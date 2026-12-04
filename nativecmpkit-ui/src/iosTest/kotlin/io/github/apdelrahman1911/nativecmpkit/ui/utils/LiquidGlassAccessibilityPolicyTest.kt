@@ -28,7 +28,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.asSkikoRuntimeShader
 import com.kyant.backdrop.backdrops.rememberBackdrop
@@ -88,7 +87,7 @@ class LiquidGlassAccessibilityPolicyTest {
     @Test
     fun hundredNormalButtonsKeepOptionalShaderAllocationAtZero() {
         requireUiDragShaderApplication()
-        runComposeUiTest {
+        runUiDragShaderTest {
             val helpers = mutableListOf<InteractiveHighlight>()
             val showButtons = mutableStateOf(true)
             var clicks = 0
@@ -122,7 +121,7 @@ class LiquidGlassAccessibilityPolicyTest {
     @Test
     fun reducedTransparencyUsesOpaqueThemedSurfacesAndNeverSamplesTheBackdrop() {
         requireUiDragShaderApplication()
-        runComposeUiTest {
+        runUiDragShaderTest {
             val textColors = mutableMapOf<String, Color>()
             setContent {
                 val forbiddenBackdrop = rememberBackdrop(rememberLayerBackdrop()) { _ ->
@@ -168,7 +167,7 @@ class LiquidGlassAccessibilityPolicyTest {
     @Test
     fun realHighlightUsesShaderOnlyInNormalModeAndSnapsWithoutMotion() {
         requireUiDragShaderApplication()
-        runComposeUiTest {
+        runUiDragShaderTest {
             val currentPolicy = mutableStateOf(LiquidGlassEffectsPolicy())
             lateinit var highlight: InteractiveHighlight
             setContent {
@@ -240,7 +239,7 @@ class LiquidGlassAccessibilityPolicyTest {
     @Test
     fun reducedMotionButtonKeepsGeometryStillAndRespondsToPress() {
         requireUiDragShaderApplication()
-        runComposeUiTest {
+        runUiDragShaderTest {
             lateinit var helper: InteractiveHighlight
             var clicks = 0
             setContent {

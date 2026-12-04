@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = Path("build/platform-acceptance")
 ANDROID_RESULTS = Path("build/outputs/androidTest-results/connected/androidMain")
 DESKTOP_LANES = ("macos-desktop-and-appkit", "windows-webview-and-desktop")
-IOS_LANES = ("macos-ios26-libraries", "macos-ios26-uikit-apps", "macos15-pre26-ios")
+IOS_LANES = ("macos-ios26-libraries", "macos-ios26-uikit-apps", "macos-ios26-focused", "macos15-pre26-ios")
 ANDROID_LANE = "android-emulator-acceptance"
 BUILD_LANE = "build006-api-and-inventory"
 IOS_LIBRARIES = (
@@ -86,6 +86,29 @@ def ios_lane(lane, udid):
     app_test = "iosSimulatorArm64ApplicationTest"
     if lane == "macos-ios26-libraries":
         return gradle(simulator_option, *(task(module, library_test) for module in IOS_LIBRARIES))
+
+    if lane == "macos-ios26-focused":
+        cookies = gradle(simulator_option, task("webview", library_test), *test_options(["*Cookie*"]))
+        ui = gradle(
+            simulator_option, task("ui", app_test), *test_options([
+                "*DampedDrag*", "*DragAnimationAndHighlight*", "*InteractiveHighlight*",
+                "*LiquidGlassAccessibility*", "*UIImageMemory*", "*ToolbarManagerTest*",
+            ]),
+        )
+        picker = gradle(simulator_option, task("file-picker", app_test))
+        share_env = os.environ.copy()
+        cargo_bin = Path(share_env.get("CARGO_HOME") or Path.home() / ".cargo") / "bin"
+        share_env["PATH"] = os.pathsep.join(filter(None, (str(cargo_bin), share_env.get("PATH"))))
+        share_env["NATIVECMPKIT_NATIVE_UI_TESTS"] = "true"
+        share_timeout = gradle(
+            task("share", "desktopTest"),
+            *test_options([
+                "io.github.apdelrahman1911.nativecmpkit.share.MacOsShareCoroutineLifecycleTest."
+                "realNativeTimeoutReportsOnceWithoutFallbackAndAllowsFreshRequestAfterMainCleanup",
+            ]),
+            env=share_env,
+        )
+        return cookies or ui or picker or share_timeout
 
     if lane == "macos15-pre26-ios":
         result = gradle(simulator_option, *(task(module, library_test) for module in

@@ -3,11 +3,12 @@
 package io.github.apdelrahman1911.nativecmpkit.ui.toolbar
 
 import io.github.apdelrahman1911.nativecmpkit.ui.dropdown.AdaptiveDropDownItem
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.onApplicationMain
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.sameNativeObject
 import io.github.apdelrahman1911.nativecmpkit.ui.navigation.BarButtonActionHandler
 import io.github.apdelrahman1911.nativecmpkit.ui.navigation.UIKitUIBarButtonItem
 import kotlinx.cinterop.useContents
 import platform.CoreGraphics.CGRectMake
-import io.github.apdelrahman1911.nativecmpkit.ui.internal.runNativeUiTest
 import platform.UIKit.UIBarButtonItem
 import platform.UIKit.UIToolbar
 import platform.UIKit.UIView
@@ -20,9 +21,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
-import kotlin.test.assertNotSame
 import kotlin.test.assertNull
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalNativeApi::class, NativeRuntimeApi::class)
@@ -89,10 +88,10 @@ class ToolbarManagerTest {
         manager.update(items, density = 1f)
         val first = view.onlyItem()
         manager.update(items.toList(), density = 1f)
-        assertSame(first, view.onlyItem())
+        assertTrue(sameNativeObject(first, view.onlyItem()), "Equal inputs must retain the native item")
 
         manager.update(items, density = 2f)
-        assertNotSame(first, view.onlyItem())
+        assertFalse(sameNativeObject(first, view.onlyItem()), "A density change must rebuild the native item")
         assertNull(first.target)
     }
 
@@ -107,7 +106,7 @@ class ToolbarManagerTest {
         manager.deactivate()
         target.handleAction()
         manager.update(listOf(UIKitUIBarButtonItem.title("Late") { calls++ }), density = 2f)
-        assertSame(item, view.onlyItem())
+        assertTrue(sameNativeObject(item, view.onlyItem()), "Only interop release may remove the deactivated item")
         assertEquals(0, calls)
 
         manager.release()
@@ -168,7 +167,7 @@ class ToolbarManagerTest {
         assertNull(view.superview)
     }
 
-    private fun withManager(block: (ToolbarManager, UIToolbar) -> Unit) = runNativeUiTest {
+    private fun withManager(block: (ToolbarManager, UIToolbar) -> Unit) = onApplicationMain {
         val manager = ToolbarManager()
         val view = manager.toolbar
         try {
