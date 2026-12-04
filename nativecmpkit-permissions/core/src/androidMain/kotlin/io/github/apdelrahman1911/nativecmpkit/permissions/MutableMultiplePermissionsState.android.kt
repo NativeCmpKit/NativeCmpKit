@@ -3,7 +3,6 @@
 
 package io.github.apdelrahman1911.nativecmpkit.permissions
 
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -38,12 +37,14 @@ internal actual fun rememberMutableMultiplePermissionsState(
     key(group) {
         // Keep the runner stable while launcher/callback references are updated.
         val launch = remember { arrayOfNulls<(Array<String>) -> Unit>(1) }
+        val observation = remember(context) { AndroidPermissionObservation(context) }
         val runner = remember(group) {
             AndroidPermissionRequestRunner(
-                plan = { AndroidPermissionRequestPlan(requested, Build.VERSION.SDK_INT) },
+                plan = { observation.plan(requested) },
                 granted = context::checkPermission,
                 launchNative = { launch[0]?.invoke(it) ?: error("ActivityResultLauncher cannot be null") },
                 beforeResult = { states.forEach { it.refreshPermissionStatus() } },
+                recordNativeResult = observation::record,
             )
         }
         val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {

@@ -2,7 +2,7 @@
 
 package io.github.apdelrahman1911.nativecmpkit.permissions.helper
 
-import io.github.apdelrahman1911.nativecmpkit.permissions.PermissionStatus
+import io.github.apdelrahman1911.nativecmpkit.permissions.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -441,14 +441,98 @@ class BackgroundLocationPermissionHelperTest {
     }
 
     @Test
-    fun whenInUseEventRetainsLegacyFalseWithoutClaimingDeferredAlwaysResolution() {
+    fun notDeterminedThroughWhenInUseRetainsTheGenerationUntilAlways() {
         val fixture = BackgroundLocationFixture()
         val results = mutableListOf<Boolean>()
         fixture.helper.launchPermissionRequest { results.add(it) }
         fixture.manager.emit(kCLAuthorizationStatusAuthorizedWhenInUse)
+        fixture.manager.emit(kCLAuthorizationStatusAuthorizedWhenInUse, modern = true)
+        fixture.helper.getPermissionSnapshot {
+            assertEquals(PermissionAccess.Limited, it.details.access)
+            assertNull(it.details.lastRequest)
+        }
+        assertTrue(results.isEmpty())
         fixture.manager.emit(kCLAuthorizationStatusAuthorizedAlways, modern = true)
-        assertEquals(listOf(false), results)
+        fixture.manager.emit(kCLAuthorizationStatusAuthorizedAlways)
+        assertEquals(listOf(true), results)
         assertEquals(1, fixture.manager.requests)
+    }
+
+    @Test
+    fun deferredDenialAndRestrictionCompleteEachWaiterOnce() {
+        for (terminal in listOf(kCLAuthorizationStatusDenied, kCLAuthorizationStatusRestricted)) {
+            val fixture = BackgroundLocationFixture()
+            val results = mutableListOf<Boolean>()
+            fixture.helper.launchPermissionRequest { results += it }
+            fixture.manager.emit(kCLAuthorizationStatusAuthorizedWhenInUse)
+            fixture.helper.launchPermissionRequest { results += it }
+            assertTrue(results.isEmpty())
+            assertEquals(1, fixture.manager.requests)
+            fixture.manager.emit(terminal)
+            fixture.manager.emit(terminal, modern = true)
+            assertEquals(listOf(false, false), results)
+            fixture.helper.getPermissionSnapshot {
+                assertEquals(if (terminal == kCLAuthorizationStatusRestricted) PermissionRequestOutcome.Restricted
+                    else PermissionRequestOutcome.Denied, it.details.lastRequest)
+            }
+            fixture.helper.dispose()
+        }
+    }
+
+    @Test
+    fun allowOnceAndUnresolvedDeferredUpgradeTimeOutWithoutInventingDenial() {
+        for (allowOnceExpires in listOf(false, true)) {
+            val fixture = BackgroundLocationFixture()
+            val results = mutableListOf<Boolean>()
+            fixture.helper.launchPermissionRequest { results += it }
+            fixture.manager.emit(kCLAuthorizationStatusAuthorizedWhenInUse)
+            if (allowOnceExpires) fixture.manager.emit(kCLAuthorizationStatusNotDetermined)
+            fixture.helper.getPermissionSnapshot { assertNull(it.details.lastRequest) }
+            assertTrue(results.isEmpty())
+            fixture.timeouts.single()()
+            fixture.timeouts.single()()
+            assertEquals(listOf(false), results)
+            assertEquals(1, fixture.cancelledTimers)
+            fixture.helper.getPermissionSnapshot { assertEquals(PermissionRequestOutcome.TimedOut, it.details.lastRequest) }
+            // A later Settings upgrade refreshes access, without a second callback for the expired request.
+            fixture.manager.status = kCLAuthorizationStatusAuthorizedAlways
+            fixture.helper.getPermissionSnapshot { assertTrue(it.status.isGranted) }
+            fixture.manager.emit(kCLAuthorizationStatusAuthorizedAlways)
+            assertEquals(listOf(false), results)
+            fixture.helper.dispose()
+        }
+    }
+
+    @Test
+    fun settingsRefreshSettlesPendingUpgradeAndCancelsTimerExactlyOnce() {
+        for (status in listOf(kCLAuthorizationStatusAuthorizedAlways, kCLAuthorizationStatusDenied)) {
+            val fixture = BackgroundLocationFixture()
+            val results = mutableListOf<Boolean>()
+            fixture.helper.launchPermissionRequest { results += it }
+            fixture.manager.emit(kCLAuthorizationStatusAuthorizedWhenInUse)
+            fixture.manager.status = status // Settings changed; no delegate event yet.
+            fixture.helper.onRefresh()
+            fixture.helper.getPermissionSnapshot { assertEquals(status == kCLAuthorizationStatusAuthorizedAlways, it.status.isGranted) }
+            assertEquals(listOf(status == kCLAuthorizationStatusAuthorizedAlways), results)
+            assertEquals(1, fixture.cancelledTimers)
+            fixture.timeouts.single()()
+            fixture.manager.emit(status, modern = true)
+            assertEquals(1, results.size)
+            fixture.helper.dispose()
+        }
+    }
+
+    @Test
+    fun timeoutRechecksAnUnreportedSettingsGrantBeforeReportingTimeout() {
+        val fixture = BackgroundLocationFixture()
+        val results = mutableListOf<Boolean>()
+        fixture.helper.launchPermissionRequest { results += it }
+        fixture.manager.emit(kCLAuthorizationStatusAuthorizedWhenInUse)
+        fixture.manager.status = kCLAuthorizationStatusAuthorizedAlways
+        fixture.timeouts.single()()
+        assertEquals(listOf(true), results)
+        fixture.helper.getPermissionSnapshot { assertEquals(PermissionRequestOutcome.Granted, it.details.lastRequest) }
+        fixture.helper.dispose()
     }
 
     @Test
@@ -499,7 +583,13 @@ private val unknownBackgroundAuthorization =
 private class BackgroundLocationFixture {
     val manager = ControlledBackgroundLocationManager()
     val dispatcher = ControlledBackgroundLocationDispatcher()
-    val helper = BackgroundLocationPermissionHelper({ manager }, dispatcher::dispatch)
+    val timeouts = mutableListOf<() -> Unit>()
+    var cancelledTimers = 0
+    val helper = BackgroundLocationPermissionHelper({ manager }, dispatcher::dispatch, scheduleTimeout = {
+        timeouts += it
+        val cancel: () -> Unit = { cancelledTimers++ }
+        cancel
+    })
 }
 
 internal class ControlledBackgroundLocationManager : BackgroundLocationPermissionManager {

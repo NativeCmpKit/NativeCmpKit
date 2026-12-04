@@ -2,7 +2,7 @@
 package io.github.apdelrahman1911.nativecmpkit.permissions
 
 /**
- * Mapping of a logical permission to one native grant. The four-argument constructor
+ * Mapping of a logical permission to its required native grants. The four-argument constructor
  * is retained for custom integrations. Use alwaysGranted=true to explicitly describe
  * a platform with no corresponding runtime gate, never an unregistered permission.
  */
@@ -11,7 +11,14 @@ class AndroidPermissionMapping(
     val minSdkVersion: Int = 0,
     val maxSdkVersion: Int = Int.MAX_VALUE,
     val alwaysGranted: Boolean = false,
-)
+) {
+    var additionalPermissions: List<String> = emptyList()
+        private set
+
+    constructor(permissionString: String, additionalPermissions: List<String>) : this(permissionString) {
+        this.additionalPermissions = additionalPermissions.toList()
+    }
+}
 
 object AndroidPermissionRegistry {
     private val lock = Any()
@@ -24,6 +31,7 @@ object AndroidPermissionRegistry {
         require(mapping.permissionString.isNotBlank() || mapping.alwaysGranted) {
             "An empty native mapping must explicitly set alwaysGranted=true"
         }
+        require(mapping.additionalPermissions.all { it.isNotBlank() }) { "Additional native grants must not be blank" }
         synchronized(lock) { mappings[permission] = mapping }
     }
 

@@ -20,7 +20,7 @@ class AndroidPermissionRequestTest {
         background to AndroidPermissionMapping(AndroidPermissionRequestPlan.BACKGROUND, minSdkVersion = 29),
         notRequired to AndroidPermissionMapping("", alwaysGranted = true),
     )
-    private fun plan(permissions: List<Permission>, sdk: Int) = AndroidPermissionRequestPlan(permissions, sdk, mappings::get)
+    private fun plan(permissions: List<Permission>, sdk: Int) = AndroidPermissionRequestPlan(permissions, sdk, mapping = mappings::get)
 
     @Test fun unknownIsDeniedButExplicitOrVersionedNoGateIsNotRequired() {
         val plan = plan(listOf(unknown, notRequired, storage), 33)
@@ -45,13 +45,13 @@ class AndroidPermissionRequestTest {
         assertEquals(PermissionAccess.Approximate, plan.snapshot(coarse, { it == AndroidPermissionRequestPlan.COARSE }, { false }).details.access)
     }
 
-    @Test fun approximateForegroundLeavesFineRequestabilityUnknownAndDoesNotRequireSettings() {
+    @Test fun approximateForegroundRemainsRequestableAndDoesNotRequireSettings() {
         val plan = plan(listOf(fine, coarse), 34)
         val approximate = plan.snapshot(fine, { it == AndroidPermissionRequestPlan.COARSE }, { false })
         assertEquals(PermissionStatus.Denied(false), approximate.status)
         assertEquals(PermissionAvailability.Available, approximate.details.availability)
         assertEquals(PermissionAccess.Approximate, approximate.details.access)
-        assertEquals(PermissionRequestability.Unknown, approximate.details.requestability)
+        assertEquals(PermissionRequestability.Requestable, approximate.details.requestability)
         assertNull(approximate.details.capability)
         assertNull(approximate.details.lastRequest)
 
@@ -69,6 +69,30 @@ class AndroidPermissionRequestTest {
         val snapshot = plan.snapshot(image, { it == android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED }, { false })
         assertFalse(snapshot.status.isGranted)
         assertEquals(PermissionAccess.Limited, snapshot.details.access)
+    }
+
+    @Test fun visualMediaRequestsExplicitlyOptIntoPartialAccessOnAndroid14AndLater() {
+        val images = android.Manifest.permission.READ_MEDIA_IMAGES
+        val videos = android.Manifest.permission.READ_MEDIA_VIDEO
+        val selected = android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+        val image = Permission("images")
+        val video = Permission("videos")
+        for (sdk in listOf(33, 34, 35, 37)) {
+            val plan = AndroidPermissionRequestPlan(listOf(image, video, image), sdk) {
+                AndroidPermissionMapping(if (it == image) images else videos)
+            }
+            val expected = listOf(images, videos) + if (sdk >= 34) listOf(selected) else emptyList()
+            assertEquals(expected, plan.foregroundPermissions { false })
+            assertEquals(expected, plan.foregroundPermissions { it == selected })
+            assertEquals(mapOf(image to false, video to false), plan.results { it == selected })
+            for (permission in listOf(image, video)) {
+                val partial = plan.snapshot(permission, { it == selected }, { false })
+                assertEquals(if (sdk >= 34) PermissionAccess.Limited else PermissionAccess.None, partial.details.access)
+                val full = plan.snapshot(permission, { true }, { false })
+                assertEquals(PermissionAccess.Full, full.details.access)
+                assertTrue(full.status.isGranted) // Full grants may also hold SELECTED.
+            }
+        }
     }
 
     @Test fun android29BackgroundIsSeparateAndRequiresForeground() {

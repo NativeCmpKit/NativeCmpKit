@@ -1,4 +1,4 @@
-@file:OptIn(io.github.apdelrahman1911.nativecmpkit.permissions.ExperimentalPermissionsApi::class)
+@file:OptIn(io.github.apdelrahman1911.nativecmpkit.permissions.ExperimentalPermissionsApi::class, kotlinx.cinterop.ExperimentalForeignApi::class)
 
 package io.github.apdelrahman1911.nativecmpkit.permissions.helper
 
@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Composition
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Recomposer
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.Lifecycle
@@ -30,6 +31,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
+import platform.Foundation.NSDate
+import platform.Foundation.NSRunLoop
+import platform.Foundation.dateWithTimeIntervalSinceNow
+import platform.Foundation.runUntilDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -290,6 +295,8 @@ class NotificationPermissionBatchTest {
 private class BatchComposition(scope: CoroutineScope) {
     private val frameClock = BroadcastFrameClock()
     private var frameTime = 0L
+    private val generation = mutableStateOf(0)
+    private var committed = -1
     private val compositionJob = SupervisorJob()
     private val compositionScope = CoroutineScope(scope.coroutineContext + compositionJob + frameClock)
     private val recomposer = Recomposer(compositionScope.coroutineContext)
@@ -301,15 +308,22 @@ private class BatchComposition(scope: CoroutineScope) {
         override val lifecycle = LifecycleRegistry(this).apply { currentState = Lifecycle.State.CREATED }
     }
     fun setContent(content: @Composable () -> Unit) {
-        composition.setContent { CompositionLocalProvider(LocalLifecycleOwner provides lifecycleOwner) { content() } }
+        composition.setContent {
+            val current = generation.value
+            CompositionLocalProvider(LocalLifecycleOwner provides lifecycleOwner) { content() }
+            SideEffect { committed = current }
+        }
     }
     suspend fun recompose() {
         withTimeout(5_000) {
-            Snapshot.sendApplyNotifications()
-            yield()
-            frameClock.sendFrame(++frameTime)
-            yield()
-            recomposer.awaitIdle()
+            generation.value++
+            do {
+                Snapshot.sendApplyNotifications()
+                yield()
+                if (frameClock.hasAwaiters) frameClock.sendFrame(++frameTime)
+                yield()
+                NSRunLoop.mainRunLoop.runUntilDate(NSDate.dateWithTimeIntervalSinceNow(0.001))
+            } while (committed != generation.value || recomposer.hasPendingWork)
         }
     }
     fun disposeContent() = composition.dispose()

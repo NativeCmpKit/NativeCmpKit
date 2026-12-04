@@ -60,7 +60,8 @@ internal class MutablePermissionStateImpl(
     private val activity: Activity,
     private val onPermissionResult: (Boolean) -> Unit,
 ) : MutablePermissionState, PermissionDetailsProvider {
-    private fun plan() = AndroidPermissionRequestPlan(listOf(permission), Build.VERSION.SDK_INT)
+    private val observation = AndroidPermissionObservation(context)
+    private fun plan() = observation.plan(listOf(permission))
     private fun snapshot() = plan().snapshot(permission, context::checkPermission, activity::shouldShowRationale)
     private val initial = snapshot()
     override var status: PermissionStatus by mutableStateOf(initial.status)
@@ -72,6 +73,7 @@ internal class MutablePermissionStateImpl(
         granted = context::checkPermission,
         launchNative = { launcher?.launch(it) ?: error("ActivityResultLauncher cannot be null") },
         beforeResult = ::refreshPermissionStatus,
+        recordNativeResult = observation::record,
     )
 
     override fun launchPermissionRequest() {
@@ -89,6 +91,7 @@ internal class MutablePermissionStateImpl(
         permissionDetails = permissionDetails.copy(lastRequest = when {
             permissionDetails.availability == PermissionAvailability.NotRequired -> PermissionRequestOutcome.NotRequired
             permissionDetails.availability == PermissionAvailability.Unsupported -> PermissionRequestOutcome.Unsupported
+            permissionDetails.requestability == PermissionRequestability.ConfigurationError -> PermissionRequestOutcome.ConfigurationError
             granted -> PermissionRequestOutcome.Granted
             permissionDetails.requestability == PermissionRequestability.PrerequisiteRequired -> PermissionRequestOutcome.RequiresForeground
             permissionDetails.requestability == PermissionRequestability.SettingsOnly -> PermissionRequestOutcome.RequiresSettings

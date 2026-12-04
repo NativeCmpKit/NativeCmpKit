@@ -50,7 +50,13 @@ internal class BackgroundLocationPermissionHelper(
                     )
                 ) {
                     val cancelTimeout = scheduleTimeout {
-                        complete(request, false, PermissionRequestOutcome.TimedOut)
+                        dispatch timeout@ {
+                            if (disposed || pendingRequest !== request) return@timeout
+                            // A Settings change may be observable before its delegate callback.
+                            val current = authorization(currentManager.authorizationStatus())
+                            if (backgroundLocationIsTerminal(current)) resolve(request, current)
+                            else complete(request, false, PermissionRequestOutcome.TimedOut)
+                        }
                     }
                     if (pendingRequest === request) {
                         request.cancelTimeout = cancelTimeout
@@ -76,13 +82,32 @@ internal class BackgroundLocationPermissionHelper(
         dispatch {
             if (disposed) return@dispatch
             val current = getManager()
-            val snapshot = snapshot(current.authorizationStatus())
-            onResult(snapshot.copy(details = snapshot.details.copy(lastRequest = outcome)))
+            val status = current.authorizationStatus()
+            // Foreground/Settings refresh can settle an active upgrade even if the
+            // corresponding delegate notification has not arrived. WhenInUse never does.
+            pendingRequest?.let { request ->
+                if (request.initial != null && backgroundLocationIsTerminal(authorization(status))) {
+                    resolve(request, authorization(status))
+                }
+            }
+            if (!disposed) {
+                val snapshot = snapshot(current.authorizationStatus())
+                onResult(snapshot.copy(details = snapshot.details.copy(lastRequest = outcome)))
+            }
         }
     }
 
     private fun snapshot(status: CLAuthorizationStatus) =
         backgroundLocationSnapshot(authorization(status))
+
+    override fun onRefresh() {
+        dispatch {
+            if (disposed) return@dispatch
+            val request = pendingRequest ?: return@dispatch
+            val current = manager?.authorizationStatus()?.let(::authorization) ?: return@dispatch
+            if (request.initial != null && backgroundLocationIsTerminal(current)) resolve(request, current)
+        }
+    }
 
     override fun dispose() {
         dispatch {
@@ -119,10 +144,18 @@ internal class BackgroundLocationPermissionHelper(
             // Confirm its payload still describes the manager before consuming this request.
             val currentManager = checkNotNull(manager)
             if (status != currentManager.authorizationStatus()) return@dispatch
-            if (!backgroundLocationIsTerminal(checkNotNull(request.initial), authorization(status))) return@dispatch
-            val granted = snapshot(status).status.isGranted
-            complete(request, granted, if (granted) PermissionRequestOutcome.Granted else PermissionRequestOutcome.Denied)
+            val current = authorization(status)
+            if (backgroundLocationIsTerminal(current)) resolve(request, current)
         }
+    }
+
+    private fun resolve(request: BackgroundLocationPermissionRequest, current: BackgroundLocationAuthorization) {
+        val granted = current == BackgroundLocationAuthorization.Always
+        complete(request, granted, when (current) {
+            BackgroundLocationAuthorization.Always -> PermissionRequestOutcome.Granted
+            BackgroundLocationAuthorization.Restricted -> PermissionRequestOutcome.Restricted
+            else -> PermissionRequestOutcome.Denied
+        })
     }
 
     private fun complete(

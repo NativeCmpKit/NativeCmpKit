@@ -9,8 +9,13 @@ enum class PermissionAvailability { Available, NotRequired, Unsupported, Unknown
 enum class PermissionAccess { Unknown, None, Full, Limited, Approximate, WriteOnly, Provisional, Ephemeral }
 
 enum class PermissionRequestability {
-    Unknown, Requestable, SettingsOnly, Restricted, PrerequisiteRequired, NotRequired, Unsupported
+    Unknown, Requestable, SettingsOnly, Restricted, PrerequisiteRequired, NotRequired, Unsupported, ConfigurationError
 }
+
+/** Native request results observed by this library, persisted on Android per permission.
+ * Unknown includes never asked and requests made outside this library; it is not a denial.
+ */
+enum class PermissionRequestHistory { Unknown, Granted, Denied }
 
 /** Result of the last explicit request. A timeout/error is deliberately not a denial. */
 enum class PermissionRequestOutcome {
@@ -33,6 +38,11 @@ data class PermissionDetails(
     val requestability: PermissionRequestability = PermissionRequestability.Unknown,
     val lastRequest: PermissionRequestOutcome? = null,
     val capability: String? = null,
+    /** Android location declarations missing from the installed manifest; null means not observed. */
+    val missingManifestPermissions: List<String>? = null,
+    /** Independent of runtime authorization; false means the system Location switch is off. */
+    val locationServicesEnabled: Boolean? = null,
+    val requestHistory: PermissionRequestHistory = PermissionRequestHistory.Unknown,
 )
 
 /** Optional contract; existing third-party [PermissionState] implementations remain valid. */
