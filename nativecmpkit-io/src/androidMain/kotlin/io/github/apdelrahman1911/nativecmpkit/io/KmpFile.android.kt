@@ -2,11 +2,13 @@
 package io.github.apdelrahman1911.nativecmpkit.io
 
 import android.content.ContentResolver
+import android.database.Cursor
 import android.net.Uri
-import android.provider.OpenableColumns
+import android.os.Build
 import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
+import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
-import androidx.documentfile.provider.DocumentFile
 import io.github.apdelrahman1911.nativecmpkit.core.PlatformContext
 import java.io.File
 import java.io.FileNotFoundException
@@ -19,13 +21,10 @@ actual class KmpFile(
     actual companion object
 }
 
-actual fun KmpFile.exists(context: PlatformContext): Boolean =
-    try {
-        if (uri.scheme == ContentResolver.SCHEME_FILE) uri.path?.let(::File)?.exists() == true
-        else context.contentResolver.query(metadataUri(context), null, null, null, null)?.use { it.moveToFirst() } == true
-    } catch (e: Exception) {
-        false
-    }
+actual fun KmpFile.exists(context: PlatformContext): Boolean {
+    if (uri.scheme == ContentResolver.SCHEME_FILE) return uri.path?.let(::File)?.exists() == true
+    return queryMetadata(context, metadataUri(), null) { it.moveToFirst() } == true
+}
 
 /**
  * Reads the content of the file as a byte array
@@ -47,7 +46,7 @@ internal fun InputStream.readAndClose(): ByteArray = use { it.readBytes() }
 
 actual fun KmpFile.getName(context: PlatformContext): String? {
     if (uri.scheme == ContentResolver.SCHEME_FILE) return uri.path?.let(::File)?.name
-    return documentFile(context)?.name
+    return queryString(context, OpenableColumns.DISPLAY_NAME)
 }
 
 /** A `content:` URI has no file system path, so only `file:` URIs have one. */
@@ -66,33 +65,25 @@ actual fun KmpFile.getSize(context: PlatformContext): Long? = when (uri.scheme) 
     else -> if (isDirectory(context)) null else queryProviderSize(context)
 }
 
-/** Asks the provider; a provider may not know the size, or may refuse the query. */
 private fun KmpFile.queryProviderSize(context: PlatformContext): Long? =
-    try {
-        context.contentResolver.query(metadataUri(context), arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
-            val column = cursor.getColumnIndex(OpenableColumns.SIZE)
-            if (column >= 0 && cursor.moveToFirst() && !cursor.isNull(column)) cursor.getLong(column) else null
-        }
-    } catch (e: SecurityException) {
-        null
-    } catch (e: IllegalArgumentException) {
-        null
+    queryMetadata(context, metadataUri(), arrayOf(OpenableColumns.SIZE)) { cursor ->
+        val column = cursor.getColumnIndex(OpenableColumns.SIZE)
+        if (column >= 0 && cursor.moveToFirst() && !cursor.isNull(column)) cursor.getLong(column) else null
     }
 
 actual fun KmpFile.getMimeType(context: PlatformContext): String? {
-    val providerType = if (uri.scheme == ContentResolver.SCHEME_CONTENT) {
-        try {
-            context.contentResolver.getType(metadataUri(context))
-        } catch (_: SecurityException) {
-            null
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-    } else {
-        null
-    }
+    val providerType = if (uri.scheme == ContentResolver.SCHEME_CONTENT) providerMimeType(context) else null
     return providerType ?: mimeTypeFromName(context)
 }
+
+private fun KmpFile.providerMimeType(context: PlatformContext): String? =
+    if (isDocumentsReference(context)) {
+        // A document query enforces the grant. getType can expose an anonymous MIME type
+        // even when the caller can no longer access the document.
+        queryString(context, Document.COLUMN_MIME_TYPE)
+    } else {
+        providerMetadataOrNull { context.contentResolver.getType(uri) }
+    }
 
 private fun KmpFile.mimeTypeFromName(context: PlatformContext): String? {
     val name = if (uri.scheme == ContentResolver.SCHEME_FILE) uri.lastPathSegment else getName(context)
@@ -100,44 +91,80 @@ private fun KmpFile.mimeTypeFromName(context: PlatformContext): String? {
     return extension?.takeIf { it.isNotEmpty() }?.let { MimeTypeMap.getSingleton().getMimeTypeFromExtension(it) }
 }
 
+private fun KmpFile.queryString(context: PlatformContext, columnName: String): String? =
+    queryMetadata(context, metadataUri(), arrayOf(columnName)) { cursor ->
+        val column = cursor.getColumnIndex(columnName)
+        if (column >= 0 && cursor.moveToFirst()) cursor.getString(column) else null
+    }
+
 private const val PATH_SEPARATOR = "/"
 
 private val FILE_REFERENCE_SCHEMES = setOf(ContentResolver.SCHEME_CONTENT, ContentResolver.SCHEME_FILE)
 
 actual fun KmpFile.isDirectory(context: PlatformContext): Boolean {
     if (uri.scheme == ContentResolver.SCHEME_FILE) return uri.path?.let(::File)?.isDirectory == true
-    return try {
-        if (DocumentsContract.isDocumentUri(context, uri) || DocumentsContract.isTreeUri(uri)) {
-            documentFile(context)?.isDirectory == true
-        } else {
-            // Openable providers (including FileProvider) need not implement the
-            // DocumentsProvider-only mime_type query used by DocumentFile.
-            // Their MIME contract is ContentResolver.getType, not that column.
-            context.contentResolver.getType(uri) == DocumentsContract.Document.MIME_TYPE_DIR
+    return providerMimeType(context) == Document.MIME_TYPE_DIR
+}
+
+private fun KmpFile.isDocumentsReference(context: PlatformContext): Boolean =
+    uri.scheme == ContentResolver.SCHEME_CONTENT &&
+        (DocumentsContract.isTreeUri(uri) || DocumentsContract.isDocumentUri(context, uri))
+
+/** Normalize only a bare tree. A descendant already carries both the grant and its own ID. */
+private fun KmpFile.metadataUri(): Uri =
+    if (uri.scheme == ContentResolver.SCHEME_CONTENT &&
+        DocumentsContract.isTreeUri(uri) && uri.pathSegments.size == 2
+    ) {
+        DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
+    } else {
+        uri
+    }
+
+/** Returns an empty list for an empty directory, or null when its tree cannot be queried. */
+internal fun KmpFile.listTreeChildren(context: PlatformContext): List<KmpFile>? {
+    if (uri.scheme != ContentResolver.SCHEME_CONTENT || !DocumentsContract.isTreeUri(uri)) return null
+    val directory = metadataUri()
+    val segments = directory.pathSegments
+    if (segments.size != 4 || segments[2] != "document") return null
+    val children = DocumentsContract.buildChildDocumentsUriUsingTree(directory, DocumentsContract.getDocumentId(directory))
+    return queryMetadata(context, children, arrayOf(Document.COLUMN_DOCUMENT_ID)) { cursor ->
+        val column = cursor.getColumnIndex(Document.COLUMN_DOCUMENT_ID)
+        if (column < 0) return@queryMetadata null
+        buildList {
+            while (cursor.moveToNext()) {
+                val id = cursor.getString(column)?.takeIf { it.isNotEmpty() } ?: return@queryMetadata null
+                add(KmpFile(DocumentsContract.buildDocumentUriUsingTree(directory, id)))
+            }
         }
-    } catch (_: SecurityException) {
-        false
-    } catch (_: IllegalArgumentException) {
-        false
     }
 }
 
-/** Keep the original tree URI/grant, but query the document represented by that tree. */
-private fun KmpFile.documentFile(context: PlatformContext): DocumentFile? = try {
-    when {
-        // A child /tree/root/document/child is both a tree and a document URI. Do not
-        // turn it back into the tree root (fromTreeUri does exactly that).
-        DocumentsContract.isDocumentUri(context, uri) -> DocumentFile.fromSingleUri(context, uri)
-        DocumentsContract.isTreeUri(uri) && uri.pathSegments.size == 2 -> DocumentFile.fromTreeUri(context, uri)
-        else -> DocumentFile.fromSingleUri(context, uri)
+private inline fun <T> queryMetadata(
+    context: PlatformContext,
+    uri: Uri,
+    projection: Array<String>?,
+    read: (Cursor) -> T,
+): T? = providerMetadataOrNull {
+    val resolver = context.contentResolver
+    val cursor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        resolver.query(uri, projection, null, null)
+    } else {
+        resolver.query(uri, projection, null, null, null)
     }
+    cursor?.use(read)
+}
+
+private inline fun <T> providerMetadataOrNull(read: () -> T?): T? = try {
+    read()
 } catch (_: SecurityException) {
     null
 } catch (_: IllegalArgumentException) {
     null
+} catch (_: FileNotFoundException) {
+    null
+} catch (_: UnsupportedOperationException) {
+    null
 }
-
-private fun KmpFile.metadataUri(context: PlatformContext): Uri = documentFile(context)?.uri ?: uri
 
 /**
  * Converts this [Uri] to a [KmpFile].

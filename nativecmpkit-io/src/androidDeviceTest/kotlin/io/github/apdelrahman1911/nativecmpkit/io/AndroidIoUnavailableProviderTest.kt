@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.os.Looper
 import android.os.Process
 import android.os.UserHandle
+import android.provider.DocumentsContract.Document
 import android.net.Uri
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -87,6 +88,10 @@ class AndroidIoUnavailableProviderTest {
             witness = null // The acknowledged real Binder death method has already unbound its witness.
             assertEquals(runnerPid, Process.myPid(), "Never kill the reporter or the surviving main control process")
 
+            // Only the disabled, identity-checked authority is probed here; a non-null client fails and is closed.
+            assertNull(context.contentResolver.acquireUnstableContentProviderClient(AndroidIoProviderContract.AUTHORITY)?.use {
+                "Unexpected provider client after acknowledged component disable and Binder death"
+            })
             // BEGIN OWNED UNAVAILABLE WINDOW: no stats/reset/revoke, cursor, PFD or provider-client acquisition here.
             assertOwnedAuthorityAbsent()
             var windowFailure: Throwable? = null
@@ -94,9 +99,12 @@ class AndroidIoUnavailableProviderTest {
                 assertStillGranted(bookmark, root, child)
                 for (reference in listOf(root, child)) {
                     assertFalse(reference.exists(context)); assertFalse(reference.isDirectory(context))
+                    assertFalse(reference.isFile(context))
                     assertNull(reference.getName(context)); assertNull(reference.getSize(context))
+                    assertNull(reference.getMimeType(context))
                     assertNull(reference.getPath(context))
                 }
+                assertNull(root.listTreeChildren(context))
                 assertEquals(AndroidIoProviderContract.tree.toString(), root.toUriString())
                 assertEquals(AndroidIoProviderContract.child(CHILD_ID).toString(), child.toUriString())
                 assertQualifiedAbsence(child) { child.readByteArray(context); fail("Unavailable public read unexpectedly returned bytes") }
@@ -128,6 +136,12 @@ class AndroidIoUnavailableProviderTest {
             restored = true; leaseToken = null
             assertOwnedAuthorityPresent()
             assertStillGranted(bookmark, root, child)
+            val restoredRoot = assertNotNull(KmpFile.fromBookmark(bookmark, context))
+            assertTrue(restoredRoot.exists(context))
+            assertTrue(restoredRoot.isDirectory(context))
+            assertEquals(AndroidIoProviderContract.ROOT_NAME, restoredRoot.getName(context))
+            assertEquals(Document.MIME_TYPE_DIR, restoredRoot.getMimeType(context))
+            assertTrue(assertNotNull(restoredRoot.listTreeChildren(context)).any { it.uri == child.uri })
             // Only a bounded restoration/setup witness, not a replay of accepted provider-death or Coil methods.
             assertContentEquals(AndroidIoProviderContract.bytes(CHILD_ID), child.readByteArray(context))
             assertQuiescent(control)

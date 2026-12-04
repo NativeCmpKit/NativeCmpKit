@@ -3,6 +3,7 @@ package io.github.apdelrahman1911.nativecmpkit.permissions
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ContentResolver
+import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.ContactsContract
@@ -40,15 +41,7 @@ actual fun rememberContactPickerLauncher(onResult: (ContactPickerResult) -> Unit
         }
         readingContact.value = true
         scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                try {
-                    val canReadContacts = context.checkSelfPermission(Manifest.permission.READ_CONTACTS) ==
-                        PackageManager.PERMISSION_GRANTED
-                    ContactPickerResult.Success(readPickedContact(context.contentResolver, uri, canReadContacts))
-                } catch (failure: Exception) {
-                    ContactPickerResult.Error("Could not read the selected contact", failure)
-                }
-            }
+            val result = withContext(Dispatchers.IO) { readContactPickerResult(context, uri) }
             readingContact.value = false
             callback(result)
         }
@@ -73,6 +66,14 @@ actual fun rememberContactPickerLauncher(onResult: (ContactPickerResult) -> Unit
             }
         }
     }
+}
+
+internal fun readContactPickerResult(context: Context, uri: Uri): ContactPickerResult = try {
+    val canReadContacts = context.checkSelfPermission(Manifest.permission.READ_CONTACTS) ==
+        PackageManager.PERMISSION_GRANTED
+    ContactPickerResult.Success(readPickedContact(context.contentResolver, uri, canReadContacts))
+} catch (failure: Exception) {
+    ContactPickerResult.Error("Could not read the selected contact", failure)
 }
 
 internal fun readPickedContact(resolver: ContentResolver, uri: Uri, canReadContacts: Boolean): PickedContact {

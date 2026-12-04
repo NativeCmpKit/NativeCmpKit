@@ -29,28 +29,27 @@ internal class SampleImageWorkQueue(
 
 internal val sampleImageWork = SampleImageWorkQueue()
 
-internal suspend fun prepareSampleImage(file: KmpFile, circleCrop: Boolean): ByteArray =
-    sampleImageWork.run {
-        val bytes = try {
-            file.readByteArray(maxBytes = MAX_SAMPLE_IMAGE_BYTES)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            throw SampleImageException("The image could not be read. Check file access and the 8 MiB limit.", failure)
-        }
-        if (bytes.isEmpty()) throw SampleImageException("The selected image is empty.")
-        currentCoroutineContext().ensureActive()
-        val prepared = try {
-            encodeSampleImage(bytes, circleCrop)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: SampleImageException) {
-            throw failure
-        } catch (failure: Exception) {
-            throw SampleImageException("The image is corrupt or unsupported.", failure)
-        }
-        prepared.also {
-            currentCoroutineContext().ensureActive()
-            if (it.isEmpty()) throw SampleImageException("The image could not be encoded.")
-        }
+internal suspend fun prepareSampleImage(file: KmpFile, circleCrop: Boolean): ByteArray {
+    val bytes = try {
+        file.readByteArray(maxBytes = MAX_SAMPLE_IMAGE_BYTES)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        throw SampleImageException("The image could not be read. Check file access and the 8 MiB limit.", failure)
     }
+    if (bytes.isEmpty()) throw SampleImageException("The selected image is empty.")
+    currentCoroutineContext().ensureActive()
+    val prepared = try {
+        encodeSampleImage(bytes, circleCrop)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: SampleImageException) {
+        throw failure
+    } catch (failure: Exception) {
+        throw SampleImageException("The image is corrupt or unsupported.", failure)
+    }
+    return prepared.also {
+        currentCoroutineContext().ensureActive()
+        if (it.isEmpty()) throw SampleImageException("The image could not be encoded.")
+    }
+}

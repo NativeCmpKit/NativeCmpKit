@@ -19,8 +19,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.UIKitView
@@ -28,6 +30,7 @@ import io.github.apdelrahman1911.nativecmpkit.ui.internal.requireOwnedApplicatio
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.runApplicationUiTest
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.sameNativeObject
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.waitForNative
+import io.github.apdelrahman1911.nativecmpkit.ui.utils.isIOS26OrAbove
 import kotlinx.cinterop.useContents
 import platform.UIKit.UINavigationBar
 import platform.UIKit.UITextField
@@ -47,13 +50,16 @@ class NativeBarScrollAndKeyboardTest {
         val root = runOnIdle { checkNotNull(requireOwnedApplicationWindow().rootViewController).view }
         setContent {
             MaterialTheme {
+                val scrollState = rememberScrollState()
+                val behavior = TopAppBarDefaults.pinnedScrollBehavior(scrollableState = scrollState)
                 AdaptiveScaffold(contentWindowInsets = insets) { outer ->
                     AdaptiveScaffold(
-                        modifier = Modifier.padding(outer),
+                        modifier = Modifier.padding(outer).nestedScroll(behavior.nestedScrollConnection),
                         contentWindowInsets = insets,
-                        topBar = { AdaptiveTopBar(title = {}, iosTitle = "Inbox", windowInsets = insets) },
+                        topBar = {
+                            AdaptiveTopBar(iosTitle = "Inbox", windowInsets = insets, scrollBehavior = behavior)
+                        },
                     ) { inner ->
-                        val scrollState = rememberScrollState()
                         val keyboardInset = WindowInsets.ime.getBottom(LocalDensity.current)
                         SideEffect {
                             scroll = scrollState
@@ -77,15 +83,18 @@ class NativeBarScrollAndKeyboardTest {
             assertNotNull(root.navigationBar())
         }
         val top = runOnIdle { bar.convertRect(bar.bounds, toView = root).useContents { origin.y } }
+        fun appearanceMatchesScroll(scrolled: Boolean) =
+            isIOS26OrAbove() || (bar.standardAppearance.backgroundEffect != null) == scrolled
+        waitForNative { appearanceMatchesScroll(scrolled = false) }
         try {
             runOnIdle { scroll.dispatchRawDelta(160f) }
-            waitForNative { scroll.value > 0 && sameNativeObject(bar.window, root.window) }
+            waitForNative { scroll.value > 0 && appearanceMatchesScroll(scrolled = true) && sameNativeObject(bar.window, root.window) }
             runOnIdle {
                 assertTrue(sameNativeObject(bar, root.navigationBar()))
                 assertEquals(top, bar.convertRect(bar.bounds, toView = root).useContents { origin.y }, 1.0)
                 scroll.dispatchRawDelta(-scroll.value.toFloat())
             }
-            waitForNative { scroll.value == 0 }
+            waitForNative { scroll.value == 0 && appearanceMatchesScroll(scrolled = false) }
             runOnIdle { assertTrue(field.becomeFirstResponder()) }
             waitForNative { field.isFirstResponder() && imeBottom > 0 }
             runOnIdle {

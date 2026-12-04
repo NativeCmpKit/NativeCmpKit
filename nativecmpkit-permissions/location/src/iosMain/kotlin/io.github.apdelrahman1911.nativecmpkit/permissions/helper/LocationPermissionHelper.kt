@@ -45,7 +45,7 @@ internal class LocationPermissionHelper(
                 val currentManager = getManager()
                 if (disposed || pendingRequest !== request) return@dispatch
                 val status = currentManager.authorizationStatus()
-                request.initial = authorization(status)
+                request.initial = foregroundLocationAuthorization(status)
                 val snapshot = snapshot(currentManager, status)
                 if (!snapshot.status.isGranted && snapshot.details.requestability in setOf(
                         PermissionRequestability.Requestable, PermissionRequestability.Unknown,
@@ -84,7 +84,7 @@ internal class LocationPermissionHelper(
     }
 
     private fun snapshot(manager: LocationPermissionManager, status: CLAuthorizationStatus) =
-        foregroundLocationSnapshot(authorization(status), manager.hasPreciseAccuracy(), requirePrecise)
+        foregroundLocationSnapshot(foregroundLocationAuthorization(status), manager.hasPreciseAccuracy(), requirePrecise)
 
     override fun dispose() {
         dispatch {
@@ -121,7 +121,7 @@ internal class LocationPermissionHelper(
             // Confirm its payload still describes the manager before consuming this request.
             val currentManager = checkNotNull(manager)
             if (status != currentManager.authorizationStatus()) return@dispatch
-            if (!foregroundLocationIsTerminal(authorization(status))) return@dispatch
+            if (!foregroundLocationIsTerminal(foregroundLocationAuthorization(status))) return@dispatch
             val granted = snapshot(currentManager, status).status.isGranted
             complete(request, granted, if (granted) PermissionRequestOutcome.Granted else PermissionRequestOutcome.Denied)
         }
@@ -151,16 +151,22 @@ internal class LocationPermissionHelper(
         }
         firstFailure?.let { throw it }
     }
-
-    private fun authorization(status: CLAuthorizationStatus) = when (status) {
-        kCLAuthorizationStatusAuthorizedAlways -> ForegroundLocationAuthorization.Always
-        kCLAuthorizationStatusAuthorizedWhenInUse -> ForegroundLocationAuthorization.WhenInUse
-        kCLAuthorizationStatusNotDetermined -> ForegroundLocationAuthorization.NotDetermined
-        kCLAuthorizationStatusDenied -> ForegroundLocationAuthorization.Denied
-        kCLAuthorizationStatusRestricted -> ForegroundLocationAuthorization.Restricted
-        else -> ForegroundLocationAuthorization.Unknown
-    }
 }
+
+internal fun foregroundLocationAuthorization(status: CLAuthorizationStatus) = when (status) {
+    kCLAuthorizationStatusAuthorizedAlways -> ForegroundLocationAuthorization.Always
+    kCLAuthorizationStatusAuthorizedWhenInUse -> ForegroundLocationAuthorization.WhenInUse
+    kCLAuthorizationStatusNotDetermined -> ForegroundLocationAuthorization.NotDetermined
+    kCLAuthorizationStatusDenied -> ForegroundLocationAuthorization.Denied
+    kCLAuthorizationStatusRestricted -> ForegroundLocationAuthorization.Restricted
+    else -> ForegroundLocationAuthorization.Unknown
+}
+
+internal fun supportsTemporaryLocationAccuracy(): Boolean =
+    (UIDevice.currentDevice.systemVersion.substringBefore('.').toIntOrNull() ?: 0) >= 14
+
+internal fun CLLocationManager.hasFullLocationAccuracy(): Boolean =
+    accuracyAuthorization == CLAccuracyAuthorization.CLAccuracyAuthorizationFullAccuracy
 
 internal interface LocationPermissionManager {
     var delegate: CLLocationManagerDelegateProtocol?
@@ -180,10 +186,8 @@ private class NativeLocationPermissionManager : LocationPermissionManager {
 
     override fun requestAuthorization() = manager.requestWhenInUseAuthorization()
 
-    override fun hasPreciseAccuracy(): Boolean {
-        val major = UIDevice.currentDevice.systemVersion.substringBefore('.').toIntOrNull() ?: 0
-        return major < 14 || manager.accuracyAuthorization == CLAccuracyAuthorization.CLAccuracyAuthorizationFullAccuracy
-    }
+    override fun hasPreciseAccuracy(): Boolean =
+        !supportsTemporaryLocationAccuracy() || manager.hasFullLocationAccuracy()
 }
 
 private class LocationPermissionRequest(val callbacks: MutableList<(Boolean) -> Unit>) {

@@ -9,7 +9,7 @@ import android.os.Bundle
 import android.os.DeadObjectException
 import android.os.Looper
 import android.os.Process
-import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
 import android.provider.OpenableColumns
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -73,11 +73,12 @@ class AndroidIoProviderLifecycleTest {
         assertEquals("bookmark.txt", child.getName(context))
         assertEquals(AndroidIoProviderContract.bytes("bookmark.txt").size.toLong(), child.getSize(context))
         assertNull(child.getPath(context)); assertEquals(AndroidIoProviderContract.child("bookmark.txt").toString(), child.toUriString())
-        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(AndroidIoProviderContract.tree, AndroidIoProviderContract.ROOT)
-        val ids = assertNotNull(context.contentResolver.query(childrenUri, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID), null, null, null)).use { cursor ->
-            buildSet { while (cursor.moveToNext()) add(cursor.getString(0)) }
-        }
-        assertEquals(setOf("bookmark.txt", "decoder.bin", "cancel.bin", "survivor.bin"), ids)
+        val children = assertNotNull(root.listTreeChildren(context))
+        val expectedChildren = listOf("bookmark.txt", "decoder.bin", "cancel.bin", "survivor.bin")
+            .map(AndroidIoProviderContract::child)
+        assertEquals(expectedChildren.toSet(), children.map { it.uri }.toSet())
+        assertEquals(expectedChildren.size, children.size)
+        assertEquals(0, stats(control, "bookmark.txt").getInt("opens"))
         runBlocking(Dispatchers.IO) { assertContentEquals(AndroidIoProviderContract.bytes("bookmark.txt"), child.readByteArray(context)) }
         waitUntil { stats(control, "bookmark.txt").getInt("closes") == 1 }
         control.request("revoke")
@@ -85,8 +86,11 @@ class AndroidIoProviderLifecycleTest {
         assertNull(KmpFile.fromBookmark(bookmark, context))
         for (reference in listOf(root, child)) {
             assertFalse(reference.exists(context)); assertFalse(reference.isDirectory(context))
+            assertFalse(reference.isFile(context))
             assertNull(reference.getName(context)); assertNull(reference.getSize(context))
+            assertNull(reference.getMimeType(context))
         }
+        assertNull(root.listTreeChildren(context))
         runBlocking(Dispatchers.IO) { assertFailsWith<SecurityException> { child.readByteArray(context) } }
         assertEquals(1, stats(control, "bookmark.txt").getInt("opens"), "Denied read must not reach the real provider's open")
         assertEquals(1, stats(control, "bookmark.txt").getInt("closes"))
@@ -211,6 +215,10 @@ class AndroidIoProviderLifecycleTest {
         assertTrue(result.getBoolean("readGranted")); assertFalse(result.getBoolean("writeGranted"))
         assertTrue(result.getBoolean("exists")); assertTrue(result.getBoolean("directory"))
         assertEquals(AndroidIoProviderContract.ROOT_NAME, result.getString("name"))
+        assertEquals(Document.MIME_TYPE_DIR, result.getString("mimeType"))
+        assertEquals(listOf("bookmark.txt", "decoder.bin", "cancel.bin", "survivor.bin")
+            .map { AndroidIoProviderContract.child(it).toString() }.sorted(),
+            assertNotNull(result.getStringArrayList("children")).sorted())
         assertEquals(AndroidIoProviderContract.tree.toString(), result.getString("uri"))
         assertNull(result.getString("readError")); assertEquals(AndroidIoProviderContract.bytes("bookmark.txt").size, result.getInt("bytes"))
         val expected = MessageDigest.getInstance("SHA-256").digest(AndroidIoProviderContract.bytes("bookmark.txt")).joinToString("") { "%02x".format(it.toInt() and 255) }

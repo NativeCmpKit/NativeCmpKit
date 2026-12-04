@@ -72,6 +72,9 @@ class IoBookmarkClientService : Service() {
         result.putBoolean("exists", restored?.exists(this) == true)
         result.putBoolean("directory", restored?.isDirectory(this) == true)
         result.putString("name", restored?.getName(this))
+        result.putString("mimeType", restored?.getMimeType(this))
+        val children = restored?.listTreeChildren(this)?.map { it.uri.toString() }
+        result.putStringArrayList("children", children?.let(::ArrayList))
         val child = KmpFile(AndroidIoProviderContract.child("bookmark.txt"))
         try {
             val bytes = runBlocking(Dispatchers.IO) { child.readByteArray(this@IoBookmarkClientService) }

@@ -54,6 +54,7 @@ internal class TopBarManager(
     private val navBar: UINavigationBar,
 ) {
     private val delegate = NavigationBarDelegate()
+    private val defaultTintColor = navBar.tintColor
     private val defaultStandardTitles = NavigationBarTitleAttributes(navBar.standardAppearance)
     private val defaultScrollEdgeTitles = navBar.scrollEdgeAppearance?.let(::NavigationBarTitleAttributes)
     private val defaultCompactTitles = navBar.compactAppearance?.let(::NavigationBarTitleAttributes)
@@ -63,6 +64,10 @@ internal class TopBarManager(
     private var currentTrailingItems: List<UIKitUIBarButtonItem> = emptyList()
     private var currentConfiguration: UIKitNavigationBarConfiguration? = null
     private var currentLiquidGlassEnabled: Boolean? = null
+    private var standardAppearance: UINavigationBarAppearance? = null
+    private var managedScrollEdgeAppearance: UINavigationBarAppearance? = null
+    private var scrollEdgeAppearance: UINavigationBarAppearance? = null
+    private var currentAtScrollEdge: Boolean? = null
     private var currentDensity = Float.NaN
     private var currentLayoutDirection = LayoutDirection.Ltr
 
@@ -82,6 +87,7 @@ internal class TopBarManager(
         isLiquidGlassEnabled: Boolean,
         density: Float,
         layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+        atScrollEdge: Boolean? = null,
     ) {
         val needsItemUpdate = title != currentTitle ||
             leadingItems != currentLeadingItems ||
@@ -115,27 +121,46 @@ internal class TopBarManager(
             currentLayoutDirection = layoutDirection
         }
 
-        if (configuration != currentConfiguration || isLiquidGlassEnabled != currentLiquidGlassEnabled) {
+        val needsAppearanceUpdate =
+            configuration != currentConfiguration || isLiquidGlassEnabled != currentLiquidGlassEnabled
+        if (needsAppearanceUpdate) {
             navBar.prefersLargeTitles = configuration.prefersLargeTitles
             navBar.translucent = configuration.isTranslucent
-            if (configuration.tintColor.isSpecified) navBar.tintColor = configuration.tintColor.toUIColor()
+            if (configuration.tintColor.isSpecified) {
+                navBar.tintColor = configuration.tintColor.toUIColor()
+            } else if (currentConfiguration?.tintColor?.isSpecified == true) {
+                navBar.tintColor = defaultTintColor
+            }
 
             val titleColor = configuration.titleColor.takeIf { it.isSpecified }?.toUIColor()
             val titleFont = configuration.titleTypography?.toUIFont()
             val largeTitleFont = configuration.largeTitleTypography?.toUIFont()
-            fun appearance(defaults: NavigationBarTitleAttributes) = UINavigationBarAppearance().apply {
-                if (!isLiquidGlassEnabled) configureWithDefaultBackground()
-                titleTextAttributes = defaults.regular.withOverrides(titleColor, titleFont)
-                largeTitleTextAttributes = defaults.large.withOverrides(titleColor, largeTitleFont)
-            }
+            fun appearance(defaults: NavigationBarTitleAttributes, transparentEdge: Boolean = false) =
+                UINavigationBarAppearance().apply {
+                    if (transparentEdge) configureWithTransparentBackground()
+                    else if (!isLiquidGlassEnabled) configureWithDefaultBackground()
+                    titleTextAttributes = defaults.regular.withOverrides(titleColor, titleFont)
+                    largeTitleTextAttributes = defaults.large.withOverrides(titleColor, largeTitleFont)
+                }
 
-            val standardAppearance = appearance(defaultStandardTitles)
-            navBar.standardAppearance = standardAppearance
-            navBar.scrollEdgeAppearance = defaultScrollEdgeTitles?.let(::appearance) ?: standardAppearance
-            navBar.compactAppearance = defaultCompactTitles?.let(::appearance) ?: standardAppearance
+            val standard = appearance(defaultStandardTitles)
+            standardAppearance = standard
+            scrollEdgeAppearance = defaultScrollEdgeTitles?.let { appearance(it) } ?: standard
+            managedScrollEdgeAppearance = if (isLiquidGlassEnabled) scrollEdgeAppearance
+                else appearance(defaultScrollEdgeTitles ?: defaultStandardTitles, transparentEdge = true)
+            navBar.compactAppearance = defaultCompactTitles?.let { appearance(it) } ?: standard
 
             currentConfiguration = configuration
             currentLiquidGlassEnabled = isLiquidGlassEnabled
+        }
+
+        if (needsAppearanceUpdate || atScrollEdge != currentAtScrollEdge) {
+            val standard = checkNotNull(standardAppearance)
+            val scrollEdge = checkNotNull(if (atScrollEdge == true) managedScrollEdgeAppearance else scrollEdgeAppearance)
+            // A standalone bar cannot infer the edge of a Compose scroll container.
+            navBar.standardAppearance = if (atScrollEdge == true) scrollEdge else standard
+            navBar.scrollEdgeAppearance = if (atScrollEdge == false) standard else scrollEdge
+            currentAtScrollEdge = atScrollEdge
         }
     }
 }
@@ -146,7 +171,7 @@ private class NavigationBarTitleAttributes(appearance: UINavigationBarAppearance
     val large: Map<Any?, *> = appearance.largeTitleTextAttributes.toMap()
 }
 
-private fun Map<Any?, *>.withOverrides(color: UIColor?, font: UIFont?): Map<Any?, *> {
+internal fun Map<Any?, *>.withOverrides(color: UIColor?, font: UIFont?): Map<Any?, *> {
     if (color == null && font == null) return this
     return toMutableMap<Any?, Any?>().apply {
         if (color != null) put(NSForegroundColorAttributeName, color)
@@ -154,7 +179,10 @@ private fun Map<Any?, *>.withOverrides(color: UIColor?, font: UIFont?): Map<Any?
     }
 }
 
-private fun UIKitNavigationBarTitleTypography.toUIFont(): UIFont {
+internal fun UIKitNavigationBarTitleTypography.toUIFont(): UIFont {
+    fontName?.takeUnless { it.isBlank() }?.let { name ->
+        UIFont.fontWithName(name, fontSizePoints)?.let { return it }
+    }
     val nativeWeight = when (fontWeight.weight) {
         in 1..149 -> UIFontWeightUltraLight
         in 150..249 -> UIFontWeightThin

@@ -14,9 +14,9 @@ import androidx.compose.ui.text.font.FontWeight
  * @param isTranslucent Whether the navigation bar is translucent.
  * @param titleColor The color of the navigation bar title text. When [Color.Unspecified],
  *   the default iOS title color is used.
- * @param tintColor The tint of the bar button items. When [Color.Unspecified], the bar keeps its current tint.
- * @param titleTypography The regular title's system font. Null keeps the native font.
- * @param largeTitleTypography The large title's system font. Null keeps the native font.
+ * @param tintColor The tint of the bar button items. When [Color.Unspecified], the original native tint is restored.
+ * @param titleTypography The regular title's font. Null keeps the native font.
+ * @param largeTitleTypography The large title's font. Null keeps the native font.
  */
 @Immutable
 data class UIKitNavigationBarConfiguration(
@@ -46,15 +46,29 @@ data class UIKitNavigationBarConfiguration(
 }
 
 /**
- * An explicit UIKit system font for an [AdaptiveTopBar] title.
- * [fontSizePoints] is a fixed UIKit point size. [fontWeight] maps to the nearest UIKit system weight.
- * Custom font families and Compose font resources are outside this configuration.
+ * A UIKit title font for [AdaptiveTopBar] or [AdaptiveNavigationBar].
+ *
+ * [fontSizePoints] is a fixed UIKit point size. [fontName] is the name of a registered
+ * UIKit font face, such as its PostScript name. Register bundled fonts with UIKit
+ * before using them here. A null, blank or unknown name uses the system font at
+ * the nearest UIKit weight to [fontWeight].
  */
 @Immutable
 data class UIKitNavigationBarTitleTypography(
     val fontSizePoints: Double,
     val fontWeight: FontWeight = FontWeight.Normal,
+    val fontName: String? = null,
 ) {
+    @Deprecated("Retains the original constructor ABI", level = DeprecationLevel.HIDDEN)
+    constructor(fontSizePoints: Double, fontWeight: FontWeight = FontWeight.Normal) :
+        this(fontSizePoints, fontWeight, null)
+
+    @Deprecated("Retains the original copy ABI", level = DeprecationLevel.HIDDEN)
+    fun copy(
+        fontSizePoints: Double = this.fontSizePoints,
+        fontWeight: FontWeight = this.fontWeight,
+    ): UIKitNavigationBarTitleTypography = copy(fontSizePoints, fontWeight, fontName)
+
     init {
         require(fontSizePoints.isFinite() && fontSizePoints > 0) { "fontSizePoints must be finite and positive" }
     }

@@ -26,11 +26,31 @@ internal class NamedSystemDocumentsUi(private val packageName: String) : AutoClo
         }
     }
 
+    fun requireDownloadsRoot() {
+        qualifyResourceContract()
+        val title = installedDownloadsTitle()
+        try {
+            observe({ root -> textIn(root, resource("toolbar"), title) }) {
+                it.text?.toString() == title
+            }
+        } catch (failure: IllegalStateException) {
+            throw IllegalStateException("Downloads root was not admitted for ACTION_OPEN_DOCUMENT_TREE", failure)
+        }
+    }
+
+    private fun installedDownloadsTitle(): String {
+        val providerPackage = "com.android.providers.downloads"
+        val resources = instrumentation.targetContext.packageManager.getResourcesForApplication(providerPackage)
+        val id = resources.getIdentifier("root_downloads", "string", providerPackage)
+        check(id != 0 && resources.getResourceName(id) == "$providerPackage:string/root_downloads")
+        return resources.getString(id).also { check(it.isNotBlank() && it.length <= 1024) }
+    }
+
     fun selectOwnedFolder(folder: String) {
         check(folder.matches(Regex("NativeCmpKitIo55-[a-f0-9]{32}")))
         // The caller has already assigned this constructed UI to its finally owner.
         // Qualify the complete literal app contract before any accessibility query or click.
-        qualifyResourceContract()
+        if (admittedResourceContract == null) qualifyResourceContract()
         // Android15 ListDocumentHolder/GridDirectoryHolder bind the row display name to android:id/title.
         // Only the exact owned row inside DirectoryFragment's dir_list is admissible, not arbitrary text.
         withGateFailureObservation(GateFailureRole.OWNED_FOLDER_ROW, folder) {

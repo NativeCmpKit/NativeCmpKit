@@ -43,6 +43,8 @@ import io.github.apdelrahman1911.nativecmpkit.sample.components.sampleImagePrevi
 import io.github.apdelrahman1911.nativecmpkit.sample.utils.encodeSampleImage
 import io.github.apdelrahman1911.nativecmpkit.sample.utils.SampleImageException
 import io.github.apdelrahman1911.nativecmpkit.sample.utils.prepareSampleImage
+import io.github.apdelrahman1911.nativecmpkit.sample.utils.SampleImageWorkQueue
+import io.github.apdelrahman1911.nativecmpkit.sample.utils.sampleImageWork
 import io.github.apdelrahman1911.nativecmpkit.core.ExperimentalNativeCmpKitApi
 import io.github.apdelrahman1911.nativecmpkit.core.LocalPlatformContext as LocalFileContext
 import io.github.apdelrahman1911.nativecmpkit.io.KmpFile
@@ -94,6 +96,7 @@ internal fun FileSaverScreen(
     rememberSave: @Composable ((FileSaverEvent) -> Unit) -> (ByteArray, String) -> Unit,
     prepareImage: suspend (KmpFile) -> ByteArray = { prepareSampleImage(it, circleCrop = true) },
     releaseInput: ((KmpFile) -> Unit)? = null,
+    imageWork: SampleImageWorkQueue = sampleImageWork,
 ) {
     val fileContext = LocalFileContext.current
     val selection = remember(fileContext) {
@@ -134,12 +137,12 @@ internal fun FileSaverScreen(
     // event loop; the bounded synchronous decode is not a promise of worker offload.
     val generation = selectionVersion
     LaunchedEffect(selection, generation) {
-        preparedImage = null
+        if (selectionVersion != generation) return@LaunchedEffect
         val file = selectedFile ?: return@LaunchedEffect
         isPreparing = true
         saveMessage = "Preparing preview…"
         try {
-            val image = selection.consumeSaverInput(file) { prepareImage(file) }
+            val image = selection.consumeSaverInput(file) { imageWork.run { prepareImage(file) } }
             if (selectionVersion == generation) {
                 preparedImage = image
                 saveMessage = "Ready to export"
@@ -218,8 +221,8 @@ internal fun FileSaverScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             AdaptiveButton(
-                onClick = pick,
-                enabled = !isBusy,
+                onClick = { if (!isSaving) pick() },
+                enabled = !isSaving,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -228,7 +231,7 @@ internal fun FileSaverScreen(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(if (selectedFile == null && preparedImage == null) "Choose Photo" else "Change Photo")
+                    Text(if (!isPreparing && preparedImage == null) "Choose Photo" else "Change Photo")
                 }
             }
 

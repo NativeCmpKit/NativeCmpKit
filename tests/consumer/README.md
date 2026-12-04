@@ -358,3 +358,44 @@ exercise missing/tampered artifacts, classifier regressions, unsafe archive path
 DTD/entities, checksum and notice loss, native object headers and JVM API deltas.
 Fixture JAR/ELF/PE contents are synthetic; their successful inspection never
 counts as successful consumer or native behavior.
+
+## BUILD-006 runtime inventory and API anchors
+
+Run the full library test lane from a clean report tree with test caching
+disabled. Summarize the fresh reports and select the lane run by that job.
+
+```sh
+python3 scripts/audit/summarize_junit.py --require-reports --output build/junit-summary.json
+python3 scripts/ci/check_module_test_inventory.py build/junit-summary.json --lane androidHostTest
+```
+
+The other lane names are `desktop`, `jsBrowserTest` and `wasmJsBrowserTest`.
+Omitting `--lane` requires all four lanes in one summary. Focused runs that
+select individual modules or tests use their own narrower acceptance criteria.
+Check the Gradle task outcomes for fresh execution.
+
+For the offline API anchor check, supply the four locally staged JVM JARs, the
+Picker and Share JNI export listings from those native builds, and the generated
+`NativeCmpKit.h` from linking the `:sample:common` framework on an Apple host.
+Generate the listings using `nm -D --defined-only` on Linux, `nm -gU` on macOS
+or `dumpbin /exports` on Windows.
+
+```sh
+python3 tests/consumer/check_public_api_contract.py \
+  --core-jar "$core_desktop_jar" --io-jar "$io_desktop_jar" \
+  --file-picker-jar "$picker_desktop_jar" --share-jar "$share_desktop_jar" \
+  --file-picker-exports "$picker_export_table" --share-exports "$share_export_table" \
+  --framework-header "$nativecmpkit_header"
+```
+
+The gate checks the public namespace and representative JVM signatures, both
+JNI bridges' required exports, the Swift app's framework entry point, and the
+independent consumer's JDK 17, Android API 23/compile SDK 37, Kotlin 2.4.20 and
+Compose 1.12.0 baseline pins. Use the independent Gradle consumer on the same
+staged revision to exercise that toolchain. Full JVM member deltas are covered
+by the separate snapshot command above. Run
+`cargo test --locked --test appkit_stress_post_task65` in
+`nativecmpkit-share/native`. On macOS the standalone executable also stresses
+the production main-queue cancellation path without requiring a key window.
+Set `NATIVECMPKIT_STRESS_LIVE_PICKER=1` in an interactive macOS session with a
+supported picker to include the live-window case.

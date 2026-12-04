@@ -42,6 +42,7 @@ internal expect class BrowserReaderProbe(failureName: String) {
     val createdCount: Int
     val readCount: Int
     val lastReader: FileReader?
+    val resultBytes: Int
     fun close()
 }
 

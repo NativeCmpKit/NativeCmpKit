@@ -1,7 +1,8 @@
 // NativeCmpKit (2026-11-04): real OS-selected public Material fallback, no native-slot absence proxy.
 @file:OptIn(androidx.compose.ui.test.ExperimentalTestApi::class,
     io.github.apdelrahman1911.nativecmpkit.ui.ExperimentalNativeCmpKitUiApi::class,
-    kotlinx.cinterop.ExperimentalForeignApi::class)
+    kotlinx.cinterop.ExperimentalForeignApi::class,
+    androidx.compose.ui.ExperimentalComposeUiApi::class)
 
 package io.github.apdelrahman1911.nativecmpkit.ui.toolbar
 
@@ -10,6 +11,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.viewinterop.UIKitView
+import io.github.apdelrahman1911.nativecmpkit.ui.navigation.AdaptiveNavigationBar
+import io.github.apdelrahman1911.nativecmpkit.ui.navigation.AdaptiveScaffold
+import io.github.apdelrahman1911.nativecmpkit.ui.navigation.UIKitUITabBarItem
+import kotlinx.cinterop.useContents
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.SideEffect
@@ -29,11 +40,11 @@ import io.github.apdelrahman1911.nativecmpkit.ui.internal.runApplicationUiTest
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.sameNativeObject
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.waitForNative
 import io.github.apdelrahman1911.nativecmpkit.ui.navigation.UIKitUIBarButtonItem
-import platform.UIKit.UIBarButtonItem
-import platform.UIKit.UIToolbar
-import platform.UIKit.UIView
+import platform.UIKit.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AdaptiveToolbarFallbackNativeTest {
@@ -105,6 +116,114 @@ class AdaptiveToolbarFallbackNativeTest {
             runOnIdle { assertEquals(null, nativeToolbar.window) }
         }
     }
+
+    @Test
+    fun nativeToolbarAndTabBarFollowKeyboardAndWindowGeometry() {
+        requireAdaptiveControlHost(AdaptiveControlBranch.IOS26Plus)
+        runApplicationUiTest {
+            val window = runOnIdle { requireOwnedApplicationWindow() }
+            val controller = runOnIdle { checkNotNull(window.rootViewController) }
+            val root = controller.view
+            val scene = runOnIdle { checkNotNull(window.windowScene) }
+            val initialOrientation = runOnIdle { scene.interfaceOrientation }
+            assertEquals(UIInterfaceOrientationPortrait, initialOrientation)
+            var field: UITextField? = null
+            var imeBottom = 0
+            val zeroInsets = WindowInsets(0, 0, 0, 0)
+
+            setContent {
+                val keyboardInset = WindowInsets.ime.getBottom(LocalDensity.current)
+                SideEffect { imeBottom = keyboardInset }
+                MaterialTheme {
+                    AdaptiveScaffold(
+                        modifier = Modifier.safeDrawingPadding(),
+                        contentWindowInsets = zeroInsets,
+                        bottomBar = {
+                            Column {
+                                AdaptiveToolbar(
+                                    expanded = true,
+                                    iosItems = listOf(UIKitUIBarButtonItem.title("Native action")),
+                                    content = {},
+                                )
+                                AdaptiveNavigationBar(windowInsets = zeroInsets,
+                                    iosItems = listOf(UIKitUITabBarItem("Home")), content = {})
+                            }
+                        },
+                    ) { inner ->
+                        Column(Modifier.padding(inner)) {
+                            UIKitView(
+                                factory = { UITextField().also { field = it } },
+                                modifier = Modifier.fillMaxWidth().height(48.dp),
+                            )
+                        }
+                    }
+                }
+            }
+
+            waitForNative { root.nativeToolbars().size == 1 && root.tabBar() != null && field?.window != null }
+            val toolbar = runOnIdle { root.nativeToolbars().single() }
+            val tabBar = runOnIdle { assertNotNull(root.tabBar()) }
+            val input = runOnIdle { assertNotNull(field) }
+            fun UIView.top() = convertRect(bounds, toView = root).useContents { origin.y }
+            fun UIView.bottom() = convertRect(bounds, toView = root).useContents { origin.y + size.height }
+            fun width() = tabBar.bounds.useContents { size.width }
+            fun assertAttached() {
+                assertTrue(sameNativeObject(toolbar, root.nativeToolbars().single()))
+                assertTrue(sameNativeObject(tabBar, root.tabBar()))
+                assertTrue(sameNativeObject(toolbar.window, window))
+                assertTrue(sameNativeObject(tabBar.window, window))
+                assertEquals(toolbar.bottom(), tabBar.top(), 2.0)
+            }
+            fun requestOrientation(target: Long, mask: ULong) {
+                var refusal: String? = null
+                runOnIdle {
+                    scene.requestGeometryUpdateWithPreferences(
+                        UIWindowSceneGeometryPreferencesIOS(interfaceOrientations = mask),
+                        errorHandler = { refusal = it?.localizedDescription ?: "Unknown UIKit geometry failure" },
+                    )
+                }
+                waitForNative { scene.interfaceOrientation == target || refusal != null }
+                runOnIdle { assertNull(refusal) }
+            }
+            val initialBottom = runOnIdle { tabBar.bottom() }
+            val initialWidth = runOnIdle { width() }
+            val initialExtraInsets = runOnIdle { controller.additionalSafeAreaInsets }
+            try {
+                runOnIdle { assertTrue(input.becomeFirstResponder()) }
+                waitForNative { input.isFirstResponder() && imeBottom > 0 && tabBar.bottom() < initialBottom - 80.0 }
+                runOnIdle {
+                    assertAttached()
+                    input.resignFirstResponder()
+                }
+                waitForNative { !input.isFirstResponder() && imeBottom == 0 && kotlin.math.abs(tabBar.bottom() - initialBottom) < 2.0 }
+                runOnIdle {
+                    assertAttached()
+                    controller.additionalSafeAreaInsets = UIEdgeInsetsMake(0.0, 0.0, 20.0, 0.0)
+                }
+                waitForNative { kotlin.math.abs(tabBar.bottom() - (initialBottom - 20.0)) < 2.0 }
+                requestOrientation(UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationMaskLandscapeLeft)
+                waitForNative { width() > initialWidth + 30.0 }
+                runOnIdle {
+                    assertAttached()
+                    val safeBottom = root.safeAreaInsets.useContents { bottom }
+                    assertEquals(root.bounds.useContents { size.height } - safeBottom, tabBar.bottom(), 2.0)
+                }
+            } finally {
+                runOnIdle {
+                    input.resignFirstResponder()
+                    controller.additionalSafeAreaInsets = initialExtraInsets
+                }
+                if (runOnIdle { scene.interfaceOrientation != initialOrientation }) {
+                    requestOrientation(initialOrientation, UIInterfaceOrientationMaskPortrait)
+                }
+            }
+            waitForNative { kotlin.math.abs(width() - initialWidth) < 2.0 }
+            runOnIdle { assertAttached() }
+        }
+    }
+
+    private fun UIView.tabBar(): UITabBar? =
+        if (this is UITabBar) this else subviews.filterIsInstance<UIView>().firstNotNullOfOrNull { it.tabBar() }
 
     private fun UIView.nativeToolbars(): List<UIToolbar> =
         if (this is UIToolbar) listOf(this) else subviews.filterIsInstance<UIView>().flatMap { it.nativeToolbars() }
