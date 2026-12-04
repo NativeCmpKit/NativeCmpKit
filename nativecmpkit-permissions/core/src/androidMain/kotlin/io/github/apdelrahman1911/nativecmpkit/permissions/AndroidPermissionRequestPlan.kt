@@ -19,8 +19,9 @@ internal class AndroidPermissionRequestPlan(
         alwaysGranted || sdkInt !in minSdkVersion..maxSdkVersion
     private fun AndroidPermissionMapping.nativePermissions() = listOf(permissionString) + additionalPermissions
     private fun implicitBackground(native: String) = native == BACKGROUND && sdkInt >= 29 && targetSdk < 29
-    private fun allowed(native: String, granted: (String) -> Boolean) =
-        if (implicitBackground(native)) granted(COARSE) || granted(FINE) else granted(native)
+    // On API 29+, even legacy targetSdk < 29 apps can be downgraded to foreground-only
+    // in Settings; always observe the effective platform grant rather than inferring it from COARSE/FINE.
+    private fun allowed(native: String, granted: (String) -> Boolean) = granted(native)
 
     private fun requiredDeclarations(native: String): List<String> = when {
         implicitBackground(native) -> if (declaredPermissions?.contains(FINE) == true) listOf(FINE) else listOf(COARSE)
@@ -89,7 +90,7 @@ internal class AndroidPermissionRequestPlan(
             missing.isNotEmpty() -> PermissionRequestability.ConfigurationError
             isAllowed -> PermissionRequestability.NotRequired
             native == BACKGROUND && !granted(COARSE) && !granted(FINE) -> PermissionRequestability.PrerequisiteRequired
-            native == BACKGROUND && sdkInt >= 30 && targetSdk >= 30 -> PermissionRequestability.SettingsOnly
+            native == BACKGROUND && ((sdkInt >= 30 && targetSdk >= 30) || (sdkInt >= 29 && targetSdk < 29)) -> PermissionRequestability.SettingsOnly
             showRationale || limited || approximate -> PermissionRequestability.Requestable
             denied.any { history(it) == PermissionRequestHistory.Denied } -> PermissionRequestability.SettingsOnly
             else -> PermissionRequestability.Unknown // false rationale alone cannot prove NeverAsked or permanent denial.
