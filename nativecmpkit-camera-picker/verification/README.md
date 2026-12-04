@@ -36,9 +36,12 @@ script and scenario property for an APK-only check.
 
 This selects one `IosCameraThreadingTest` method and three
 `IosCameraOutputTest` methods. The task creates a disposable application from the
-normal iOS test compilation, uses the shared Camera Photos and UIKit console
-helpers, forwards the real Kotlin/Native TeamCity stream to Gradle, and
-uninstalls the application. Use the JUnit output under the module's
-`build/test-results/cameraApplicationTest` to verify the four results. The
+normal iOS test compilation, forwards the Kotlin/Native TeamCity stream to
+Gradle through the shared UIKit console protocol, and uninstalls the application.
+The threading test presents the system photo picker and cancels it without
+selecting an asset. The output tests write temporary files in the app sandbox.
+The supplemental app runs without a Photos privacy grant or PhotoKit readback.
+Use the JUnit output under `build/test-results/cameraApplicationTest` in the
+module to verify the four results. The
 existing source-pinned ownership profile covers the fallback, competing modal,
 missing image, and real PNG/JPEG encoding cases.
