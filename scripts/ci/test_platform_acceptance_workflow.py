@@ -117,27 +117,22 @@ class PlatformAcceptanceWorkflowTests(unittest.TestCase):
     def test_ios26_focused_lane_runs_every_target_even_if_an_earlier_target_fails(self):
         option = "-PnativecmpkitSimulatorDevice=owned-udid"
         expected_gradle = [
-            (option, ":nativecmpkit-ui:iosSimulatorArm64ApplicationTest"),
-            (option, ":nativecmpkit-webview:iosSimulatorArm64Test", "--tests", "*CookieManagerMainThreadTest*"),
-            (":nativecmpkit-share:desktopTest", "--tests",
-             "io.github.apdelrahman1911.nativecmpkit.share.MacOsShareCoroutineLifecycleTest."
-             "realNativeTimeoutReportsOnceWithoutFallbackAndAllowsFreshRequestAfterMainCleanup"),
+            (option, ":nativecmpkit-file-picker:iosSimulatorArm64Test",
+             "--tests", "*FilePickerSelectionLimitTest*",
+             "--tests", "*PickerContractTest*",
+             "--tests", "*IosPickerContractTest*",
+             "--tests", "*DocumentPickerDelegateTest*",
+             "--tests", "*FileSaverStagingTest*"),
         ]
-        for g_statuses, e_statuses, want in (
-            ((0, 0, 0), (0, 0), 0),
-            ((1, 2, 3), (4, 5), 1),
-            ((0, 2, 3), (4, 5), 4),
-            ((0, 0, 3), (0, 0), 3),
-        ):
-            with self.subTest(g_statuses=g_statuses, e_statuses=e_statuses), \
-                    patch.object(runner, "gradle", side_effect=g_statuses) as gradle, \
-                    patch.object(runner, "execute", side_effect=e_statuses) as execute:
+        for g_status, e_status, want in ((0, 0, 0), (2, 1, 1), (2, 0, 2), (0, 3, 3)):
+            with self.subTest(g_status=g_status, e_status=e_status), \
+                    patch.object(runner, "gradle", return_value=g_status) as gradle, \
+                    patch.object(runner, "execute", return_value=e_status) as execute:
                 self.assertEqual(want, runner.ios_lane("macos-ios26-focused", "owned-udid"))
                 self.assertEqual(expected_gradle, [c.args for c in gradle.call_args_list])
-                self.assertEqual("true", gradle.call_args_list[-1].kwargs["env"]["NATIVECMPKIT_NATIVE_UI_TESTS"])
-                self.assertEqual(2, execute.call_count)
-                self.assertIn("ios-native-image-memory", execute.call_args_list[0].args)
-                self.assertIn("picker-ios-native-ownership", execute.call_args_list[1].args)
+                execute.assert_called_once()
+                self.assertIn("picker-ios-native-ownership", execute.call_args.args)
+                self.assertIn("build/ci-verification/platform-acceptance-ios-picker", execute.call_args.args)
 
     def test_uikit_launch_uses_the_exact_registered_camera_request(self):
         with patch.object(runner, "gradle", side_effect=(1, 0, 0)) as gradle:

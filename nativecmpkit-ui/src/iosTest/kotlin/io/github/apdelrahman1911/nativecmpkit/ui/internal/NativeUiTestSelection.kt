@@ -87,6 +87,9 @@ internal fun selectOwnedApplicationTests(args: Array<String>): Array<String> {
             add("NativeModalXcuiBatchTest")
             if (device.userInterfaceIdiom == UIUserInterfaceIdiomPhone) add(actionSheet)
         }
+        if (major < 26 && device.userInterfaceIdiom == UIUserInterfaceIdiomPhone) {
+            add("NativeAlertLifecycleTest.actionSheetHasAPresentingViewPopoverAnchor")
+        }
         if (environment["NATIVECMPKIT_IMAGE_PROFILE_ACK"] == null) add(imageProfile)
     }
     println("NATIVECMPKIT_UI_TEST_SELECTION host=application iosMajor=$major nativeInput=$hasNativeInput " +
