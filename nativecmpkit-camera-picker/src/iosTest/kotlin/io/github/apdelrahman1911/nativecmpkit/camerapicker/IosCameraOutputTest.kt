@@ -62,6 +62,7 @@ class IosCameraOutputTest {
         try {
             val path = writing.await()
             job.cancel()
+            assertFalse(job.isCompleted, "Cancellation must wait for the held writer")
             assertTrue(files.fileExistsAtPath(path), "The write still owns its file")
             releaseWrite.complete(Unit)
             job.join()
