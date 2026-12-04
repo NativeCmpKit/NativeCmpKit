@@ -1,11 +1,15 @@
 # Consolidated Physical-Device Acceptance Session Dossier · 2026-12-03
 
-Run this session on one immutable main candidate. The [65-issue reconciliation](../development/backlog-reconciliation-20261203.md#issue-matrix)
-assigns 15 issues to the physical bench. The row IDs reuse the
+Run this session on one immutable main candidate. The [open-issue reconciliation](../development/backlog-reconciliation-20261203.md#issue-matrix)
+originally assigned 15 issues to the physical bench; after post-merge cross-browser
+and strict browser-icon qualification on `main` (`11ab46064` / `9e0fe5aef`), **#49**
+(iOS Safari download) and **#97** (TalkBack/VoiceOver semantics) also graduate to
+physical-only acceptance (**17 physical-device issues total**). The row IDs reuse the
 [existing device qualification guide](nativecmpkit-physical-device-verification.md)
-where the scenarios overlap. D1 adds the desktop MIME acceptance. Execute only
-the issue IDs listed for each row below. Parts of the previous guide that cover
-open automated gaps remain with their owning verification work.
+where the scenarios overlap. D1 adds the desktop MIME acceptance, W3 adds physical
+iOS Safari Blob downloads, and A1 adds screen-reader verification for `CupertinoIcon`.
+Execute only the issue IDs listed for each row below. Parts of the previous guide that
+cover open automated gaps remain with their owning verification work.
 
 ## Bench and prestaging
 
@@ -314,6 +318,36 @@ and whether the capture interface or owning page changed.
 remains available, a permitted capture returns a usable payload, and deny or
 cancel terminates truthfully. If Safari itself rejects a case, capture its
 exact verdict and keep the WKWebView behavior separately attributable.
+
+### Bench W3
+
+**iOS Safari Blob download retention · #49.** Desktop Chrome 158, Firefox 161.0,
+and macOS 26 Safari 27.2 all passed the compiled `FileSaverLauncher` probe and
+delayed-revocation download checks on `main` (`11ab46064`, run `47210337438`).
+On a physical iPhone and iPad in Mobile Safari, open the hosted HTTPS web sample
+(`sample:web-js` and `sample:web-wasm`) and trigger both a small UTF-8 text save
+and a multi-megabyte binary save through the Blob fallback path. Verify the iOS
+Safari download prompt/Downloads sheet completes without truncated or empty
+files, compare downloaded bytes and SHA-256 against the staged payloads, and
+verify repeated saves respect the retention/revocation window without leaking
+stalled object URLs.
+
+**Pass** when both small and large Blob saves complete cleanly in physical iOS
+Safari for JS and WasmJS with byte-exact downloaded files and no revocation race.
+
+### Bench A1
+
+**CupertinoIcon screen-reader semantics · #97.** Automated desktop (`6/6`) and
+strict JS/WasmJS `BrowserCupertinoIconTest` (`47221589079`) checks pass on `main`
+(`9e0fe5aef`). On a physical Android phone with TalkBack enabled and a physical
+iPhone with VoiceOver enabled, open the Showcase `Cupertino Icons` screen and
+navigate across both standalone decorative icons (`contentDescription = null`),
+labeled standalone icons, and icons nested inside labeled buttons/list items.
+
+**Pass** when decorative private-use glyph codepoints are never announced by
+TalkBack or VoiceOver, labeled icons announce only their explicit
+`contentDescription`, and nested button/row semantics merge cleanly without
+speaking raw private-use glyph characters.
 
 ### Bench D1
 
