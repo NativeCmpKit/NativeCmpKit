@@ -504,7 +504,7 @@ private class BackgroundLocationFixture {
     val helper = BackgroundLocationPermissionHelper({ manager }, dispatcher::dispatch)
 }
 
-private class ControlledBackgroundLocationManager : BackgroundLocationPermissionManager {
+internal class ControlledBackgroundLocationManager : BackgroundLocationPermissionManager {
     var status: CLAuthorizationStatus = kCLAuthorizationStatusNotDetermined
     var requests = 0
         private set

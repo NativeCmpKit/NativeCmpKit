@@ -66,51 +66,62 @@ internal class BluetoothPermissionHelper : PermissionSnapshotHelper, PermissionL
 }
 
 /** Kotlin ownership stays separate from the Objective-C delegate's inheritance. */
-private class AppleBluetoothProbe : BluetoothProbe {
-    private var manager: CBCentralManager? = null
+internal class AppleBluetoothProbe(
+    private val authorization: () -> BluetoothAuthorization = ::bluetoothAuthorization,
+    private val openManager: (AppleBluetoothDelegate) -> (() -> Unit) = { delegate ->
+        val native = CBCentralManager(delegate, null)
+        val close: () -> Unit = {
+            native.delegate = null
+            native.stopScan()
+        }
+        close
+    },
+) : BluetoothProbe {
+    private var closeManager: (() -> Unit)? = null
     private var delegate: AppleBluetoothDelegate? = null
-    private var callback: (() -> Unit)? = null
-    private var active = false
     private var scanning = false
 
     override fun start(onChange: () -> Unit) {
-        active = true
-        callback = onChange
         // CBCentralManager's delegate is weak; the request-owned adapter retains it.
-        val ownedDelegate = AppleBluetoothDelegate(::onStateChanged)
-        delegate = ownedDelegate
-        val native = CBCentralManager(ownedDelegate, null)
-        // A synchronous authorization callback can complete while construction runs.
-        if (active && delegate === ownedDelegate) manager = native
-        else { native.delegate = null; native.stopScan() }
-    }
-    private fun onStateChanged(central: CBCentralManager) {
-        if (!active) return
-        callback?.invoke()
-        if (active && !scanning && central.state == CBManagerStatePoweredOn &&
-            bluetoothAuthorization() == BluetoothAuthorization.NotDetermined) {
-            scanning = true
-            central.scanForPeripheralsWithServices(null, null)
+        val ownedDelegate = AppleBluetoothDelegate { isPoweredOn, scan ->
+            onChange()
+            if (delegate != null && !scanning && isPoweredOn() &&
+                authorization() == BluetoothAuthorization.NotDetermined) {
+                scanning = true
+                scan()
+            }
         }
+        delegate = ownedDelegate
+        val close = openManager(ownedDelegate)
+        // A synchronous authorization callback can complete while construction runs.
+        if (delegate === ownedDelegate) closeManager = close else close()
     }
+
     override fun stop() {
-        active = false
-        callback = null
         val ownedDelegate = delegate
         delegate = null
-        ownedDelegate?.onChange = null // Reject queued callbacks and release the forwarding closure.
-        val native = manager
-        manager = null
-        native?.delegate = null
-        native?.stopScan()
+        ownedDelegate?.detach()
+        val close = closeManager
+        closeManager = null
+        close?.invoke()
     }
 }
 
 /** Objective-C protocol conformance only; no Kotlin probe interface on NSObject subclasses. */
-private class AppleBluetoothDelegate(
-    var onChange: ((CBCentralManager) -> Unit)?,
+internal class AppleBluetoothDelegate(
+    private var onChange: ((() -> Boolean, () -> Unit) -> Unit)?,
 ) : NSObject(), CBCentralManagerDelegateProtocol {
     override fun centralManagerDidUpdateState(central: CBCentralManager) {
-        onChange?.invoke(central)
+        stateChanged({ central.state == CBManagerStatePoweredOn }) {
+            central.scanForPeripheralsWithServices(null, null)
+        }
+    }
+
+    fun stateChanged(isPoweredOn: () -> Boolean, scan: () -> Unit) {
+        onChange?.invoke(isPoweredOn, scan)
+    }
+
+    fun detach() {
+        onChange = null
     }
 }

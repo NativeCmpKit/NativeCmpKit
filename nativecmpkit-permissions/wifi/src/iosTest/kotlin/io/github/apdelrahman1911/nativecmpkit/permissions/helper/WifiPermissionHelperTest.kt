@@ -15,6 +15,7 @@ class WifiPermissionHelperTest {
     fun passiveReadsAndRefreshNeverCreateAProbeEvenAfterAGrant() {
         var probes = 0
         var stopped = false
+        var completions = 0
         lateinit var complete: (PermissionRequestOutcome) -> Unit
         val helper = WifiPermissionHelper(
             createProbe = {
@@ -36,8 +37,15 @@ class WifiPermissionHelperTest {
         helper.launchPermissionRequest {
             assertTrue(it)
             assertTrue(stopped)
+            completions++
         }
+        helper.onRefresh()
+        helper.getPermissionSnapshot { assertEquals(PermissionAccess.Unknown, it.details.access) }
+        assertEquals(1, probes)
+        assertEquals(0, completions)
+        assertFalse(stopped)
         complete(PermissionRequestOutcome.Granted)
+        assertEquals(1, completions)
         helper.getPermissionSnapshot { assertEquals(PermissionAccess.Full, it.details.access) }
         helper.onRefresh()
         helper.getPermissionSnapshot {
