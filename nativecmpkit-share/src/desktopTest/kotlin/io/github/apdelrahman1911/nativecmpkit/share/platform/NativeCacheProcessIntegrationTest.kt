@@ -308,7 +308,10 @@ private fun compileNativeVersion(root: Path, version: Int): Path {
     } finally { if (rust.isAlive) { rust.destroyForcibly(); check(rust.waitFor(10, TimeUnit.SECONDS)) } }
     val library = root.resolve(System.mapLibraryName("nativecmpkit_test_v$version"))
     val compilerError = root.resolve("rust-v$version.stderr")
-    val compiler = ProcessBuilder(rustc + listOf(
+    // no_std suppresses the default system libraries. Darwin requires libSystem even
+    // for this tiny JNI dylib (BUILD-006: ld rejected -nodefaultlibs without it).
+    val systemLibraries = if (System.getProperty("os.name") == "Mac OS X") listOf("-l", "System") else emptyList()
+    val compiler = ProcessBuilder(rustc + systemLibraries + listOf(
         "--edition=2021", "--crate-type=cdylib", "--crate-name", "nativecmpkit_cache_v$version",
         "--cfg", "fixture_v$version", "-C", "panic=abort", "-C", "opt-level=2", source.toString(), "-o", library.toString(),
     ))

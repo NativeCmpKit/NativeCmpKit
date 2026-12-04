@@ -79,12 +79,13 @@ internal fun NSURL.toStagedKmpFile(): KmpFile? =
 
 /**
  * Writes [data] to a fresh export staging directory as [fileName]. The export picker shows, and
- * saves under, the staged file's own name, which is why the name is the one the caller asked for.
+ * saves under, the staged file's own name. It is canonically equivalent to the requested name;
+ * see [canonicalExportFileName] for the Foundation/APFS normalization boundary.
  *
  * @return The staged file, or `null` if it could not be written.
  */
 internal fun stageExportData(data: NSData, fileName: String): NSURL? {
-    val url = stagingUrl(SAVER_STAGING_AREA, fileName) ?: return null
+    val url = stagingUrl(SAVER_STAGING_AREA, canonicalExportFileName(fileName)) ?: return null
     return writeExportDataToStaging(data, url)
 }
 
@@ -100,7 +101,7 @@ internal fun writeExportDataToStaging(data: NSData, url: NSURL): NSURL? {
  */
 internal fun stageExportFile(source: NSURL, fileName: String): NSURL? {
     if (!source.isFileURL()) return null
-    val destination = stagingUrl(SAVER_STAGING_AREA, fileName) ?: return null
+    val destination = stagingUrl(SAVER_STAGING_AREA, canonicalExportFileName(fileName)) ?: return null
     return copyToStaging(source, destination)
 }
 

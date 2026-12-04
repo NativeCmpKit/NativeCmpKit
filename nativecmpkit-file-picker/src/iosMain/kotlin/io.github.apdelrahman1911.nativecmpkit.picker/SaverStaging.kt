@@ -13,9 +13,20 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import platform.Foundation.NSData
+import platform.Foundation.NSString
+import platform.Foundation.precomposedStringWithCanonicalMapping
 import platform.Foundation.NSURL
 import platform.Foundation.create
 import kotlin.concurrent.AtomicInt
+
+/**
+ * Export names preserve canonical Unicode equivalence, not a particular UTF-16 spelling.
+ * Foundation/APFS may return an NFD leaf for an NFC input. Normalize with Foundation NFC
+ * when creating or comparing names at this boundary; never normalize the payload bytes.
+ */
+@OptIn(BetaInteropApi::class)
+internal fun canonicalExportFileName(name: String): String =
+    NSString.create(string = name).precomposedStringWithCanonicalMapping
 
 /** One private export copy that can be removed or transferred to a delivered result. */
 internal class StagedExport(val url: NSURL) {
@@ -69,12 +80,12 @@ internal fun stageExportBytes(bytes: ByteArray?, fileName: String): NSURL? {
 }
 
 /** Keep the allocation reachable when cancellation discards the I/O dispatcher's return value. */
-internal suspend fun stageSaverExportForHandoff(stage: () -> StagedExport?): StagedExport? {
+internal suspend fun stageSaverExportForHandoff(stage: () -> StagedExport?): StagedExport {
     var staged: StagedExport? = null
     try {
         withContext(Dispatchers.IO) { staged = stage() }
         currentCoroutineContext().ensureActive()
-        return staged
+        return staged ?: throw FilePickerException("Could not prepare the file to save")
     } catch (failure: Throwable) {
         staged?.remove()
         throw failure
