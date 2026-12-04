@@ -35,7 +35,7 @@ IOS_LIBRARIES = (
 
 def select_template(family):
     def simctl_list(kind):
-        return json.loads(subprocess.check_output(["xcrun", "simctl", "list", kind, "-j"], timeout=30))
+        return json.loads(subprocess.check_output(["xcrun", "simctl", "list", kind, "-j"], timeout=120))
 
     runtimes = simctl_list("runtimes")
     runtimes["runtimes"] = [
