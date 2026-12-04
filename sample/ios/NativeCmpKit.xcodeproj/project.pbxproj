@@ -15,6 +15,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+        F10300000000000000000001 /* NativeCmpKit.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NativeCmpKit.entitlements; sourceTree = "<group>"; };
+        F10300000000000000000002 /* NativeCmpKit-Unentitled.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "NativeCmpKit-Unentitled.entitlements"; sourceTree = "<group>"; };
 		EA12DD942A7A317000F3444A /* NativeCmpKit.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NativeCmpKit.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EA12DD972A7A317000F3444A /* NativeCmpKitApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeCmpKitApp.swift; sourceTree = "<group>"; };
 		EA12DD992A7A317000F3444A /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -54,6 +56,8 @@
 			isa = PBXGroup;
 			children = (
 				EA7279F32A85602B00BA2110 /* Info.plist */,
+                F10300000000000000000001 /* NativeCmpKit.entitlements */,
+                F10300000000000000000002 /* NativeCmpKit-Unentitled.entitlements */,
 				EA12DD972A7A317000F3444A /* NativeCmpKitApp.swift */,
 				EA12DD992A7A317000F3444A /* ContentView.swift */,
 				EA12DD9B2A7A317100F3444A /* Assets.xcassets */,
@@ -290,6 +294,11 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
+                /* Default is the Unentitled control. See sample/PHYSICAL-DEVICE-VERIFICATION.md for device overrides. */
+                NCK_APNS_ENTITLEMENTS_FILE = "NativeCmpKit/NativeCmpKit-Unentitled.entitlements";
+                NCK_APNS_VARIANT = "Unentitled Control Build";
+                "CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "$(NCK_APNS_ENTITLEMENTS_FILE)";
+                "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "NativeCmpKit/NativeCmpKit-Unentitled.entitlements";
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"NativeCmpKit/Preview Content\"";
 				DEVELOPMENT_TEAM = "";
@@ -338,6 +347,11 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
+                /* Default is the Unentitled control. See sample/PHYSICAL-DEVICE-VERIFICATION.md for device overrides. */
+                NCK_APNS_ENTITLEMENTS_FILE = "NativeCmpKit/NativeCmpKit-Unentitled.entitlements";
+                NCK_APNS_VARIANT = "Unentitled Control Build";
+                "CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "$(NCK_APNS_ENTITLEMENTS_FILE)";
+                "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "NativeCmpKit/NativeCmpKit-Unentitled.entitlements";
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"NativeCmpKit/Preview Content\"";
 				DEVELOPMENT_TEAM = "";
