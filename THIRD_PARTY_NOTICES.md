@@ -159,3 +159,39 @@ require exact same-coordinate companion notice ZIPs. Actual artifact-family
 acceptance and any additional upstream obligations remain verification work
 (`NAV-018`); source/fixture checks are not legal or release certification.
 No release or package publication is authorized by adding these notices.
+
+## Adopted OpenJFX desktop WebView runtime
+
+The supported desktop runtime is the source-built
+`io.github.apdelrahman1911.nativecmpkit.openjfx:javafx-*:21.0.13.1-nativecmpkit.1`
+(six modules: base, graphics, controls, media, web and swing; Linux x64/ARM64,
+macOS x64/ARM64 and Windows x64). Public distribution is deferred pending final
+release authorization. The explicit stock-prepublication development mode is
+not the supported cancellation-fixed runtime.
+
+OpenJFX derives from OpenJDK `jfx21u`, tag `21.0.13.1+1`, commit
+`5497f2f46abff58bea405b310fb6c9670686709e`. Copyright Oracle and/or its
+affiliates and the respective OpenJFX contributors. NativeCmpKit's 2026 loader
+cancellation modification retains the GPL version 2 with Classpath Exception.
+The source lock also identifies the macOS Media and Windows WebKit build patches.
+These dependencies are not relicensed under NativeCmpKit's Apache-2.0 license.
+
+Preserve [GPLv2 with Classpath Exception](tests/dependency/javafx-http2-cancellation/LICENSE-GPLv2-Classpath.txt),
+[ADDITIONAL_LICENSE_INFO](tests/dependency/javafx-http2-cancellation/ADDITIONAL_LICENSE_INFO),
+[ASSEMBLY_EXCEPTION](tests/dependency/javafx-http2-cancellation/ASSEMBLY_EXCEPTION),
+and the [original modification notice](tests/dependency/javafx-http2-cancellation/NOTICE.md).
+Each module carries these and its complete third-party legal notices as a
+SHA-256-pinned `-notices.zip` Maven attachment and in the distribution's
+`legal/javafx.<module>/` directory.
+
+WebKit has multiple licenses, including LGPL 2.1 and BSD-style terms; its full
+`webkit.md` is authoritative. Media's GStreamer/GLib also carry LGPL terms,
+and libffi, DirectShow, ICU, libxml2, libxslt, JPEG and other bundled components
+retain their separate licenses and attribution. Do not reduce these obligations
+to the Classpath Exception. Distributors must preserve all applicable notices
+and provide matching Java **and native** corresponding source, modifications,
+build/install scripts and any required relinking/source-access materials.
+The [distribution instructions](tests/dependency/javafx-http2-cancellation/DISTRIBUTION.md)
+and [engineering/security record](docs/development/openjfx-option-b-distribution-20261204.md)
+describe packaging and the still-open release gates. Adding this notice does
+not certify legal compliance or authorize public publication.
