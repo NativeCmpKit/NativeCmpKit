@@ -23,7 +23,7 @@ IOS_LANES = ("macos-ios26-libraries", "macos-ios26-uikit-apps", "macos15-pre26-i
 ANDROID_LANE = "android-emulator-acceptance"
 BUILD_LANE = "build006-api-and-inventory"
 IOS_LIBRARIES = (
-    "io", "file-picker", "file-picker-coil", "cupertino-icons", "permissions",
+    "io", "file-picker", "file-picker-coil", "cupertino-icons",
     "permissions/core", "permissions/location", "permissions/background-location",
     "permissions/bluetooth", "permissions/camera", "permissions/contacts",
     "permissions/calendar", "permissions/gallery", "permissions/microphone",
