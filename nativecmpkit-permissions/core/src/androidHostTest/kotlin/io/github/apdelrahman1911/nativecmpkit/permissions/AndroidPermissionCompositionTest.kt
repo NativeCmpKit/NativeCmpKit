@@ -41,7 +41,6 @@ import org.robolectric.annotation.LooperMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertIs
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -283,7 +282,12 @@ class AndroidPermissionCompositionTest {
 
     internal class RecordingPermissionRegistry(private val activity: Activity) :
         ActivityResultRegistry(), ActivityResultRegistryOwner {
-        data class Launch(val requestCode: Int, val permissions: List<String>)
+        data class Launch(val requestCode: Int, val intent: Intent) {
+            val permissions: List<String>
+                get() = requireNotNull(
+                    intent.getStringArrayExtra(ActivityResultContracts.RequestMultiplePermissions.EXTRA_PERMISSIONS),
+                ).toList()
+        }
         val launches = mutableListOf<Launch>()
         override val activityResultRegistry: ActivityResultRegistry get() = this
 
@@ -293,10 +297,11 @@ class AndroidPermissionCompositionTest {
             input: I,
             options: ActivityOptionsCompat?,
         ) {
-            val intent = contract.createIntent(activity, input)
-            assertIs<ActivityResultContracts.RequestMultiplePermissions>(contract)
-            val permissions = intent.getStringArrayExtra(ActivityResultContracts.RequestMultiplePermissions.EXTRA_PERMISSIONS)
-            launches += Launch(requestCode, requireNotNull(permissions).toList())
+            assertTrue(
+                contract is ActivityResultContracts.RequestMultiplePermissions ||
+                    contract is ActivityResultContracts.StartActivityForResult,
+            )
+            launches += Launch(requestCode, contract.createIntent(activity, input))
         }
 
         fun deliver(index: Int, granted: Set<String>) {
@@ -307,7 +312,11 @@ class AndroidPermissionCompositionTest {
                     launch.permissions.map {
                         if (it in granted) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED
                     }.toIntArray())
-            dispatchResult(launch.requestCode, Activity.RESULT_OK, intent)
+            deliver(index, Activity.RESULT_OK, intent)
+        }
+
+        fun deliver(index: Int, resultCode: Int, data: Intent?) {
+            dispatchResult(launches[index].requestCode, resultCode, data)
         }
     }
 
