@@ -1,4 +1,4 @@
-@file:OptIn(io.github.apdelrahman1911.nativecmpkit.permissions.ExperimentalPermissionsApi::class)
+@file:OptIn(io.github.apdelrahman1911.nativecmpkit.permissions.ExperimentalPermissionsApi::class, kotlinx.cinterop.ExperimentalForeignApi::class)
 
 package io.github.apdelrahman1911.nativecmpkit.permissions.helper
 
@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Composition
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Recomposer
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.Lifecycle
@@ -39,6 +40,10 @@ import kotlin.test.assertTrue
 import platform.CoreLocation.kCLAuthorizationStatusAuthorizedWhenInUse
 import platform.CoreLocation.kCLAuthorizationStatusDenied
 import platform.CoreLocation.kCLAuthorizationStatusNotDetermined
+import platform.Foundation.NSDate
+import platform.Foundation.NSRunLoop
+import platform.Foundation.dateWithTimeIntervalSinceNow
+import platform.Foundation.runUntilDate
 
 class LocationPermissionOwnerTest {
     @Test
@@ -246,7 +251,13 @@ class LocationPermissionOwnerTest {
             assertTrue(results.isEmpty())
             second.managers.last().emit(kCLAuthorizationStatusAuthorizedWhenInUse)
             third.managers.single().emit(kCLAuthorizationStatusDenied)
-            assertEquals(listOf(mapOf(second.permission to true), mapOf(third.permission to false)), results)
+            val expected = listOf(mapOf(second.permission to true, third.permission to false))
+            assertEquals(expected, results)
+            assertEquals(listOf(second.permission, third.permission), results.single().keys.toList())
+            firstManager.emit(kCLAuthorizationStatusDenied, modern = true, target = firstDelegate)
+            secondOldManager.emit(kCLAuthorizationStatusAuthorizedWhenInUse, target = secondOldDelegate)
+            oldState.launchMultiplePermissionRequest()
+            assertEquals(expected, results)
             assertEquals(1, firstManager.requests)
             assertEquals(0, secondOldManager.requests)
             assertEquals(1, firstManager.detachments)
@@ -312,6 +323,8 @@ private object ReleasedLocationTestHelper : PermissionHelper {
 private class ControlledOwnerComposition(scope: CoroutineScope) {
     private val frameClock = BroadcastFrameClock()
     private var frameTime = 0L
+    private val generation = mutableStateOf(0)
+    private var committed = -1
     private val compositionJob = SupervisorJob()
     private val compositionScope = CoroutineScope(scope.coroutineContext + compositionJob + frameClock)
     private val recomposer = Recomposer(compositionScope.coroutineContext)
@@ -327,19 +340,26 @@ private class ControlledOwnerComposition(scope: CoroutineScope) {
 
     fun setContent(content: @Composable () -> Unit) {
         composition.setContent {
+            val current = generation.value
             CompositionLocalProvider(LocalLifecycleOwner provides lifecycleOwner) {
                 content()
             }
+            SideEffect { committed = current }
         }
     }
 
     suspend fun recompose() {
         withTimeout(5_000) {
-            Snapshot.sendApplyNotifications()
-            yield()
-            frameClock.sendFrame(++frameTime)
-            yield()
-            recomposer.awaitIdle()
+            generation.value++
+            do {
+                Snapshot.sendApplyNotifications()
+                yield()
+                // A frame sent before the recomposer registers its awaiter is lost.
+                // Changes made by remember/effects can also require a subsequent frame.
+                if (frameClock.hasAwaiters) frameClock.sendFrame(++frameTime)
+                yield()
+                NSRunLoop.mainRunLoop.runUntilDate(NSDate.dateWithTimeIntervalSinceNow(0.001))
+            } while (committed != generation.value || recomposer.hasPendingWork)
         }
     }
 

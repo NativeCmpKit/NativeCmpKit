@@ -1,3 +1,5 @@
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
 package io.github.apdelrahman1911.nativecmpkit.ui.controls
 
 import androidx.compose.foundation.interaction.DragInteraction
@@ -12,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -20,6 +23,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
@@ -43,6 +49,13 @@ import io.github.apdelrahman1911.nativecmpkit.ui.internal.cancelScenePointerInpu
 import io.github.apdelrahman1911.nativecmpkit.ui.slider.LiquidGlassSliderDefaults
 import io.github.apdelrahman1911.nativecmpkit.ui.slider.LiquidGlassSliderImpl
 import io.github.apdelrahman1911.nativecmpkit.ui.toggle.LiquidGlassSwitch
+import androidx.compose.ui.window.ComposeUIViewController
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.requireOwnedApplicationWindow
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.runApplicationUiTest
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.visibleNativeAccessibilityElements
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.waitForNative
+import kotlinx.cinterop.useContents
+import platform.UIKit.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -51,6 +64,87 @@ import kotlin.test.assertTrue
 /** Direct library control tests on the iOS Compose runtime, not a sample or replacement widget. */
 @OptIn(ExperimentalTestApi::class, ExperimentalNativeCmpKitUiApi::class)
 class LiquidGlassControlTest {
+    @Test fun nativeAccessibilityActionsAndTargetsAtAccessibilityTextSize() = runApplicationUiTest {
+        val value = mutableStateOf(0f)
+        val checked = mutableStateOf(false)
+        val edits = mutableListOf<Float>()
+        val toggles = mutableListOf<Boolean>()
+        var finished = 0
+        var fontScale = 0f
+        lateinit var owner: UIViewController
+        lateinit var child: UIViewController
+        runOnIdle {
+            owner = checkNotNull(requireOwnedApplicationWindow().rootViewController)
+            child = ComposeUIViewController {
+                val density = LocalDensity.current
+                SideEffect { fontScale = density.fontScale }
+                Column {
+                    LiquidGlassSliderImpl(value.value, { value.value = it; edits += it },
+                        Modifier.width(240.dp).semantics { contentDescription = "native-slider" }, true, -1f..1f, 3,
+                        { finished++ }, LiquidGlassSliderDefaults.colors(), remember { MutableInteractionSource() })
+                    LiquidGlassSwitch(checked.value, { checked.value = it; toggles += it },
+                        Modifier.semantics { contentDescription = "native-switch" })
+                }
+            }
+            owner.addChildViewController(child)
+            owner.setOverrideTraitCollection(UITraitCollection.traitCollectionWithPreferredContentSizeCategory(
+                UIContentSizeCategoryAccessibilityExtraExtraExtraLarge), forChildViewController = child)
+            child.view.setFrame(owner.view.bounds)
+            owner.view.addSubview(child.view)
+            child.didMoveToParentViewController(owner)
+        }
+        try {
+            waitForNative {
+                val elements = visibleNativeAccessibilityElements(child.view)
+                fontScale > 1f && elements.any { it.accessibilityLabel == "native-slider" } &&
+                    elements.any { it.accessibilityLabel == "native-switch" }
+            }
+            fun element(id: String) = visibleNativeAccessibilityElements(child.view)
+                .single { it.accessibilityLabel == id }
+            val initialNativeValue = runOnIdle { checkNotNull(element("native-slider").accessibilityValue) }
+            runOnIdle {
+                assertEquals(UIContentSizeCategoryAccessibilityExtraExtraExtraLarge,
+                    child.traitCollection.preferredContentSizeCategory)
+                for (id in listOf("native-slider", "native-switch")) {
+                    element(id).accessibilityFrame.useContents {
+                        assertTrue(size.width >= 44.0 && size.height >= 44.0,
+                            "$id native target is ${size.width} x ${size.height} points at fontScale=$fontScale")
+                    }
+                }
+                val slider = element("native-slider")
+                assertTrue(slider.accessibilityTraits and UIAccessibilityTraitAdjustable != 0uL)
+                slider.accessibilityIncrement()
+            }
+            waitForNative {
+                val nativeValue = element("native-slider").accessibilityValue
+                value.value == .5f && nativeValue != null && nativeValue != initialNativeValue
+            }
+            runOnIdle { element("native-slider").accessibilityDecrement() }
+            waitForNative { value.value == 0f && element("native-slider").accessibilityValue == initialNativeValue }
+            runOnIdle { assertTrue(element("native-switch").accessibilityActivate()) }
+            waitForNative {
+                checked.value && element("native-switch").accessibilityTraits and UIAccessibilityTraitSelected != 0uL
+            }
+            runOnIdle { assertTrue(element("native-switch").accessibilityActivate()) }
+            waitForNative {
+                !checked.value && element("native-switch").accessibilityTraits and UIAccessibilityTraitSelected == 0uL
+            }
+            runOnIdle {
+                assertEquals(listOf(.5f, 0f), edits)
+                assertEquals(2, finished)
+                assertEquals(listOf(true, false), toggles)
+            }
+            println("NATIVECMPKIT_LIQUID_NATIVE_ACCESSIBILITY fontScale=$fontScale " +
+                "adjustable=true increments=1 decrements=1 toggles=2 minTargetPoints=44")
+        } finally {
+            runOnIdle {
+                child.willMoveToParentViewController(null)
+                child.view.removeFromSuperview()
+                child.removeFromParentViewController()
+            }
+        }
+    }
+
     @Test fun sliderNegativeStepsAccessibilityAndCallbackReplacement() = runComposeUiTest {
         val value = mutableStateOf(-1f)
         val useNewCallback = mutableStateOf(false)

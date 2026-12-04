@@ -49,7 +49,10 @@ private suspend fun TestScope.exerciseColdBuiltinAliases(readStorageFirst: Boole
     assertNull(AndroidPermissionRegistry.getMapping(galleryIdentity), "Gallery must not be initialized before this cold-order test")
 
     val first = if (readStorageFirst) Permission.ReadStorage else Permission.Gallery
-    assertEquals(Manifest.permission.READ_EXTERNAL_STORAGE,
+    val expectedFirstString =
+        if (!readStorageFirst && sdk >= 33) Manifest.permission.READ_MEDIA_IMAGES
+        else Manifest.permission.READ_EXTERNAL_STORAGE
+    assertEquals(expectedFirstString,
         assertNotNull(AndroidPermissionRegistry.getMapping(first)).permissionString)
     assertNull(AndroidPermissionRegistry.getMapping(if (readStorageFirst) galleryIdentity else storageIdentity),
         "Initializing the first builtin must not accidentally initialize the other one")
@@ -58,19 +61,23 @@ private suspend fun TestScope.exerciseColdBuiltinAliases(readStorageFirst: Boole
     val gallery = if (readStorageFirst) second else first
     assertSame(Permission.ReadStorage, storage)
     assertSame(Permission.Gallery, gallery)
-    for (permission in listOf(storage, gallery)) {
-        val mapping = assertNotNull(AndroidPermissionRegistry.getMapping(permission))
-        assertEquals(Manifest.permission.READ_EXTERNAL_STORAGE, mapping.permissionString)
-        assertEquals(32, mapping.maxSdkVersion)
-    }
+    val storageMapping = assertNotNull(AndroidPermissionRegistry.getMapping(storage))
+    assertEquals(Manifest.permission.READ_EXTERNAL_STORAGE, storageMapping.permissionString)
+    assertEquals(32, storageMapping.maxSdkVersion)
+    val galleryMapping = assertNotNull(AndroidPermissionRegistry.getMapping(gallery))
     if (sdk <= 32) {
+        assertEquals(Manifest.permission.READ_EXTERNAL_STORAGE, galleryMapping.permissionString)
+        assertEquals(32, galleryMapping.maxSdkVersion)
         // The legacy reverse lookup really sees the first builtin. A Gallery-only
         // request must still use Gallery, and a both-alias request must update both.
         assertSame(first, AndroidPermissionRegistry.findByAndroidString(Manifest.permission.READ_EXTERNAL_STORAGE, sdk))
+        exerciseAliasRequest(listOf(gallery), Manifest.permission.READ_EXTERNAL_STORAGE, notRequired = false)
+        exerciseAliasRequest(listOf(storage, gallery), Manifest.permission.READ_EXTERNAL_STORAGE, notRequired = false)
+    } else {
+        assertEquals(Manifest.permission.READ_MEDIA_IMAGES, galleryMapping.permissionString)
+        assertEquals(listOf(Manifest.permission.READ_MEDIA_VIDEO), galleryMapping.additionalPermissions)
+        exerciseAliasRequest(listOf(storage), Manifest.permission.READ_EXTERNAL_STORAGE, notRequired = true)
     }
-
-    exerciseAliasRequest(listOf(gallery), Manifest.permission.READ_EXTERNAL_STORAGE, notRequired = sdk > 32)
-    exerciseAliasRequest(listOf(storage, gallery), Manifest.permission.READ_EXTERNAL_STORAGE, notRequired = sdk > 32)
 
     val foreign = Permission("unrequested-custom-$sdk-$readStorageFirst")
     val customFirst = Permission("requested-custom-first-$sdk-$readStorageFirst")

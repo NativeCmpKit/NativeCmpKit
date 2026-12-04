@@ -1148,7 +1148,14 @@ def cookie_step_failed(steps: dict[str, Any], step: str, error_type: str) -> boo
 
 
 def verify_compiled_cookies(
-    client: WebDriverClient, base_url: str, bundle: str, label: str, wait_seconds: float = 30.0
+    client: WebDriverClient,
+    base_url: str,
+    bundle: str,
+    label: str,
+    wait_seconds: float = 30.0,
+    *,
+    domain_base_url: str | None = None,
+    subdomain_base_url: str | None = None,
 ) -> dict[str, Any]:
     url = f"{base_url}/{bundle}/index.html?{PROBE_QUERY}"
     evidence: dict[str, Any] = {"label": label, "url": url, "passed": False, "checks": {}, "paths": {}}
@@ -1158,6 +1165,7 @@ def verify_compiled_cookies(
     client_cookie = "nc_session"
     expiry_cookie = "nc_future"
     foreign_cookie = "nc_foreign"
+    domain_cookie = "nc_domain"
     scoped_cookie = "nativecmpkit_probe_scoped"
     http_only = "srv_httponly"
     round_trip = ["nativecmpkit_round_trip"]
@@ -1195,7 +1203,18 @@ def verify_compiled_cookies(
                 steps, "beforeSet", {http_only: [], client_cookie: [], expiry_cookie: [], foreign_cookie: []}
             ),
             "setValid": steps.get("setValid", {}).get("status") == "ok",
+            "setValidIsSessionCookie": (
+                steps.get("setValid", {}).get("status") == "ok"
+                and isinstance(steps.get("setValid", {}).get("value"), dict)
+                and "expiresDate" in steps["setValid"]["value"]
+                and steps["setValid"]["value"]["expiresDate"] is None
+            ),
             "setFutureExpiry": steps.get("setFutureExpiry", {}).get("status") == "ok",
+            "setFutureExpiryHasDate": (
+                steps.get("setFutureExpiry", {}).get("status") == "ok"
+                and isinstance(steps.get("setFutureExpiry", {}).get("value"), dict)
+                and steps["setFutureExpiry"]["value"].get("expiresDate") is not None
+            ),
             "afterSet": cookie_snapshot_matches(steps, "afterSet", {client_cookie: round_trip, expiry_cookie: round_trip}),
             "setPastExpiry": steps.get("setPastExpiry", {}).get("status") == "ok",
             "afterPastExpiry": cookie_snapshot_matches(steps, "afterPastExpiry", {client_cookie: round_trip, expiry_cookie: []}),
@@ -1240,6 +1259,57 @@ def verify_compiled_cookies(
                 and cookie_step_failed(steps, "otherPath", unsupported)
                 and cookie_step_failed(steps, "otherOrigin", unsupported)
             )
+        if domain_base_url is not None and subdomain_base_url is not None:
+            domain_host = urllib.parse.urlsplit(domain_base_url).hostname or ""
+            domain_evidence: dict[str, Any] = {"parent_url": f"{domain_base_url}/{bundle}/index.html?{PROBE_QUERY}", "subdomain_url": f"{subdomain_base_url}/{bundle}/index.html?{PROBE_QUERY}"}
+            evidence["domain"] = domain_evidence
+            stage = "domain seed"
+            client.navigate(domain_evidence["parent_url"])
+            wait_for_probe_result(client, "cookies", None, wait_seconds)
+            domain_evidence["seed"] = dseed = click_probe(client, "cookies", "domain-seed", wait_seconds)
+            domain_evidence["parent_echo"] = parent_echo = fetch_cookie_endpoint(client, "/echo-cookies")
+            dsteps = dseed.get("steps", {})
+            checks["domain_seed"] = (
+                dseed.get("status") == "done"
+                and dsteps.get("setExplicitDomain", {}).get("status") == "ok"
+                and isinstance(dsteps.get("setExplicitDomain", {}).get("value"), dict)
+                and dsteps["setExplicitDomain"]["value"].get("domain") == domain_host
+                and dsteps["setExplicitDomain"]["value"].get("expiresDate") is None
+                and cookie_step_failed(dsteps, "setForeignDomain", "IllegalArgumentException")
+                and cookie_snapshot_matches(dsteps, "afterDomainSet", {domain_cookie: ["domain_shared"]})
+                and cookie_header_values(parent_echo.get("cookieHeader", ""), domain_cookie) == ["domain_shared"]
+            )
+            stage = "subdomain read"
+            client.navigate(domain_evidence["subdomain_url"])
+            wait_for_probe_result(client, "cookies", None, wait_seconds)
+            domain_evidence["subdomain_read"] = dread = click_probe(client, "cookies", "domain-read", wait_seconds)
+            domain_evidence["subdomain_echo"] = sub_echo = fetch_cookie_endpoint(client, "/echo-cookies")
+            checks["subdomain_observes_explicit_domain_cookie"] = (
+                dread.get("status") == "done"
+                and cookie_snapshot_matches(dread.get("steps", {}), "subdomainSnapshot", {domain_cookie: ["domain_shared"]})
+                and cookie_header_values(sub_echo.get("cookieHeader", ""), domain_cookie) == ["domain_shared"]
+            )
+            stage = "domain remove"
+            client.navigate(domain_evidence["parent_url"])
+            wait_for_probe_result(client, "cookies", None, wait_seconds)
+            domain_evidence["remove"] = dremove = click_probe(client, "cookies", "domain-remove", wait_seconds)
+            rsteps = dremove.get("steps", {})
+            checks["domain_remove_on_parent"] = (
+                dremove.get("status") == "done"
+                and rsteps.get("retrackDomain", {}).get("status") == "ok"
+                and rsteps.get("removeDomainOwned", {}).get("status") == "ok"
+                and cookie_snapshot_matches(rsteps, "afterDomainRemove", {domain_cookie: []})
+            )
+            stage = "subdomain verify removed"
+            client.navigate(domain_evidence["subdomain_url"])
+            wait_for_probe_result(client, "cookies", None, wait_seconds)
+            domain_evidence["subdomain_after_remove"] = dafter = click_probe(client, "cookies", "domain-read", wait_seconds)
+            domain_evidence["subdomain_echo_after_remove"] = sub_after = fetch_cookie_endpoint(client, "/echo-cookies")
+            checks["subdomain_observes_domain_cookie_removed"] = (
+                dafter.get("status") == "done"
+                and cookie_snapshot_matches(dafter.get("steps", {}), "subdomainSnapshot", {domain_cookie: []})
+                and not cookie_header_values(sub_after.get("cookieHeader", ""), domain_cookie)
+            )
     except Exception as exc:
         evidence["error"] = f"{stage}: {exc}"
         return evidence
@@ -1255,6 +1325,8 @@ def run_suite(
     check_wasm_sample: bool,
     *,
     insecure_base_url: str | None = None,
+    domain_base_url: str | None = None,
+    subdomain_base_url: str | None = None,
 ) -> dict[str, Any]:
     client.set_timeouts(script_ms=25000, page_load_ms=30000)
     if browser == "safari":
@@ -1314,7 +1386,16 @@ def run_suite(
     for bundle, label in bundles:
         url = f"{base_url}/{bundle}/index.html?{PROBE_QUERY}"
         compiled_saver.append(verify_compiled_saver(client, url, label, browser, insecure_base_url=insecure_base_url))
-        compiled_cookies.append(verify_compiled_cookies(client, base_url, bundle, label))
+        compiled_cookies.append(
+            verify_compiled_cookies(
+                client,
+                base_url,
+                bundle,
+                label,
+                domain_base_url=domain_base_url,
+                subdomain_base_url=subdomain_base_url,
+            )
+        )
 
     samples = [
         verify_sample_bundle(
@@ -1400,6 +1481,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--browser-bin", default=None)
     parser.add_argument("--js-dist", type=Path, default=None)
     parser.add_argument("--wasm-dist", type=Path, default=None)
+    parser.add_argument("--domain-host", default=None)
+    parser.add_argument("--subdomain-host", default=None)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
 
@@ -1426,6 +1509,8 @@ def main(argv: list[str] | None = None) -> int:
         client = WebDriverClient(f"http://127.0.0.1:{driver_port}")
         client.wait_ready(deadline_seconds=25.0)
         session_caps = client.start_session(caps)
+        domain_base_url = f"http://{args.domain_host}:{http_port}" if args.domain_host else None
+        subdomain_base_url = f"http://{args.subdomain_host}:{http_port}" if args.subdomain_host else None
         report = run_suite(
             client=client,
             base_url=f"http://127.0.0.1:{http_port}",
@@ -1433,6 +1518,8 @@ def main(argv: list[str] | None = None) -> int:
             check_js_sample=args.js_dist is not None,
             check_wasm_sample=args.wasm_dist is not None,
             insecure_base_url=insecure_base_url,
+            domain_base_url=domain_base_url,
+            subdomain_base_url=subdomain_base_url,
         )
         if insecure_fixture_error is not None:
             report["insecure_fixture_error"] = insecure_fixture_error

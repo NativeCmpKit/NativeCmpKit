@@ -71,9 +71,10 @@ jobs:
         shell: bash
         run: |
           python3 -B -m unittest scripts/ci/test_cross_browser_verify.py
-          EXTRA=()
+          echo "127.0.0.1 probe.nativecmpkit.test sub.probe.nativecmpkit.test" | sudo tee -a /etc/hosts >/dev/null
+          EXTRA=(--domain-host probe.nativecmpkit.test --subdomain-host sub.probe.nativecmpkit.test)
           if [[ "${{ inputs.include_samples }}" == "true" ]]; then
-            EXTRA=(--js-dist sample/web-js/build/dist/js/developmentExecutable --wasm-dist sample/web-wasm/build/dist/wasmJs/developmentExecutable)
+            EXTRA+=(--js-dist sample/web-js/build/dist/js/developmentExecutable --wasm-dist sample/web-wasm/build/dist/wasmJs/developmentExecutable)
           fi
           mkdir -p "$RUNNER_TEMP/browser-evidence"
           FF_RC=0
@@ -125,7 +126,8 @@ jobs:
         run: |
           xcrun simctl list runtimes || true
           sudo safaridriver --enable || true
-          EXTRA=()
+          echo "127.0.0.1 probe.nativecmpkit.test sub.probe.nativecmpkit.test" | sudo tee -a /etc/hosts >/dev/null
+          EXTRA=(--domain-host probe.nativecmpkit.test --subdomain-host sub.probe.nativecmpkit.test)
           if [[ "${{ inputs.include_samples }}" == "true" ]]; then
             JS_DIR=$(find "$RUNNER_TEMP/downloaded" -type d -path "*/web-js/build/dist/js/developmentExecutable" | head -1)
             WASM_DIR=$(find "$RUNNER_TEMP/downloaded" -type d -path "*/web-wasm/build/dist/wasmJs/developmentExecutable" | head -1)

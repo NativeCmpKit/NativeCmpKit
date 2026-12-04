@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.WebAsset
 import androidx.compose.ui.graphics.vector.ImageVector
 
 enum class ScreenCategory(val title: String) {
+    PhysicalDeviceVerification("Physical Device Verification"),
     UIComponents("UI Components"),
     Pickers("Pickers"),
     PlatformAPIs("Platform APIs"),
@@ -40,6 +41,30 @@ enum class Screen(
     val icon: ImageVector,
     val category: ScreenCategory,
 ) {
+    PhysicalWifiVerification(
+        title = "Physical Wi-Fi & Local Network",
+        description = "Issue #23: Bonjour, passive observation, consent and alias ownership",
+        icon = Icons.Outlined.Public,
+        category = ScreenCategory.PhysicalDeviceVerification,
+    ),
+    PhysicalBluetoothVerification(
+        title = "Physical Bluetooth Verification",
+        description = "Issue #111: BLE consent, repeated requests and lifecycle",
+        icon = Icons.Outlined.Security,
+        category = ScreenCategory.PhysicalDeviceVerification,
+    ),
+    PhysicalApnsVerification(
+        title = "Physical APNs Verification",
+        description = "Issue #112: entitled/control builds and sanitized registration callbacks",
+        icon = Icons.Outlined.Info,
+        category = ScreenCategory.PhysicalDeviceVerification,
+    ),
+    PhysicalWebViewCameraVerification(
+        title = "Physical WebView Camera Verification",
+        description = "Issue #168: file-input capture and trusted HTTPS getUserMedia",
+        icon = Icons.Outlined.Camera,
+        category = ScreenCategory.PhysicalDeviceVerification,
+    ),
     Home(
         title = "Home",
         description = "",

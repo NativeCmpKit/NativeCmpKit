@@ -168,7 +168,7 @@ mod appkit {
     use super::{cancel_share, macos, operation, portable, registry, ShareData};
     use operation::UNAVAILABLE;
 
-    use objc2::rc::autoreleasepool;
+    use objc2::rc::{autoreleasepool, Weak};
     use objc2::{MainThreadMarker, MainThreadOnly};
     use objc2_app_kit::{
         NSApplication, NSApplicationActivationPolicy, NSBackingStoreType, NSEventMask, NSWindow,
@@ -209,6 +209,86 @@ mod appkit {
         for _ in 0..portable::CYCLES {
             cycle(None);
         }
+    }
+
+    // These failure paths must run without cancellation masking the missing parent.
+    // Keep the historical lifecycle harness byte-for-byte; this is the current stress runner.
+    pub(crate) fn no_key_window() {
+        let main = MainThreadMarker::new().expect("AppKit failure stress requires process main");
+        let app = NSApplication::sharedApplication(main);
+        assert!(app.setActivationPolicy(NSApplicationActivationPolicy::Regular));
+        app.finishLaunching();
+        assert!(macos::is_supported(), "Unsupported AppKit cannot prove parent failures");
+        assert!(app.keyWindow().is_none(), "Expected a process with no key window");
+        for _ in 0..32 {
+            autoreleasepool(|_| unavailable_cycle(&app));
+        }
+        assert_eq!(macos::live_count(), 0, "Failure cycles leaked a live UI owner");
+        assert_eq!(registry().len(), 0, "Failure cycles leaked registry owners");
+    }
+
+    pub(crate) fn missing_content_view() {
+        let main = MainThreadMarker::new().expect("AppKit failure stress requires process main");
+        let app = NSApplication::sharedApplication(main);
+        assert!(macos::is_supported());
+        let witness = autoreleasepool(|_| {
+            let window = unsafe {
+                NSWindow::initWithContentRect_styleMask_backing_defer(
+                    NSWindow::alloc(main),
+                    NSRect::new(NSPoint::new(120.0, 120.0), NSSize::new(360.0, 160.0)),
+                    NSWindowStyleMask::Titled | NSWindowStyleMask::Closable,
+                    NSBackingStoreType::Buffered,
+                    false,
+                )
+            };
+            unsafe { window.setReleasedWhenClosed(false) };
+            let witness = Weak::from_retained(&window);
+            window.makeKeyAndOrderFront(None);
+            app.activate();
+            pump_until(Some(&app), "nil-content test window did not become key", || {
+                if app.isActive() && !window.isKeyWindow() { window.makeKeyWindow(); }
+                window.isKeyWindow()
+            });
+            let original = window.contentView().expect("Owned window initially has a view");
+            for _ in 0..32 {
+                autoreleasepool(|_| {
+                    window.setContentView(None);
+                    assert!(window.isKeyWindow(), "Missing content must be the only failed precondition");
+                    assert!(window.contentView().is_none());
+                    unavailable_cycle(&app);
+                    window.setContentView(Some(&original));
+                });
+            }
+            window.orderOut(None);
+            window.close();
+            witness
+        });
+        pump_until(Some(&app), "Failure path retained the owned NSWindow", || witness.load().is_none());
+        assert_eq!(macos::live_count(), 0, "Repeated nil-content cycles leaked UI owners");
+        assert_eq!(registry().len(), 0, "Repeated nil-content cycles leaked registry owners");
+    }
+
+    fn unavailable_cycle(app: &NSApplication) {
+        assert_eq!(macos::live_count(), 0);
+        assert_eq!(registry().len(), 0);
+        let (id, completion) = registry().begin().expect("Failure cleanup must release admission");
+        let witness = Arc::downgrade(&completion);
+        macos::present(id, completion, ShareData {
+            text: Some("NativeCmpKit unavailable-parent stress".into()),
+            url: None, paths: Vec::new(), subject: None,
+        });
+        let mut result = operation::PENDING;
+        pump_until(Some(app), "Parent failure never completed", || {
+            result = registry().take(id);
+            result != operation::PENDING
+        });
+        assert_eq!(result, UNAVAILABLE);
+        let (probe, receiver) = std::sync::mpsc::sync_channel(1);
+        enqueue_main_fence(probe);
+        pump_until(Some(app), "Failure cleanup queue fence did not run", || receiver.try_recv().is_ok());
+        assert!(witness.upgrade().is_none(), "Failure leaked a strong Completion owner");
+        assert_eq!(macos::live_count(), 0, "Failure allocated an unreleased AppKit operation");
+        assert_eq!(registry().len(), 0, "Failure left a registry result or owner");
     }
 
     pub(crate) fn stress_live_picker() {
@@ -314,6 +394,8 @@ extern "C" fn main() -> std::ffi::c_int {
     let mut cases: Vec<(&str, fn())> = vec![
         ("operation_stress", portable::operation_stress),
         ("appkit_main_queue_stress", appkit::stress_main_queue),
+        ("no_key_window", appkit::no_key_window),
+        ("missing_content_view", appkit::missing_content_view),
     ];
     if std::env::var_os("NATIVECMPKIT_STRESS_LIVE_PICKER").as_deref()
         == Some(std::ffi::OsStr::new("1"))

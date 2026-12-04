@@ -22,6 +22,15 @@ kotlin {
         implementation(projects.nativecmpkitPermissions.nativecmpkitPermissionsNotifications)
     }
 
+    sourceSets.named("iosTest").dependencies {
+        implementation(projects.nativecmpkitPermissions.nativecmpkitPermissionsCamera)
+        implementation(projects.nativecmpkitPermissions.nativecmpkitPermissionsMicrophone)
+        implementation(projects.nativecmpkitPermissions.nativecmpkitPermissionsLocation)
+        implementation(projects.nativecmpkitPermissions.nativecmpkitPermissionsBackgroundLocation)
+        implementation(projects.nativecmpkitPermissions.nativecmpkitPermissionsGallery)
+        implementation(projects.nativecmpkitPermissions.nativecmpkitPermissionsNotifications)
+    }
+
     sourceSets.commonTest.dependencies {
         implementation(libs.kotlinx.coroutines.test)
     }

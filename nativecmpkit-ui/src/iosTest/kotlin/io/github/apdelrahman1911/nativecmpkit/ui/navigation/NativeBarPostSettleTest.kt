@@ -20,6 +20,101 @@ import kotlin.test.assertTrue
 
 class NativeBarPostSettleTest {
     @Test
+    fun productionBarsMeasureColdHeightAndSurvivePostSettleResizeSafeAreaAndReinsertion() = runApplicationUiTest {
+        for (navigation in listOf(true, false)) {
+            lateinit var owner: UIViewController
+            lateinit var child: UIViewController
+            lateinit var bar: UIView
+            lateinit var host: NativeBarHost
+            val heights = mutableListOf<Double>()
+            runOnIdle {
+                owner = checkNotNull(requireOwnedApplicationWindow().rootViewController)
+                child = UIViewController()
+                owner.addChildViewController(child)
+                child.view.setFrame(owner.view.bounds)
+                owner.view.addSubview(child.view)
+                child.didMoveToParentViewController(owner)
+                // These are the actual UIKit classes; no sizeThatFits override supplies the answer.
+                bar = if (navigation) UINavigationBar().also {
+                    TopBarManager(it).update("Cold native title", emptyList(), emptyList(),
+                        UIKitNavigationBarConfiguration(), false, 1f)
+                } else UITabBar().also {
+                    TabBarManager(it) {}.setItems(listOf(UIKitUITabBarItem("Home")), 0, 1f)
+                }
+                host = NativeBarHost(bar)
+                host.setFrame(CGRectMake(0.0, 0.0, 280.0, 1.0))
+                host.onMeasuredHeight = { measured ->
+                    heights += measured
+                    val width = host.bounds.useContents { size.width }
+                    host.setFrame(CGRectMake(0.0, 0.0, width, measured))
+                }
+                child.view.addSubview(host)
+            }
+            try {
+                waitForNative { host.layoutIfNeeded(); heights.isNotEmpty() }
+                fun assertFitted(width: Double) {
+                    assertTrue(sameNativeObject(bar.window, requireOwnedApplicationWindow()))
+                    assertTrue(sameNativeObject(bar.superview, host))
+                    assertEquals(width, bar.bounds.useContents { size.width }, 0.5)
+                    val fitted = bar.sizeThatFits(CGSizeMake(width, host.bounds.useContents { size.height }))
+                        .useContents { height }
+                    assertTrue(fitted.isFinite() && fitted > 1.0, "Cold placeholder height must be replaced")
+                    assertEquals(fitted, heights.last(), 0.5)
+                    assertEquals(fitted, bar.bounds.useContents { size.height }, 0.5)
+                }
+                runOnIdle {
+                    host.layoutIfNeeded()
+                    assertFitted(280.0)
+                    val settled = heights.size
+                    repeat(64) { host.layoutIfNeeded() }
+                    assertEquals(settled, heights.size, "Settled native bar must not spin")
+                }
+                for (width in listOf(200.0, 300.0, 240.0)) {
+                    runOnIdle {
+                        host.setFrame(CGRectMake(0.0, 0.0, width, host.bounds.useContents { size.height }))
+                    }
+                    waitForNative { host.layoutIfNeeded(); bar.bounds.useContents { size.width } == width }
+                    runOnIdle { assertFitted(width) }
+                }
+                val priorTopInset = runOnIdle { child.view.safeAreaInsets.useContents { top } }
+                runOnIdle { child.additionalSafeAreaInsets = UIEdgeInsetsMake(17.0, 9.0, 13.0, 7.0) }
+                waitForNative {
+                    child.view.layoutIfNeeded()
+                    host.layoutIfNeeded()
+                    child.view.safeAreaInsets.useContents { top } >= priorTopInset + 16.0
+                }
+                runOnIdle {
+                    assertFitted(240.0)
+                    val beforeDetach = heights.size
+                    host.removeFromSuperview()
+                    assertTrue(host.window == null && bar.window == null)
+                    host.setFrame(CGRectMake(0.0, 0.0, 260.0, 1.0))
+                    host.invalidateMeasurement()
+                    host.layoutIfNeeded()
+                    assertEquals(beforeDetach, heights.size, "Detached bar emitted a stale measurement")
+                    child.view.addSubview(host)
+                }
+                waitForNative {
+                    host.layoutIfNeeded()
+                    sameNativeObject(host.window, requireOwnedApplicationWindow()) &&
+                        host.bounds.useContents { size.height } > 1.0
+                }
+                runOnIdle { assertFitted(260.0) }
+                println("NATIVECMPKIT_BAR_POST_SETTLE kind=${if (navigation) "navigation" else "tab"} " +
+                    "coldHeight=${heights.first()} widths=4 safeAreaChanged=true reinserted=true measurements=${heights.size}")
+            } finally {
+                runOnIdle {
+                    host.onMeasuredHeight = null
+                    host.removeFromSuperview()
+                    child.willMoveToParentViewController(null)
+                    child.view.removeFromSuperview()
+                    child.removeFromParentViewController()
+                }
+            }
+        }
+    }
+
+    @Test
     fun attachedHostMeasuresAgainAfterTraitLargeTitleAndWindowChanges() = runApplicationUiTest {
         lateinit var owner: UIViewController
         lateinit var child: UIViewController

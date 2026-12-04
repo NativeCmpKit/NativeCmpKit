@@ -64,6 +64,7 @@ internal class CallbackPermissionState(
             if (failure is Exception) recordFailure() else throw failure
         },
         onOperationFailure = { failure -> if (failure is Exception) recordFailure() },
+        refreshPendingRequest = { backend().onRefresh() },
     )
 
     init { refreshPermissionStatus() }

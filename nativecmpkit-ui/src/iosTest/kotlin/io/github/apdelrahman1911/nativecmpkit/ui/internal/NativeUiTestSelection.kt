@@ -25,9 +25,16 @@ private val ownedApplicationCases = listOf(
     "AdaptiveSliderNativeMatrixTest",
     "AdaptiveToolbarFallbackNativeTest",
     "DampedDragLifecycleRegressionTest",
+    // UIControl target/action dispatch on iOS 18 goes through UIApplication.
+    // A simctl-spawn process has no application, even with valid retained targets.
+    "ExpandableFABManagerTest",
     "ExpandableFABViewportTest",
     "InteractiveHighlightResourceLifecycleTest",
     "LiquidButtonConstructionTraceTest",
+    "LiquidGlassControlTest.nativeAccessibilityActionsAndTargetsAtAccessibilityTextSize",
+    // These policy cases (including light/dark and changing backdrop) run on BOTH
+    // pre-26 and 26+; they exercise the library controls, not only the OS glass branch.
+    "LiquidGlassAccessibilityPolicyTest.scrollingBackdropCannotChangeReducedTransparencySurfaces",
     "LiquidGlassAccessibilityPolicyTest.hundredNormalButtonsKeepOptionalShaderAllocationAtZero",
     "LiquidGlassAccessibilityPolicyTest.realHighlightUsesShaderOnlyInNormalModeAndSnapsWithoutMotion",
     "LiquidGlassAccessibilityPolicyTest.reducedMotionButtonKeepsGeometryStillAndRespondsToPress",
@@ -35,6 +42,7 @@ private val ownedApplicationCases = listOf(
     "NativeAlertImportantRegressionTest",
     "NativeAlertLifecycleTest",
     "NativeBarOwnershipTest.nestedScaffoldSwitchesBetweenDifferentBarsAndNoBars",
+    "NativeBarOwnershipTest.interactiveTransitionsCancelAndCompleteWithoutLeavingAccessibleBars",
     "NativeBarPostSettleTest",
     "NativeBarScrollAndKeyboardTest",
     "NativeDateBoundsAcceptanceTest",
@@ -51,7 +59,8 @@ private val ownedApplicationCases = listOf(
     "NativeSheetLifecycleTest.cancellingAShowWaiterDoesNotReuseItsCompletionForHide",
     "NativeSheetLifecycleTest.disposalDuringShowDetachesOwnerWithoutUserDismissal",
     "NativeSheetStateAcceptanceTest",
-    "NativeTimePickerTest.replacingStateReplacesTheNativeOwnerAndNeverWritesToOldState",
+    "NativeTimePickerFormatTest",
+    "NativeTimePickerTest",
     "NativeTimeStateLifecycleAcceptanceTest",
     "NativeUiApplicationHostTest",
     "NativeVectorThemeAcceptanceTest",

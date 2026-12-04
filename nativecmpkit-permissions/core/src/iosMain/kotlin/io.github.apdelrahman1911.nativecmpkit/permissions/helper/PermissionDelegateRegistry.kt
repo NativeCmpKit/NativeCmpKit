@@ -33,6 +33,13 @@ object PermissionDelegateRegistry {
         register(Registration(factory, PermissionBatchEntry(permission, authorizationKey, afterAuthorization.toSet(), priority)))
     }
 
+    /** Scoped test injection retains the real module's authorization grouping and priority. */
+    internal fun replaceFactory(permission: Permission, factory: () -> PermissionHelper): () -> Unit {
+        val previous = checkNotNull(registration(permission))
+        register(previous.copy(factory = factory))
+        return { register(previous) }
+    }
+
     private fun register(registration: Registration) {
         lock.lock()
         try { delegates[registration.entry.permission] = registration } finally { lock.unlock() }

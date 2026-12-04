@@ -22,6 +22,12 @@ internal fun backgroundLocationSnapshot(authorization: BackgroundLocationAuthori
             else -> PermissionAccess.None
         }, requestability, capability = "background-location"))
 }
-internal fun backgroundLocationIsTerminal(initial: BackgroundLocationAuthorization, current: BackgroundLocationAuthorization): Boolean =
-    current != BackgroundLocationAuthorization.NotDetermined && current != BackgroundLocationAuthorization.Unknown &&
-        !(initial == BackgroundLocationAuthorization.WhenInUse && current == initial)
+/** WhenInUse also represents Allow Once and an unresolved deferred Always upgrade.
+ * Core Location cannot distinguish these here, so only Always/Denied/Restricted close
+ * the generation. The helper bounds unresolved upgrades with a timeout.
+ */
+internal fun backgroundLocationIsTerminal(current: BackgroundLocationAuthorization): Boolean = when (current) {
+    BackgroundLocationAuthorization.Always, BackgroundLocationAuthorization.Denied,
+    BackgroundLocationAuthorization.Restricted -> true
+    else -> false
+}

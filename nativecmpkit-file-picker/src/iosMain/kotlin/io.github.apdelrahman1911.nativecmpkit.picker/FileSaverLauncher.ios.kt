@@ -65,10 +65,12 @@ actual fun rememberFileSaverLauncher(
             var ownedBySession = false
             var presentationStarted = false
             val failure = try {
-                staged = stageSaverExportForHandoff { stage(fileName)?.let(::StagedExport) }
+                // No presentation is reachable until a complete private copy exists. The leaf
+                // name is canonically equivalent to the requested name (APFS may return NFD).
+                val export = stageSaverExportForHandoff { stage(fileName)?.let(::StagedExport) }
+                staged = export
                 withContext(Dispatchers.Main.immediate) {
                     currentCoroutineContext().ensureActive()
-                    val export = staged ?: throw FilePickerException("Could not prepare the file to save")
                     if (session.cancelled) throw CancellationException("Saver disposed")
                     fun deliverResult(destination: NSURL?) {
                         if (!session.claimResult()) return
@@ -132,6 +134,12 @@ actual fun rememberFileSaverLauncher(
     }
 }
 
+/**
+ * Saves a private export copy, leaving a caller-supplied source in place. No picker is created
+ * after a staging-write failure. Exported filenames are canonically equivalent to the requested
+ * Unicode name; Foundation/APFS may return a decomposed spelling. Compare Foundation NFC forms
+ * (`precomposedStringWithCanonicalMapping`) when checking a returned filename.
+ */
 @ExperimentalNativeCmpKitApi
 @Stable
 actual class FileSaverLauncher(

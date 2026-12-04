@@ -1,6 +1,7 @@
 package io.github.apdelrahman1911.nativecmpkit.sample.navigation
 
 import androidx.compose.runtime.Composable
+import io.github.apdelrahman1911.nativecmpkit.sample.screens.physical.*
 import io.github.apdelrahman1911.nativecmpkit.navigation.AdaptiveNavHost
 import io.github.apdelrahman1911.nativecmpkit.navigation.AdaptiveNavHostController
 import io.github.apdelrahman1911.nativecmpkit.sample.screens.AdaptiveClickableScreen
@@ -44,6 +45,18 @@ fun AppNavGraph(
         navController = navController,
         startDestination = Screen.Home.name
     ) {
+        composable(Screen.PhysicalWifiVerification.name) {
+            PhysicalWifiVerification(navigateBack = { navController.popBackStack() })
+        }
+        composable(Screen.PhysicalBluetoothVerification.name) {
+            PhysicalBluetoothVerification(navigateBack = { navController.popBackStack() })
+        }
+        composable(Screen.PhysicalApnsVerification.name) {
+            PhysicalApnsVerification(navigateBack = { navController.popBackStack() })
+        }
+        composable(Screen.PhysicalWebViewCameraVerification.name) {
+            PhysicalWebViewCameraVerification(navigateBack = { navController.popBackStack() })
+        }
         composable(Screen.Home.name) {
             HomeScreen(
                 navigate = {

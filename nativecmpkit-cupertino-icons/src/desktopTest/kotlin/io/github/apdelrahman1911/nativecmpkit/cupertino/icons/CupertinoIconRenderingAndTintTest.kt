@@ -74,7 +74,12 @@ class CupertinoIconRenderingAndTintTest {
                 val bottom = ink.maxOf { it.y }
                 assertTrue(left >= 4 && top >= 4 && right < 52 && bottom < 52,
                     "$tag draws outside its icon at font scale $scale: [$left,$top]–[$right,$bottom]")
-                assertTrue(abs(left - (55 - right)) <= 5 && abs(top - (55 - bottom)) <= 5,
+                // Measure optical ink around the centered font line, not identical glyph bearings.
+                // CoreText places the bundled Flutter CupertinoIcons gear one pixel lower than
+                // FreeType (macOS: y=10..51). A 6px vertical margin difference is a 3px
+                // center offset. Keep horizontal tolerance at 5px and containment unchanged;
+                // neither renderer may clip, change shape at font scale 2, or lose tint.
+                assertTrue(abs(left - (55 - right)) <= 5 && abs(top - (55 - bottom)) <= 6,
                     "$tag is off center at font scale $scale: [$left,$top]–[$right,$bottom]")
 
                 if (scale == 1f) originalShapes[tag] = ink

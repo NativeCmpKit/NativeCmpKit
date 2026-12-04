@@ -7,7 +7,7 @@ import kotlinx.cinterop.useContents
 import platform.CoreGraphics.CGPointMake
 import platform.CoreGraphics.CGRectMake
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.sameNativeObject
-import io.github.apdelrahman1911.nativecmpkit.ui.internal.runNativeUiTest
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.runNativeControlApplicationTest
 import platform.UIKit.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,11 +16,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** Real UIKit controls with immediate injected animations; no presentation or Compose host is exercised. */
+/** Attached UIKit controls in a genuine UIApplication, with immediate injected animations. */
 class ExpandableFABManagerTest {
     @Test
-    fun expandedModelReplacementKeepsNewItemsVisibleAndAccessible() = runNativeUiTest {
-        val fixture = Fixture()
+    fun expandedModelReplacementKeepsNewItemsVisibleAndAccessible() = runNativeControlApplicationTest { root ->
+        val fixture = Fixture(root)
         fixture.update("Menu", listOf("One", "Two"), expanded = true)
         val old = fixture.options
         fixture.update("New menu", listOf("Three", "Four", "Five"), expanded = true)
@@ -41,8 +41,8 @@ class ExpandableFABManagerTest {
     }
 
     @Test
-    fun expansionBeforeFirstModelIsAppliedToCreatedButtons() = runNativeUiTest {
-        val fixture = Fixture()
+    fun expansionBeforeFirstModelIsAppliedToCreatedButtons() = runNativeControlApplicationTest { root ->
+        val fixture = Fixture(root)
         fixture.manager.setExpanded(true)
         fixture.update("Menu", listOf("One"), expanded = true)
         assertEquals(1.0, fixture.options.single().alpha)
@@ -51,8 +51,8 @@ class ExpandableFABManagerTest {
     }
 
     @Test
-    fun collapsedReplacementRemainsHiddenAndCannotDeliverAnOptionAction() = runNativeUiTest {
-        val fixture = Fixture()
+    fun collapsedReplacementRemainsHiddenAndCannotDeliverAnOptionAction() = runNativeControlApplicationTest { root ->
+        val fixture = Fixture(root)
         fixture.update("Menu", listOf("Old"), expanded = false)
         fixture.update("Menu", listOf("New", "Other"), expanded = false)
         fixture.options.forEach {
@@ -68,9 +68,9 @@ class ExpandableFABManagerTest {
     }
 
     @Test
-    fun emptyModelsCanBeReplacedInEitherExpansionState() = runNativeUiTest {
+    fun emptyModelsCanBeReplacedInEitherExpansionState() = runNativeControlApplicationTest { root ->
         for (expanded in listOf(false, true)) {
-            val fixture = Fixture()
+            val fixture = Fixture(root)
             fixture.update("Menu", listOf("One"), expanded)
             fixture.update("Empty", emptyList(), expanded)
             assertTrue(fixture.options.isEmpty())
@@ -82,8 +82,8 @@ class ExpandableFABManagerTest {
     }
 
     @Test
-    fun retiredButtonsCannotInvokeReplacementCallbacks() = runNativeUiTest {
-        val fixture = Fixture()
+    fun retiredButtonsCannotInvokeReplacementCallbacks() = runNativeControlApplicationTest { root ->
+        val fixture = Fixture(root)
         fixture.update("Old", listOf("Delete"), expanded = true)
         val oldMain = fixture.main
         val oldOption = fixture.options.single()
@@ -102,8 +102,8 @@ class ExpandableFABManagerTest {
     }
 
     @Test
-    fun detachIsIdempotentAndRevokesRetainedControls() = runNativeUiTest {
-        val fixture = Fixture()
+    fun detachIsIdempotentAndRevokesRetainedControls() = runNativeControlApplicationTest { root ->
+        val fixture = Fixture(root)
         fixture.update("Menu", listOf("One"), expanded = true)
         val controls = listOf(fixture.main) + fixture.options
         fixture.manager.detach()
@@ -118,8 +118,8 @@ class ExpandableFABManagerTest {
     }
 
     @Test
-    fun mainModelAndFallbackAccessibilityLabelsFollowCurrentExpansion() = runNativeUiTest {
-        val fixture = Fixture()
+    fun mainModelAndFallbackAccessibilityLabelsFollowCurrentExpansion() = runNativeControlApplicationTest { root ->
+        val fixture = Fixture(root)
         fixture.update("", listOf(""), expanded = false)
         assertEquals("Expand menu", fixture.main.accessibilityLabel)
         fixture.update("", listOf(""), expanded = true)
@@ -133,10 +133,10 @@ class ExpandableFABManagerTest {
     }
 
     @Test
-    fun transparentGapsAndCollapsedSpaceDoNotHitTheNativeHost() = runNativeUiTest {
-        val fixture = Fixture()
+    fun transparentGapsAndCollapsedSpaceDoNotHitTheNativeHost() = runNativeControlApplicationTest { root ->
+        val fixture = Fixture(root)
         fixture.update("Menu", listOf("One", "Two"), expanded = true)
-        val parent = UIView(frame = fixture.host.bounds)
+        val parent = UIView(frame = fixture.host.bounds).also(root::addSubview)
         val behind = UIView(frame = parent.bounds)
         parent.addSubview(behind)
         parent.addSubview(fixture.host)
@@ -154,8 +154,8 @@ class ExpandableFABManagerTest {
     }
 
     @Test
-    fun actualHostBoundsDriveLayoutInBothDirections() = runNativeUiTest {
-        val fixture = Fixture()
+    fun actualHostBoundsDriveLayoutInBothDirections() = runNativeControlApplicationTest { root ->
+        val fixture = Fixture(root)
         fixture.update("Menu", listOf("One", "Two"), expanded = true)
         for (direction in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
             fixture.manager.applyLayoutDirection(direction)
@@ -170,8 +170,8 @@ class ExpandableFABManagerTest {
     }
 
     @Test
-    fun overflowingOptionsScrollInsideTheHostWhileTheMainButtonStaysPinned() = runNativeUiTest {
-        val fixture = Fixture()
+    fun overflowingOptionsScrollInsideTheHostWhileTheMainButtonStaysPinned() = runNativeControlApplicationTest { root ->
+        val fixture = Fixture(root)
         val options = List(10) { "Option ${it + 1}" }
         try {
             fixture.update("Menu", options, expanded = true, maxHeight = 174.0)
@@ -201,11 +201,11 @@ class ExpandableFABManagerTest {
     }
 
     @Test
-    fun delayedReleaseOfOldHostDoesNotDetachTheNewHost() = runNativeUiTest {
-        val fixture = Fixture()
+    fun delayedReleaseOfOldHostDoesNotDetachTheNewHost() = runNativeControlApplicationTest { root ->
+        val fixture = Fixture(root)
         fixture.update("Old", listOf("One"), expanded = true)
         val oldHost = fixture.host
-        val newHost = fixture.manager.createView()
+        val newHost = fixture.manager.createView().also(root::addSubview)
         fixture.manager.updateItems(UIKitExpandableFABItem("New"), listOf(UIKitExpandableFABItem("Two")), 1f)
         fixture.manager.detach(oldHost)
         val newOption = newHost.optionButtons().single()
@@ -216,7 +216,7 @@ class ExpandableFABManagerTest {
     }
 
     @Test
-    fun selectionThatDisposesItsOwnerCannotEmitASubsequentCollapseRequest() = runNativeUiTest {
+    fun selectionThatDisposesItsOwnerCannotEmitASubsequentCollapseRequest() = runNativeControlApplicationTest { root ->
         val expansionRequests = mutableListOf<Boolean>()
         val selected = mutableListOf<Int>()
         lateinit var manager: ExpandableFABManager
@@ -226,7 +226,7 @@ class ExpandableFABManagerTest {
             useGlass = false,
             animate = { it() },
         )
-        val host = manager.createView()
+        val host = manager.createView().also(root::addSubview)
         manager.updateItems(UIKitExpandableFABItem("Main"), listOf(UIKitExpandableFABItem("One")), 1f)
         manager.setExpanded(true)
         host.optionButtons().single()
@@ -237,8 +237,8 @@ class ExpandableFABManagerTest {
     }
 
     @Test
-    fun unchangedModelPreservesControlsAcrossExpansionAndLayoutUpdates() = runNativeUiTest {
-        val fixture = Fixture()
+    fun unchangedModelPreservesControlsAcrossExpansionAndLayoutUpdates() = runNativeControlApplicationTest { root ->
+        val fixture = Fixture(root)
         fixture.update("Menu", listOf("One"), expanded = true)
         val main = fixture.main
         val option = fixture.options.single()
@@ -250,7 +250,7 @@ class ExpandableFABManagerTest {
         fixture.close()
     }
 
-    private class Fixture {
+    private class Fixture(root: UIView) {
         val selected = mutableListOf<Int>()
         val expansionRequests = mutableListOf<Boolean>()
         val manager = ExpandableFABManager(
@@ -259,7 +259,7 @@ class ExpandableFABManagerTest {
             useGlass = false,
             animate = { it() },
         )
-        val host = manager.createView()
+        val host = manager.createView().also(root::addSubview)
         val main: UIButton get() = host.subviews.filterIsInstance<UIButton>().single { it.tag == -1L }
         val options: List<UIButton> get() = host.optionButtons()
 
@@ -272,7 +272,10 @@ class ExpandableFABManagerTest {
             host.layoutIfNeeded()
         }
 
-        fun close() = manager.detach()
+        fun close() {
+            manager.detach()
+            host.removeFromSuperview()
+        }
     }
 }
 

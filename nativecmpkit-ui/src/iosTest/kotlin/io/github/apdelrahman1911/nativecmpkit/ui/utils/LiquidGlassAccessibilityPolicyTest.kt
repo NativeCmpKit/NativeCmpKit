@@ -11,6 +11,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Alignment
+import com.kyant.backdrop.backdrops.layerBackdrop
+import kotlinx.coroutines.launch
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -46,6 +53,56 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LiquidGlassAccessibilityPolicyTest {
+    @Test
+    fun scrollingBackdropCannotChangeReducedTransparencySurfaces() {
+        requireUiDragShaderApplication()
+        runUiDragShaderTest {
+            val dark = mutableStateOf(false)
+            lateinit var scroll: androidx.compose.foundation.ScrollState
+            lateinit var scope: kotlinx.coroutines.CoroutineScope
+            var samplerCalls = 0
+            setContent {
+                scroll = rememberScrollState()
+                scope = rememberCoroutineScope()
+                val layer = rememberLayerBackdrop()
+                val forbiddenBackdrop = rememberBackdrop(layer) { _ ->
+                    samplerCalls++
+                    error("Reduced transparency sampled a scrolling backdrop")
+                }
+                MaterialTheme(colorScheme = if (dark.value) darkColorScheme(surface = Color.Black)
+                    else lightColorScheme(surface = Color.White)) {
+                    CompositionLocalProvider(
+                        LocalLiquidGlassEffectsPolicy provides LiquidGlassEffectsPolicy(reducedTransparency = true),
+                        LocalBackdrop provides forbiddenBackdrop,
+                    ) {
+                        Box(Modifier.size(240.dp, 96.dp)) {
+                            Column(Modifier.size(240.dp, 96.dp).testTag("scroll-backdrop")
+                                .verticalScroll(scroll).layerBackdrop(layer)) {
+                                Box(Modifier.fillMaxWidth().height(96.dp).background(Color.Cyan))
+                                Box(Modifier.fillMaxWidth().height(96.dp).background(Color.Magenta))
+                            }
+                            LiquidGlassButton({}, Modifier.align(Alignment.CenterEnd).size(64.dp, 48.dp)
+                                .testTag("opaque-over-scroll")) {}
+                        }
+                    }
+                }
+            }
+            for (isDark in listOf(false, true)) {
+                runOnIdle { dark.value = isDark; scope.launch { scroll.scrollTo(0) } }
+                waitForIdle()
+                val beforeBackdrop = captureOwnedCenterColor("scroll-backdrop")
+                val beforeSurface = captureOwnedCenterColor("opaque-over-scroll")
+                assertEquals(if (isDark) Color.Black else Color.White, beforeSurface)
+                runOnIdle { scope.launch { scroll.scrollTo(scroll.maxValue) } }
+                waitForIdle()
+                assertTrue(scroll.value > 0)
+                assertTrue(beforeBackdrop != captureOwnedCenterColor("scroll-backdrop"), "The actual backdrop must move")
+                assertEquals(beforeSurface, captureOwnedCenterColor("opaque-over-scroll"))
+                assertEquals(0, samplerCalls)
+            }
+        }
+    }
+
     @Test
     fun observersAreSharedUntilTheLastConsumerReleasesThem() {
         val removed = mutableListOf<Int>()
