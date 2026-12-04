@@ -96,7 +96,19 @@ def ios_lane(lane, udid):
             ]),
         )
         picker = gradle(simulator_option, task("file-picker", app_test))
-        return cookies or ui or picker
+        share_env = os.environ.copy()
+        cargo_bin = Path(share_env.get("CARGO_HOME") or Path.home() / ".cargo") / "bin"
+        share_env["PATH"] = os.pathsep.join(filter(None, (str(cargo_bin), share_env.get("PATH"))))
+        share_env["NATIVECMPKIT_NATIVE_UI_TESTS"] = "true"
+        share_timeout = gradle(
+            task("share", "desktopTest"),
+            *test_options([
+                "io.github.apdelrahman1911.nativecmpkit.share.MacOsShareCoroutineLifecycleTest."
+                "realNativeTimeoutReportsOnceWithoutFallbackAndAllowsFreshRequestAfterMainCleanup",
+            ]),
+            env=share_env,
+        )
+        return cookies or ui or picker or share_timeout
 
     if lane == "macos15-pre26-ios":
         result = gradle(simulator_option, *(task(module, library_test) for module in

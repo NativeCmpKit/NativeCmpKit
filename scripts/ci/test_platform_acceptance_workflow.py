@@ -116,19 +116,23 @@ class PlatformAcceptanceWorkflowTests(unittest.TestCase):
 
     def test_ios26_focused_lane_runs_every_target_even_if_an_earlier_target_fails(self):
         option = "-PnativecmpkitSimulatorDevice=owned-udid"
-        expected = [
-            call(option, ":nativecmpkit-webview:iosSimulatorArm64Test", "--tests", "*Cookie*"),
-            call(option, ":nativecmpkit-ui:iosSimulatorArm64ApplicationTest",
-                 "--tests", "*DampedDrag*", "--tests", "*DragAnimationAndHighlight*",
-                 "--tests", "*InteractiveHighlight*", "--tests", "*LiquidGlassAccessibility*",
-                 "--tests", "*UIImageMemory*", "--tests", "*ToolbarManagerTest*"),
-            call(option, ":nativecmpkit-file-picker:iosSimulatorArm64ApplicationTest"),
+        expected_args = [
+            (option, ":nativecmpkit-webview:iosSimulatorArm64Test", "--tests", "*Cookie*"),
+            (option, ":nativecmpkit-ui:iosSimulatorArm64ApplicationTest",
+             "--tests", "*DampedDrag*", "--tests", "*DragAnimationAndHighlight*",
+             "--tests", "*InteractiveHighlight*", "--tests", "*LiquidGlassAccessibility*",
+             "--tests", "*UIImageMemory*", "--tests", "*ToolbarManagerTest*"),
+            (option, ":nativecmpkit-file-picker:iosSimulatorArm64ApplicationTest"),
+            (":nativecmpkit-share:desktopTest", "--tests",
+             "io.github.apdelrahman1911.nativecmpkit.share.MacOsShareCoroutineLifecycleTest."
+             "realNativeTimeoutReportsOnceWithoutFallbackAndAllowsFreshRequestAfterMainCleanup"),
         ]
-        for statuses in ((0, 0, 0), (1, 2, 3), (0, 2, 3), (0, 0, 3)):
+        for statuses in ((0, 0, 0, 0), (1, 2, 3, 4), (0, 2, 3, 4), (0, 0, 0, 4)):
             with self.subTest(statuses=statuses), patch.object(runner, "gradle", side_effect=statuses) as gradle:
                 self.assertEqual(next((status for status in statuses if status), 0),
                                  runner.ios_lane("macos-ios26-focused", "owned-udid"))
-                self.assertEqual(expected, gradle.call_args_list)
+                self.assertEqual(expected_args, [c.args for c in gradle.call_args_list])
+                self.assertEqual("true", gradle.call_args_list[-1].kwargs["env"]["NATIVECMPKIT_NATIVE_UI_TESTS"])
 
     def test_uikit_launch_uses_the_exact_registered_camera_request(self):
         with patch.object(runner, "gradle", side_effect=(1, 0, 0)) as gradle:
