@@ -20,6 +20,7 @@ import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.runTest
+import org.w3c.dom.Element
 import org.w3c.dom.HTMLCanvasElement
 import org.w3c.dom.HTMLIFrameElement
 import org.w3c.dom.HTMLElement
@@ -238,7 +239,7 @@ class BrowserWebViewCompositionTest {
 
                 canvas.focus()
                 assertSame(shadow.host, document.activeElement)
-                assertSame(canvas, shadow.querySelector("canvas:focus"))
+                assertSame(canvas, shadowActiveElement(shadow), "Compose canvas owns focus inside the shadow root")
                 clicked = null
                 val pointer = clickComposeControl(canvas, shadow, scale)
                 withTimeoutOrNull(500) {
@@ -393,3 +394,6 @@ class BrowserWebViewCompositionTest {
         }
     }
 }
+
+// The Kotlin DOM bindings do not expose ShadowRoot.activeElement.
+internal expect fun shadowActiveElement(shadow: ShadowRoot): Element?
