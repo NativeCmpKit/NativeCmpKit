@@ -13,9 +13,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import io.github.apdelrahman1911.nativecmpkit.ui.ExperimentalNativeCmpKitUiApi
@@ -26,11 +29,13 @@ import io.github.apdelrahman1911.nativecmpkit.ui.internal.sameNativeObject
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.waitForNative
 import io.github.apdelrahman1911.nativecmpkit.ui.uikit.UIKitImage
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.toUIColor
+import io.github.apdelrahman1911.nativecmpkit.ui.utils.isIOS26OrAbove
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.useContents
 import platform.CoreGraphics.CGSize
 import platform.CoreGraphics.CGSizeMake
 import platform.CoreGraphics.CGRectMake
+import platform.CoreGraphics.CGPointMake
 import platform.UIKit.*
 import kotlin.test.*
 
@@ -141,18 +146,22 @@ class NativeBarOwnershipTest {
                 AdaptiveScaffold(contentWindowInsets = zeroInsets) { outerPadding ->
                     AnimatedContent(
                         targetState = route.intValue,
-                        modifier = Modifier.padding(outerPadding).width(220.dp).clipToBounds(),
+                        modifier = Modifier.padding(outerPadding).width(220.dp).clipToBounds().alpha(0.6f),
                         transitionSpec = {
-                            slideInHorizontally(tween(1_000)) { it } togetherWith
-                                slideOutHorizontally(tween(1_000)) { -it }
+                            val direction = if (targetState > initialState) 1 else -1
+                            slideInHorizontally(tween(1_000)) { direction * it } togetherWith
+                                slideOutHorizontally(tween(1_000)) { -direction * it }
                         },
                     ) { screen ->
+                        val scrollState = rememberTopAppBarState(initialContentOffset = if (screen == 0) 0f else -100f)
+                        val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(scrollState)
                         AdaptiveScaffold(
                             modifier = Modifier.width(if (screen == 0) 180.dp else 220.dp),
                             contentWindowInsets = zeroInsets,
                             topBar = {
                                 if (screen != 2) AdaptiveTopBar(
                                     title = {}, windowInsets = zeroInsets, iosTitle = "Screen $screen",
+                                    scrollBehavior = scrollBehavior,
                                 )
                             },
                             bottomBar = {
@@ -175,7 +184,9 @@ class NativeBarOwnershipTest {
             val bars = root.descendantBars()
             assertEquals(2, bars.size)
             assertTrue(bars.all { it.superview is NativeBarHost && sameNativeObject(it.window, root.window) })
-            assertEquals(180.0, bars.filterIsInstance<UINavigationBar>().single().bounds.useContents { size.width }, 1.0)
+            val top = bars.filterIsInstance<UINavigationBar>().single()
+            assertEquals(180.0, top.bounds.useContents { size.width }, 1.0)
+            if (!isIOS26OrAbove()) assertNull(top.standardAppearance.backgroundEffect)
             route.intValue = 1
             bars
         }
@@ -187,7 +198,14 @@ class NativeBarOwnershipTest {
                 assertTrue(outgoing.superview is NativeBarHost && incoming.superview is NativeBarHost)
                 val outgoingX = outgoing.convertRect(outgoing.bounds, toView = root).useContents { origin.x }
                 val incomingX = incoming.convertRect(incoming.bounds, toView = root).useContents { origin.x }
-                outgoingX < 0 && incomingX > 0
+                if (outgoingX < -10.0 && incomingX in 35.0..180.0) {
+                    assertClippedAtTrailingEdge(root, incoming)
+                    if (!isIOS26OrAbove()) {
+                        assertNull(outgoing.standardAppearance.backgroundEffect)
+                        assertNotNull(incoming.standardAppearance.backgroundEffect)
+                    }
+                    true
+                } else false
             }
         }
         waitForNative {
@@ -198,10 +216,46 @@ class NativeBarOwnershipTest {
             val bar = root.descendantBars().single()
             assertTrue(bar.superview is NativeBarHost)
             assertEquals(220.0, bar.bounds.useContents { size.width }, 1.0)
-            route.intValue = 2
+            route.intValue = 0
             bar
         }
-        waitForNative { root.descendantBars().isEmpty() && secondBar.window == null }
+        waitForNative {
+            val incoming = root.descendantBars().filterIsInstance<UINavigationBar>().singleOrNull { it.topItem?.title == "Screen 0" }
+            val outgoing = secondBar as UINavigationBar
+            if (incoming == null || outgoing.window == null) false else {
+                val incomingX = incoming.convertRect(incoming.bounds, toView = root).useContents { origin.x }
+                val outgoingX = outgoing.convertRect(outgoing.bounds, toView = root).useContents { origin.x }
+                if (incomingX < -10.0 && outgoingX in 35.0..180.0) {
+                    assertClippedAtTrailingEdge(root, outgoing)
+                    if (!isIOS26OrAbove()) {
+                        assertNull(incoming.standardAppearance.backgroundEffect)
+                        assertNotNull(outgoing.standardAppearance.backgroundEffect)
+                    }
+                    true
+                } else false
+            }
+        }
+        waitForNative { secondBar.window == null && root.descendantBars().size == 2 }
+        val poppedBars = runOnIdle {
+            root.descendantBars().also { route.intValue = 2 }
+        }
+        waitForNative { root.descendantBars().isEmpty() && poppedBars.all { it.window == null } }
+    }
+
+    private fun assertClippedAtTrailingEdge(root: UIView, bar: UINavigationBar) {
+        val y = bar.convertRect(bar.bounds, toView = root).useContents { origin.y + size.height / 2 }
+        val outside = root.hitTest(CGPointMake(232.0, y), withEvent = null)
+        assertTrue(outside == null || !outside.isDescendantOfView(bar), "Translated bar leaked hit testing past the clip")
+        val ancestors = generateSequence<UIView>(bar) { it.superview }.toList()
+        assertTrue(ancestors.any { view ->
+            view.clipsToBounds && view.convertRect(view.bounds, toView = root).useContents {
+                origin.x + size.width <= 221.0
+            }
+        }, "UIKit must clip the translated bar's rendered bounds")
+        val opacity = ancestors.fold(1.0) { alpha, view -> alpha * view.alpha }
+        // Compose 1.12 clips the UIKit interop wrapper to layout bounds but keeps it
+        // in the native hierarchy, outside the Compose graphics layer applying alpha.
+        assertEquals(1.0, opacity, absoluteTolerance = 0.02)
     }
 
     private fun UIView.descendantBars(): List<UIView> =

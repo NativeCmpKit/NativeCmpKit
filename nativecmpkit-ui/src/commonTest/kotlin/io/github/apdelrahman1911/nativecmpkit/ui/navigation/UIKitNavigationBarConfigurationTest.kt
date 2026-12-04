@@ -39,6 +39,20 @@ class UIKitNavigationBarConfigurationTest {
     }
 
     @Test
+    fun registeredFontNamesSurviveCopiesAndCanBeClearedIndependently() {
+        val (size, weight) = UIKitNavigationBarTitleTypography(19.0, FontWeight.Medium)
+        val named = UIKitNavigationBarTitleTypography(size, weight, fontName = "HelveticaNeue")
+        val top = UIKitNavigationBarConfiguration(titleTypography = named)
+        val tabs = UIKitTabBarConfiguration(Color.Red, Color.Blue, false).copy(titleTypography = named)
+
+        assertEquals("HelveticaNeue", top.copy(tintColor = Color.Green).titleTypography?.fontName)
+        assertEquals(named, tabs.copy(selectedItemColor = Color.Green).titleTypography)
+        assertEquals(weight, named.copy(fontName = null).fontWeight)
+        assertNull(tabs.copy(titleTypography = null).titleTypography)
+        assertNull(named.copy(fontName = null).fontName)
+    }
+
+    @Test
     fun fontSizeMustBeFiniteAndPositive() {
         for (size in listOf(Double.NaN, Double.POSITIVE_INFINITY, -1.0, 0.0)) {
             assertFailsWith<IllegalArgumentException> { UIKitNavigationBarTitleTypography(size) }

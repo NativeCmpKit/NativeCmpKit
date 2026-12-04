@@ -3,12 +3,14 @@ package io.github.apdelrahman1911.nativecmpkit.ui.navigation
 
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.unit.LayoutDirection
+import io.github.apdelrahman1911.nativecmpkit.ui.utils.isIOS26OrAbove
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.toUIColor
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.toUIImage
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.objcPtr
 import platform.UIKit.UIColor
 import platform.UIKit.UITabBar
+import platform.UIKit.UITabBarAppearance
 import platform.UIKit.UITabBarDelegateProtocol
 import platform.UIKit.UITabBarItem
 import platform.darwin.NSObject
@@ -32,6 +34,9 @@ internal class TabBarManager(
     // switches back to Color.Unspecified.
     private val defaultTintColor: UIColor = tabBar.tintColor
     private val defaultUnselectedItemTintColor: UIColor? = tabBar.unselectedItemTintColor
+
+    private val defaultStandardAppearance = tabBar.standardAppearance.copy()
+    private val defaultScrollEdgeAppearance = tabBar.scrollEdgeAppearance?.copy()
 
     private var currentItems = emptyList<UIKitUITabBarItem>()
     private var currentConfiguration: UIKitTabBarConfiguration? = null
@@ -77,20 +82,28 @@ internal class TabBarManager(
 
         tabBar.translucent = configuration.isTranslucent
 
-        // Selected item tint — UITabBar.tintColor controls the selected icon+label color
-        tabBar.tintColor =
-            if (configuration.selectedItemColor.isSpecified)
-                configuration.selectedItemColor.toUIColor()
-            else
-                defaultTintColor
+        val selectedColor = configuration.selectedItemColor.takeIf { it.isSpecified }?.toUIColor()
+        val unselectedColor = configuration.unselectedItemColor.takeIf { it.isSpecified }?.toUIColor()
+        tabBar.tintColor = selectedColor ?: defaultTintColor
+        tabBar.unselectedItemTintColor = unselectedColor ?: defaultUnselectedItemTintColor
 
-        // Unselected item color works on pre-Liquid Glass iOS via unselectedItemTintColor.
-        // Note: Liquid Glass (iOS 26+) ignores this property; not yet supported.
-        tabBar.unselectedItemTintColor =
-            if (configuration.unselectedItemColor.isSpecified)
-                configuration.unselectedItemColor.toUIColor()
-            else
-                defaultUnselectedItemTintColor
+        val font = configuration.titleTypography?.toUIFont()
+        val useLegacyTints = !isIOS26OrAbove()
+        val hasOverrides = font != null || (useLegacyTints && (selectedColor != null || unselectedColor != null))
+        fun style(appearance: UITabBarAppearance) = appearance.copy().apply {
+            for (layout in listOf(stackedLayoutAppearance, inlineLayoutAppearance, compactInlineLayoutAppearance)) {
+                val normalColor = unselectedColor.takeIf { useLegacyTints }
+                val activeColor = selectedColor.takeIf { useLegacyTints }
+                layout.normal.titleTextAttributes = layout.normal.titleTextAttributes.withOverrides(normalColor, font)
+                layout.selected.titleTextAttributes = layout.selected.titleTextAttributes.withOverrides(activeColor, font)
+                if (normalColor != null) layout.normal.iconColor = normalColor
+                if (activeColor != null) layout.selected.iconColor = activeColor
+            }
+        }
+
+        tabBar.standardAppearance = if (hasOverrides) style(defaultStandardAppearance) else defaultStandardAppearance
+        // A nil scroll edge derives its item style from the standard appearance.
+        tabBar.scrollEdgeAppearance = defaultScrollEdgeAppearance?.let { if (hasOverrides) style(it) else it }
 
         currentConfiguration = configuration
     }

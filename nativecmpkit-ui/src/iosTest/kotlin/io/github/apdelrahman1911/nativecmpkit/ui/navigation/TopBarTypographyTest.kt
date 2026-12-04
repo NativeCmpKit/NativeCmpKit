@@ -12,7 +12,6 @@ import platform.UIKit.NSForegroundColorAttributeName
 import platform.UIKit.UIColor
 import platform.UIKit.UIFont
 import platform.UIKit.UIFontWeightBold
-import platform.UIKit.UIFontWeightMedium
 import platform.UIKit.UINavigationBar
 import platform.UIKit.UINavigationBarAppearance
 import kotlin.test.Test
@@ -47,8 +46,8 @@ class TopBarTypographyTest {
         val styled = initial.copy(
             titleColor = Color.Red,
             tintColor = Color.Blue,
-            titleTypography = UIKitNavigationBarTitleTypography(21.0, FontWeight.Medium),
-            largeTitleTypography = UIKitNavigationBarTitleTypography(35.0, FontWeight.Bold),
+            titleTypography = UIKitNavigationBarTitleTypography(21.0, FontWeight.Medium, "HelveticaNeue"),
+            largeTitleTypography = UIKitNavigationBarTitleTypography(35.0, FontWeight.Bold, "NativeCmpKit-Unregistered-Font"),
         )
         fun update(configuration: UIKitNavigationBarConfiguration) {
             manager.update("Title", emptyList(), emptyList(), configuration, useLiquidGlass, 1f)
@@ -61,7 +60,9 @@ class TopBarTypographyTest {
         update(styled)
         assertEquals(Color.Blue.toUIColor(), bar.tintColor)
         for (appearance in appearances()) {
-            assertFont(21.0, UIFontWeightMedium, appearance.titleTextAttributes)
+            val custom = assertIs<UIFont>(appearance.titleTextAttributes[NSFontAttributeName])
+            assertEquals(assertNotNull(UIFont.fontWithName("HelveticaNeue", 21.0)).fontName, custom.fontName)
+            assertEquals(21.0, custom.pointSize)
             assertFont(35.0, UIFontWeightBold, appearance.largeTitleTextAttributes)
             assertEquals(Color.Red.toUIColor(), appearance.titleTextAttributes[NSForegroundColorAttributeName])
             assertEquals(Color.Red.toUIColor(), appearance.largeTitleTextAttributes[NSForegroundColorAttributeName])
@@ -76,7 +77,7 @@ class TopBarTypographyTest {
         }
 
         update(initial)
-        assertEquals(Color.Blue.toUIColor(), bar.tintColor)
+        assertEquals(UIColor.grayColor, bar.tintColor)
         for ((appearance, baseline) in appearances().zip(original)) {
             assertEquals(baseline.titleTextAttributes, appearance.titleTextAttributes)
             assertEquals(baseline.largeTitleTextAttributes, appearance.largeTitleTextAttributes)
