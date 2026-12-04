@@ -212,6 +212,10 @@ class AndroidBackgroundLocationTest {
                     assertEquals(listOf(ACCESS_BACKGROUND_LOCATION), background.details.missingManifestPermissions)
                     assertEquals(PermissionRequestability.ConfigurationError, background.details.requestability)
                     assertEquals(PermissionRequestOutcome.ConfigurationError, background.details.lastRequest)
+                } else if (Build.VERSION.SDK_INT >= 29) {
+                    assertEquals(emptyList(), background.details.missingManifestPermissions)
+                    assertFalse(background.status.isGranted)
+                    assertEquals(PermissionRequestability.SettingsOnly, background.details.requestability)
                 } else assertTrue(background.status.isGranted)
             }
         }
