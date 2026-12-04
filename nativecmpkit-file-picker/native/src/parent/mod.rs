@@ -2,7 +2,7 @@
 use crate::{
     catch_panic_and_throw, configs, paths_to_jstring_array, registry::Registry, DialogKind,
 };
-use jni::objects::{GlobalRef, JClass, JObject};
+use jni::objects::{GlobalRef, JObject};
 use jni::sys::{jlong, jobjectArray};
 use jni::{JNIEnv, JavaVM};
 use std::path::PathBuf;
@@ -85,12 +85,7 @@ fn parents() -> &'static Registry<platform::Parent> {
     PARENTS.get_or_init(Registry::new)
 }
 
-#[no_mangle]
-pub extern "system" fn Java_io_github_apdelrahman1911_nativecmpkit_picker_platform_NativeFilePickerBridge_acquireParent(
-    mut env: JNIEnv,
-    _class: JClass,
-    owner: JObject,
-) -> jlong {
+pub(crate) fn acquire_parent(mut env: JNIEnv, owner: JObject) -> jlong {
     catch_panic_and_throw(&mut env, 0, |env| {
         let acquire = |env: &mut JNIEnv| {
             if !env
@@ -120,10 +115,8 @@ pub extern "system" fn Java_io_github_apdelrahman1911_nativecmpkit_picker_platfo
     })
 }
 
-#[no_mangle]
-pub extern "system" fn Java_io_github_apdelrahman1911_nativecmpkit_picker_platform_NativeFilePickerBridge_showParentedDialog(
+pub(crate) fn show_parented_dialog(
     mut env: JNIEnv,
-    _class: JClass,
     config_id: jlong,
     parent_id: jlong,
     guard: JObject,
@@ -159,12 +152,7 @@ pub extern "system" fn Java_io_github_apdelrahman1911_nativecmpkit_picker_platfo
     })
 }
 
-#[no_mangle]
-pub extern "system" fn Java_io_github_apdelrahman1911_nativecmpkit_picker_platform_NativeFilePickerBridge_releaseParent(
-    mut env: JNIEnv,
-    _class: JClass,
-    parent_id: jlong,
-) {
+pub(crate) fn release_parent(mut env: JNIEnv, parent_id: jlong) {
     catch_panic_and_throw(&mut env, (), |env| {
         if let Err(error) = parents().close(parent_id) {
             ParentError::Native(error.into()).throw(env);
