@@ -178,14 +178,15 @@ def android_lane(api):
         status = 0
         # These classes own their fixtures on API 34. Camera and Share's device
         # tests require the repository's signed helper APKs on API 35.
-        for module, classname in (
-            ("io", "io.github.apdelrahman1911.nativecmpkit.io.KmpFileDeviceTest,io.github.apdelrahman1911.nativecmpkit.io.AndroidIoCloudTreeMetadataTest"),
-            ("webview", "io.github.apdelrahman1911.nativecmpkit.ui.web.AndroidWebViewHistoryDeviceTest"),
+        for module, selection, classname in (
+            ("io", "api-34-kmpfile", "io.github.apdelrahman1911.nativecmpkit.io.KmpFileDeviceTest"),
+            ("io", "api-34-cloudtree", "io.github.apdelrahman1911.nativecmpkit.io.AndroidIoCloudTreeMetadataTest"),
+            ("webview", "api-34", "io.github.apdelrahman1911.nativecmpkit.ui.web.AndroidWebViewHistoryDeviceTest"),
         ):
             result = gradle(f"-PnativecmpkitAndroidDeviceSerial={serial}",
                             f"-Pandroid.testInstrumentationRunnerArguments.class={classname}",
                             f":nativecmpkit-{module}:{device_task}")
-            status |= retain_android_reports(module, "api-34", result)
+            status |= retain_android_reports(module, selection, result)
         camera_scenario = gradle(
             "-I", "nativecmpkit-camera-picker/verification/camera.init.gradle",
             "-PnativecmpkitCameraScenario=true",
