@@ -2,6 +2,7 @@
 
 package io.github.apdelrahman1911.nativecmpkit.share
 
+import android.app.Activity
 import android.app.Application
 import android.content.ActivityNotFoundException
 import android.content.ContextWrapper
@@ -9,6 +10,7 @@ import android.content.Intent
 import android.content.pm.ProviderInfo
 import android.net.Uri
 import android.os.Bundle
+import android.os.ParcelFileDescriptor
 import androidx.core.content.FileProvider
 import io.github.apdelrahman1911.nativecmpkit.io.KmpFile
 import org.junit.Test
@@ -31,7 +33,7 @@ class AndroidShareTest {
     private val authority: String get() = "${application.packageName}.nativecmpkit.test.$providerId"
     private val options: ShareOptions get() = ShareOptions(androidFileProviderAuthority = authority)
 
-    private fun installProvider(providerAuthority: String = authority) {
+    private fun installProvider(providerAuthority: String = authority, provider: FileProvider = FileProvider()) {
         val resources = application.resources
         val xml = sequenceOf(application.packageName, "io.github.apdelrahman1911.nativecmpkit.nativecmpkitshare")
             .map { resources.getIdentifier("nativecmpkit_share_test_paths", "xml", it) }.firstOrNull { it != 0 }
@@ -45,7 +47,6 @@ class AndroidShareTest {
             metaData = Bundle().apply { putInt("android.support.FILE_PROVIDER_PATHS", xml) }
         }
         shadowOf(application.packageManager).addOrUpdateProvider(info)
-        val provider = FileProvider()
         provider.attachInfo(application, info)
         ShadowContentResolver.registerProviderInternal(providerAuthority, provider)
     }
@@ -110,6 +111,40 @@ class AndroidShareTest {
         }
     }
 
+    @Test fun previewRejectsLocalFileWhenOnlyAnUnrelatedAuthorityIsRegistered() {
+        installProvider()
+        val host = object : ContextWrapper(application) {
+            override fun getPackageName(): String = "${application.packageName}.${providerId}"
+        }
+        withFile { file ->
+            val failure = assertFailsWith<IllegalArgumentException> {
+                PreviewContent(KmpFile(Uri.fromFile(file))).toPreviewIntent(host)
+            }
+            assertContains(failure.message.orEmpty(), "${host.packageName}.provider")
+            assertNull(shadowOf(application).nextStartedActivity)
+        }
+    }
+
+    @Test fun previewRechecksReadAccessDuringPreparation() {
+        var readable = true
+        val revoked = SecurityException("fixture URI read access revoked")
+        installProvider(provider = object : FileProvider() {
+            override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
+                if (!readable) throw revoked
+                return super.openFile(uri, mode)
+            }
+        })
+        withFile { file ->
+            val uri = FileProvider.getUriForFile(application, authority, file)
+            val content = PreviewContent(KmpFile(uri))
+            assertEquals(uri, content.toPreviewIntent(application).data)
+
+            readable = false
+            assertSame(revoked, assertFailsWith<SecurityException> { content.toPreviewIntent(application) })
+            assertNull(shadowOf(application).nextStartedActivity)
+        }
+    }
+
     @Test fun previewReportsNoViewerAndRevokedAccess() {
         val notFound = object : ContextWrapper(application) {
             override fun startActivity(intent: Intent) { throw ActivityNotFoundException("fixture") }
@@ -123,7 +158,7 @@ class AndroidShareTest {
     }
 
     @Test fun previewRefusesToLaunchFromFinishingActivity() {
-        val host = Robolectric.buildActivity(android.app.Activity::class.java).setup()
+        val host = Robolectric.buildActivity(Activity::class.java).setup()
         try {
             val activity = host.get()
             activity.finish()
@@ -131,6 +166,25 @@ class AndroidShareTest {
             assertNull(shadowOf(activity).nextStartedActivity)
         } finally {
             host.pause().stop().destroy()
+        }
+    }
+
+    @Test fun previewRejectsDestroyedActivityAndCanLaunchFromRecreatedActivity() {
+        Robolectric.buildActivity(Activity::class.java).setup().use { host ->
+            val original = host.get()
+            val prepared = Intent(Intent.ACTION_VIEW)
+            host.recreate()
+            val replacement = host.get()
+            assertNotSame(original, replacement)
+            assertTrue(original.isDestroyed)
+
+            assertIs<PreviewResult.Error>(dispatchAndroidPreview(ContextWrapper(original), prepared))
+            assertNull(shadowOf(original).nextStartedActivity)
+
+            val freshIntent = Intent(Intent.ACTION_VIEW)
+            assertEquals(PreviewResult.Opened, dispatchAndroidPreview(ContextWrapper(replacement), freshIntent))
+            assertEquals(Intent.ACTION_VIEW, shadowOf(replacement).nextStartedActivity.action)
+            assertEquals(0, freshIntent.flags and Intent.FLAG_ACTIVITY_NEW_TASK)
         }
     }
 
