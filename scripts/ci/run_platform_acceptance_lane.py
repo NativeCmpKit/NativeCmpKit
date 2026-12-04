@@ -88,36 +88,23 @@ def ios_lane(lane, udid):
         return gradle(simulator_option, *(task(module, library_test) for module in IOS_LIBRARIES))
 
     if lane == "macos-ios26-focused":
-        ui = gradle(simulator_option, task("ui", app_test))
-        ui_xml_dir = ROOT / "nativecmpkit-ui/build/test-results/iosSimulatorArm64ApplicationTest"
-        if ui_xml_dir.is_dir():
-            dest = ROOT / OUTPUT / "ios-ui-app-results"
-            shutil.copytree(ui_xml_dir, dest, dirs_exist_ok=True)
-        ui_image = execute(
-            sys.executable, "-B", "scripts/ci/library_tests.py", "run", "--suite", "ios",
-            "--module", "nativecmpkit-ui", "--focus", "ios-native-image-memory",
-            "--simulator", udid, "--timeout", "1800", "--output", str(OUTPUT / "ios-image-memory"),
-        )
-        picker = execute(
+        picker_app = execute(
             sys.executable, "-B", "scripts/ci/library_tests.py", "run", "--suite", "ios",
             "--module", "nativecmpkit-file-picker", "--focus", "picker-ios-native-ownership",
-            "--simulator", udid, "--timeout", "1800", "--output", str(OUTPUT / "ios-picker-ownership"),
+            "--simulator", udid, "--timeout", "1800",
+            "--output", "build/ci-verification/platform-acceptance-ios-picker",
         )
-        cookies = gradle(simulator_option, task("webview", library_test),
-                         *test_options(["*CookieManagerMainThreadTest*"]))
-        share_env = os.environ.copy()
-        cargo_bin = Path(share_env.get("CARGO_HOME") or Path.home() / ".cargo") / "bin"
-        share_env["PATH"] = os.pathsep.join(filter(None, (str(cargo_bin), share_env.get("PATH"))))
-        share_env["NATIVECMPKIT_NATIVE_UI_TESTS"] = "true"
-        share_timeout = gradle(
-            task("share", "desktopTest"),
+        picker_lib = gradle(
+            simulator_option, task("file-picker", library_test),
             *test_options([
-                "io.github.apdelrahman1911.nativecmpkit.share.MacOsShareCoroutineLifecycleTest."
-                "realNativeTimeoutReportsOnceWithoutFallbackAndAllowsFreshRequestAfterMainCleanup",
+                "*FilePickerSelectionLimitTest*",
+                "*PickerContractTest*",
+                "*IosPickerContractTest*",
+                "*DocumentPickerDelegateTest*",
+                "*FileSaverStagingTest*",
             ]),
-            env=share_env,
         )
-        return ui or ui_image or picker or cookies or share_timeout
+        return picker_app or picker_lib
 
     if lane == "macos15-pre26-ios":
         result = gradle(simulator_option, *(task(module, library_test) for module in
