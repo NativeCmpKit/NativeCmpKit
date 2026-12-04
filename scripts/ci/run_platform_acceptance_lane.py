@@ -103,7 +103,11 @@ def ios_lane(lane, udid):
         simulator_option, "--init-script", camera_focus.INIT_SCRIPT,
         f"-P{camera_focus.FOCUS_PROPERTY}={camera_focus.FOCUS}", *camera_focus.native_request(),
     )
-    return apps or camera
+    camera_extra = gradle(
+        simulator_option, "--init-script", "nativecmpkit-camera-picker/verification/camera.init.gradle",
+        "-PnativecmpkitCameraApplication=true", task("camera-picker", app_test),
+    )
+    return apps or camera or camera_extra
 
 
 def desktop_lane(lane):
@@ -148,6 +152,14 @@ def android_lane(api):
                             f"-Pandroid.testInstrumentationRunnerArguments.class={classname}",
                             f":nativecmpkit-{module}:{device_task}")
             status |= retain_android_reports(module, "api-34", result)
+        camera_scenario = gradle(
+            "-I", "nativecmpkit-camera-picker/verification/camera.init.gradle",
+            "-PnativecmpkitCameraScenario=true",
+            f"-PnativecmpkitAndroidDeviceSerial={serial}",
+            "-Pandroid.testInstrumentationRunnerArguments.class=io.github.apdelrahman1911.nativecmpkit.camerapicker.AndroidCameraScenarioTest",
+            f":nativecmpkit-camera-picker:{device_task}",
+        )
+        status |= retain_android_reports("camera-picker", "api-34-scenario", camera_scenario)
         return status
 
     status = 0
