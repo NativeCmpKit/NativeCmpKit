@@ -143,13 +143,26 @@ class FileSaverStagingTest {
     }
 
     @Test
-    fun byteStagingKeepsUnicodeAndSupportsNullAndEmptyInputs() = runBlocking {
-        val name = "Résumé 你好.bin"
-        val bytes = byteArrayOf(1, 0, -1, 42)
-        for (input in listOf(bytes, byteArrayOf(), null)) {
+    fun byteStagingKeepsCanonicallyEquivalentUnicodeAndExactNonEmptyBytes() = runBlocking {
+        assertStagedPayload(byteArrayOf(1, 0, -1, 42))
+    }
+
+    @Test
+    fun emptyByteStagingKeepsCanonicalFilenameAndReadsBackEmpty() = runBlocking {
+        assertStagedPayload(byteArrayOf())
+    }
+
+    @Test
+    fun nullByteStagingKeepsCanonicalFilenameAndReadsBackEmpty() = runBlocking {
+        assertStagedPayload(null)
+    }
+
+    private suspend fun assertStagedPayload(input: ByteArray?) {
+        // Both spellings must work; compare the actual Foundation leaf at the APFS boundary.
+        for (name in listOf("Résumé 你好.bin", "Re\u0301sume\u0301 你好.bin")) {
             val url = assertNotNull(stageExportBytes(input, name))
             try {
-                assertEquals(name, url.lastPathComponent)
+                assertEquals("Résumé 你好.bin", canonicalExportFileName(assertNotNull(url.lastPathComponent)))
                 assertContentEquals(input ?: byteArrayOf(), KmpFile(url).readByteArray())
             } finally {
                 removeStaging(url)
@@ -432,7 +445,15 @@ class FileSaverStagingTest {
             assertTrue(manager.fileExistsAtPath(rejected.path!!))
             assertFalse(NSData().writeToURL(rejected, atomically = true), "Calibrate an actual native false result")
 
-            assertNull(writeExportDataToStaging(NSData(), rejected), "Failed write must not return an export URL")
+            var presentations = 0
+            assertFailsWith<FilePickerException> {
+                // This is the production handoff gate immediately preceding picker creation.
+                stageSaverExportForHandoff {
+                    writeExportDataToStaging(NSData(), rejected)?.let(::StagedExport)
+                }
+                presentations++
+            }
+            assertEquals(0, presentations, "A failed native write must never reach picker presentation")
 
             assertFalse(manager.fileExistsAtPath(rejectedParent.path!!), "The private staging directory is removed")
             assertTrue(manager.fileExistsAtPath(source.path!!), "Another operation's source remains owned by its caller")
