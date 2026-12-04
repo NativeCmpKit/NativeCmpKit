@@ -11,7 +11,7 @@ import subprocess
 import sys
 import textwrap
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import run_platform_acceptance_lane as runner
 
@@ -25,6 +25,7 @@ LANES = {
     "macos-ios26-libraries": "macos-26",
     "macos-desktop-and-appkit": "macos-26",
     "macos-ios26-uikit-apps": "macos-26",
+    "macos-ios26-focused": "macos-26",
     "macos15-pre26-ios": "macos-15",
     "android-emulator-acceptance": "ubuntu-latest",
     "windows-webview-and-desktop": "windows-2025",
@@ -112,6 +113,22 @@ class PlatformAcceptanceWorkflowTests(unittest.TestCase):
         self.assertIn(":nativecmpkit-permissions:nativecmpkit-permissions-background-location:iosSimulatorArm64Test", tasks)
         for module in ("share", "camera-picker", "webview", "file-picker"):
             self.assertNotIn(f":nativecmpkit-{module}:iosSimulatorArm64Test", tasks)
+
+    def test_ios26_focused_lane_runs_every_target_even_if_an_earlier_target_fails(self):
+        option = "-PnativecmpkitSimulatorDevice=owned-udid"
+        expected = [
+            call(option, ":nativecmpkit-webview:iosSimulatorArm64Test", "--tests", "*Cookie*"),
+            call(option, ":nativecmpkit-ui:iosSimulatorArm64ApplicationTest",
+                 "--tests", "*DampedDrag*", "--tests", "*DragAnimationAndHighlight*",
+                 "--tests", "*InteractiveHighlight*", "--tests", "*LiquidGlassAccessibility*",
+                 "--tests", "*UIImageMemory*", "--tests", "*ToolbarManagerTest*"),
+            call(option, ":nativecmpkit-file-picker:iosSimulatorArm64ApplicationTest"),
+        ]
+        for statuses in ((0, 0, 0), (1, 2, 3), (0, 2, 3), (0, 0, 3)):
+            with self.subTest(statuses=statuses), patch.object(runner, "gradle", side_effect=statuses) as gradle:
+                self.assertEqual(next((status for status in statuses if status), 0),
+                                 runner.ios_lane("macos-ios26-focused", "owned-udid"))
+                self.assertEqual(expected, gradle.call_args_list)
 
     def test_uikit_launch_uses_the_exact_registered_camera_request(self):
         with patch.object(runner, "gradle", side_effect=(1, 0, 0)) as gradle:

@@ -11,7 +11,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.cancelScenePointerInput
 import kotlinx.coroutines.CoroutineScope
@@ -26,7 +25,7 @@ import kotlin.test.assertTrue
 /** Actual library helpers, composition-owned jobs and the Compose frame clock; no animation stub. */
 @OptIn(ExperimentalTestApi::class)
 class DragAnimationAndHighlightTest {
-    @Test fun rapidReleaseRepressCannotReleaseTheNewPress() = runComposeUiTest {
+    @Test fun rapidReleaseRepressCannotReleaseTheNewPress() = runUiDragShaderTest {
         lateinit var animation: DampedDragAnimation
         setContent {
             val scope = rememberCoroutineScope()
@@ -49,7 +48,7 @@ class DragAnimationAndHighlightTest {
         assertEquals(0f, animation.velocity)
     }
 
-    @Test fun highFrequencyValueUpdatesKeepOnlyTwoOwnedJobLanes() = runComposeUiTest {
+    @Test fun highFrequencyValueUpdatesKeepOnlyTwoOwnedJobLanes() = runUiDragShaderTest {
         lateinit var animation: DampedDragAnimation
         lateinit var scope: CoroutineScope
         setContent {
@@ -73,7 +72,7 @@ class DragAnimationAndHighlightTest {
         assertTrue(scope.isActive, "The helper must not cancel its caller's coroutine scope")
     }
 
-    @Test fun newPressInterruptsProgrammaticValueAnimationWithoutAStaleRelease() = runComposeUiTest {
+    @Test fun newPressInterruptsProgrammaticValueAnimationWithoutAStaleRelease() = runUiDragShaderTest {
         lateinit var animation: DampedDragAnimation
         setContent {
             val scope = rememberCoroutineScope()
@@ -95,7 +94,7 @@ class DragAnimationAndHighlightTest {
         assertEquals(1f, animation.pressProgress, .001f)
     }
 
-    @Test fun replacingATapValueWithoutANewPressStillReleasesFeedback() = runComposeUiTest {
+    @Test fun replacingATapValueWithoutANewPressStillReleasesFeedback() = runUiDragShaderTest {
         lateinit var animation: DampedDragAnimation
         setContent {
             val scope = rememberCoroutineScope()
@@ -119,7 +118,7 @@ class DragAnimationAndHighlightTest {
         }
     }
 
-    @Test fun constantAndExtremeFiniteRangesNeverGenerateNonFiniteValues() = runComposeUiTest {
+    @Test fun constantAndExtremeFiniteRangesNeverGenerateNonFiniteValues() = runUiDragShaderTest {
         lateinit var constant: DampedDragAnimation
         lateinit var wide: DampedDragAnimation
         setContent {
@@ -149,7 +148,7 @@ class DragAnimationAndHighlightTest {
         assertEquals(0, wide.activeOwnedJobCount)
     }
 
-    @Test fun invalidValuesAreRejectedBeforeCreatingAnimationWork() = runComposeUiTest {
+    @Test fun invalidValuesAreRejectedBeforeCreatingAnimationWork() = runUiDragShaderTest {
         lateinit var scope: CoroutineScope
         setContent { scope = rememberCoroutineScope() }
         waitForIdle()
@@ -167,7 +166,7 @@ class DragAnimationAndHighlightTest {
         }
     }
 
-    @Test fun cancellingTheActualDragModifierDoesNotInvokeDragStopped() = runComposeUiTest {
+    @Test fun cancellingTheActualDragModifierDoesNotInvokeDragStopped() = runUiDragShaderTest {
         lateinit var animation: DampedDragAnimation
         var starts = 0
         var stops = 0
@@ -193,7 +192,7 @@ class DragAnimationAndHighlightTest {
         assertEquals(1, stops)
     }
 
-    @Test fun hundredGestureOnlyHighlightsDoNotConstructRuntimeShaders() = runComposeUiTest {
+    @Test fun hundredGestureOnlyHighlightsDoNotConstructRuntimeShaders() = runUiDragShaderTest {
         lateinit var highlights: List<InteractiveHighlight>
         setContent {
             val scope = rememberCoroutineScope()
@@ -215,7 +214,7 @@ class DragAnimationAndHighlightTest {
         assertTrue(highlights.none { it.hasAttemptedShader })
     }
 
-    @Test fun drawingHighlightCompilesLazilyAndDisposesOnlyItsOwnWork() = runComposeUiTest {
+    @Test fun drawingHighlightCompilesLazilyAndDisposesOnlyItsOwnWork() = runUiDragShaderTest {
         lateinit var highlight: InteractiveHighlight
         lateinit var scope: CoroutineScope
         setContent {

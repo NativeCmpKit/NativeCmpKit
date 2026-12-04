@@ -16,7 +16,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.asSkikoRuntimeShader
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.cancelScenePointerInput
@@ -39,7 +38,7 @@ import kotlin.test.assertTrue
 class InteractiveHighlightResourceLifecycleTest {
     @Test fun disposingAPressedRetainedModifierClosesItsRealBuilderStopsPixelsAndNeverRestartsItsJobs() {
         requireUiDragShaderApplication()
-        runComposeUiTest {
+        runUiDragShaderTest {
             lateinit var firstScope: CoroutineScope; lateinit var secondScope: CoroutineScope
             lateinit var first: InteractiveHighlight; lateinit var second: InteractiveHighlight
             lateinit var sibling: Job
@@ -130,7 +129,7 @@ class InteractiveHighlightResourceLifecycleTest {
 
     @Test fun removingAnActualPressedHighlightClosesItsBuilderAndNewCompositionUsesANewOwnedResource() {
         requireUiDragShaderApplication()
-        runComposeUiTest {
+        runUiDragShaderTest {
             lateinit var scope: CoroutineScope
             lateinit var highlight: InteractiveHighlight
             lateinit var sibling: Job

@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.asSkiaBitmap
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.onApplicationMain
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.requireOwnedApplicationWindow
-import io.github.apdelrahman1911.nativecmpkit.ui.internal.runNativeUiTest
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.UByteVar
 import kotlinx.cinterop.convert
@@ -67,7 +66,7 @@ import kotlin.time.TimeSource
 
 /** New real-native cases only; the nine already accepted conversion cases are not duplicated. */
 class UIImageMemoryDiagnosticsTest {
-    @Test fun oneMegapixelRetainedImageSurvivesGcAtTheActualSnapshotBoundary() = runNativeUiTest {
+    @Test fun oneMegapixelRetainedImageSurvivesGcAtTheActualSnapshotBoundary() = onApplicationMain {
         val bitmap = ownedBitmap(1024, 1024)
         val gate = GcGate()
         val worker = Worker.start(name = "NativeCmpKit owned image GC diagnostic")
@@ -132,7 +131,7 @@ class UIImageMemoryDiagnosticsTest {
         }
     }
 
-    @Test fun repeatedRealNativeFailuresAndSuccessesBalanceEveryOwnedAllocation() = runNativeUiTest {
+    @Test fun repeatedRealNativeFailuresAndSuccessesBalanceEveryOwnedAllocation() = onApplicationMain {
         val bitmap = ownedBitmap(128, 96)
         try {
             repeat(8) {
