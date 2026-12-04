@@ -96,7 +96,8 @@ kotlin {
 
     sourceSets.desktopMain.dependencies {
         // Do not encode the publisher's OS in the published POM/module metadata.
-        // Applications supply their selected JavaFX 21 runtime, including when using the private fallback.
+        // Applications supply all six adopted NativeCmpKit OpenJFX modules for their own host.
+        // The explicitly labeled stock-prepublication mode is source-build compatibility only.
         desktopJavaFx.forEach { compileOnly(it) }
         implementation(libs.kotlinx.coroutines.swing)
     }

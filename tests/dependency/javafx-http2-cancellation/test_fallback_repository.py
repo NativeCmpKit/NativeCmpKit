@@ -33,6 +33,17 @@ class FallbackRepositoryTest(unittest.TestCase):
                 notice.write_bytes(f"fixture {path.name}".encode())
                 self.expected[relative] = fx.sha256(notice)
 
+        for module in fx.CONSUMER_MODULES:
+            contents = {}
+            for name in self.expected:
+                if name.startswith(f"legal/javafx.{module}/"):
+                    path = Path(name)
+                    if path.name in fx.NOTICE_FILES:
+                        contents[path.name] = (fx.HERE / ("LICENSE-GPLv2-Classpath.txt" if path.name == "LICENSE" else path.name)).read_bytes()
+                    else:
+                        contents[path.name] = (self.legal / path.relative_to("legal")).read_bytes()
+            self.expected[fx.maven_path(module, "-notices.zip")] = hashlib.sha256(fx.notices_zip(module, contents)).hexdigest()
+
     def stage(self):
         with patch.object(fx, "pins", return_value=self.expected):
             fx.stage(self.repository, self.source, self.legal, "linux")
@@ -85,6 +96,6 @@ class FallbackRepositoryTest(unittest.TestCase):
         for target, classifier in fx.CLASSIFIERS.values():
             with self.subTest(classifier=classifier):
                 pins = fx.pins(classifier)
-                self.assertEqual(len(pins), 52)
+                self.assertEqual(len(pins), 58)
                 for module in fx.CONSUMER_MODULES:
                     self.assertEqual(pins[fx.maven_path(module, ".pom")], hashlib.sha256(fx.pom(module)).hexdigest())

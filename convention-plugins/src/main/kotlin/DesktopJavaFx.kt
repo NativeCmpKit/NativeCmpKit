@@ -9,6 +9,7 @@ import org.gradle.api.provider.ValueSourceParameters
 import org.gradle.kotlin.dsl.the
 import java.io.File
 import java.net.URI
+import java.net.HttpURLConnection
 import java.nio.file.FileSystemException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -23,6 +24,10 @@ import java.util.HexFormat
 private const val officialJavaFxGroup = "org.openjfx"
 private const val fallbackJavaFxGroup = "io.github.apdelrahman1911.nativecmpkit.openjfx"
 private const val fallbackJavaFxVersion = "21.0.13.1-nativecmpkit.1"
+internal const val supportedJavaFxDistribution = "adopted"
+private const val repositoryUrlProperty = "nativecmpkitJavaFxRepositoryUrl"
+private const val distributionProperty = "nativecmpkitJavaFxDistribution"
+private val javaFxClassifiers = setOf("linux", "linux-aarch64", "mac", "mac-aarch64", "win")
 private const val fallbackRepositoryProperty = "nativecmpkitJavaFxFallbackRepository"
 private val javaFxModules = listOf("base", "graphics", "controls", "media", "web", "swing").map { "javafx-$it" }
 
@@ -45,7 +50,12 @@ fun Project.javaFxDependencies(): List<String> {
             "Supported: Linux x64/arm64, macOS x64/arm64, Windows x64; no classifier fallback.")
     }
     val fallback = providers.gradleProperty(fallbackRepositoryProperty).orNull
-    if (fallback == null) {
+    val remote = providers.gradleProperty(repositoryUrlProperty).orNull
+    val distribution = selectJavaFxDistribution(providers.gradleProperty(distributionProperty).orNull, fallback, remote)
+    if (distribution == "stock-prepublication") {
+        logger.warn("NativeCmpKit: stock-prepublication OpenJFX is development compatibility only; " +
+            "the supported distribution is $fallbackJavaFxGroup:$fallbackJavaFxVersion. " +
+            "Select -P$distributionProperty=adopted with a staged repository until release.")
         val version = the<LibrariesForLibs>().versions.javafx.get()
         return javaFxModules.map { "$officialJavaFxGroup:$it:$version:$classifier" }
     }
@@ -54,10 +64,14 @@ fun Project.javaFxDependencies(): List<String> {
         "Choose either the OpenJFX Maven fallback or the historical one-JAR runtime probe."
     }
     // Preserve the input path components until symlink validation has checked them.
-    val repository = if (fallback.startsWith("file:")) Path.of(URI(fallback))
-        else rootProject.projectDir.toPath().resolve(fallback)
+    val repository = when {
+        remote != null -> checkedJavaFxRepositoryUrl(remote).toString()
+        fallback == null -> "https://repo.maven.apache.org/maven2/"
+        fallback.startsWith("file:") -> Path.of(URI(fallback)).toString()
+        else -> rootProject.projectDir.toPath().resolve(fallback).toString()
+    }
     val verified = providers.of(VerifyJavaFxFallback::class.java) {
-        parameters.repository.set(repository.toString())
+        parameters.repository.set(repository)
         parameters.pins.fileValue(rootProject.file("tests/dependency/javafx-http2-cancellation/fallback-sha256.tsv"))
         parameters.classifier.set(classifier)
         parameters.buildDirectory.set(rootProject.layout.buildDirectory)
@@ -70,7 +84,7 @@ fun Project.javaFxDependencies(): List<String> {
         exclusiveContent {
             forRepository {
                 maven {
-                    name = "nativeCmpKitPrivateJavaFx"
+                    name = "nativeCmpKitAdoptedJavaFx"
                     url = snapshot.toURI()
                     metadataSources {
                         mavenPom()
@@ -83,6 +97,11 @@ fun Project.javaFxDependencies(): List<String> {
         google()
         mavenCentral()
     }
+    rejectStockJavaFx()
+    return javaFxModules.map { "$fallbackJavaFxGroup:$it:$fallbackJavaFxVersion:$classifier" }
+}
+
+internal fun Project.rejectStockJavaFx() {
     configurations.configureEach {
         resolutionStrategy.eachDependency {
             val coordinate = "${requested.group}:${requested.name}:${requested.version}"
@@ -98,10 +117,28 @@ fun Project.javaFxDependencies(): List<String> {
             }
         }
     }
-    return javaFxModules.map { "$fallbackJavaFxGroup:$it:$fallbackJavaFxVersion:$classifier" }
 }
 
-/** A tracked configuration input so a reused configuration also rechecks the local repository. */
+/** No network probing or silent downgrade: absent staging keeps historical offline builds usable. */
+internal fun selectJavaFxDistribution(mode: String?, local: String?, remote: String?): String {
+    check(local == null || remote == null) { "Choose one JavaFX repository, local or HTTPS" }
+    val selected = mode ?: if (local != null || remote != null) supportedJavaFxDistribution else "stock-prepublication"
+    check(selected in setOf(supportedJavaFxDistribution, "stock-prepublication")) { "Unknown JavaFX distribution: $selected" }
+    check(selected != "stock-prepublication" || (local == null && remote == null)) {
+        "stock-prepublication cannot be combined with an adopted repository"
+    }
+    return selected
+}
+
+internal fun checkedJavaFxRepositoryUrl(value: String): URI {
+    val uri = URI(value)
+    check(uri.scheme == "https" && uri.host != null && uri.userInfo == null && uri.query == null && uri.fragment == null) {
+        "JavaFX repository URL must be HTTPS without credentials, query or fragment"
+    }
+    return URI(value.trimEnd('/') + "/")
+}
+
+/** A tracked configuration input; pinned copies are rechecked on configuration-cache reuse. */
 abstract class VerifyJavaFxFallback : ValueSource<String, VerifyJavaFxFallback.Parameters> {
     interface Parameters : ValueSourceParameters {
         val repository: Property<String>
@@ -111,6 +148,33 @@ abstract class VerifyJavaFxFallback : ValueSource<String, VerifyJavaFxFallback.P
     }
 
     override fun obtain(): String {
+        val classifier = parameters.classifier.get()
+        val expected = mutableMapOf<String, String>()
+        for (line in parameters.pins.get().asFile.readLines()) {
+            if (line.startsWith("#")) continue
+            val (scope, digest, relative) = line.split('\t').also { check(it.size == 3) }
+            check(scope in javaFxClassifiers + "all") { "Unknown JavaFX pin scope" }
+            check(digest.matches(Regex("[a-f0-9]{64}")) &&
+                relative.split('/').all { it.matches(Regex("[A-Za-z0-9._+-]+")) && it !in listOf(".", "..") }
+            ) { "Invalid JavaFX fallback SHA-256 pin: $relative" }
+            if (scope != "all" && scope != classifier) continue
+            check(expected.put(relative, digest) == null) { "Duplicate JavaFX fallback pin: $relative" }
+        }
+
+        check(classifier in javaFxClassifiers) { "Unsupported JavaFX classifier" }
+        for (module in javaFxModules) {
+            val directory = "${fallbackJavaFxGroup.replace('.', '/')}/$module/$fallbackJavaFxVersion"
+            val basename = "$module-$fallbackJavaFxVersion"
+            val required = listOf("$directory/$basename.pom", "$directory/$basename.jar", "$directory/$basename-$classifier.jar", "$directory/$basename-notices.zip") +
+                listOf("LICENSE", "ADDITIONAL_LICENSE_INFO", "ASSEMBLY_EXCEPTION", "NOTICE.md").map { "legal/${module.replace('-', '.')}/$it" }
+            check(expected.keys.containsAll(required)) { "Incomplete JavaFX fallback pins for $module ($classifier)" }
+        }
+        val pinsKey = expected.toSortedMap().entries.joinToString("\n") { (path, digest) -> "$digest\t$path" }
+        val id = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(pinsKey.toByteArray()))
+        val input = parameters.repository.get()
+        if (input.startsWith("https:")) {
+            return remoteSnapshot(checkedJavaFxRepositoryUrl(input), classifier, id, expected)
+        }
         val root = Path.of(parameters.repository.get()).toAbsolutePath()
         for (ancestor in generateSequence(root) { it.parent }) {
             check(!Files.isSymbolicLink(ancestor)) { "Linked JavaFX fallback repository path: $ancestor" }
@@ -127,32 +191,30 @@ abstract class VerifyJavaFxFallback : ValueSource<String, VerifyJavaFxFallback.P
                 check(!Files.isSymbolicLink(path)) { "Linked JavaFX fallback repository entry: $path" }
             }
         }
-        val classifier = parameters.classifier.get()
-        val expected = mutableMapOf<String, String>()
-        for (line in parameters.pins.get().asFile.readLines()) {
-            if (line.startsWith("#")) continue
-            val (scope, digest, relative) = line.split('\t').also { check(it.size == 3) }
-            if (scope != "all" && scope != classifier) continue
-            check(digest.matches(Regex("[a-f0-9]{64}")) &&
-                relative.split('/').all { it.matches(Regex("[A-Za-z0-9._+-]+")) && it !in listOf(".", "..") }
-            ) { "Invalid JavaFX fallback SHA-256 pin: $relative" }
-            check(expected.put(relative, digest) == null) { "Duplicate JavaFX fallback pin: $relative" }
+        val allHosts = parameters.pins.get().asFile.readLines().filter { !it.startsWith("#") }.any {
+            val (scope, _, relative) = it.split('\t')
+            scope != "all" && scope != classifier && Files.exists(canonicalRoot.resolve(relative), NOFOLLOW_LINKS)
         }
-
         for (module in javaFxModules) {
             val directory = "${fallbackJavaFxGroup.replace('.', '/')}/$module/$fallbackJavaFxVersion"
             val basename = "$module-$fallbackJavaFxVersion"
-            val names = setOf("$basename.pom", "$basename.jar", "$basename-$classifier.jar")
+            val names = setOf("$basename.pom", "$basename.jar", "$basename-$classifier.jar", "$basename-notices.zip")
             val legal = "legal/${module.replace('-', '.')}"
             val notices = setOf("LICENSE", "ADDITIONAL_LICENSE_INFO", "ASSEMBLY_EXCEPTION", "NOTICE.md")
             check(names.all { "$directory/$it" in expected } && notices.all { "$legal/$it" in expected }) {
                 "Incomplete JavaFX fallback pins for $module ($classifier)"
             }
-            val actual = canonicalRoot.resolve(directory).toFile().list()?.toSet()
-            check(actual == names) { "Incomplete or unexpected JavaFX fallback artifacts: $directory ($classifier)" }
+            val actual = canonicalRoot.resolve(directory).toFile().list()?.toSet().orEmpty()
+            val full = (names - "$basename-$classifier.jar") + javaFxClassifiers.map { "$basename-$it.jar" }
+            check(actual == if (allHosts) full else names) { "Incomplete or unexpected JavaFX fallback artifacts: $directory ($classifier)" }
         }
-        val pinsKey = expected.toSortedMap().entries.joinToString("\n") { (path, digest) -> "$digest\t$path" }
-        val id = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(pinsKey.toByteArray()))
+        // A combined repository must verify every host, even when consuming only one.
+        for (line in parameters.pins.get().asFile.readLines().filter { !it.startsWith("#") }) {
+            val (scope, digest, relative) = line.split('\t')
+            if (allHosts && scope != "all" && scope != classifier) {
+                checkDigest(canonicalRoot.resolve(relative), digest)
+            }
+        }
         Files.createDirectories(snapshots)
         check(Files.isDirectory(snapshots, NOFOLLOW_LINKS)) { "Linked JavaFX snapshot directory: $snapshots" }
         val snapshot = snapshots.resolve("$classifier-$id")
@@ -198,6 +260,98 @@ abstract class VerifyJavaFxFallback : ValueSource<String, VerifyJavaFxFallback.P
                 }
                 check(staging.toFile().deleteRecursively()) { "Cannot delete staged JavaFX fallback: $staging" }
             }
+        }
+    }
+
+    private fun checkDigest(file: Path, expected: String) {
+        check(Files.isRegularFile(file, NOFOLLOW_LINKS) && file.toRealPath() == file) { "Missing or linked JavaFX file: $file" }
+        val digest = MessageDigest.getInstance("SHA-256")
+        DigestInputStream(Files.newInputStream(file, NOFOLLOW_LINKS), digest).use { it.transferTo(java.io.OutputStream.nullOutputStream()) }
+        check(HexFormat.of().formatHex(digest.digest()) == expected) { "JavaFX fallback SHA-256 mismatch: $file" }
+    }
+
+    private fun remoteSnapshot(base: URI, classifier: String, id: String, expected: Map<String, String>): String {
+        val snapshots = parameters.buildDirectory.get().asFile.toPath().toAbsolutePath().resolve("javafx-fallback-snapshots")
+        Files.createDirectories(snapshots)
+        check(snapshots.toRealPath() == snapshots) { "Linked JavaFX snapshots path" }
+        val snapshot = snapshots.resolve("$classifier-$id")
+        if (Files.exists(snapshot, NOFOLLOW_LINKS)) {
+            Files.walk(snapshot).use { paths ->
+                check(paths.filter { !Files.isDirectory(it, NOFOLLOW_LINKS) }.toList().toSet() ==
+                    expected.keys.map { snapshot.resolve(it) }.toSet()) { "Unexpected JavaFX snapshot contents" }
+            }
+            expected.forEach { (relative, digest) -> checkDigest(snapshot.resolve(relative), digest) }
+            return snapshot.toString()
+        }
+        val download = Files.createTempDirectory(snapshots, ".download-")
+        try {
+            for ((relative, digest) in expected) {
+                val destination = download.resolve(relative)
+                Files.createDirectories(destination.parent)
+                val module = relative.takeIf { it.startsWith("legal/javafx.") }?.split('/')?.get(1)?.replace('.', '-')
+                val attachment = module?.let { "${fallbackJavaFxGroup.replace('.', '/')}/$it/$fallbackJavaFxVersion/$it-$fallbackJavaFxVersion-notices.zip" }
+                if (attachment != null && attachment in expected) {
+                    val archive = download.resolve(attachment)
+                    if (!Files.exists(archive)) {
+                        Files.createDirectories(archive.parent)
+                        downloadFile(base, attachment, archive)
+                        checkDigest(archive, expected.getValue(attachment))
+                    }
+                    java.util.zip.ZipFile(archive.toFile()).use { zip ->
+                        val entry = zip.getEntry(relative.substringAfterLast('/'))
+                        check(entry != null && entry.size in 0..8L * 1024 * 1024) { "Missing or oversized JavaFX notice: $relative" }
+                        zip.getInputStream(entry).use { source ->
+                            val data = source.readNBytes(8 * 1024 * 1024 + 1)
+                            check(data.size <= 8 * 1024 * 1024) { "Oversized JavaFX notice" }
+                            Files.write(destination, data)
+                        }
+                    }
+                } else if (!Files.exists(destination)) {
+                    downloadFile(base, relative, destination)
+                }
+                checkDigest(destination, digest)
+                check(destination.toFile().setReadOnly()) { "Cannot seal JavaFX file" }
+            }
+            setDirectoryPermissions(download, "r-x------")
+            try {
+                Files.move(download, snapshot, ATOMIC_MOVE)
+            } catch (error: FileSystemException) {
+                if (!Files.exists(snapshot, NOFOLLOW_LINKS)) throw error
+                verifyExistingSnapshot(snapshot, download, expected.keys)
+            }
+            return snapshot.toString()
+        } finally {
+            if (Files.exists(download, NOFOLLOW_LINKS)) {
+                setDirectoryPermissions(download, "rwx------")
+                Files.walk(download).use { paths -> paths.filter { Files.isRegularFile(it, NOFOLLOW_LINKS) }.forEach { it.toFile().setWritable(true) } }
+                check(download.toFile().deleteRecursively())
+            }
+        }
+    }
+
+    private fun downloadFile(base: URI, relative: String, destination: Path) {
+        // No redirects (including HTTPS-to-HTTP), credentials or unbounded reads.
+        val connection = base.resolve(relative).toURL().openConnection() as HttpURLConnection
+        connection.instanceFollowRedirects = false
+        connection.connectTimeout = 30_000
+        connection.readTimeout = 60_000
+        try {
+            check(connection.responseCode == 200) { "Adopted JavaFX unavailable: ${base.resolve(relative)} (${connection.responseCode}); no stock downgrade" }
+            connection.inputStream.use { input ->
+                Files.newOutputStream(destination).use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val size = input.read(buffer)
+                        if (size < 0) break
+                        total += size
+                        check(total <= 256L * 1024 * 1024) { "Oversized JavaFX artifact: $relative" }
+                        output.write(buffer, 0, size)
+                    }
+                }
+            }
+        } finally {
+            connection.disconnect()
         }
     }
 

@@ -1,5 +1,11 @@
 # OpenJFX fallback integration for Desktop Stop
 
+**2026-12-04 follow-up:** the supported distribution, pre-publication compatibility
+mode, HTTPS/Central notice attachments, source packaging and remaining release
+gates are defined in the [Option B distribution record](openjfx-option-b-distribution-20261204.md).
+The remainder of this dated record preserves the original opt-in results.
+
+
 The optional local Maven route for [Issue #64, NATIVE-005](https://github.com/NativeCmpKit/NativeCmpKit/issues/64)
 uses the source-built OpenJFX candidate when configured. The ordinary runtime
 remains OpenJFX 21.0.13 from Maven Central, preserving the existing offline

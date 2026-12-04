@@ -1,0 +1,792 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "nativecmpkitEvidence": {
+    "historicalReceipts": [
+      {
+        "artifact": 15307571342,
+        "attempt": 1,
+        "classifier": "linux",
+        "job": 141257149169,
+        "run": 46234408524,
+        "sha256": "d00c2530b09016e6b76161c59c737fba902ee06ebb4f18a787a52da12d8a39a8",
+        "url": "https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46234408524/artifacts/15307571342"
+      },
+      {
+        "artifact": 15316275200,
+        "attempt": 1,
+        "classifier": "linux-aarch64",
+        "job": 141324053900,
+        "run": 46255812825,
+        "sha256": "323e2febc14fbf23122f0800f6b8613939e24ce927673a6de34f1642d6d4104c",
+        "url": "https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46255812825/artifacts/15316275200"
+      },
+      {
+        "artifact": 15332822126,
+        "attempt": 1,
+        "classifier": "mac",
+        "job": 141450157452,
+        "run": 46296045109,
+        "sha256": "43334c2b0f5a08705506d4f1ec26cc46a0fcf0035eddf3c81988879484dbc3f2",
+        "url": "https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46296045109/artifacts/15332822126"
+      },
+      {
+        "artifact": 15323206044,
+        "attempt": 1,
+        "classifier": "mac-aarch64",
+        "job": 141396867404,
+        "run": 46279064473,
+        "sha256": "0c564eed837505b61722d360165438d659cc5c62912752e169f9c5991d01d4d3",
+        "url": "https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46279064473/artifacts/15323206044"
+      },
+      {
+        "artifact": 15375791436,
+        "attempt": 1,
+        "classifier": "win",
+        "job": 141745512654,
+        "run": 46388718224,
+        "sha256": "0b5154557198638d15be24282abd520619218308c73e2ef9dc52c9a5f7abcedd",
+        "url": "https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46388718224/artifacts/15375791436"
+      }
+    ],
+    "sourceArchive": null,
+    "trust": "Unsigned assembly statement tying reviewed pins to historical receipts; does not authenticate the hosted builder"
+  },
+  "predicate": {
+    "buildDefinition": {
+      "buildType": "https://github.com/NativeCmpKit/NativeCmpKit/openjfx-receipt-assembly/v1",
+      "externalParameters": {
+        "classifiers": [
+          "linux",
+          "linux-aarch64",
+          "mac",
+          "mac-aarch64",
+          "win"
+        ],
+        "coordinates": "io.github.apdelrahman1911.nativecmpkit.openjfx:javafx-*:21.0.13.1-nativecmpkit.1"
+      },
+      "internalParameters": {
+        "binaryReproducibility": "not established",
+        "publication": "DEFERRED",
+        "signed": false,
+        "slsaLevel": "not claimed"
+      },
+      "resolvedDependencies": [
+        {
+          "digest": {
+            "gitCommit": "5497f2f46abff58bea405b310fb6c9670686709e",
+            "gitTree": "da752df02e00bee383a8aa139d6eda2e3fd05e55"
+          },
+          "uri": "https://github.com/openjdk/jfx21u.git"
+        },
+        {
+          "digest": {
+            "sha256": "68c17811382d0d07f92a7002a465b4a56aec4d045c5c89aed4d8038e41772530"
+          },
+          "uri": "source-sdk-lock.json"
+        },
+        {
+          "digest": {
+            "sha256": "12e0dce72745fd747f653ae4b555d7b87ae28973e72fdd982adee25b3eb45624"
+          },
+          "uri": "cancel-response-future.patch"
+        },
+        {
+          "digest": {
+            "sha256": "b5a65b90439c615e22e29b359cd751002001adcdeaef3f2b25acf5ab15c64502"
+          },
+          "uri": "macos-media-xcode26.patch"
+        },
+        {
+          "digest": {
+            "sha256": "8a1020e18b57214bc932aac4580d60474fde4b017f785298bdaf3b5e384d42ee"
+          },
+          "uri": "windows-webkit-build.patch"
+        },
+        {
+          "digest": {
+            "sha256": "ec3df0015ed01411f91f9a9cd5b4da3070eb1222b02fadf4133c30c090399855"
+          },
+          "uri": "https://gcc.gnu.org/pub/gcc/releases/gcc-13.5.0/gcc-13.5.0.tar.xz"
+        },
+        {
+          "digest": {
+            "sha256": "eae9326beb4158c386e39a356818031bd28f3124cf915f8c5b1dc4c7a36b4d7c"
+          },
+          "uri": "https://gcc.gnu.org/pub/gcc/infrastructure/gmp-6.2.1.tar.bz2"
+        },
+        {
+          "digest": {
+            "sha256": "feced2d430dd5a97805fa289fed3fc8ff2b094c02d05287fd6133e7f1f0ec926"
+          },
+          "uri": "https://gcc.gnu.org/pub/gcc/infrastructure/mpfr-4.1.0.tar.bz2"
+        },
+        {
+          "digest": {
+            "sha256": "17503d2c395dfcf106b622dc142683c1199431d095367c6aacba6eec30340459"
+          },
+          "uri": "https://gcc.gnu.org/pub/gcc/infrastructure/mpc-1.2.1.tar.gz"
+        },
+        {
+          "digest": {
+            "sha256": "fcf78dd9656c10eb8cf9fbd5f59a0b6b01386205fe1934b3b287a0a1898145c0"
+          },
+          "uri": "https://gcc.gnu.org/pub/gcc/infrastructure/isl-0.24.tar.bz2"
+        },
+        {
+          "digest": {
+            "sha256": "0dc2e9a6860f06bf10bd8fadc03e35d9eeb4df46e33763a7e480e987758f385c"
+          },
+          "uri": "https://github.com/Kitware/CMake/releases/download/v3.31.12/cmake-3.31.12-linux-x86_64.tar.gz"
+        },
+        {
+          "digest": {
+            "sha256": "6852386d7975eff29171dae002cc223251510d35f291ae277948f381a7b380b4"
+          },
+          "uri": "https://www.antlr.org/download/antlr-4.7.2-complete.jar"
+        },
+        {
+          "digest": {
+            "sha256": "a963351d5f7b82b890c4994e158d80555dae38b00af3b8d73f3875c21ff398bc"
+          },
+          "uri": "https://download.eclipse.org/eclipse/updates/4.6/R-4.6.3-201703010400/plugins/org.eclipse.swt.gtk.linux.x86_64_3.105.3.v20170228-0512.jar"
+        },
+        {
+          "digest": {
+            "sha256": "ff48e1c05fd5e3701b53fc9ac59a2745d61daf1484d9aa24dc2f79a74e381cf8"
+          },
+          "uri": "https://download.eclipse.org/eclipse/updates/4.6/R-4.6.3-201703010400/plugins/org.eclipse.swt.cocoa.macosx.x86_64_3.105.3.v20170228-0512.jar"
+        },
+        {
+          "digest": {
+            "sha256": "799af7fd545db9bf1b9cfe72f8095880e727a2d4e0df0e3dffc3bc7b95c2d3b0"
+          },
+          "uri": "https://github.com/Kitware/CMake/releases/download/v3.31.12/cmake-3.31.12-macos-universal.tar.gz"
+        },
+        {
+          "digest": {
+            "sha256": "2be43498f3f91613ff865449ea8495d8e16b714f1f0564c276f56aa9e17ca2ea"
+          },
+          "uri": "https://download.eclipse.org/eclipse/updates/4.6/R-4.6.3-201703010400/plugins/org.eclipse.swt.win32.win32.x86_64_3.105.3.v20170228-0512.jar"
+        },
+        {
+          "digest": {
+            "sha256": "0c4baa40f28b3f8225eb3fdf6946c987b4fe901403b4eaf2fbbd9378100aaa0c"
+          },
+          "uri": "https://github.com/Kitware/CMake/releases/download/v3.31.12/cmake-3.31.12-windows-x86_64.zip"
+        },
+        {
+          "digest": {
+            "sha256": "9d31ffc08b14eaaf5ddf15799a934f6bc1be3d87ed986736cb1980c508ed9502"
+          },
+          "uri": "https://cygwin.com/setup/setup-2.941.x86_64.exe"
+        },
+        {
+          "digest": {
+            "sha256": "9b7a0601b17571453e2e5fb2d8854412fefc8b7f0323ae4b4316242a23f415e1"
+          },
+          "uri": "https://cygwin.com/key/pubring.asc"
+        },
+        {
+          "digest": {
+            "sha256": "fd23f07397b994bf9310d4531cfdb4332629a9b8e8c9c457c32b7edf5bf21ba5"
+          },
+          "uri": "https://rubygems.org/downloads/getoptlong-0.2.1.gem"
+        },
+        {
+          "digest": {
+            "sha256": "ffb2167e2601fa5cc93967b85055c748d55b3b536cd7006f275bffb202ae9c2c"
+          },
+          "uri": "https://github.com/libav/libav/archive/v9.14.tar.gz"
+        },
+        {
+          "digest": {
+            "sha256": "c070cc70d2e6800909bfccce14e21f76f857fe7b84d51573a582f422c9c87780"
+          },
+          "uri": "https://github.com/libav/libav/archive/v11.4.tar.gz"
+        },
+        {
+          "digest": {
+            "sha256": "84a735373f309db946dacbbf5d5150c60c17559170f13ec1a3a8ad763684ed3c"
+          },
+          "uri": "https://github.com/libav/libav/archive/v12.1.tar.gz"
+        },
+        {
+          "digest": {
+            "sha256": "66000646f487496bc33cf0ab72ca1cd4c8bd52f295c45428ed69735925a2bf3c"
+          },
+          "uri": "https://www.ffmpeg.org/releases/ffmpeg-3.3.3.tar.gz"
+        },
+        {
+          "digest": {
+            "sha256": "a56ef203c14ffab56b97690a1005522cfa0dc2c42c3c40c33c0bec4875b706eb"
+          },
+          "uri": "https://www.ffmpeg.org/releases/ffmpeg-4.0.2.tar.gz"
+        },
+        {
+          "digest": {
+            "sha256": "87fe8defa37ce5f7449e36047171fed5e4c3f4bb73eaccea8c954ee81393581c"
+          },
+          "uri": "https://www.ffmpeg.org/releases/ffmpeg-5.1.2.tar.gz"
+        },
+        {
+          "digest": {
+            "sha256": "f4ccf961403752c93961927715f524576d1f4dd02cd76d8c76aed3bbe6686656"
+          },
+          "uri": "https://www.ffmpeg.org/releases/ffmpeg-6.0.tar.gz"
+        },
+        {
+          "digest": {
+            "sha256": "c438f029a25f7945c69e0ccf0fb951dc3f73a5f6412981daee861431b70e2bdd"
+          },
+          "uri": "https://files.pythonhosted.org/packages/69/b2/119f6e6dcbd96f9069ce9a2665e0146588dc9f88f29549711853645e736a/h2-4.3.0-py3-none-any.whl"
+        },
+        {
+          "digest": {
+            "sha256": "157ac792668d995c657d93111f46b4535ed114f0c9c8d672271bbec7eae1b496"
+          },
+          "uri": "https://files.pythonhosted.org/packages/07/c6/80c95b1b2b94682a72cbdbfb85b81ae2daffa4291fbfa1b1464502ede10d/hpack-4.1.0-py3-none-any.whl"
+        },
+        {
+          "digest": {
+            "sha256": "b03380493a519fce58ea5af42e4a42317bf9bd425596f7a0835ffce80f1a42e5"
+          },
+          "uri": "https://files.pythonhosted.org/packages/48/30/47d0bf6072f7252e6521f3447ccfa40b421b6824517f82854703d0f5a98b/hyperframe-6.1.0-py3-none-any.whl"
+        },
+        {
+          "digest": {
+            "sha256": "0913674ff673c585f8bc08370916b6a6ccc30ffb6408a5c1bc3edbf5a687fd96"
+          },
+          "uri": "https://github.com/unicode-org/icu/releases/download/release-77-1/icu4c-77_1-data-bin-l.zip"
+        },
+        {
+          "digest": {
+            "sha256": "588e431f77327c39031ffbb8843c0e3bc122c211374485fa87dc5f3faff24061"
+          },
+          "uri": "https://github.com/unicode-org/icu/releases/download/release-77-1/icu4c-77_1-src.tgz"
+        },
+        {
+          "digest": {
+            "sha256": "8eb03335c1a3c6a8b188df74d761baa83569953582ab440b534c88449ea8e0de"
+          },
+          "uri": "https://archive.apache.org/dist/lucene/java/7.7.3/maven/org/apache/lucene/lucene-core/7.7.3/lucene-core-7.7.3.jar"
+        },
+        {
+          "digest": {
+            "sha256": "2f5bcd63b25743d30c313986224d107f75c52938714954253510c57d3f67beb8"
+          },
+          "uri": "https://archive.apache.org/dist/lucene/java/7.7.3/maven/org/apache/lucene/lucene-grouping/7.7.3/lucene-grouping-7.7.3.jar"
+        },
+        {
+          "digest": {
+            "sha256": "1775c9fe8edd9686d3b7a647778fa44eaa96f1cc0c499315087133e1a9839e84"
+          },
+          "uri": "https://archive.apache.org/dist/lucene/java/7.7.3/maven/org/apache/lucene/lucene-queryparser/7.7.3/lucene-queryparser-7.7.3.jar"
+        }
+      ]
+    },
+    "runDetails": {
+      "builder": {
+        "id": "https://github.com/NativeCmpKit/NativeCmpKit/private-distribution-packager"
+      },
+      "byproducts": [],
+      "metadata": {
+        "invocationId": "receipt-assembly-not-a-build-attestation"
+      }
+    }
+  },
+  "predicateType": "https://slsa.dev/provenance/v1",
+  "subject": [
+    {
+      "digest": {
+        "sha256": "9bef4e778e26caf014dd1bb257400e24e676c078f5aab54862c9670e1e96999c"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-base/21.0.13.1-nativecmpkit.1/javafx-base-21.0.13.1-nativecmpkit.1-linux-aarch64.jar"
+    },
+    {
+      "digest": {
+        "sha256": "9bef4e778e26caf014dd1bb257400e24e676c078f5aab54862c9670e1e96999c"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-base/21.0.13.1-nativecmpkit.1/javafx-base-21.0.13.1-nativecmpkit.1-linux.jar"
+    },
+    {
+      "digest": {
+        "sha256": "9bef4e778e26caf014dd1bb257400e24e676c078f5aab54862c9670e1e96999c"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-base/21.0.13.1-nativecmpkit.1/javafx-base-21.0.13.1-nativecmpkit.1-mac-aarch64.jar"
+    },
+    {
+      "digest": {
+        "sha256": "ec5d6a0b74895437999696420bbec1689774a7a70aba589d87bd57dadb18bd1b"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-base/21.0.13.1-nativecmpkit.1/javafx-base-21.0.13.1-nativecmpkit.1-mac.jar"
+    },
+    {
+      "digest": {
+        "sha256": "1be884b61fdbc3aece68ea5818675a5c8b7d1c354955d8c95c495d5a85d0ef05"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-base/21.0.13.1-nativecmpkit.1/javafx-base-21.0.13.1-nativecmpkit.1-notices.zip"
+    },
+    {
+      "digest": {
+        "sha256": "ec5d6a0b74895437999696420bbec1689774a7a70aba589d87bd57dadb18bd1b"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-base/21.0.13.1-nativecmpkit.1/javafx-base-21.0.13.1-nativecmpkit.1-win.jar"
+    },
+    {
+      "digest": {
+        "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-base/21.0.13.1-nativecmpkit.1/javafx-base-21.0.13.1-nativecmpkit.1.jar"
+    },
+    {
+      "digest": {
+        "sha256": "0a60fba6c21a05fd5ab8ac3af304b1648b24417b0ba7865a9dc44336a9a7e7b2"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-base/21.0.13.1-nativecmpkit.1/javafx-base-21.0.13.1-nativecmpkit.1.pom"
+    },
+    {
+      "digest": {
+        "sha256": "7e197162bd951d1c321251ee8c5832346ea1a7205ba99c2c0052af92a190c0cb"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-controls/21.0.13.1-nativecmpkit.1/javafx-controls-21.0.13.1-nativecmpkit.1-linux-aarch64.jar"
+    },
+    {
+      "digest": {
+        "sha256": "b430328e5cbc92e955656fb3dda2e77ad021bb48b1ba025edb78570562a3595b"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-controls/21.0.13.1-nativecmpkit.1/javafx-controls-21.0.13.1-nativecmpkit.1-linux.jar"
+    },
+    {
+      "digest": {
+        "sha256": "05aae0adea039b3a069547b4a79e1025bfbb312c945204f9c047e5c5d5104bbd"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-controls/21.0.13.1-nativecmpkit.1/javafx-controls-21.0.13.1-nativecmpkit.1-mac-aarch64.jar"
+    },
+    {
+      "digest": {
+        "sha256": "530280da5d18fe00ff8d5962c7ee92d066524b1d84058507296f9bd15a255290"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-controls/21.0.13.1-nativecmpkit.1/javafx-controls-21.0.13.1-nativecmpkit.1-mac.jar"
+    },
+    {
+      "digest": {
+        "sha256": "1be884b61fdbc3aece68ea5818675a5c8b7d1c354955d8c95c495d5a85d0ef05"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-controls/21.0.13.1-nativecmpkit.1/javafx-controls-21.0.13.1-nativecmpkit.1-notices.zip"
+    },
+    {
+      "digest": {
+        "sha256": "54b0e388550aa9e944321649365e618ac5b70ee6cae42e4451c4bd936372c318"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-controls/21.0.13.1-nativecmpkit.1/javafx-controls-21.0.13.1-nativecmpkit.1-win.jar"
+    },
+    {
+      "digest": {
+        "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-controls/21.0.13.1-nativecmpkit.1/javafx-controls-21.0.13.1-nativecmpkit.1.jar"
+    },
+    {
+      "digest": {
+        "sha256": "51dad3caa77c9283b124b9193ba572795dfcd1eec70e461e77ce03dacc144ce2"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-controls/21.0.13.1-nativecmpkit.1/javafx-controls-21.0.13.1-nativecmpkit.1.pom"
+    },
+    {
+      "digest": {
+        "sha256": "f7413f3541e509ee72b7fffbd8d0bd1b472777d4973c6e3e53e4cea41c3b8c84"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-graphics/21.0.13.1-nativecmpkit.1/javafx-graphics-21.0.13.1-nativecmpkit.1-linux-aarch64.jar"
+    },
+    {
+      "digest": {
+        "sha256": "81f690b0a19ae6ade019e17aa1c5e7814930c5fc9543d721eb94f6d138143f48"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-graphics/21.0.13.1-nativecmpkit.1/javafx-graphics-21.0.13.1-nativecmpkit.1-linux.jar"
+    },
+    {
+      "digest": {
+        "sha256": "48bf97aaa172379a2fd9accb1e70539f6c2dba6e2550ddd80d61de3be95acc0e"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-graphics/21.0.13.1-nativecmpkit.1/javafx-graphics-21.0.13.1-nativecmpkit.1-mac-aarch64.jar"
+    },
+    {
+      "digest": {
+        "sha256": "44cdf2b79d2ab97f091e92d138707a93860ad4a26523a316bc195c0d45de6f05"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-graphics/21.0.13.1-nativecmpkit.1/javafx-graphics-21.0.13.1-nativecmpkit.1-mac.jar"
+    },
+    {
+      "digest": {
+        "sha256": "5e22055f875b562a34bb4ca49d8082b18cdc87d658bd38cf4e9031232f21b6e7"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-graphics/21.0.13.1-nativecmpkit.1/javafx-graphics-21.0.13.1-nativecmpkit.1-notices.zip"
+    },
+    {
+      "digest": {
+        "sha256": "5d828cbc4ba88957019cd4c2f9867dc87214e4e8ebaadfb7cdec0216c3cea692"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-graphics/21.0.13.1-nativecmpkit.1/javafx-graphics-21.0.13.1-nativecmpkit.1-win.jar"
+    },
+    {
+      "digest": {
+        "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-graphics/21.0.13.1-nativecmpkit.1/javafx-graphics-21.0.13.1-nativecmpkit.1.jar"
+    },
+    {
+      "digest": {
+        "sha256": "a410172160b86e5d1f073d8d22094376b003a1167b668b394c23d58111ddeedf"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-graphics/21.0.13.1-nativecmpkit.1/javafx-graphics-21.0.13.1-nativecmpkit.1.pom"
+    },
+    {
+      "digest": {
+        "sha256": "95f69da379d022aebad4d283be05dc2113888787871ccda1d3173f2a0f05d13f"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-media/21.0.13.1-nativecmpkit.1/javafx-media-21.0.13.1-nativecmpkit.1-linux-aarch64.jar"
+    },
+    {
+      "digest": {
+        "sha256": "e8bd8cf3ee12f06697fda8a57d446a6472a711b67354e0530a66cad33be060a6"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-media/21.0.13.1-nativecmpkit.1/javafx-media-21.0.13.1-nativecmpkit.1-linux.jar"
+    },
+    {
+      "digest": {
+        "sha256": "a350f32172a6347c6a095d4f62a61e8ce7f7026279df248f5adbb7245906984a"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-media/21.0.13.1-nativecmpkit.1/javafx-media-21.0.13.1-nativecmpkit.1-mac-aarch64.jar"
+    },
+    {
+      "digest": {
+        "sha256": "2ee1844d5011f1c2f94e7d95fabdc9055322b72c87ffb45e4020566966db0621"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-media/21.0.13.1-nativecmpkit.1/javafx-media-21.0.13.1-nativecmpkit.1-mac.jar"
+    },
+    {
+      "digest": {
+        "sha256": "6d2c25d2db91a6aef09cc23586c768c080a43d5eee5dfbd228e1421f9694dc88"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-media/21.0.13.1-nativecmpkit.1/javafx-media-21.0.13.1-nativecmpkit.1-notices.zip"
+    },
+    {
+      "digest": {
+        "sha256": "b69ffc6270768bc3659834b196e7366302166085468dcbee6177f476e356ec59"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-media/21.0.13.1-nativecmpkit.1/javafx-media-21.0.13.1-nativecmpkit.1-win.jar"
+    },
+    {
+      "digest": {
+        "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-media/21.0.13.1-nativecmpkit.1/javafx-media-21.0.13.1-nativecmpkit.1.jar"
+    },
+    {
+      "digest": {
+        "sha256": "b1d6f0bbd4678de5db95a8cd1d6c48d61377e09af41d0ea74a92e7baee224ce0"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-media/21.0.13.1-nativecmpkit.1/javafx-media-21.0.13.1-nativecmpkit.1.pom"
+    },
+    {
+      "digest": {
+        "sha256": "6eb72178c27a6aa835adae2ca6d7ff0335c7bd80ca6af49af5b9b32d2fdbc019"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-swing/21.0.13.1-nativecmpkit.1/javafx-swing-21.0.13.1-nativecmpkit.1-linux-aarch64.jar"
+    },
+    {
+      "digest": {
+        "sha256": "6eb72178c27a6aa835adae2ca6d7ff0335c7bd80ca6af49af5b9b32d2fdbc019"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-swing/21.0.13.1-nativecmpkit.1/javafx-swing-21.0.13.1-nativecmpkit.1-linux.jar"
+    },
+    {
+      "digest": {
+        "sha256": "6eb72178c27a6aa835adae2ca6d7ff0335c7bd80ca6af49af5b9b32d2fdbc019"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-swing/21.0.13.1-nativecmpkit.1/javafx-swing-21.0.13.1-nativecmpkit.1-mac-aarch64.jar"
+    },
+    {
+      "digest": {
+        "sha256": "8d2cd1d7b77b49e459034c4a8e2035922e3a7fe07c3bb002e68408c17586731a"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-swing/21.0.13.1-nativecmpkit.1/javafx-swing-21.0.13.1-nativecmpkit.1-mac.jar"
+    },
+    {
+      "digest": {
+        "sha256": "1be884b61fdbc3aece68ea5818675a5c8b7d1c354955d8c95c495d5a85d0ef05"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-swing/21.0.13.1-nativecmpkit.1/javafx-swing-21.0.13.1-nativecmpkit.1-notices.zip"
+    },
+    {
+      "digest": {
+        "sha256": "8d2cd1d7b77b49e459034c4a8e2035922e3a7fe07c3bb002e68408c17586731a"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-swing/21.0.13.1-nativecmpkit.1/javafx-swing-21.0.13.1-nativecmpkit.1-win.jar"
+    },
+    {
+      "digest": {
+        "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-swing/21.0.13.1-nativecmpkit.1/javafx-swing-21.0.13.1-nativecmpkit.1.jar"
+    },
+    {
+      "digest": {
+        "sha256": "5a4cadca6e9c586d015acea08d9f759ea4d6ca45da6c9125a9e67f755b1da3de"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-swing/21.0.13.1-nativecmpkit.1/javafx-swing-21.0.13.1-nativecmpkit.1.pom"
+    },
+    {
+      "digest": {
+        "sha256": "491893c781ba2f3892935decf84b0fc64bcbf339b00f12a4751fe34a917db93a"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-web/21.0.13.1-nativecmpkit.1/javafx-web-21.0.13.1-nativecmpkit.1-linux-aarch64.jar"
+    },
+    {
+      "digest": {
+        "sha256": "bc14f7d9dd5fd4573b9376fc50de19583ebf57114da2203e168a7f356d403621"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-web/21.0.13.1-nativecmpkit.1/javafx-web-21.0.13.1-nativecmpkit.1-linux.jar"
+    },
+    {
+      "digest": {
+        "sha256": "79dbd1ed5a3707e97863c2a52a1acc59a2dc98122f12488e5163e25530704bc3"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-web/21.0.13.1-nativecmpkit.1/javafx-web-21.0.13.1-nativecmpkit.1-mac-aarch64.jar"
+    },
+    {
+      "digest": {
+        "sha256": "d7cca7b8e3e8711d872dcf0fa7ab5482e69763822dd5b08d9e047f18c0704fbf"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-web/21.0.13.1-nativecmpkit.1/javafx-web-21.0.13.1-nativecmpkit.1-mac.jar"
+    },
+    {
+      "digest": {
+        "sha256": "0617d94738875e2b12591527cfbba679da6d7cf46f58e6fc8cbdaf2a3303da41"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-web/21.0.13.1-nativecmpkit.1/javafx-web-21.0.13.1-nativecmpkit.1-notices.zip"
+    },
+    {
+      "digest": {
+        "sha256": "c77660cd593a8a5c92d3e9a5ec5cbcf2e52bc86b51c1ed9f227c214af7a71de5"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-web/21.0.13.1-nativecmpkit.1/javafx-web-21.0.13.1-nativecmpkit.1-win.jar"
+    },
+    {
+      "digest": {
+        "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-web/21.0.13.1-nativecmpkit.1/javafx-web-21.0.13.1-nativecmpkit.1.jar"
+    },
+    {
+      "digest": {
+        "sha256": "72eb7cb92dfdcf3bcaf4c375ec050c6f956368a0e2fbb99c609aaf3cbb0cda19"
+      },
+      "name": "io/github/apdelrahman1911/nativecmpkit/openjfx/javafx-web/21.0.13.1-nativecmpkit.1/javafx-web-21.0.13.1-nativecmpkit.1.pom"
+    },
+    {
+      "digest": {
+        "sha256": "a69bce275ba7a3570af6579cb0f55682cd75fedfcd49e0e8e9022270c447c916"
+      },
+      "name": "legal/javafx.base/ADDITIONAL_LICENSE_INFO"
+    },
+    {
+      "digest": {
+        "sha256": "a44eb7b5caf5534c6ef536b21edb40b4d6babf91bf97d9d45596868618b2c6fb"
+      },
+      "name": "legal/javafx.base/ASSEMBLY_EXCEPTION"
+    },
+    {
+      "digest": {
+        "sha256": "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726"
+      },
+      "name": "legal/javafx.base/LICENSE"
+    },
+    {
+      "digest": {
+        "sha256": "52727ef775d4a7748179edfb011ce3a476822bb6a41695b17a8c3fbc068c1774"
+      },
+      "name": "legal/javafx.base/NOTICE.md"
+    },
+    {
+      "digest": {
+        "sha256": "a69bce275ba7a3570af6579cb0f55682cd75fedfcd49e0e8e9022270c447c916"
+      },
+      "name": "legal/javafx.controls/ADDITIONAL_LICENSE_INFO"
+    },
+    {
+      "digest": {
+        "sha256": "a44eb7b5caf5534c6ef536b21edb40b4d6babf91bf97d9d45596868618b2c6fb"
+      },
+      "name": "legal/javafx.controls/ASSEMBLY_EXCEPTION"
+    },
+    {
+      "digest": {
+        "sha256": "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726"
+      },
+      "name": "legal/javafx.controls/LICENSE"
+    },
+    {
+      "digest": {
+        "sha256": "52727ef775d4a7748179edfb011ce3a476822bb6a41695b17a8c3fbc068c1774"
+      },
+      "name": "legal/javafx.controls/NOTICE.md"
+    },
+    {
+      "digest": {
+        "sha256": "a69bce275ba7a3570af6579cb0f55682cd75fedfcd49e0e8e9022270c447c916"
+      },
+      "name": "legal/javafx.graphics/ADDITIONAL_LICENSE_INFO"
+    },
+    {
+      "digest": {
+        "sha256": "a44eb7b5caf5534c6ef536b21edb40b4d6babf91bf97d9d45596868618b2c6fb"
+      },
+      "name": "legal/javafx.graphics/ASSEMBLY_EXCEPTION"
+    },
+    {
+      "digest": {
+        "sha256": "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726"
+      },
+      "name": "legal/javafx.graphics/LICENSE"
+    },
+    {
+      "digest": {
+        "sha256": "52727ef775d4a7748179edfb011ce3a476822bb6a41695b17a8c3fbc068c1774"
+      },
+      "name": "legal/javafx.graphics/NOTICE.md"
+    },
+    {
+      "digest": {
+        "sha256": "4d8164326adbb7c6a3dbb65b1979962915e4b6f67eb5885409c80a3f350b322a"
+      },
+      "name": "legal/javafx.graphics/jpeg_fx.md"
+    },
+    {
+      "digest": {
+        "sha256": "63f4e6f75caebbccb95d903fb43e46ac7111b3624d0a34f146b276d7d9e7b152"
+      },
+      "name": "legal/javafx.graphics/mesa3d.md"
+    },
+    {
+      "digest": {
+        "sha256": "a69bce275ba7a3570af6579cb0f55682cd75fedfcd49e0e8e9022270c447c916"
+      },
+      "name": "legal/javafx.media/ADDITIONAL_LICENSE_INFO"
+    },
+    {
+      "digest": {
+        "sha256": "a44eb7b5caf5534c6ef536b21edb40b4d6babf91bf97d9d45596868618b2c6fb"
+      },
+      "name": "legal/javafx.media/ASSEMBLY_EXCEPTION"
+    },
+    {
+      "digest": {
+        "sha256": "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726"
+      },
+      "name": "legal/javafx.media/LICENSE"
+    },
+    {
+      "digest": {
+        "sha256": "52727ef775d4a7748179edfb011ce3a476822bb6a41695b17a8c3fbc068c1774"
+      },
+      "name": "legal/javafx.media/NOTICE.md"
+    },
+    {
+      "digest": {
+        "sha256": "d847da5757a30d093db3f90a0bac9b1699a52965daa3ec5dedf3ebf14c81c698"
+      },
+      "name": "legal/javafx.media/directshow.md"
+    },
+    {
+      "digest": {
+        "sha256": "69882471620c3ee7f947f8c2348039cb88448762d363663a0a0d472cc04b7912"
+      },
+      "name": "legal/javafx.media/glib.md"
+    },
+    {
+      "digest": {
+        "sha256": "80e6074416857e660fdba10495326e2803082f70f692ee9b08a54d0f532e563c"
+      },
+      "name": "legal/javafx.media/gstreamer.md"
+    },
+    {
+      "digest": {
+        "sha256": "8b7ffa48fb4b8aac3ffde9d014a4888f1b325199c4beb710d13898acf3c370bf"
+      },
+      "name": "legal/javafx.media/libffi.md"
+    },
+    {
+      "digest": {
+        "sha256": "a69bce275ba7a3570af6579cb0f55682cd75fedfcd49e0e8e9022270c447c916"
+      },
+      "name": "legal/javafx.swing/ADDITIONAL_LICENSE_INFO"
+    },
+    {
+      "digest": {
+        "sha256": "a44eb7b5caf5534c6ef536b21edb40b4d6babf91bf97d9d45596868618b2c6fb"
+      },
+      "name": "legal/javafx.swing/ASSEMBLY_EXCEPTION"
+    },
+    {
+      "digest": {
+        "sha256": "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726"
+      },
+      "name": "legal/javafx.swing/LICENSE"
+    },
+    {
+      "digest": {
+        "sha256": "52727ef775d4a7748179edfb011ce3a476822bb6a41695b17a8c3fbc068c1774"
+      },
+      "name": "legal/javafx.swing/NOTICE.md"
+    },
+    {
+      "digest": {
+        "sha256": "a69bce275ba7a3570af6579cb0f55682cd75fedfcd49e0e8e9022270c447c916"
+      },
+      "name": "legal/javafx.web/ADDITIONAL_LICENSE_INFO"
+    },
+    {
+      "digest": {
+        "sha256": "a44eb7b5caf5534c6ef536b21edb40b4d6babf91bf97d9d45596868618b2c6fb"
+      },
+      "name": "legal/javafx.web/ASSEMBLY_EXCEPTION"
+    },
+    {
+      "digest": {
+        "sha256": "4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726"
+      },
+      "name": "legal/javafx.web/LICENSE"
+    },
+    {
+      "digest": {
+        "sha256": "52727ef775d4a7748179edfb011ce3a476822bb6a41695b17a8c3fbc068c1774"
+      },
+      "name": "legal/javafx.web/NOTICE.md"
+    },
+    {
+      "digest": {
+        "sha256": "6cb104c459520a29c1cbea9893190dd8880c0b5b918f07a93946c593d648d73e"
+      },
+      "name": "legal/javafx.web/icu_web.md"
+    },
+    {
+      "digest": {
+        "sha256": "77c01012627b3a311461a6bd1550f771231012ee8d009f9143d459cdeeb17b2e"
+      },
+      "name": "legal/javafx.web/libxml2.md"
+    },
+    {
+      "digest": {
+        "sha256": "fd710f05d5f47725de1a8779be2bd2e28165c5585a7c1971081e5e374649b4c6"
+      },
+      "name": "legal/javafx.web/libxslt.md"
+    },
+    {
+      "digest": {
+        "sha256": "c80c4d0837943976abe5a9057d57a6a3693b0133a4a4d1c42ea634cd76725485"
+      },
+      "name": "legal/javafx.web/webkit.md"
+    }
+  ]
+}
