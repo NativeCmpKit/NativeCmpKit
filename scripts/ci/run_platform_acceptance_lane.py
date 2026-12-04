@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import zipfile
 
 from check_module_test_inventory import CONTRACT
@@ -112,15 +113,48 @@ def ios_lane(lane, udid):
 
 def desktop_lane(lane):
     macos = lane == "macos-desktop-and-appkit"
-    selectors = ["*StartupTest", "*Cookie*"]
+    selectors = [
+        "*StartupTest",
+        "DesktopCookieManagerTest",
+        "DesktopCookieRequestParityTest",
+        "DesktopCookieExpiryParityTest",
+        "DesktopCookieLoopbackParityTest",
+        "JavaFxCookieIntegrationTest",
+    ]
+    env = os.environ.copy()
+    cargo_bin = Path(env.get("CARGO_HOME") or Path.home() / ".cargo") / "bin"
+    env["PATH"] = os.pathsep.join(filter(None, (str(cargo_bin), env.get("PATH"))))
     if macos:
         selectors += ["*State*", "*Content*"]
-    env = dict(os.environ, NATIVECMPKIT_NATIVE_UI_TESTS="true") if macos else None
+        env["NATIVECMPKIT_NATIVE_UI_TESTS"] = "true"
+        if not env.get("DEVELOPER_DIR"):
+            env["DEVELOPER_DIR"] = subprocess.check_output(
+                ["xcode-select", "--print-path"], env=env, text=True, timeout=30,
+            ).strip()
+        with (ROOT / "rust-toolchain.toml").open("rb") as config:
+            channel = tomllib.load(config)["toolchain"]["channel"]
+        rustc = ("rustup", "run", channel, "rustc")
+        for command in (
+            ("xcrun", "--sdk", "macosx", "--find", "clang"),
+            ("cc", "--version"),
+            (*rustc, "--version"),
+        ):
+            status = execute(*command, env=env)
+            if status:
+                return status
+        # The JNI cache tests invoke rustc directly, so check the Darwin linker
+        # through the same entry point instead of relying on Cargo's settings.
+        with tempfile.TemporaryDirectory(prefix="nativecmpkit-rust-link-") as directory:
+            source = Path(directory) / "link_probe.rs"
+            source.write_text('pub extern "C" fn probe() {}\n', encoding="utf-8")
+            status = execute(*rustc, "--crate-type=cdylib", source, "-o", source.with_suffix(".dylib"), env=env)
+            if status:
+                return status
     desktop = gradle(task("file-picker", "desktopTest"), task("share", "desktopTest"),
                      task("webview", "desktopTest"), *test_options(selectors), env=env)
-    picker = execute("cargo", "test", "--locked", cwd=ROOT / "nativecmpkit-file-picker/native")
+    picker = execute("cargo", "test", "--locked", cwd=ROOT / "nativecmpkit-file-picker/native", env=env)
     share_options = ("--test", "appkit_stress_post_task65") if macos else ()
-    share = execute("cargo", "test", "--locked", *share_options, cwd=ROOT / "nativecmpkit-share/native")
+    share = execute("cargo", "test", "--locked", *share_options, cwd=ROOT / "nativecmpkit-share/native", env=env)
     return desktop or picker or share
 
 

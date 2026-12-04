@@ -24,21 +24,25 @@ internal fun verifyMacOsPreviewDirectory(path: Path, inspectAcl: (Path) -> Strin
 private fun readMacOsPreviewAcl(path: Path): String? {
     val name = path.toString()
     if (!path.isAbsolute || name.any { it == '\r' || it == '\n' }) return null
-    val builder = ProcessBuilder("/bin/ls", "-led", "--", name)
+    // Numeric owners and UUID ACL principals avoid ambiguous display names.
+    val builder = ProcessBuilder("/bin/ls", "-ledn", "--", name)
     builder.environment()["LC_ALL"] = "C"
     return readPreviewAclCommand(builder, timeoutSeconds = 5)
 }
 
 private val directoryListingHeader = Regex(
-    """^(d[r-][w-][xsS-][r-][w-][xsS-][r-][w-][xtT-][+@]?)\s+\d+\s+\S+\s+\S+\s+\d+\s+\S+\s+\d+\s+\S+\s+.+$""",
+    """d[r-][w-][xsS-][r-][w-][xsS-][r-][w-][xtT-]([+@]?)[ \t]+\d+[ \t]+""" +
+        // The owner/group columns can include spaces in named listings.
+        """\S+[ \t]+\S(?:[^\r\n]*?\S)?[ \t]+\d+[ \t]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)""" +
+        """[ \t]+[0-9]{1,2}[ \t]+(?:[0-9]{2}:[0-9]{2}|[0-9]{4})[ \t]+\S.*""",
 )
 
 private fun isProtectedMacOsPreviewAcl(listing: String?): Boolean {
     val lines = listing?.lines() ?: return false
     val header = directoryListingHeader.matchEntire(lines.first()) ?: return false
-    val mode = header.groupValues[1]
+    val modeSuffix = header.groupValues[1]
     val entries = lines.drop(1).filterNot(String::isBlank)
-    if (entries.isEmpty()) return mode.getOrNull(10) != '+'
+    if (entries.isEmpty()) return modeSuffix != "+"
     return entries.withIndex().all { (index, line) ->
         val entry = denyAce.matchEntire(line) ?: return@all false
         val rights = entry.groups[2]?.value

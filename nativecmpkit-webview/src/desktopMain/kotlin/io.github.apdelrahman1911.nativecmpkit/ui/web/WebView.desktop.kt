@@ -12,6 +12,7 @@ import javafx.embed.swing.JFXPanel
 import javafx.scene.Scene
 import javafx.scene.web.WebView
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
 import java.awt.GraphicsEnvironment
 import java.util.Base64
 import java.util.concurrent.atomic.AtomicBoolean
@@ -67,28 +68,50 @@ actual fun WebView(
             LaunchedEffect(owner, state) {
                 snapshotFlow { state.content }.collect { owner.load(it) }
             }
-            SwingPanel(factory = { nativePanel }, modifier = modifier)
+            // JFXPanel.addNotify initializes NodeHelper on the EDT under the AWT tree lock.
+            // Wait for the FX thread to create the Scene and finish Node initialization
+            // before Swing can attach the panel and race the reciprocal class initializers.
+            if (state.webView != null && state.owner === owner) {
+                SwingPanel(factory = { nativePanel }, modifier = modifier)
+            }
         }
     }
 }
 
+// The first JFXPanel can pump a secondary AWT loop while JavaFX starts. Keep
+// another mount from constructing a panel on that loop, even on the same EDT.
+private val desktopPanelInitialization = Mutex()
+
 internal suspend fun createPanelOutsideComposition(
     initialize: () -> JFXPanel = { JFXPanel().also { Platform.setImplicitExit(false) } },
-): JFXPanel = suspendCancellableCoroutine { continuation ->
-    SwingUtilities.invokeLater {
-        if (!continuation.isActive) return@invokeLater
-        val panel = try {
-            initialize()
+): JFXPanel {
+    desktopPanelInitialization.lock()
+    return suspendCancellableCoroutine { continuation ->
+        try {
+            SwingUtilities.invokeLater {
+                try {
+                    if (!continuation.isActive) return@invokeLater
+                    val panel = try {
+                        initialize()
+                    } catch (error: Throwable) {
+                        continuation.resumeWithException(IllegalStateException(
+                            "Could not initialize the JavaFX WebView toolkit. Check the graphical session and " +
+                                "matching JavaFX 21 runtime modules and native libraries for this host.",
+                            error,
+                        ))
+                        return@invokeLater
+                    }
+                    // No native WebView/Scene exists yet, so cancellation here cannot retain a page.
+                    continuation.resume(panel)
+                } finally {
+                    // Cancellation must not release this permit while the EDT is still inside JavaFX.
+                    desktopPanelInitialization.unlock()
+                }
+            }
         } catch (error: Throwable) {
-            continuation.resumeWithException(IllegalStateException(
-                "Could not initialize the JavaFX WebView toolkit. Check the graphical session and " +
-                    "matching JavaFX 21 runtime modules and native libraries for this host.",
-                error,
-            ))
-            return@invokeLater
+            desktopPanelInitialization.unlock()
+            continuation.resumeWithException(error)
         }
-        // No native WebView/Scene exists yet, so cancellation here cannot retain a page.
-        continuation.resume(panel)
     }
 }
 

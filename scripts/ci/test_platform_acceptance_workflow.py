@@ -4,6 +4,7 @@
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -116,6 +117,51 @@ class PlatformAcceptanceWorkflowTests(unittest.TestCase):
         self.assertEqual(5, camera.count("--tests"))
         self.assertIn("-PnativecmpkitCameraApplication=true", camera_extra)
         self.assertIn(":nativecmpkit-camera-picker:iosSimulatorArm64ApplicationTest", camera_extra)
+
+    def test_desktop_lanes_select_standalone_cookie_classes_and_share_toolchain_environment(self):
+        cookie_classes = [
+            "DesktopCookieManagerTest", "DesktopCookieRequestParityTest",
+            "DesktopCookieExpiryParityTest", "DesktopCookieLoopbackParityTest",
+            "JavaFxCookieIntegrationTest",
+        ]
+        host_env = {"PATH": "/tools", "CARGO_HOME": "/rust"}
+        for lane in runner.DESKTOP_LANES:
+            macos = lane == "macos-desktop-and-appkit"
+            with self.subTest(lane=lane), patch.dict(os.environ, host_env, clear=True), \
+                    patch.object(runner, "gradle", return_value=0) as gradle, \
+                    patch.object(runner, "execute", return_value=0) as execute, \
+                    patch.object(runner.subprocess, "check_output", return_value="/selected-xcode\n") as selected:
+                self.assertEqual(0, runner.desktop_lane(lane))
+                self.assertEqual(host_env, os.environ)
+
+            args, kwargs = gradle.call_args
+            selectors = ["*StartupTest", *cookie_classes, *(["*State*", "*Content*"] if macos else [])]
+            self.assertEqual((":nativecmpkit-file-picker:desktopTest", ":nativecmpkit-share:desktopTest",
+                              ":nativecmpkit-webview:desktopTest"), args[:3])
+            self.assertEqual(tuple(runner.test_options(selectors)), args[3:])
+            env = kwargs["env"]
+            self.assertEqual([str(Path("/rust/bin")), "/tools"], env["PATH"].split(os.pathsep))
+            self.assertTrue(all(call.kwargs["env"] == env for call in execute.call_args_list))
+            self.assertEqual(("cargo", "test", "--locked"), execute.call_args_list[-2].args)
+            self.assertEqual(
+                ("cargo", "test", "--locked", *(("--test", "appkit_stress_post_task65") if macos else ())),
+                execute.call_args.args,
+            )
+            if macos:
+                selected.assert_called_once()
+                self.assertEqual("/selected-xcode", env["DEVELOPER_DIR"])
+                self.assertEqual("true", env["NATIVECMPKIT_NATIVE_UI_TESTS"])
+                self.assertEqual(("xcrun", "--sdk", "macosx", "--find", "clang"), execute.call_args_list[0].args)
+                self.assertEqual(("cc", "--version"), execute.call_args_list[1].args)
+                self.assertEqual(("rustc", "--version"), execute.call_args_list[2].args[-2:])
+                link = execute.call_args_list[3].args
+                self.assertEqual(execute.call_args_list[2].args[:-1], link[:4])
+                self.assertEqual("--crate-type=cdylib", link[4])
+                self.assertEqual(".dylib", link[-1].suffix)
+            else:
+                selected.assert_not_called()
+                self.assertNotIn("DEVELOPER_DIR", env)
+                self.assertEqual(2, execute.call_count)
 
 
 if __name__ == "__main__":

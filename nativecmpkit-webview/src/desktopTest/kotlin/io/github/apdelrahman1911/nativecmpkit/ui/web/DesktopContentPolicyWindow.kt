@@ -5,10 +5,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.ComposeWindow
 import javafx.application.Platform
+import javafx.embed.swing.JFXPanel
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.swing.Swing
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import java.awt.Component
+import java.awt.Container
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import javax.swing.SwingUtilities
@@ -45,7 +51,13 @@ internal class DesktopContentPolicyWindow(val state: WebViewState, val navigator
         } catch (primary: Throwable) { runWebViewCleanup(primary, { close() }) }
     }
     fun assertHealthy() { failure.get()?.let { throw it } }
-    suspend fun awaitCreated() = withTimeout(30_000) { ready.await(); assertHealthy() }
+    suspend fun awaitCreated() = withTimeout(30_000) {
+        ready.await()
+        assertHealthy()
+        // Creating the FX Scene is only the first half of the public mount.
+        // Require the heavyweight window to show the actual Swing interop panel.
+        while (!withContext(Dispatchers.Swing) { window.get()?.hasShowingPanel() == true }) delay(15)
+    }
     suspend fun awaitFx(predicate: () -> Boolean) = withTimeout(15_000) {
         while (!onFxThread { assertHealthy(); predicate() }) delay(15)
     }
@@ -62,5 +74,11 @@ internal class DesktopContentPolicyWindow(val state: WebViewState, val navigator
             { if (created.get() == 1) assertEquals(1, disposed.get()) },
             { assertHealthy() },
         )
+    }
+
+    private fun Component.hasShowingPanel(): Boolean = when (this) {
+        is JFXPanel -> isShowing && width > 0 && height > 0
+        is Container -> components.any { it.hasShowingPanel() }
+        else -> false
     }
 }

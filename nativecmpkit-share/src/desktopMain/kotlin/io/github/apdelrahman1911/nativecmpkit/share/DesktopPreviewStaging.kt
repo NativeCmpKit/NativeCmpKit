@@ -15,7 +15,6 @@ import java.nio.file.StandardOpenOption.CREATE_NEW
 import java.nio.file.StandardOpenOption.WRITE
 import java.nio.file.attribute.AclEntryType
 import java.nio.file.attribute.AclFileAttributeView
-import java.nio.file.attribute.PosixFileAttributes
 import java.nio.file.attribute.PosixFilePermissions
 import java.util.UUID
 
@@ -104,19 +103,8 @@ private fun verifyTempDirectory(parent: Path) {
         return
     }
 
-    val trustedOwners = setOf(Files.getOwner(parent.root, NOFOLLOW_LINKS), shareProcessFileOwner)
-    var current = parent.root
-    var attributes = Files.readAttributes(current, PosixFileAttributes::class.java, NOFOLLOW_LINKS)
-    for (component in parent) {
-        val child = current.resolve(component)
-        val childAttributes = Files.readAttributes(child, PosixFileAttributes::class.java, NOFOLLOW_LINKS)
-        check(childAttributes.isDirectory && !childAttributes.isSymbolicLink) {
-            "The desktop preview staging requires ordinary directories"
-        }
-        verifyPosixPreviewEntry(current, attributes, childAttributes.owner(), trustedOwners)
-        current = child
-        attributes = childAttributes
-    }
+    val trustedOwners = trustedPosixPreviewOwners(parent)
+    val attributes = readProtectedPosixPreviewDirectory(parent, trustedOwners)
     // Staging creates an owner-only child. A trusted sticky parent can protect
     // that child even when other users are allowed to create their own entries.
     verifyPosixPreviewEntry(parent, attributes, shareProcessFileOwner, trustedOwners)

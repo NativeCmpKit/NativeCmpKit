@@ -36,12 +36,61 @@ internal fun <T> withDesktopPreviewSource(path: Path, action: (SeekableByteChann
     }
 
     return Files.newDirectoryStream(absolute.root).use { root ->
-        if (root !is SecureDirectoryStream<Path>) {
-            throw UnsupportedOperationException("The desktop preview requires secure directory traversal")
+        when {
+            root is SecureDirectoryStream<Path> -> {
+                val trustedOwners = setOf(root.previewAttributes().owner(), shareProcessFileOwner)
+                withSecurePreviewSource(root, absolute, trustedOwners, action)
+            }
+            isMacOsPreviewHost() -> withPosixPreviewSource(absolute, action = action)
+            else -> throw UnsupportedOperationException("The desktop preview requires secure directory traversal")
         }
-        val trustedOwners = setOf(root.previewAttributes().owner(), shareProcessFileOwner)
-        withSecurePreviewSource(root, absolute, trustedOwners, action)
     }
+}
+
+// macOS providers can lack SecureDirectoryStream. Protect the entire pathname
+// against replacement by other principals before opening it by name.
+internal fun <T> withPosixPreviewSource(
+    absolute: Path,
+    openSource: (Path) -> FileChannel = { FileChannel.open(it, noFollowRead) },
+    action: (SeekableByteChannel, Path) -> T,
+): T {
+    val parent = absolute.parent
+    val trustedOwners = trustedPosixPreviewOwners(parent)
+    val parentAttributes = readProtectedPosixPreviewDirectory(parent, trustedOwners)
+    val before = Files.readAttributes(absolute, PosixFileAttributes::class.java, NOFOLLOW_LINKS)
+    requirePreviewFile(before)
+    verifyPosixPreviewEntry(parent, parentAttributes, before.owner(), trustedOwners)
+    val fileKey = before.fileKey() ?: throw IOException("The desktop preview requires verifiable file identity")
+
+    return openSource(absolute).use { source ->
+        val after = Files.readAttributes(absolute, PosixFileAttributes::class.java, NOFOLLOW_LINKS)
+        requirePreviewFile(after)
+        if (after.fileKey() != fileKey || absolute.toRealPath() != absolute) {
+            throw IOException("The desktop preview source changed during acquisition")
+        }
+        action(checkedPreviewChannel(source), absolute.fileName)
+    }
+}
+
+internal fun trustedPosixPreviewOwners(path: Path): Set<UserPrincipal> =
+    setOf(Files.getOwner(path.root, NOFOLLOW_LINKS), shareProcessFileOwner)
+
+internal fun readProtectedPosixPreviewDirectory(
+    directory: Path,
+    trustedOwners: Set<UserPrincipal>,
+): PosixFileAttributes {
+    var current = directory.root
+    var attributes = Files.readAttributes(current, PosixFileAttributes::class.java, NOFOLLOW_LINKS)
+    for (component in directory) {
+        val child = current.resolve(component)
+        val childAttributes = Files.readAttributes(child, PosixFileAttributes::class.java, NOFOLLOW_LINKS)
+        rejectPreviewLink(childAttributes.isSymbolicLink)
+        check(childAttributes.isDirectory) { "A desktop preview ancestor must be a directory" }
+        verifyPosixPreviewEntry(current, attributes, childAttributes.owner(), trustedOwners)
+        current = child
+        attributes = childAttributes
+    }
+    return attributes
 }
 
 internal fun resolvePreviewMacOsRootLink(path: Path): Path {
