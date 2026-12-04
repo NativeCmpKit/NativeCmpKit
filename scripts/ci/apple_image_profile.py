@@ -35,6 +35,8 @@ NATIVE_FRAME_SYMBOL_PATTERNS = (
 DARWIN_REQUESTS = {"MallocScribble": "1", "MallocGuardEdges": "1", "MallocErrorAbort": "1",
                    "MallocStackLogging": "1"}
 ATTEMPT_SECONDS = 180
+XCTRACE_LIST_DEVICES_TIMEOUT_SECONDS = 120
+CONTROL_TIMEOUT_SECONDS = 60
 MAX_TOOL_DIAGNOSTIC_BYTES = 65536
 TOOL_ERROR_CATEGORIES = {
     "process-not-found": rb"\bcannot find process for provided pid\b|\bno (?:running )?process(?:es)? found\b",
@@ -207,11 +209,13 @@ class ImageProfileDriver:
             raise ValueError("Never repeat or overwrite an owned profile attempt")
         if shutil.disk_usage(self.root).free < 8192 * 1024**2 + discovery.MAX_PRIVATE_BYTES:
             raise OSError("Profile staging must preserve the production 8 GiB reserve")
-        listing = self.control(["/usr/bin/xcrun", "xctrace", "list", "devices"], 30)
+        listing = self.control(["/usr/bin/xcrun", "xctrace", "list", "devices"],
+                               XCTRACE_LIST_DEVICES_TIMEOUT_SECONDS)
         self.receipt["device_selection_preflight"] = selected_simulator_observation(listing, self.device)
         if not self.receipt["device_selection_preflight"]["selected_simulator_verified"]:
             raise ValueError("Actual selected simulator is unavailable to Instruments")
-        result = self.control(["/usr/bin/xcrun", "simctl", "get_app_container", self.device, self.bundle, "data"], 30)
+        result = self.control(["/usr/bin/xcrun", "simctl", "get_app_container", self.device, self.bundle, "data"],
+                              CONTROL_TIMEOUT_SECONDS)
         if result.returncode or not isinstance(result.stdout, bytes) or len(result.stdout) > 4096:
             raise RuntimeError("Exact application data container is unavailable")
         container = Path(result.stdout.decode("utf-8", errors="strict").strip())

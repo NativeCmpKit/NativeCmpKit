@@ -107,7 +107,12 @@ def ios_lane(lane, udid):
         return picker_app or picker_lib
 
     if lane == "macos15-pre26-ios":
-        execute("/usr/bin/xcrun", "xctrace", "list", "devices")
+        # Separate cold Kotlin/Native linking from simulator app execution so
+        # the --no-daemon linker JVM releases RAM before CoreSimulator and
+        # Instruments xctrace run on 3-vCPU macos-15 runners.
+        link = gradle(simulator_option, task("ui", "linkApplicationDebugTestIosSimulatorArm64"))
+        if link:
+            return link
         app = gradle(simulator_option, task("ui", app_test))
         libs = gradle(simulator_option, *(task(module, library_test) for module in
                       ("cupertino-icons", "permissions/calendar")))
