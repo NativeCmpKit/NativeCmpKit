@@ -8,7 +8,34 @@ import kotlin.test.*
 
 /** Only NEW #66/#73 criteria: real Compose/JavaFX documents, public savers/loaders and actual wire counts. */
 class DesktopWebViewContentPolicyAcceptanceTest {
-    @Test fun savedRemainingStatesRemountWithoutBlankTitleOrFalseHistory() = runBlocking<Unit> {
+    @Test fun savedRemainingStatesRemountWithoutBlankTitleOrFalseHistory() = runScenario("restore")
+    @Test fun documentedGetReplayAndNonSaveablePostOneTimeOptOutAreObserved() = runScenario("replay")
+    @Test fun unsupportedHeadersAndBaseUrlRefuseBeforeNetworkForBothEntryPoints() = runScenario("unsupported")
+
+    private fun runScenario(scenario: String) = runDesktopWebViewTestJvm(
+        DesktopWebViewContentPolicyProbe::class.java,
+        scenario,
+        headless = false,
+        forwardOutput = true,
+    )
+}
+
+/** Own the AWT event queue and JavaFX toolkit for each real-window scenario. */
+internal object DesktopWebViewContentPolicyProbe {
+    @JvmStatic
+    fun main(args: Array<String>) {
+        val scenario = args.single()
+        completeDesktopWebViewTestProbe(scenario) {
+            when (scenario) {
+                "restore" -> verifyRestoration()
+                "replay" -> verifyReplay()
+                "unsupported" -> verifyUnsupportedOptions()
+                else -> error("Unknown content policy scenario")
+            }
+        }
+    }
+
+    private fun verifyRestoration() = runBlocking<Unit> {
         OwnedWebViewContentPolicyHttpFixture.create("restore").use { fixture ->
             for (row in listOf("url", "html", "navigator", "redirect", "null")) {
                 val state = policyState(WebContent.NavigatorOnly)
@@ -54,7 +81,7 @@ class DesktopWebViewContentPolicyAcceptanceTest {
         }
     }
 
-    @Test fun documentedGetReplayAndNonSaveablePostOneTimeOptOutAreObserved() = runBlocking<Unit> {
+    private fun verifyReplay() = runBlocking<Unit> {
         OwnedWebViewContentPolicyHttpFixture.create("replay").use { fixture ->
             val first = policyState(WebContent.Url(fixture.url("get")))
             var saved: Any? = null
@@ -88,7 +115,7 @@ class DesktopWebViewContentPolicyAcceptanceTest {
         }
     }
 
-    @Test fun unsupportedHeadersAndBaseUrlRefuseBeforeNetworkForBothEntryPoints() = runBlocking<Unit> {
+    private fun verifyUnsupportedOptions() = runBlocking<Unit> {
         OwnedWebViewContentPolicyHttpFixture.create("unsupported").use { fixture ->
             val state = policyState(WebContent.Url(fixture.url("seed")))
             withWindow(state) { host ->

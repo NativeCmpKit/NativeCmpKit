@@ -17,6 +17,7 @@ internal fun runDesktopWebViewTestJvm(
     headless: Boolean,
     includeJavaFx: Boolean = true,
     loopbackHosts: List<String> = emptyList(),
+    forwardOutput: Boolean = false,
 ) {
     val classpath = (System.getProperty("java.class.path").split(File.pathSeparator) +
         generateSequence(probe.classLoader) { it.parent }.filterIsInstance<URLClassLoader>()
@@ -27,6 +28,7 @@ internal fun runDesktopWebViewTestJvm(
     val java = Path.of(System.getProperty("java.home"), "bin", executable)
     val directory = Files.createTempDirectory("desktop-webview-probe-")
     val output = directory.resolve("child.log")
+    val dump = directory.resolve("threads.log")
     val argFile = directory.resolve("java.args")
     val hosts = directory.resolve("hosts")
     try {
@@ -47,10 +49,14 @@ internal fun runDesktopWebViewTestJvm(
         val process = ProcessBuilder(java.toString(), "@$argFile")
             .redirectErrorStream(true).redirectOutput(output.toFile()).start()
         try {
-            assertTrue(process.waitFor(90, TimeUnit.SECONDS), "$scenario timed out; output:\n${Files.readString(output)}")
+            if (!process.waitFor(90, TimeUnit.SECONDS)) {
+                val threads = desktopProbeThreadDump(process, java, dump)
+                throw AssertionError("$scenario timed out; output:\n${Files.readString(output)}\n$threads")
+            }
             val log = Files.readString(output)
             assertEquals(0, process.exitValue(), log)
             assertTrue(log.lineSequence().any { it == "Desktop WebView probe passed: $scenario" }, log)
+            if (forwardOutput) print(log)
         } finally {
             if (process.isAlive) {
                 process.destroyForcibly()
@@ -59,11 +65,27 @@ internal fun runDesktopWebViewTestJvm(
         }
     } finally {
         Files.deleteIfExists(output)
+        Files.deleteIfExists(dump)
         Files.deleteIfExists(argFile)
         Files.deleteIfExists(hosts)
         Files.deleteIfExists(directory)
     }
 }
+
+private fun desktopProbeThreadDump(process: Process, java: Path, dump: Path): String = runCatching {
+    val jcmd = java.resolveSibling(if (java.fileName.toString() == "java.exe") "jcmd.exe" else "jcmd")
+    val diagnostic = ProcessBuilder(jcmd.toString(), process.pid().toString(), "Thread.print", "-l")
+        .redirectErrorStream(true).redirectOutput(dump.toFile()).start()
+    try {
+        if (diagnostic.waitFor(5, TimeUnit.SECONDS)) Files.readString(dump)
+        else "Thread dump timed out"
+    } finally {
+        if (diagnostic.isAlive) {
+            diagnostic.destroyForcibly()
+            diagnostic.waitFor(5, TimeUnit.SECONDS)
+        }
+    }
+}.getOrElse { "Could not capture thread dump: ${it.message}" }
 
 internal fun completeDesktopWebViewTestProbe(scenario: String, verify: () -> Unit): Nothing {
     try {

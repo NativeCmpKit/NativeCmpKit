@@ -10,12 +10,19 @@ import androidx.compose.ui.awt.ComposeWindow
 import javafx.application.Platform
 import javafx.scene.web.WebView as FxWebView
 import org.junit.Assume.assumeFalse
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.withTimeout
 import java.awt.GraphicsEnvironment
+import java.awt.SecondaryLoop
+import java.awt.Toolkit
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -31,6 +38,9 @@ class DesktopWebViewStartupTest {
 
     @Test fun deferredStartupFailurePreservesTheCauseAndReportsAnActionableError() =
         runFreshJvm("startup-failure", headless = true)
+
+    @Test fun cancelledInitializerKeepsLaterMountsOutOfTheNestedAwtLoop() =
+        runFreshJvm("nested-cancellation", headless = true)
 
     @Test fun leavingCompositionBeforeTheQueuedStartupKeepsJavaFxCold() {
         assumeFalse("Run with a graphical session or Xvfb", GraphicsEnvironment.isHeadless())
@@ -72,6 +82,7 @@ internal object DesktopWebViewStartupProbe {
                     assertMountUnavailable()
                 }
                 "startup-failure" -> verifyStartupFailure()
+                "nested-cancellation" -> verifyNestedCancellation()
                 "rapid-unmount" -> verifyRapidUnmount()
                 "cold-remount" -> verifyColdRemount()
                 else -> error("Unknown startup scenario")
@@ -111,6 +122,41 @@ internal object DesktopWebViewStartupProbe {
         assertContains(error.message.orEmpty(), "graphical session")
         assertContains(error.message.orEmpty(), "JavaFX 21")
         assertToolkitCold()
+    }
+
+    private fun verifyNestedCancellation() = runBlocking {
+        withTimeout(5_000) {
+            val entered = CompletableDeferred<SecondaryLoop>()
+            var firstReturned = false // EDT-confined
+            val first = launch {
+                createPanelOutsideComposition {
+                    val loop = Toolkit.getDefaultToolkit().systemEventQueue.createSecondaryLoop()
+                    entered.complete(loop)
+                    check(loop.enter())
+                    firstReturned = true
+                    error("Cancelled initializer")
+                }
+            }
+            val loop = entered.await()
+            // Post the exit after the second request has either queued an EDT
+            // initializer or suspended waiting for the first one to return.
+            val expected = IllegalStateException("Controlled second startup failure")
+            val second = try {
+                first.cancelAndJoin()
+                async(start = CoroutineStart.UNDISPATCHED) {
+                    assertFailsWith<IllegalStateException> {
+                        createPanelOutsideComposition {
+                            assertTrue(firstReturned, "Second initialization reentered the first")
+                            throw expected
+                        }
+                    }
+                }
+            } finally {
+                SwingUtilities.invokeLater { loop.exit() }
+            }
+            assertSame(expected, second.await().cause)
+            assertToolkitCold()
+        }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
