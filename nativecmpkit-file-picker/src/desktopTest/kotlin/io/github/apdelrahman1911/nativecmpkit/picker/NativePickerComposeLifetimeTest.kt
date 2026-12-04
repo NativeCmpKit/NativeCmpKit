@@ -232,10 +232,20 @@ class NativePickerComposeLifetimeTest {
         } finally {
             try { cancelDialogIfPresent(title); cancelDialogIfPresent(host.title); host.close() } finally { assertTrue(root.deleteRecursively()) }
         }
+        verifyPublicLauncherCancelsAnOwnedPortalDialog()
     }
 
     @Test fun publicLauncherReportsTypedFailureForAnUnsupportedParent() = runBlocking {
-        val host = Host(useWindowAsParent = true)
+        val host = Host(
+            useWindowAsParent = true,
+            operation = { _, _, _, _, parent ->
+                checkNotNull(parent)
+                throw DesktopPickerParentException(
+                    DesktopPickerParentException.Reason.Unsupported,
+                    "Fixture backend cannot acquire this parent",
+                )
+            },
+        )
         try {
             host.ready()
             host.launch()
@@ -244,6 +254,52 @@ class NativePickerComposeLifetimeTest {
             assertEquals(DesktopPickerParentException.Reason.Unsupported, cause.reason)
             assertTrue(host.results.isEmpty())
         } finally { host.close() }
+    }
+
+    private suspend fun verifyPublicLauncherCancelsAnOwnedPortalDialog() {
+        val host = Host(useWindowAsParent = true)
+        try {
+            host.ready()
+            host.launch()
+            val dialog = awaitDialog(host.title) { host.errors.peek()?.let { throw it } }
+            ownedXdotool("windowfocus", "--sync", dialog.toString())
+            assertEquals(dialog.toString(), ownedXdotool("getwindowfocus"))
+            // GTK's _Cancel button emits Response 1. Older GTK portals report Escape as Response 2.
+            ownedXdotool("key", "--clearmodifiers", "alt+c")
+            awaitCondition {
+                host.errors.peek()?.let { throw it }
+                host.results.size == 1
+            }
+            assertTrue(host.results.single().files.isEmpty())
+            assertTrue(host.errors.isEmpty())
+        } finally {
+            try { cancelDialogIfPresent(host.title) } finally { host.close() }
+        }
+    }
+
+    private suspend fun verifyDisposingAnOwnedPortalParentClosesTheDialog() {
+        val finished = CountDownLatch(1)
+        val host = Host(
+            useWindowAsParent = true,
+            operation = { directory, type, mode, title, parent ->
+                try {
+                    PlatformFilePicker.pick(directory, type, mode, title, checkNotNull(parent))
+                } finally {
+                    finished.countDown()
+                }
+            },
+        )
+        try {
+            host.ready()
+            host.launch()
+            awaitDialog(host.title) { check(host.errors.isEmpty()) { host.errors.first().stackTraceToString() } }
+            host.close()
+            awaitLatch(finished)
+            awaitCondition { visibleDialogs(host.title).isEmpty() }
+            assertTrue(host.results.isEmpty())
+        } finally {
+            try { cancelDialogIfPresent(host.title) } finally { host.close() }
+        }
     }
 
     @Test fun closingComposeWindowWithAnActualDialogVisibleCancelsDeliveryNotNativeOwnership() = runBlocking {
@@ -271,6 +327,7 @@ class NativePickerComposeLifetimeTest {
             assertTrue(visibleDialogs(host.title).isEmpty())
             assertTrue(host.results.isEmpty() && host.errors.isEmpty())
         } finally { cancelDialogIfPresent(host.title); host.close() }
+        verifyDisposingAnOwnedPortalParentClosesTheDialog()
     }
 
     @Test fun closingTheRealRegistryIdWhileItsDialogIsVisibleKeepsTheShowLeaseValid() = runBlocking {

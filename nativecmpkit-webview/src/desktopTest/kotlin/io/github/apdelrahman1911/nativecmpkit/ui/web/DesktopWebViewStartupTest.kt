@@ -4,9 +4,11 @@ package io.github.apdelrahman1911.nativecmpkit.ui.web
 import androidx.compose.runtime.AbstractApplier
 import androidx.compose.runtime.Composition
 import androidx.compose.runtime.Recomposer
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.awt.ComposeWindow
 import javafx.application.Platform
+import javafx.scene.web.WebView as FxWebView
 import org.junit.Assume.assumeFalse
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
@@ -14,15 +16,11 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.withTimeout
 import java.awt.GraphicsEnvironment
-import java.io.File
-import java.net.URLClassLoader
-import java.nio.file.Files
-import java.nio.file.Path
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import javax.swing.SwingUtilities
 import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.system.exitProcess
 import kotlin.test.*
 
 class DesktopWebViewStartupTest {
@@ -44,50 +42,22 @@ class DesktopWebViewStartupTest {
         runFreshJvm("cold-remount", headless = false)
     }
 
-    private fun runFreshJvm(scenario: String, headless: Boolean, includeJavaFx: Boolean = true) {
-        val classpath = (
-            System.getProperty("java.class.path").split(File.pathSeparator) +
-                generateSequence(javaClass.classLoader) { it.parent }.filterIsInstance<URLClassLoader>()
-                    .flatMap { it.urLs.asSequence() }.filter { it.protocol == "file" }
-                    .map { Path.of(it.toURI()).toString() }.toList()
-            ).distinct().filter { includeJavaFx || !File(it).name.startsWith("javafx-") }
-        val java = Path.of(System.getProperty("java.home"), "bin", if (File.separatorChar == '\\') "java.exe" else "java")
-        val directory = Files.createTempDirectory("desktop-webview-startup-")
-        val output = directory.resolve("child.log")
-        val argFile = directory.resolve("java.args")
-        try {
-            val arguments = listOf("-Xmx256m", "-Djava.awt.headless=$headless", "-cp",
-                classpath.joinToString(File.pathSeparator), DesktopWebViewStartupProbe::class.java.name, scenario)
-            Files.writeString(argFile, arguments.joinToString("\n") {
-                "\"" + it.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
-            } + "\n")
-            val process = ProcessBuilder(java.toString(), "@$argFile")
-                .redirectErrorStream(true).redirectOutput(output.toFile()).start()
-            try {
-                assertTrue(process.waitFor(60, TimeUnit.SECONDS), "$scenario timed out")
-                val log = Files.readString(output)
-                assertEquals(0, process.exitValue(), log)
-                assertTrue(log.lineSequence().any { it == "Desktop WebView startup verified: $scenario" }, log)
-            } finally {
-                if (process.isAlive) {
-                    process.destroyForcibly()
-                    assertTrue(process.waitFor(10, TimeUnit.SECONDS), "$scenario JVM did not terminate")
-                }
-            }
-        } finally {
-            Files.deleteIfExists(output)
-            Files.deleteIfExists(argFile)
-            Files.deleteIfExists(directory)
-        }
-    }
+    private fun runFreshJvm(scenario: String, headless: Boolean, includeJavaFx: Boolean = true) =
+        runDesktopWebViewTestJvm(
+            DesktopWebViewStartupProbe::class.java,
+            scenario,
+            headless,
+            includeJavaFx,
+        )
 }
 
 /** Child JVM so any JavaFX initialization and headless state are independent of the Gradle worker. */
 internal object DesktopWebViewStartupProbe {
     @JvmStatic
     fun main(args: Array<String>) {
-        try {
-            when (val scenario = args.single()) {
+        val scenario = args.single()
+        completeDesktopWebViewTestProbe(scenario) {
+            when (scenario) {
                 "headless" -> {
                     assertTrue(GraphicsEnvironment.isHeadless())
                     assertToolkitCold()
@@ -106,11 +76,6 @@ internal object DesktopWebViewStartupProbe {
                 "cold-remount" -> verifyColdRemount()
                 else -> error("Unknown startup scenario")
             }
-            println("Desktop WebView startup verified: ${args.single()}")
-            exitProcess(0)
-        } catch (error: Throwable) {
-            error.printStackTrace()
-            exitProcess(1)
         }
     }
 
@@ -179,45 +144,50 @@ internal object DesktopWebViewStartupProbe {
     private fun verifyColdRemount() {
         assertTrue(isDesktopWebViewAvailable())
         assertToolkitCold()
-        val mounted = mutableStateOf(true)
+        val mounted = mutableStateOf(false)
+        val initialComposition = CountDownLatch(1)
         val state = WebViewState(WebContent.NavigatorOnly)
-        val firstCreated = CountDownLatch(1)
-        val firstDisposed = CountDownLatch(1)
-        val secondCreated = CountDownLatch(1)
-        val secondDisposed = CountDownLatch(1)
-        lateinit var window: ComposeWindow
-        var firstView: Any? = null
-        SwingUtilities.invokeAndWait {
-            window = ComposeWindow()
-            window.setSize(240, 180)
-            window.setContent {
-                if (mounted.value) WebView(state, onCreated = {
-                    val attached = assertNotNull(state.webView)
-                    if (firstView == null) {
-                        firstView = attached
-                        firstCreated.countDown()
-                    } else {
-                        assertNotSame(firstView, attached)
-                        secondCreated.countDown()
-                    }
-                }, onDispose = {
-                    if (firstDisposed.count > 0) firstDisposed.countDown() else secondDisposed.countDown()
-                })
+        val created = LinkedBlockingQueue<FxWebView>()
+        val disposed = LinkedBlockingQueue<FxWebView>()
+        val window = BoundedDesktopAwtWindow(
+            schedule = { SwingUtilities.invokeLater(it) },
+            create = { ComposeWindow() },
+            configure = {
+                it.setSize(240, 180)
+                it.setContent {
+                    SideEffect { initialComposition.countDown() }
+                    if (mounted.value) WebView(
+                        state,
+                        onCreated = { created.add(assertNotNull(state.webView)) },
+                        onDispose = { disposed.add(assertNotNull(state.webView)) },
+                    )
+                }
+                it.isVisible = true
+            },
+            dispose = { it.dispose() },
+        )
+        val second = try {
+            window.awaitCreated(15_000)
+            assertTrue(initialComposition.await(10, TimeUnit.SECONDS), "Initial Compose content did not run")
+            SwingUtilities.invokeAndWait {
+                assertToolkitCold()
+                mounted.value = true
             }
-            window.isVisible = true
-        }
-        try {
-            assertTrue(firstCreated.await(15, TimeUnit.SECONDS), "Cold Compose mount did not create a JavaFX view")
+            val first = assertNotNull(created.poll(15, TimeUnit.SECONDS), "Cold mount did not create a JavaFX view")
             SwingUtilities.invokeAndWait { mounted.value = false }
-            assertTrue(firstDisposed.await(10, TimeUnit.SECONDS), "First mount was not disposed")
+            assertSame(first, disposed.poll(10, TimeUnit.SECONDS), "First mount was not disposed")
             assertDetached(state)
             SwingUtilities.invokeAndWait { mounted.value = true }
-            assertTrue(secondCreated.await(10, TimeUnit.SECONDS), "Remount did not create a JavaFX view")
+            assertNotNull(created.poll(10, TimeUnit.SECONDS), "Remount did not create a JavaFX view").also {
+                assertNotSame(first, it)
+            }
         } finally {
-            SwingUtilities.invokeAndWait { window.dispose() }
+            window.close(10_000)
         }
-        assertTrue(secondDisposed.await(10, TimeUnit.SECONDS), "Remount was not disposed")
+        assertSame(second, disposed.poll(10, TimeUnit.SECONDS), "Remount was not disposed")
         assertDetached(state)
+        assertTrue(created.isEmpty(), "Unexpected extra creation callback")
+        assertTrue(disposed.isEmpty(), "Unexpected extra disposal callback")
     }
 
     private fun assertDetached(state: WebViewState) = runBlocking {

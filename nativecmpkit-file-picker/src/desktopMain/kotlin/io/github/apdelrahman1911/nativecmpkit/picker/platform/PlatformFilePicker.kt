@@ -18,33 +18,41 @@ internal object PlatformFilePicker {
         title: String?, parentWindow: ComposeWindow?,
     ): List<File> = withPickerParent(parentWindow) { binding ->
         withContext(Dispatchers.IO) {
-            withUnparentedNativePicker(
+            withNativePicker(
                 binding = binding,
                 create = {
                     if (type == FilePickerFileType.Folder) createDirectoryPickerHandle(initialDirectory, title)
                     else createFilePickerHandle(initialDirectory, type, selectionMode, title)
                 },
                 destroy = ::destroyDialog,
-            ) { handle ->
-                if (type == FilePickerFileType.Folder) listOfNotNull(NativeFilePickerBridge.showDirectoryDialog(handle)?.let(::File))
-                else NativeFilePickerBridge.showFileDialog(handle).map(::File)
-            }
+                standalone = { handle ->
+                    if (type == FilePickerFileType.Folder) {
+                        listOfNotNull(NativeFilePickerBridge.showDirectoryDialog(handle)?.let(::File))
+                    } else {
+                        NativeFilePickerBridge.showFileDialog(handle).map(::File)
+                    }
+                },
+                parented = { paths -> paths.map(::File) },
+            )
         }
     }
 
     suspend fun save(
         initialDirectory: String?, baseName: String, extension: String, title: String?,
         parentWindow: ComposeWindow?, source: File?, bytes: ByteArray?,
-    ): File? = withPickerParent(parentWindow) { binding ->
-        withContext(Dispatchers.IO) {
-            val selected = withUnparentedNativePicker(
-                binding = binding,
-                create = { createSaveDialogHandle(initialDirectory, baseName, extension, title) },
-                destroy = ::destroyDialog,
-                show = NativeFilePickerBridge::showSaveDialog,
-            )
-            saveSelectedDesktopFile(selected, source, bytes)
+    ): File? {
+        val selected = withPickerParent(parentWindow) { binding ->
+            withContext(Dispatchers.IO) {
+                withNativePicker(
+                    binding = binding,
+                    create = { createSaveDialogHandle(initialDirectory, baseName, extension, title) },
+                    destroy = ::destroyDialog,
+                    standalone = NativeFilePickerBridge::showSaveDialog,
+                    parented = { paths -> paths.singleOrNull() },
+                )
+            }
         }
+        return withContext(Dispatchers.IO) { saveSelectedDesktopFile(selected, source, bytes) }
     }
 
     fun warmup() {

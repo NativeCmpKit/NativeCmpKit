@@ -23,8 +23,11 @@ IOS_LANES = ("macos-ios26-libraries", "macos-ios26-uikit-apps", "macos15-pre26-i
 ANDROID_LANE = "android-emulator-acceptance"
 BUILD_LANE = "build006-api-and-inventory"
 IOS_LIBRARIES = (
-    "io", "file-picker", "file-picker-coil", "cupertino-icons", "permissions/core",
-    "permissions/location", "permissions/contacts", "permissions/calendar",
+    "io", "file-picker", "file-picker-coil", "cupertino-icons", "permissions",
+    "permissions/core", "permissions/location", "permissions/background-location",
+    "permissions/bluetooth", "permissions/camera", "permissions/contacts",
+    "permissions/calendar", "permissions/gallery", "permissions/microphone",
+    "permissions/notifications", "permissions/wifi",
     "share", "camera-picker", "webview",
 )
 
@@ -85,16 +88,10 @@ def ios_lane(lane, udid):
         return gradle(simulator_option, *(task(module, library_test) for module in IOS_LIBRARIES))
 
     if lane == "macos15-pre26-ios":
-        from ios_ui_related_native_focus import focus_property, init_script, native_request
-
-        focus = "ui-native-adaptive-pre26"
         result = gradle(simulator_option, *(task(module, library_test) for module in
                          ("cupertino-icons", "permissions/calendar", "ui")))
-        fallback = gradle(
-            simulator_option, "--init-script", init_script(focus), f"-P{focus_property(focus)}={focus}",
-            *native_request(focus),
-        )
-        return result or fallback
+        app = gradle(simulator_option, task("ui", app_test))
+        return result or app
 
     # The ordinary UI host already invokes the owned UIImage memory diagnostic
     # harness. It records tool availability, allocation rows and PID-specific
@@ -144,7 +141,7 @@ def android_lane(api):
         # These classes own their fixtures on API 34. Camera and Share's device
         # tests require the repository's signed helper APKs on API 35.
         for module, classname in (
-            ("io", "io.github.apdelrahman1911.nativecmpkit.io.KmpFileDeviceTest"),
+            ("io", "io.github.apdelrahman1911.nativecmpkit.io.KmpFileDeviceTest,io.github.apdelrahman1911.nativecmpkit.io.AndroidIoCloudTreeMetadataTest"),
             ("webview", "io.github.apdelrahman1911.nativecmpkit.ui.web.AndroidWebViewHistoryDeviceTest"),
         ):
             result = gradle(f"-PnativecmpkitAndroidDeviceSerial={serial}",

@@ -75,9 +75,12 @@ kotlin {
         implementation(libs.kyant.shapes)
     }
 
-    // Test-only application executable shares the real generated suites. Keep
-    // default debugTest/public binaries unchanged; simctl spawn is not an app.
+    // Both test executables share the generated suites. Each selects the
+    // tests its simulator process can host. Public binaries are unchanged.
     targets.withType<KotlinNativeTarget>().matching { it.name == "iosSimulatorArm64" }.configureEach {
+        binaries.getTest(DEBUG).freeCompilerArgs += listOf(
+            "-entry", "io.github.apdelrahman1911.nativecmpkit.ui.internal.nativeSimulatorMain",
+        )
         val imageMemoryMode = providers.gradleProperty("nativecmpkitImageMemoryDiagnostics").orNull
         require(imageMemoryMode == null || imageMemoryMode in setOf("true", "darwin-tools")) {
             "Select the finite strict-runtime or independent Darwin-tool verification mode"

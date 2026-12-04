@@ -1,5 +1,8 @@
-@file:OptIn(io.github.apdelrahman1911.nativecmpkit.permissions.ExperimentalPermissionsApi::class,
-    kotlinx.cinterop.ExperimentalForeignApi::class)
+@file:OptIn(
+    io.github.apdelrahman1911.nativecmpkit.permissions.ExperimentalPermissionsApi::class,
+    kotlinx.cinterop.BetaInteropApi::class,
+    kotlinx.cinterop.ExperimentalForeignApi::class,
+)
 
 package io.github.apdelrahman1911.nativecmpkit.permissions.helper
 

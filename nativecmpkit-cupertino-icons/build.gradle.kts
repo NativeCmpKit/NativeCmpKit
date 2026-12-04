@@ -46,6 +46,10 @@ tasks.matching {
 }
 
 kotlin {
+    sourceSets.iosTest.dependencies {
+        implementation(projects.nativecmpkitUi)
+    }
+
     sourceSets.desktopTest.dependencies {
         implementation(libs.compose.ui.test)
         implementation(compose.desktop.currentOs)

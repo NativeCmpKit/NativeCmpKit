@@ -3,19 +3,19 @@ package io.github.apdelrahman1911.nativecmpkit.picker.platform
 import io.github.apdelrahman1911.nativecmpkit.picker.DesktopPickerParentException
 import io.github.apdelrahman1911.nativecmpkit.picker.DesktopPickerParentException.Reason
 import java.awt.EventQueue
-import java.awt.Toolkit
 import java.awt.Window
 import java.awt.event.HierarchyEvent
 import java.awt.event.HierarchyListener
 import java.util.WeakHashMap
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
-private object PickerEdt : CoroutineDispatcher() {
+internal object PickerEdt : CoroutineDispatcher() {
     override fun isDispatchNeeded(context: CoroutineContext) = !EventQueue.isDispatchThread()
 
     override fun dispatch(context: CoroutineContext, block: Runnable) = EventQueue.invokeLater(block)
@@ -32,7 +32,7 @@ internal sealed interface ParentBinding : AutoCloseable {
  * transfer native ownership. Backends need their own live peer acquisition.
  */
 internal class PickerParentLease private constructor(
-    private val owner: Window,
+    internal val owner: Window,
     private val state: OwnerState,
     private val generation: Generation,
 ) : ParentBinding {
@@ -45,10 +45,12 @@ internal class PickerParentLease private constructor(
 
     fun requireCurrent() {
         val unavailableOnEdt = EventQueue.isDispatchThread() && (!owner.isDisplayable || !owner.isShowing)
-        if (closed || generation.invalidated || unavailableOnEdt) {
+        if (!isCurrent() || unavailableOnEdt) {
             throw DesktopPickerParentException(Reason.Stale, "The file picker parent window changed during the request")
         }
     }
+
+    fun isCurrent(): Boolean = !closed && !generation.invalidated
 
     override fun close() {
         checkEdt()
@@ -131,28 +133,51 @@ internal suspend fun <T> withPickerParent(owner: Window?, use: suspend (ParentBi
     }
 }
 
-internal suspend fun <T> withUnparentedNativePicker(
+/** Queried from native code immediately before presentation and while a dialog is visible. */
+internal class PickerParentRequest(private val lease: PickerParentLease, private val job: Job?) {
+    fun isCurrent(): Boolean = lease.isCurrent() && job?.isActive != false
+}
+
+internal class NativePickerParentStale(message: String) : RuntimeException(message)
+internal class NativePickerParentUnsupported(message: String) : RuntimeException(message)
+
+internal suspend fun <T> withNativePicker(
     binding: ParentBinding,
     create: () -> Long,
     destroy: (Long) -> Unit,
-    show: (Long) -> T,
+    standalone: (Long) -> T,
+    parented: (Array<String>) -> T,
 ): T {
     val context = currentCoroutineContext()
     context.ensureActive()
-    when (binding) {
-        ParentBinding.None -> return withActiveDialogHandle(context, create, destroy, show)
-        is PickerParentLease -> {
-            binding.requireCurrent()
-            val detail = if (System.getProperty("os.name") == "Linux") {
-                when (Toolkit.getDefaultToolkit().javaClass.name) {
-                    "sun.awt.X11.XToolkit" -> "The portal can fall back to an unparented dialog on X11"
-                    "sun.awt.wl.WLToolkit" -> "The chooser cannot acquire an owned Wayland surface"
-                    else -> "The chooser cannot identify a supported Linux parent backend"
-                }
-            } else {
-                "The native file chooser cannot acquire an owned parent window"
+    if (binding == ParentBinding.None) return withActiveDialogHandle(context, create, destroy, standalone)
+
+    val lease = binding as PickerParentLease
+    var parent = 0L
+    try {
+        withContext(PickerEdt) {
+            lease.requireCurrent()
+            parent = try {
+                NativeFilePickerBridge.acquireParent(lease.owner)
+            } catch (_: UnsatisfiedLinkError) {
+                throw DesktopPickerParentException(Reason.Unsupported, "The loaded file picker lacks owned parent support")
             }
-            throw DesktopPickerParentException(Reason.Unsupported, detail)
+            check(parent != 0L) { "Native parent acquisition returned an invalid lease" }
         }
+        lease.requireCurrent()
+        val request = PickerParentRequest(lease, context[Job])
+        val paths = withActiveDialogHandle(context, create, destroy) { handle ->
+            lease.requireCurrent()
+            NativeFilePickerBridge.showParentedDialog(handle, parent, request)
+        }
+        withContext(PickerEdt) { lease.requireCurrent() }
+        return parented(paths)
+    } catch (failure: NativePickerParentStale) {
+        context.ensureActive()
+        throw DesktopPickerParentException(Reason.Stale, failure.message.orEmpty())
+    } catch (failure: NativePickerParentUnsupported) {
+        throw DesktopPickerParentException(Reason.Unsupported, failure.message.orEmpty())
+    } finally {
+        if (parent != 0L) NativeFilePickerBridge.releaseParent(parent)
     }
 }

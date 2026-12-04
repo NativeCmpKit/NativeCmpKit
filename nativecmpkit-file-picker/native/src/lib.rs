@@ -1,5 +1,5 @@
 // Modified for nativeCmpkit (2026-10-24): correctness, lifecycle, testing and build hardening.
-use jni::objects::{JClass, JObjectArray, JString};
+use jni::objects::{JClass, JObject, JObjectArray, JString};
 use jni::sys::{jboolean, jint, jlong, jobjectArray, jstring, JNI_TRUE};
 use jni::JNIEnv;
 use rfd::FileDialog;
@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 #[cfg(test)]
 mod jni_path_tests;
+mod parent;
 mod path_encoding;
 mod registry;
 use path_encoding::unicode_path;
@@ -392,6 +393,38 @@ pub extern "system" fn Java_io_github_apdelrahman1911_nativecmpkit_picker_platfo
             None => std::ptr::null_mut(),
         }
     })
+}
+
+/// Acquire a native parent handle for a live AWT window on the EDT.
+#[no_mangle]
+pub extern "system" fn Java_io_github_apdelrahman1911_nativecmpkit_picker_platform_NativeFilePickerBridge_acquireParent(
+    env: JNIEnv,
+    _class: JClass,
+    owner: JObject,
+) -> jlong {
+    parent::acquire_parent(env, owner)
+}
+
+/// Show a dialog parented to an acquired native window handle.
+#[no_mangle]
+pub extern "system" fn Java_io_github_apdelrahman1911_nativecmpkit_picker_platform_NativeFilePickerBridge_showParentedDialog(
+    env: JNIEnv,
+    _class: JClass,
+    config_id: jlong,
+    parent_id: jlong,
+    guard: JObject,
+) -> jobjectArray {
+    parent::show_parented_dialog(env, config_id, parent_id, guard)
+}
+
+/// Release an acquired native parent handle.
+#[no_mangle]
+pub extern "system" fn Java_io_github_apdelrahman1911_nativecmpkit_picker_platform_NativeFilePickerBridge_releaseParent(
+    env: JNIEnv,
+    _class: JClass,
+    parent_id: jlong,
+) {
+    parent::release_parent(env, parent_id)
 }
 
 /// Close an opaque configuration ID. In-flight show leases keep their config alive.

@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: Apache-2.0
+package io.github.apdelrahman1911.nativecmpkit.ui.web
+
+import java.io.File
+import java.net.URLClassLoader
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.concurrent.TimeUnit
+import kotlin.system.exitProcess
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** Owns a fresh JVM and its process-local test settings. */
+internal fun runDesktopWebViewTestJvm(
+    probe: Class<*>,
+    scenario: String,
+    headless: Boolean,
+    includeJavaFx: Boolean = true,
+    loopbackHosts: List<String> = emptyList(),
+) {
+    val classpath = (System.getProperty("java.class.path").split(File.pathSeparator) +
+        generateSequence(probe.classLoader) { it.parent }.filterIsInstance<URLClassLoader>()
+            .flatMap { it.urLs.asSequence() }.filter { it.protocol == "file" }
+            .map { Path.of(it.toURI()).toString() }.toList())
+        .distinct().filter { includeJavaFx || !File(it).name.startsWith("javafx-") }
+    val executable = if (File.separatorChar == '\\') "java.exe" else "java"
+    val java = Path.of(System.getProperty("java.home"), "bin", executable)
+    val directory = Files.createTempDirectory("desktop-webview-probe-")
+    val output = directory.resolve("child.log")
+    val argFile = directory.resolve("java.args")
+    val hosts = directory.resolve("hosts")
+    try {
+        val arguments = buildList {
+            add("-Xmx256m")
+            add("-Djava.awt.headless=$headless")
+            if (loopbackHosts.isNotEmpty()) {
+                Files.writeString(hosts, loopbackHosts.joinToString("\n", postfix = "\n") { "127.0.0.1 $it" })
+                add("-Djdk.net.hosts.file=$hosts")
+                add("-Djava.net.useSystemProxies=false")
+            }
+            addAll(listOf("-cp", classpath.joinToString(File.pathSeparator), probe.name, scenario))
+        }
+        // Use an argument file to stay within the Windows process command-line limit.
+        Files.writeString(argFile, arguments.joinToString("\n", postfix = "\n") {
+            "\"" + it.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+        })
+        val process = ProcessBuilder(java.toString(), "@$argFile")
+            .redirectErrorStream(true).redirectOutput(output.toFile()).start()
+        try {
+            assertTrue(process.waitFor(90, TimeUnit.SECONDS), "$scenario timed out; output:\n${Files.readString(output)}")
+            val log = Files.readString(output)
+            assertEquals(0, process.exitValue(), log)
+            assertTrue(log.lineSequence().any { it == "Desktop WebView probe passed: $scenario" }, log)
+        } finally {
+            if (process.isAlive) {
+                process.destroyForcibly()
+                assertTrue(process.waitFor(10, TimeUnit.SECONDS), "$scenario JVM did not terminate")
+            }
+        }
+    } finally {
+        Files.deleteIfExists(output)
+        Files.deleteIfExists(argFile)
+        Files.deleteIfExists(hosts)
+        Files.deleteIfExists(directory)
+    }
+}
+
+internal fun completeDesktopWebViewTestProbe(scenario: String, verify: () -> Unit): Nothing {
+    try {
+        verify()
+        println("Desktop WebView probe passed: $scenario")
+        exitProcess(0)
+    } catch (error: Throwable) {
+        error.printStackTrace()
+        exitProcess(1)
+    }
+}
