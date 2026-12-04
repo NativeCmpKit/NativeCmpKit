@@ -104,7 +104,7 @@ jobs:
         run: |
           test -c /dev/kvm
           if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
-            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+            sudo chown "$(id -u)" /dev/kvm
           fi
           test -r /dev/kvm && test -w /dev/kvm
       - name: Run Android API 34 device tests
