@@ -2,6 +2,15 @@ package io.github.apdelrahman1911.nativecmpkit.permissions.helper
 
 import io.github.apdelrahman1911.nativecmpkit.permissions.ExperimentalPermissionsApi
 import io.github.apdelrahman1911.nativecmpkit.permissions.PermissionStatus
+import kotlinx.cinterop.ExperimentalForeignApi
+import platform.Foundation.NSDate
+import platform.Foundation.NSProcessInfo
+import platform.Foundation.NSRunLoop
+import platform.Foundation.NSThread
+import platform.Foundation.dateWithTimeIntervalSinceNow
+import platform.Foundation.runUntilDate
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_global_queue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -9,7 +18,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** Controlled dispatcher tests; these do not exercise UIApplication or an APNs connection. */
+/** Fake notification center and registration hook with controlled and Darwin dispatchers. */
 @OptIn(ExperimentalPermissionsApi::class)
 class RemoteNotificationPermissionHelperTest {
     @Test
@@ -114,6 +123,50 @@ class RemoteNotificationPermissionHelperTest {
         assertEquals(listOf("settings"), fixture.events)
         fixture.main.drain()
         assertEquals(listOf("settings", "register", "result:true"), fixture.events)
+    }
+
+    @Test
+    @OptIn(ExperimentalForeignApi::class)
+    fun backgroundAuthorizationCompletionRegistersAndReportsOnDarwinMainThread() {
+        assertTrue(NSThread.isMainThread)
+        val events = mutableListOf<String>()
+        val center = object : RemoteNotificationCenter {
+            override fun authorizationStatus(onResult: (NotificationAuthorization) -> Unit) {
+                assertTrue(NSThread.isMainThread)
+                onResult(NotificationAuthorization.NotDetermined)
+            }
+
+            override fun requestAuthorization(onResult: (Boolean, Boolean) -> Unit) {
+                assertTrue(NSThread.isMainThread)
+                events += "authorize"
+                dispatch_async(dispatch_get_global_queue(0, 0u)) {
+                    onResult(!NSThread.isMainThread, false)
+                }
+            }
+        }
+        val helper = RemoteNotificationPermissionHelper(
+            notificationCenter = center,
+            register = {
+                assertTrue(NSThread.isMainThread)
+                events += "register"
+            },
+            authorization = NotificationAuthorizationOwner(center, ::runOnPermissionMainThread),
+        )
+
+        try {
+            helper.launchPermissionRequest { granted ->
+                assertTrue(NSThread.isMainThread)
+                events += "result:$granted"
+            }
+            assertEquals(listOf("authorize"), events)
+            val deadline = NSProcessInfo.processInfo.systemUptime + 5.0
+            while (events.size < 3 && NSProcessInfo.processInfo.systemUptime < deadline) {
+                NSRunLoop.mainRunLoop.runUntilDate(NSDate.dateWithTimeIntervalSinceNow(0.002))
+            }
+            assertEquals(listOf("authorize", "register", "result:true"), events)
+        } finally {
+            helper.dispose()
+        }
     }
 
     @Test
