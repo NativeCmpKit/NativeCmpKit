@@ -161,7 +161,7 @@ internal class BackgroundLocationPermissionHelper(
 }
 
 internal interface BackgroundLocationPermissionManager {
-    var delegate: CLLocationManagerDelegateProtocol?
+    var delegate: BackgroundLocationManagerDelegate?
     fun authorizationStatus(): CLAuthorizationStatus
     fun requestAuthorization()
 }
@@ -169,8 +169,8 @@ internal interface BackgroundLocationPermissionManager {
 private class NativeBackgroundLocationPermissionManager : BackgroundLocationPermissionManager {
     private val manager = CLLocationManager()
 
-    override var delegate: CLLocationManagerDelegateProtocol?
-        get() = manager.delegate
+    override var delegate: BackgroundLocationManagerDelegate?
+        get() = manager.delegate as? BackgroundLocationManagerDelegate
         set(value) { manager.delegate = value }
 
     override fun authorizationStatus(): CLAuthorizationStatus = CLLocationManager.authorizationStatus()
@@ -183,18 +183,22 @@ private class BackgroundLocationPermissionRequest(val callbacks: MutableList<(Bo
     var cancelTimeout: (() -> Unit)? = null
 }
 
-private class BackgroundLocationManagerDelegate(
+internal class BackgroundLocationManagerDelegate(
     private val currentAuthorizationStatus: () -> CLAuthorizationStatus?,
     private val onAuthorizationChanged: (CLAuthorizationStatus) -> Unit,
 ) : NSObject(), CLLocationManagerDelegateProtocol {
     override fun locationManager(
         manager: CLLocationManager,
         didChangeAuthorizationStatus: CLAuthorizationStatus,
-    ) {
-        onAuthorizationChanged(didChangeAuthorizationStatus)
-    }
+    ) = authorizationChanged(didChangeAuthorizationStatus)
 
-    override fun locationManagerDidChangeAuthorization(manager: CLLocationManager) {
+    override fun locationManagerDidChangeAuthorization(manager: CLLocationManager) =
+        authorizationChanged()
+
+    // Keep both authorization paths callable without a native manager in the test process.
+    fun authorizationChanged(status: CLAuthorizationStatus) = onAuthorizationChanged(status)
+
+    fun authorizationChanged() {
         currentAuthorizationStatus()?.let(onAuthorizationChanged)
     }
 }

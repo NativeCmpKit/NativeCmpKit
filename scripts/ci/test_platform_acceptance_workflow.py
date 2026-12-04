@@ -102,13 +102,25 @@ class PlatformAcceptanceWorkflowTests(unittest.TestCase):
                 runner.select_template(family)
                 self.assertEqual(f"{device_type} {runtime_prefix}{runtime}\n", output.getvalue())
 
+    def test_ios26_library_lane_excludes_uikit_application_suites(self):
+        with patch.object(runner, "gradle", return_value=0) as gradle:
+            self.assertEqual(0, runner.ios_lane("macos-ios26-libraries", "owned-udid"))
+        gradle.assert_called_once()
+        option, *tasks = gradle.call_args.args
+        self.assertEqual("-PnativecmpkitSimulatorDevice=owned-udid", option)
+        self.assertIn(":nativecmpkit-permissions:nativecmpkit-permissions-location:iosSimulatorArm64Test", tasks)
+        self.assertIn(":nativecmpkit-permissions:nativecmpkit-permissions-background-location:iosSimulatorArm64Test", tasks)
+        for module in ("share", "camera-picker", "webview", "file-picker"):
+            self.assertNotIn(f":nativecmpkit-{module}:iosSimulatorArm64Test", tasks)
+
     def test_uikit_launch_uses_the_exact_registered_camera_request(self):
         with patch.object(runner, "gradle", side_effect=(1, 0, 0)) as gradle:
             self.assertEqual(1, runner.ios_lane("macos-ios26-uikit-apps", "owned-udid"))
         ordinary, camera, camera_extra = [call.args for call in gradle.call_args_list]
         self.assertEqual(
             ("-PnativecmpkitSimulatorDevice=owned-udid", ":nativecmpkit-webview:iosSimulatorArm64ApplicationTest",
-             ":nativecmpkit-share:iosSimulatorArm64ApplicationTest", ":nativecmpkit-ui:iosSimulatorArm64ApplicationTest"),
+             ":nativecmpkit-share:iosSimulatorArm64ApplicationTest", ":nativecmpkit-ui:iosSimulatorArm64ApplicationTest",
+             ":nativecmpkit-file-picker:iosSimulatorArm64ApplicationTest"),
             ordinary,
         )
         self.assertIn("-PnativecmpkitSimulatorDevice=owned-udid", camera)

@@ -169,7 +169,7 @@ internal fun CLLocationManager.hasFullLocationAccuracy(): Boolean =
     accuracyAuthorization == CLAccuracyAuthorization.CLAccuracyAuthorizationFullAccuracy
 
 internal interface LocationPermissionManager {
-    var delegate: CLLocationManagerDelegateProtocol?
+    var delegate: LocationManagerDelegate?
     fun authorizationStatus(): CLAuthorizationStatus
     fun requestAuthorization()
     fun hasPreciseAccuracy(): Boolean = true
@@ -178,8 +178,8 @@ internal interface LocationPermissionManager {
 private class NativeLocationPermissionManager : LocationPermissionManager {
     private val manager = CLLocationManager()
 
-    override var delegate: CLLocationManagerDelegateProtocol?
-        get() = manager.delegate
+    override var delegate: LocationManagerDelegate?
+        get() = manager.delegate as? LocationManagerDelegate
         set(value) { manager.delegate = value }
 
     override fun authorizationStatus(): CLAuthorizationStatus = CLLocationManager.authorizationStatus()
@@ -195,18 +195,22 @@ private class LocationPermissionRequest(val callbacks: MutableList<(Boolean) -> 
     var cancelTimeout: (() -> Unit)? = null
 }
 
-private class LocationManagerDelegate(
+internal class LocationManagerDelegate(
     private val currentAuthorizationStatus: () -> CLAuthorizationStatus?,
     private val onAuthorizationChanged: (CLAuthorizationStatus) -> Unit,
 ) : NSObject(), CLLocationManagerDelegateProtocol {
     override fun locationManager(
         manager: CLLocationManager,
         didChangeAuthorizationStatus: CLAuthorizationStatus,
-    ) {
-        onAuthorizationChanged(didChangeAuthorizationStatus)
-    }
+    ) = authorizationChanged(didChangeAuthorizationStatus)
 
-    override fun locationManagerDidChangeAuthorization(manager: CLLocationManager) {
+    override fun locationManagerDidChangeAuthorization(manager: CLLocationManager) =
+        authorizationChanged()
+
+    // Keep both authorization paths callable without a native manager in the test process.
+    fun authorizationChanged(status: CLAuthorizationStatus) = onAuthorizationChanged(status)
+
+    fun authorizationChanged() {
         currentAuthorizationStatus()?.let(onAuthorizationChanged)
     }
 }
