@@ -139,6 +139,8 @@ class MockCompiledProbe:
         current = {"srv_httponly": "opaque"} if self.http_only else {}
         if self.foreign_cookie:
             current["nc_foreign"] = "keep_me"
+        if getattr(self, "domain_cookie", False):
+            current["nc_domain"] = "domain_shared"
         if endpoint == "/set-httponly":
             self.http_only = True
         elif endpoint == "/logout-httponly":
@@ -183,7 +185,9 @@ class MockCompiledProbe:
         if scenario == "run":
             self.foreign_cookie = self.foreign_on_server
             steps = {
-                "beforeSet": snapshot({}), "setValid": ok, "setFutureExpiry": ok,
+                "beforeSet": snapshot({}),
+                "setValid": {"status": "ok", "value": {"name": "nc_session", "expiresDate": None}},
+                "setFutureExpiry": {"status": "ok", "value": {"name": "nc_future", "expiresDate": 1_900_000_000_000}},
                 "afterSet": snapshot(both_owned),
                 "setPastExpiry": ok, "afterPastExpiry": snapshot(owned),
                 "setMalformed": {"status": "error", "errorType": "IllegalArgumentException"},
@@ -196,6 +200,23 @@ class MockCompiledProbe:
             steps = {"cleanForeign": ok}
         elif scenario == "seed-paths":
             steps = {"setPathA": ok, "setPathB": ok}
+        elif scenario == "domain-seed":
+            self.domain_cookie = True
+            host = urllib.parse.urlsplit(self.url).hostname or ""
+            steps = {
+                "setExplicitDomain": {"status": "ok", "value": {"name": "nc_domain", "domain": host, "expiresDate": None}},
+                "setForeignDomain": {"status": "error", "errorType": "IllegalArgumentException"},
+                "afterDomainSet": snapshot({"nc_domain": "domain_shared"}),
+            }
+        elif scenario == "domain-read":
+            steps = {"subdomainSnapshot": snapshot({"nc_domain": "domain_shared"} if getattr(self, "domain_cookie", False) else {})}
+        elif scenario == "domain-remove":
+            self.domain_cookie = False
+            steps = {
+                "retrackDomain": ok,
+                "removeDomainOwned": ok,
+                "afterDomainRemove": snapshot({}),
+            }
         else:
             assert scenario == "read-path"
             path = urllib.parse.urlsplit(self.url).path
@@ -843,6 +864,32 @@ class CrossBrowserVerifyTests(unittest.TestCase):
                 self.assertFalse(result["sample_zoom_levels"][0]["passed"])
                 self.assertEqual(result["consistent_backing"], consistent_backing)
                 self.assertEqual(result["errors"], invalid.get("errors", []))
+
+    def test_compiled_cookies_verifies_session_and_explicit_domain_subdomain(self) -> None:
+        state = MockCompiledProbe()
+        result = cbv.verify_compiled_cookies(
+            state,
+            "http://127.0.0.1:9",
+            "sample-js",
+            "sample:web-js",
+            domain_base_url="http://probe.nativecmpkit.test:9",
+            subdomain_base_url="http://sub.probe.nativecmpkit.test:9",
+        )
+        self.assertTrue(result["passed"], result["checks"])
+        self.assertTrue(result["checks"]["setValidIsSessionCookie"])
+        self.assertTrue(result["checks"]["setFutureExpiryHasDate"])
+        self.assertTrue(result["checks"]["domain_seed"])
+        self.assertTrue(result["checks"]["subdomain_observes_explicit_domain_cookie"])
+        self.assertTrue(result["checks"]["domain_remove_on_parent"])
+        self.assertTrue(result["checks"]["subdomain_observes_domain_cookie_removed"])
+
+        bad_session = MockCompiledProbe()
+        bad_session.cookie_step_overrides = {
+            "run": {"setValid": {"status": "ok", "value": {"name": "nc_session", "expiresDate": 12345}}}
+        }
+        bad_result = cbv.verify_compiled_cookies(bad_session, "http://127.0.0.1:9", "sample-js", "sample:web-js")
+        self.assertFalse(bad_result["passed"])
+        self.assertFalse(bad_result["checks"]["setValidIsSessionCookie"])
 
     def test_main_writes_json_when_driver_cannot_start(self) -> None:
         output = Path(self.enterContext(tempfile.TemporaryDirectory())) / "report.json"

@@ -16,6 +16,7 @@ import kotlin.time.Clock
 private const val CLIENT_COOKIE = "nc_session"
 private const val EXPIRY_COOKIE = "nc_future"
 private const val FOREIGN_COOKIE = "nc_foreign"
+private const val DOMAIN_COOKIE = "nc_domain"
 private const val SCOPED_COOKIE = "nativecmpkit_probe_scoped"
 private const val PATH_A = "/scoped/path-a/"
 private const val PATH_B = "/scoped/path-b/"
@@ -23,6 +24,7 @@ private const val PATH_B = "/scoped/path-b/"
 internal fun mountCookieProbe(root: HTMLElement) {
     val manager = CookieManager()
     val foreignManager = CookieManager()
+    val domainManager = CookieManager()
     val scope = MainScope()
     val result = root.probeResult("probe-cookies-result")
     val buttons = mutableListOf<HTMLButtonElement>()
@@ -53,8 +55,8 @@ internal fun mountCookieProbe(root: HTMLElement) {
 
     cookieButton("run", "Run cookie checks") { probe ->
         val expiresDate = Clock.System.now().toEpochMilliseconds() + 300_000L
-        val client = Cookie(CLIENT_COOKIE, "nativecmpkit_round_trip", path = "/", expiresDate = expiresDate)
-        val expiring = client.copy(name = EXPIRY_COOKIE)
+        val client = Cookie(CLIENT_COOKIE, "nativecmpkit_round_trip", path = "/", expiresDate = null)
+        val expiring = Cookie(EXPIRY_COOKIE, "nativecmpkit_round_trip", path = "/", expiresDate = expiresDate)
         probe.step("beforeSet") { manager.snapshot(probe.url) }
         probe.step("setValid") { manager.setAndDescribe(probe.url, client) }
         probe.step("setFutureExpiry") { manager.setAndDescribe(probe.url, expiring) }
@@ -108,6 +110,34 @@ internal fun mountCookieProbe(root: HTMLElement) {
         probe.step("setPathB") {
             fixtureManager.setAndDescribe(probe.url, Cookie(SCOPED_COOKIE, "path-b", path = PATH_B, expiresDate = expiresDate))
         }
+    }
+
+    cookieButton("domain-seed", "Seed explicit domain cookie") { probe ->
+        val host = window.location.hostname
+        val domainCookie = Cookie(DOMAIN_COOKIE, "domain_shared", domain = host, path = "/", expiresDate = null)
+        probe.step("setExplicitDomain") { domainManager.setAndDescribe(probe.url, domainCookie) }
+        probe.step("setForeignDomain") {
+            domainManager.setAndDescribe(
+                probe.url,
+                Cookie("nc_wrong_domain", "rejected", domain = "unrelated.nativecmpkit.test", path = "/"),
+            )
+        }
+        probe.step("afterDomainSet") { domainManager.snapshot(probe.url) }
+    }
+
+    cookieButton("domain-read", "Read explicit domain cookie") { probe ->
+        probe.step("subdomainSnapshot") { domainManager.snapshot(probe.url) }
+    }
+
+    cookieButton("domain-remove", "Remove explicit domain cookie") { probe ->
+        val host = window.location.hostname
+        val domainCookie = Cookie(DOMAIN_COOKIE, "domain_shared", domain = host, path = "/", expiresDate = null)
+        probe.step("retrackDomain") { domainManager.setAndDescribe(probe.url, domainCookie) }
+        probe.step("removeDomainOwned") {
+            domainManager.removeCookiesSetByThisManager()
+            null
+        }
+        probe.step("afterDomainRemove") { domainManager.snapshot(probe.url) }
     }
 
     result.publish(

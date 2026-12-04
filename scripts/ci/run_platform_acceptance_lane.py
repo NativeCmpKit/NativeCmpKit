@@ -94,6 +94,18 @@ def ios_lane(lane, udid):
             "--simulator", udid, "--timeout", "1800",
             "--output", "build/ci-verification/platform-acceptance-ios-picker",
         )
+        saver_failure = execute(
+            sys.executable, "-B", "scripts/ci/library_tests.py", "run", "--suite", "ios",
+            "--module", "nativecmpkit-file-picker", "--focus", "picker-ios-saver-failure-presentation",
+            "--simulator", udid, "--timeout", "1800",
+            "--output", "build/ci-verification/platform-acceptance-ios-saver-failure",
+        )
+        photo_cancel = execute(
+            sys.executable, "-B", "scripts/ci/library_tests.py", "run", "--suite", "ios",
+            "--module", "nativecmpkit-file-picker", "--focus", "picker-ios-provider-cancellation",
+            "--simulator", udid, "--timeout", "1800",
+            "--output", "build/ci-verification/platform-acceptance-ios-photo-cancel",
+        )
         picker_lib = gradle(
             simulator_option, task("file-picker", library_test),
             *test_options([
@@ -104,7 +116,39 @@ def ios_lane(lane, udid):
                 "*FileSaverStagingTest*",
             ]),
         )
-        return picker_app or picker_lib
+        content_policy = execute(
+            sys.executable, "-B", "scripts/ci/library_tests.py", "run", "--suite", "ios",
+            "--module", "nativecmpkit-webview", "--focus", "ios-webview-content-policy",
+            "--simulator", udid, "--timeout", "1800",
+            "--output", "build/ci-verification/platform-acceptance-ios-webview-content-policy",
+        )
+        import webview_content_policy_fixture as wk_content
+        cross_origin_fixture = wk_content.OwnedContentPolicyFixture(methods=("headers",))
+        try:
+            cross_env = cross_origin_fixture.launch_environment(os.environ.copy())
+            cross_origin = gradle(
+                simulator_option, task("webview", app_test),
+                "--tests", "io.github.apdelrahman1911.nativecmpkit.ui.web.IosCrossOriginAuthorizationTest.crossOriginRedirectNeverReceivesAuthorizationFromEitherPublicEntryPoint",
+                env=cross_env,
+            )
+            cross_receipt_path = OUTPUT / "ios-cross-origin-authorization-receipt.json"
+            cross_receipt_path.write_text(json.dumps(cross_origin_fixture.receipt(), indent=2) + "\n", encoding="utf-8")
+        finally:
+            cross_origin_fixture.close()
+        cross_origin_verify = execute(
+            sys.executable, "-B", "tests/consumer/verify_cross_origin_authorization.py",
+            OUTPUT / "ios-cross-origin-authorization-receipt.json",
+        ) if cross_origin == 0 else cross_origin
+        image_darwin = execute(
+            sys.executable, "-B", "scripts/ci/library_tests.py", "run", "--suite", "ios",
+            "--module", "nativecmpkit-ui", "--focus", "ios-native-image-memory-darwin-tools",
+            "--simulator", udid, "--timeout", "1800",
+            "--output", "build/ci-verification/platform-acceptance-ios-image-darwin",
+        )
+        return (
+            picker_app or saver_failure or photo_cancel or picker_lib
+            or content_policy or cross_origin or cross_origin_verify or image_darwin
+        )
 
     if lane == "macos15-pre26-ios":
         # Separate cold Kotlin/Native linking from simulator app execution so
@@ -113,7 +157,11 @@ def ios_lane(lane, udid):
         link = gradle(simulator_option, task("ui", "linkApplicationDebugTestIosSimulatorArm64"))
         if link:
             return link
-        app = gradle(simulator_option, task("ui", app_test))
+        import library_tests as lt
+        app = gradle(
+            simulator_option, task("ui", app_test),
+            *test_options(lt.ui_application_focus_filter("ui-native-adaptive-pre26").split(",")),
+        )
         libs = gradle(simulator_option, *(task(module, library_test) for module in
                       ("cupertino-icons", "permissions/calendar")))
         return app or libs
@@ -139,6 +187,7 @@ def desktop_lane(lane):
     macos = lane == "macos-desktop-and-appkit"
     selectors = [
         "*StartupTest",
+        "*NativeCacheProcessIntegrationTest*",
         "DesktopCookieManagerTest",
         "DesktopCookieRequestParityTest",
         "DesktopCookieExpiryParityTest",
@@ -149,7 +198,7 @@ def desktop_lane(lane):
     cargo_bin = Path(env.get("CARGO_HOME") or Path.home() / ".cargo") / "bin"
     env["PATH"] = os.pathsep.join(filter(None, (str(cargo_bin), env.get("PATH"))))
     if macos:
-        selectors += ["*State*", "*Content*"]
+        selectors += ["*State*", "*Content*", "*MacOsShareCoroutineLifecycleTest*"]
         env["NATIVECMPKIT_NATIVE_UI_TESTS"] = "true"
         if not env.get("DEVELOPER_DIR"):
             env["DEVELOPER_DIR"] = subprocess.check_output(
@@ -206,6 +255,13 @@ def android_lane(api):
             ("io", "api-34-kmpfile", "io.github.apdelrahman1911.nativecmpkit.io.KmpFileDeviceTest"),
             ("io", "api-34-cloudtree", "io.github.apdelrahman1911.nativecmpkit.io.AndroidIoCloudTreeMetadataTest"),
             ("webview", "api-34", "io.github.apdelrahman1911.nativecmpkit.ui.web.AndroidWebViewHistoryDeviceTest"),
+            ("webview", "api-34-cross-origin-auth", "io.github.apdelrahman1911.nativecmpkit.ui.web.AndroidCrossOriginAuthorizationTest"),
+            ("file-picker", "api-34-saver-activity", "io.github.apdelrahman1911.nativecmpkit.picker.FileSaverActivityDeviceTest"),
+            ("file-picker", "api-34-save-destination", "io.github.apdelrahman1911.nativecmpkit.picker.SaveDestinationDeviceTest"),
+            ("navigation", "api-34-nav-back", "io.github.apdelrahman1911.nativecmpkit.navigation.AndroidAdaptiveNavigationBackTest"),
+            ("geo", "api-34-location-ownership", "io.github.apdelrahman1911.nativecmpkit.geo.AndroidLocationOwnershipTest"),
+            ("ui", "api-34-date-transaction", "io.github.apdelrahman1911.nativecmpkit.ui.datepicker.CompactDateTransactionAcceptanceTest"),
+            ("ui", "api-34-dropdown", "io.github.apdelrahman1911.nativecmpkit.ui.dropdown.MaterialDropdownAcceptanceTest"),
         ):
             result = gradle(f"-PnativecmpkitAndroidDeviceSerial={serial}",
                             f"-Pandroid.testInstrumentationRunnerArguments.class={classname}",
@@ -224,12 +280,19 @@ def android_lane(api):
     status = 0
     for module, focus in (
         ("camera-picker", "android-camera-provider-contracts"),
+        ("camera-picker", "android-camera-real-restoration-dont-keep"),
+        ("camera-picker", "android-camera-callback-substitution"),
         ("share", "android-share-uri-grants"),
+        ("permissions/core", "android-permission-lifecycle-grant-api35"),
+        ("permissions/core", "android-permission-lifecycle-revoke-api35"),
+        ("permissions/core", "android-storage-api35-normal"),
+        ("webview", "webview-content-policy-android"),
     ):
+        safe_module = module.replace("/", "-")
         result = execute(sys.executable, "-B", "scripts/ci/android_device_tests.py", "run", "--api-level", "35",
                          "--module", f"nativecmpkit-{module}", "--focus", focus,
-                         "--output", f"build/ci-verification/platform-acceptance-android-{module}")
-        status |= retain_android_reports(module, "api-35", result)
+                         "--output", f"build/ci-verification/platform-acceptance-android-{safe_module}-{focus}")
+        status |= retain_android_reports(module, f"api-35-{focus}", result)
     host_task, modules = CONTRACT["androidHostTest"]
     host = gradle(*(project_task(module, host_task) for module in modules
                     if module.startswith("nativecmpkit-permissions/")))

@@ -570,7 +570,8 @@ UI_APPLICATION_FOCUS_SPECS = {
                                      "malformedNativeCallbacksDoNotChangeTheRange",
                                      "injectedLocalesAndZonesKeepGregorianBoundedRangeIdentity",
                                      "singleAndWheelsUseCapturedGregorianSelectionAndBounds",
-                                     "changingEndpointsKeepsRuleWorkBoundedByTheVisibleWindow"),
+                                     "changingEndpointsKeepsRuleWorkBoundedByTheVisibleWindow",
+                                     "endpointAndRuleMutationTimeAndAllocationWorkStayBoundedAcrossRangeLengths"),
             },
             {
                 "classname": "io.github.apdelrahman1911.nativecmpkit.ui.utils.SystemVersionTest",
@@ -592,7 +593,8 @@ UI_APPLICATION_FOCUS_SPECS = {
                                      "stableLayoutsDoNotSpinButLaterGeometryAndTraitInvalidationStillMeasure",
                                      "callbackInstalledAfterEarlyLayoutReceivesTheCurrentHeight",
                                      "tabBarConfigurationAppliesExplicitTintsAndRestoresNativeDefaults",
-                                     "nestedScaffoldSwitchesBetweenDifferentBarsAndNoBars"),
+                                     "nestedScaffoldSwitchesBetweenDifferentBarsAndNoBars",
+                                     "interactiveTransitionsCancelAndCompleteWithoutLeavingAccessibleBars"),
             },
             {**IOS_ALERT_LIFECYCLE_GROUP, "methods": (IOS_MAIN_ALERT_METHOD,)},
         ),
@@ -672,6 +674,35 @@ UI_APPLICATION_FOCUS_SPECS[secure_alert.FOCUS] = {
 }
 
 
+UI_APPLICATION_FOCUS_SPECS["picker-ios-saver-failure-presentation"] = {
+    "module": "nativecmpkit-file-picker",
+    "groups": (
+        {
+            "classname": "io.github.apdelrahman1911.nativecmpkit.picker.FileSaverStagingFailurePresentationTest",
+            "source": "nativecmpkit-file-picker/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/FileSaverStagingFailurePresentationTest.kt",
+            "methods": (
+                "failedNativeByteWriteReportsErrorWithoutPresentingAPicker",
+                "failedNativeCopyReportsErrorWithoutPresentingOrDeletingTheCallerSource",
+            ),
+        },
+    ),
+    "scope": "Two actual UIKit FileSaver staging-failure presentation regressions (overlong leaf write/copy failure without presenting or deleting caller source).",
+}
+UI_APPLICATION_FOCUS_SPECS["webview-ios-cross-origin-authorization"] = {
+    "module": "nativecmpkit-webview",
+    "groups": (
+        {
+            "classname": "io.github.apdelrahman1911.nativecmpkit.ui.web.IosCrossOriginAuthorizationTest",
+            "source": "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosCrossOriginAuthorizationTest.kt",
+            "methods": (
+                "crossOriginRedirectNeverReceivesAuthorizationFromEitherPublicEntryPoint",
+            ),
+        },
+    ),
+    "scope": "Dedicated fresh-process WKWebView cross-origin redirect zero-Authorization regression for state and navigator entry points.",
+}
+
+
 def ui_application_focus_groups(focus: str) -> tuple[dict, ...]:
     spec = UI_APPLICATION_FOCUS_SPECS[focus]
     return spec["groups"] if "groups" in spec else (spec,)
@@ -736,7 +767,9 @@ IOS_SAVE_STAGING_METHODS = (
 IOS_SAVE_WRITE_DECLARATIONS = (
     *IOS_SAVE_STAGING_METHODS,
     "cancellationBeforeStagingHandoffRemovesTheCompletedAllocation",
-    "byteStagingKeepsUnicodeAndSupportsNullAndEmptyInputs",
+    "byteStagingKeepsCanonicallyEquivalentUnicodeAndExactNonEmptyBytes",
+    "emptyByteStagingKeepsCanonicalFilenameAndReadsBackEmpty",
+    "nullByteStagingKeepsCanonicalFilenameAndReadsBackEmpty",
     "internalStagingRejectsUnsafeLeafNamesBeforeCreatingAFile",
     "saverNamesPreserveExactUnicodeAndRejectWhitespaceOnlyExtensions",
     "launcherOverloadsForwardTheExactSourceNameAndDirectory",
@@ -773,6 +806,7 @@ IOS_SWITCH_CANCELLATION_DECLARATIONS = (
     "switchFullTrackTapAndSemanticActionEachProposeOnce", "rejectingSwitchOwnerRetainsVisualAndSemanticStateAfterDrag",
     "switchPointerCancelAndVerticalScrollCannotCommit", "externalCheckedOrDisabledChangeCancelsAnActiveSwitchDrag",
     *IOS_SWITCH_CANCELLATION_METHODS,
+    "nativeAccessibilityActionsAndTargetsAtAccessibilityTextSize",
 )
 UI_APPLICATION_FOCUS_SPECS[IOS_SWITCH_CANCELLATION_FOCUS] = {
     "groups": ({"classname": IOS_SWITCH_CANCELLATION_CLASS, "source": IOS_SWITCH_CANCELLATION_SOURCE,
