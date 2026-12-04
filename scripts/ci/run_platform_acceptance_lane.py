@@ -107,6 +107,7 @@ def ios_lane(lane, udid):
         return picker_app or picker_lib
 
     if lane == "macos15-pre26-ios":
+        execute("/usr/bin/xcrun", "xctrace", "list", "devices")
         app = gradle(simulator_option, task("ui", app_test))
         libs = gradle(simulator_option, *(task(module, library_test) for module in
                       ("cupertino-icons", "permissions/calendar")))
