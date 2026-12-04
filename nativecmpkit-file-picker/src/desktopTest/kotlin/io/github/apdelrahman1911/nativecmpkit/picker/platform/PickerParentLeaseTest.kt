@@ -15,6 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class PickerParentLeaseTest {
     @Test
@@ -32,24 +33,95 @@ class PickerParentLeaseTest {
     }
 
     @Test
-    fun onlyExplicitAbsenceCanAllocateAnUnparentedNativeConfig(): Unit = runBlocking {
+    fun onlyExplicitAbsenceUsesTheStandaloneChooser(): Unit = runBlocking {
         val owner = frame()
         var created = 0
         var destroyed = 0
+        var standalone = 0
         suspend fun request(parent: Frame?) = withPickerParent(parent) { binding ->
             if (parent == null) assertSame(ParentBinding.None, binding)
-            withUnparentedNativePicker(binding, { ++created; 42L }, { ++destroyed }) { it }
+            withNativePicker(
+                binding,
+                create = { ++created; 42L },
+                destroy = { ++destroyed },
+                standalone = { ++standalone; it },
+                parented = { error("An unavailable parent reached the chooser") },
+            )
         }
 
         try {
             assertEquals(42L, request(null))
-            assertEquals(Reason.Unsupported, assertFailsWith<DesktopPickerParentException> { request(owner) }.reason)
             edt { owner.isVisible = false }
             assertEquals(Reason.Unavailable, assertFailsWith<DesktopPickerParentException> { request(owner) }.reason)
             edt { owner.dispose() }
             assertEquals(Reason.Unavailable, assertFailsWith<DesktopPickerParentException> { request(owner) }.reason)
             assertEquals(1, created)
             assertEquals(1, destroyed)
+            assertEquals(1, standalone)
+        } finally {
+            edt { owner.dispose() }
+        }
+    }
+
+    @Test
+    fun nativeAdmissionRejectsWrongThreadAndNonDisplayableWindow() = withFrame { owner ->
+        assertFailsWith<NativePickerParentUnsupported> { NativeFilePickerBridge.acquireParent(owner) }
+        val neverDisplayed = edt { Frame() }
+        edt {
+            assertFailsWith<NativePickerParentStale> { NativeFilePickerBridge.acquireParent(neverDisplayed) }
+            owner.dispose()
+            assertFailsWith<NativePickerParentStale> { NativeFilePickerBridge.acquireParent(owner) }
+        }
+    }
+
+    @Test
+    fun releasingANativeLeaseRetiresItsIdAndARecreatedPeerGetsAFreshId() = withFrame { owner ->
+        val (lease, id) = edt { PickerParentLease.acquire(owner) to NativeFilePickerBridge.acquireParent(owner) }
+        val config = NativeFilePickerBridge.createFileDialog(null, null, null, false, 0)
+        try {
+            assertTrue(id > 0)
+            NativeFilePickerBridge.releaseParent(id)
+            NativeFilePickerBridge.releaseParent(id)
+            assertFailsWith<NativePickerParentStale> {
+                NativeFilePickerBridge.showParentedDialog(config, id, PickerParentRequest(lease, null))
+            }
+            val replacement = edt {
+                owner.dispose()
+                owner.isVisible = true
+                NativeFilePickerBridge.acquireParent(owner)
+            }
+            try {
+                assertNotEquals(id, replacement)
+            } finally {
+                NativeFilePickerBridge.releaseParent(replacement)
+            }
+        } finally {
+            NativeFilePickerBridge.releaseParent(id)
+            NativeFilePickerBridge.destroyDialog(config)
+            edt { lease.close() }
+        }
+    }
+
+    @Test
+    fun disposingAfterNativeAcquisitionRetiresRequestAndClosesItsConfig(): Unit = runBlocking {
+        val owner = frame()
+        val listeners = edt { owner.hierarchyListeners.toList() }
+        var configsClosed = 0
+        try {
+            val error = assertFailsWith<DesktopPickerParentException> {
+                withPickerParent(owner) { lease ->
+                    withNativePicker(
+                        lease,
+                        create = { edt { owner.dispose() }; 123L },
+                        destroy = { assertEquals(123L, it); configsClosed++ },
+                        standalone = { error("Stale parent reached standalone show") },
+                        parented = { error("Stale parent reached selection delivery") },
+                    )
+                }
+            }
+            assertEquals(Reason.Stale, error.reason)
+            assertEquals(1, configsClosed)
+            assertEquals(listeners, edt { owner.hierarchyListeners.toList() })
         } finally {
             edt { owner.dispose() }
         }

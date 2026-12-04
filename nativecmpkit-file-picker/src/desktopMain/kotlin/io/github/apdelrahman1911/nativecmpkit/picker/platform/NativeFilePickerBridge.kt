@@ -1,10 +1,12 @@
 // Modified for nativeCmpkit (2026-10-24): correctness, lifecycle, testing and build hardening.
 package io.github.apdelrahman1911.nativecmpkit.picker.platform
 
+import java.awt.Window
+
 /**
  * JNI bridge to the native file picker library built with Rust + rfd.
  * The dialog creation methods accept zero for the reserved parent argument.
- * A requested parent must be handled before this bridge is called.
+ * Owned requests use separate native lease IDs and never enter the standalone show methods.
  */
 internal object NativeFilePickerBridge {
 
@@ -82,6 +84,15 @@ internal object NativeFilePickerBridge {
      */
     @JvmStatic
     external fun showSaveDialog(handle: Long): String?
+
+    @JvmStatic
+    external fun acquireParent(owner: Window): Long
+
+    @JvmStatic
+    external fun showParentedDialog(handle: Long, parent: Long, request: PickerParentRequest): Array<String>
+
+    @JvmStatic
+    external fun releaseParent(parent: Long)
 
     // -- Cleanup --
 

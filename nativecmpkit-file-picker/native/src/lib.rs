@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 #[cfg(test)]
 mod jni_path_tests;
+mod parent;
 mod path_encoding;
 mod registry;
 use path_encoding::unicode_path;
