@@ -2,12 +2,21 @@
 
 package io.github.apdelrahman1911.nativecmpkit.permissions.helper
 
+import io.github.apdelrahman1911.nativecmpkit.permissions.PermissionAccess
+import io.github.apdelrahman1911.nativecmpkit.permissions.PermissionRequestOutcome
+import io.github.apdelrahman1911.nativecmpkit.permissions.PermissionRequestability
+import io.github.apdelrahman1911.nativecmpkit.permissions.PermissionSnapshot
 import io.github.apdelrahman1911.nativecmpkit.permissions.PermissionStatus
+import io.github.apdelrahman1911.nativecmpkit.permissions.isGranted
+import io.github.apdelrahman1911.nativecmpkit.permissions.shouldShowRationale
 import platform.Foundation.NSThread
+import platform.UIKit.UIDevice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Injected EventKit boundary only: never requests system access or reads real calendar data. */
@@ -32,10 +41,51 @@ class CalendarPermissionDispatchTest {
     }
 
     @Test
-    fun missingMatchingPurposeStringPreventsNativeRequest() {
-        val store = FakeStore()
-        assertFalse(request(CalendarAccessMode.Read, 17, store, configured = { it == CalendarRequestKind.Legacy }))
-        assertTrue(store.requests.isEmpty())
+    fun runningSimulatorSelectsTheExactEventKitRequestAndPurposeKey() {
+        val major = UIDevice.currentDevice.systemVersion.substringBefore('.').toInt()
+        for (mode in CalendarAccessMode.entries) {
+            val (expectedKind, expectedKey) = when {
+                major < 17 -> CalendarRequestKind.Legacy to "NSCalendarsUsageDescription"
+                mode == CalendarAccessMode.Read -> CalendarRequestKind.FullAccess to "NSCalendarsFullAccessUsageDescription"
+                else -> CalendarRequestKind.WriteOnly to "NSCalendarsWriteOnlyAccessUsageDescription"
+            }
+            val store = FakeStore()
+            val keys = mutableListOf<String>()
+            val helper = CalendarPermissionHelper(mode, store, configured = { kind ->
+                val key = calendarUsageDescriptionKey(kind)
+                keys += key
+                key == expectedKey
+            })
+            assertTrue(request(helper))
+            assertEquals(listOf(expectedKey), keys)
+            assertEquals(listOf(expectedKind), store.requests)
+        }
+    }
+
+    @Test
+    fun missingMatchingPurposeStringPreventsEveryKindOfNativeRequest() {
+        val keys = listOf("NSCalendarsUsageDescription", "NSCalendarsFullAccessUsageDescription",
+            "NSCalendarsWriteOnlyAccessUsageDescription")
+        val cases = listOf(
+            Triple(16, CalendarAccessMode.Read, keys[0]),
+            Triple(16, CalendarAccessMode.Write, keys[0]),
+            Triple(17, CalendarAccessMode.Read, keys[1]),
+            Triple(17, CalendarAccessMode.Write, keys[2]),
+        )
+        for ((version, mode, missingKey) in cases) {
+            val store = FakeStore()
+            val configuredKeys = keys - missingKey
+            val helper = CalendarPermissionHelper(mode, store, { version }) { kind ->
+                calendarUsageDescriptionKey(kind) in configuredKeys
+            }
+            assertFalse(request(helper), "iOS $version $mode requires $missingKey")
+            assertTrue(store.requests.isEmpty())
+            val snapshot = snapshot(helper)
+            assertFalse(snapshot.status.isGranted)
+            assertFalse(snapshot.status.shouldShowRationale)
+            assertEquals(PermissionRequestOutcome.ConfigurationError, snapshot.details.lastRequest)
+            assertEquals(PermissionRequestability.PrerequisiteRequired, snapshot.details.requestability)
+        }
     }
 
     @Test
@@ -47,28 +97,70 @@ class CalendarPermissionDispatchTest {
 
     @Test
     fun grantedStatusDoesNotPromptOrRequireAKey() {
-        val store = FakeStore(status = CalendarAuthorization.Full)
-        assertTrue(request(CalendarAccessMode.Read, 17, store, configured = { error("Already granted") }))
-        assertTrue(store.requests.isEmpty())
+        for (version in listOf(16, 17)) {
+            for (mode in CalendarAccessMode.entries) {
+                val store = FakeStore(status = CalendarAuthorization.Full)
+                val helper = CalendarPermissionHelper(mode, store, { version }) { error("Already granted") }
+                assertTrue(request(helper))
+                assertTrue(store.requests.isEmpty())
+                val snapshot = snapshot(helper)
+                assertTrue(snapshot.status.isGranted)
+                assertEquals(PermissionAccess.Full, snapshot.details.access)
+                assertEquals(PermissionRequestability.NotRequired, snapshot.details.requestability)
+            }
+        }
+    }
+
+    @Test
+    fun deniedAndRestrictedNeverCheckKeysOrDispatch() {
+        val cases = listOf(
+            CalendarAuthorization.Denied to PermissionRequestability.SettingsOnly,
+            CalendarAuthorization.Restricted to PermissionRequestability.Restricted,
+        )
+        for ((authorization, requestability) in cases) {
+            for (mode in CalendarAccessMode.entries) {
+                val store = FakeStore(status = authorization)
+                val helper = CalendarPermissionHelper(mode, store) { error("Native access is blocked") }
+                assertFalse(request(helper))
+                assertTrue(store.requests.isEmpty())
+                val snapshot = snapshot(helper)
+                assertFalse(snapshot.status.isGranted)
+                assertEquals(PermissionAccess.None, snapshot.details.access)
+                assertEquals(requestability, snapshot.details.requestability)
+                assertNull(snapshot.details.lastRequest)
+            }
+        }
     }
 
     @Test
     fun writeOnlyReadUpgradeUsesFullAccessButWriteDoesNotPrompt() {
         val readStore = FakeStore(status = CalendarAuthorization.WriteOnly)
+        val read = snapshot(CalendarPermissionHelper(CalendarAccessMode.Read, readStore))
+        assertFalse(read.status.isGranted)
+        assertEquals(PermissionAccess.WriteOnly, read.details.access)
+        assertEquals(PermissionRequestability.Requestable, read.details.requestability)
         assertTrue(request(CalendarAccessMode.Read, 17, readStore))
         assertEquals(listOf(CalendarRequestKind.FullAccess), readStore.requests)
         val writeStore = FakeStore(status = CalendarAuthorization.WriteOnly)
-        assertTrue(request(CalendarAccessMode.Write, 17, writeStore))
+        val write = CalendarPermissionHelper(CalendarAccessMode.Write, writeStore) { error("Already granted") }
+        assertTrue(request(write))
         assertTrue(writeStore.requests.isEmpty())
+        assertEquals(PermissionAccess.WriteOnly, snapshot(write).details.access)
+        assertEquals(PermissionRequestability.NotRequired, snapshot(write).details.requestability)
     }
 
     @Test
-    fun nativeErrorAndDenialAreFalse() {
-        assertFalse(request(CalendarAccessMode.Read, 17, FakeStore(failed = true)))
-        assertFalse(request(CalendarAccessMode.Read, 17, FakeStore(granted = false)))
-        val denied = FakeStore(status = CalendarAuthorization.Denied)
-        assertFalse(request(CalendarAccessMode.Read, 17, denied))
-        assertTrue(denied.requests.isEmpty())
+    fun nativeErrorAndDenialCompleteFalseWithDistinctOutcomes() {
+        val cases = listOf(
+            FakeStore(failed = true) to PermissionRequestOutcome.Failed,
+            FakeStore(granted = false) to PermissionRequestOutcome.Denied,
+        )
+        for ((store, outcome) in cases) {
+            val helper = CalendarPermissionHelper(CalendarAccessMode.Read, store, { 17 }) { true }
+            assertFalse(request(helper))
+            assertEquals(listOf(CalendarRequestKind.FullAccess), store.requests)
+            assertEquals(outcome, snapshot(helper).details.lastRequest)
+        }
     }
 
     @Test
@@ -89,13 +181,24 @@ private fun request(
     mode: CalendarAccessMode,
     version: Int?,
     store: FakeStore,
-    configured: (CalendarRequestKind) -> Boolean = { true },
-): Boolean {
+): Boolean = request(CalendarPermissionHelper(mode, store, { version }) { true })
+
+private fun request(helper: CalendarPermissionHelper): Boolean {
     assertTrue(NSThread.isMainThread, "Native test runner must drive the main thread")
     val results = mutableListOf<Boolean>()
-    CalendarPermissionHelper(mode, store, { version }, configured).launchPermissionRequest { results += it }
-    assertEquals(1, results.size)
+    helper.launchPermissionRequest {
+        assertTrue(NSThread.isMainThread)
+        results += it
+    }
+    assertEquals(1, results.size, "A calendar request must complete exactly once")
     return results.single()
+}
+
+private fun snapshot(helper: CalendarPermissionHelper): PermissionSnapshot {
+    assertTrue(NSThread.isMainThread)
+    var value: PermissionSnapshot? = null
+    helper.getPermissionSnapshot { value = it }
+    return assertNotNull(value)
 }
 
 private class FakeStore(
