@@ -1,6 +1,5 @@
 // NativeCmpKit (2026-11-04): real OS-selected public Material fallback, no native-slot absence proxy.
-@file:OptIn(androidx.compose.ui.test.ExperimentalTestApi::class,
-    io.github.apdelrahman1911.nativecmpkit.ui.ExperimentalNativeCmpKitUiApi::class,
+@file:OptIn(io.github.apdelrahman1911.nativecmpkit.ui.ExperimentalNativeCmpKitUiApi::class,
     kotlinx.cinterop.ExperimentalForeignApi::class,
     androidx.compose.ui.ExperimentalComposeUiApi::class)
 
@@ -23,18 +22,18 @@ import io.github.apdelrahman1911.nativecmpkit.ui.navigation.UIKitUITabBarItem
 import kotlinx.cinterop.useContents
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.assertWidthIsEqualTo
-import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.apdelrahman1911.nativecmpkit.ui.controls.AdaptiveControlBranch
 import io.github.apdelrahman1911.nativecmpkit.ui.controls.requireAdaptiveControlHost
-import io.github.apdelrahman1911.nativecmpkit.ui.controls.runAdaptiveControlUiTest
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.requireOwnedApplicationWindow
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.runApplicationUiTest
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.sameNativeObject
@@ -231,67 +230,112 @@ class AdaptiveToolbarFallbackNativeTest {
     private fun fallback(branch: AdaptiveControlBranch, includePopulatedItems: Boolean) {
         requireAdaptiveControlHost(branch)
         fun trace(phase: String) {
-            if (branch == AdaptiveControlBranch.Pre26) println("NATIVECMPKIT_ADAPTIVE_TOOLBAR_PHASE $phase")
+            println("NATIVECMPKIT_ADAPTIVE_TOOLBAR_PHASE $phase")
         }
         trace("compose-enter")
-        runAdaptiveControlUiTest {
-            val useUnmergedSlots = branch == AdaptiveControlBranch.Pre26
+        // Exercise the public fallback in the owned window with UIKit's frame clock.
+        runApplicationUiTest {
             val expanded = mutableStateOf(true)
             val revision = mutableStateOf(0)
             val items = mutableStateOf(emptyList<UIKitUIBarButtonItem>())
-            var mainCompositions = 0; var leadingCompositions = 0; var trailingCompositions = 0
+            val main = FallbackSlot("Main")
+            val leading = FallbackSlot("Leading")
+            val trailing = FallbackSlot("Trailing")
+            var toolbarBounds = Rect.Zero
+            var bottomBounds = Rect.Zero
+            lateinit var density: Density
+            val root = runOnIdle { checkNotNull(requireOwnedApplicationWindow().rootViewController).view }
             trace("set-content-enter")
             setContent {
+                density = LocalDensity.current
                 MaterialTheme {
                     Column {
-                        AdaptiveToolbar(expanded.value,
-                            modifier = Modifier.testTag("toolbar")
-                                .padding(start = 11.dp, top = 5.dp, end = 17.dp, bottom = 7.dp).width(240.dp),
+                        AdaptiveToolbar(
+                            expanded = expanded.value,
+                            modifier = Modifier.onGloballyPositioned { toolbarBounds = it.boundsInRoot() }
+                                .padding(start = 11.dp, top = 5.dp, end = 17.dp, bottom = 7.dp)
+                                .width(240.dp),
                             iosItems = items.value,
-                            leadingContent = { Text("Leading ${revision.value}", Modifier.testTag("leading"))
-                                SideEffect { leadingCompositions++ } },
-                            trailingContent = { Text("Trailing ${revision.value}", Modifier.testTag("trailing"))
-                                SideEffect { trailingCompositions++ } },
-                            content = { Text("Main ${revision.value}", Modifier.testTag("main"))
-                                SideEffect { mainCompositions++ } })
-                        // A separately allocated caller bottom row, not a root-level native overlay.
-                        Box(Modifier.width(240.dp).height(32.dp).testTag("callerBottom"))
+                            leadingContent = { leading.Content(revision.value) },
+                            trailingContent = { trailing.Content(revision.value) },
+                            content = { main.Content(revision.value) },
+                        )
+                        Box(Modifier.width(240.dp).height(32.dp)
+                            .onGloballyPositioned { bottomBounds = it.boundsInRoot() })
                     }
                 }
             }
             trace("set-content-returned")
             for (populated in if (includePopulatedItems) listOf(false, true) else listOf(false)) {
-                runOnIdle {
+                val expandedRevision = runOnIdle {
                     items.value = if (populated) listOf(UIKitUIBarButtonItem.title("Native fixture item")) else emptyList()
                     expanded.value = true
-                    revision.value++
+                    ++revision.value
                 }
                 waitForIdle()
                 if (!populated) trace("first-idle")
-                onNodeWithTag("toolbar").assertWidthIsEqualTo(268.dp)
-                if (!populated) trace("first-width-verified")
-                onNodeWithTag("main", useUnmergedTree = useUnmergedSlots).assertIsDisplayed().assertTextEquals("Main ${revision.value}")
-                onNodeWithTag("leading", useUnmergedTree = useUnmergedSlots).assertIsDisplayed().assertTextEquals("Leading ${revision.value}")
-                onNodeWithTag("trailing", useUnmergedTree = useUnmergedSlots).assertIsDisplayed().assertTextEquals("Trailing ${revision.value}")
-                assertTrue(mainCompositions > 0 && leadingCompositions > 0 && trailingCompositions > 0,
-                    "The real public fallback must compose all three supplied slots")
-                val toolbarBounds = onNodeWithTag("toolbar").fetchSemanticsNode().boundsInRoot
-                val bottomBounds = onNodeWithTag("callerBottom").fetchSemanticsNode().boundsInRoot
-                assertTrue(toolbarBounds.bottom <= bottomBounds.top,
-                    "Public modifier/insets must allocate space, not overlap the separately owned bottom row")
-                val beforeCollapsed = mainCompositions
-                runOnIdle { expanded.value = false; revision.value++ }
-                waitForIdle()
-                onNodeWithTag("main", useUnmergedTree = useUnmergedSlots).assertIsDisplayed().assertTextEquals("Main ${revision.value}")
-                assertTrue(mainCompositions > beforeCollapsed, "Collapsed fallback must keep current main content")
-                runOnIdle { expanded.value = true; revision.value++ }
-                waitForIdle()
-                onNodeWithTag("leading", useUnmergedTree = useUnmergedSlots).assertIsDisplayed().assertTextEquals("Leading ${revision.value}")
-                onNodeWithTag("trailing", useUnmergedTree = useUnmergedSlots).assertIsDisplayed().assertTextEquals("Trailing ${revision.value}")
-                println("NATIVECMPKIT_ADAPTIVE_TOOLBAR_FALLBACK branch=${branch.label} populated=$populated " +
-                    "mainCompositions=$mainCompositions leadingCompositions=$leadingCompositions " +
-                    "trailingCompositions=$trailingCompositions callerPlacementVerified=true")
+                runOnIdle {
+                    assertEquals(with(density) { 268.dp.roundToPx().toFloat() }, toolbarBounds.width, 1f)
+                    if (!populated) trace("first-width-verified")
+                    assertTrue(root.nativeToolbars().isEmpty())
+                    for (slot in listOf(main, leading, trailing)) {
+                        slot.assertDisplayed(expandedRevision, toolbarBounds)
+                        assertTrue(slot.compositions > 0, "The public fallback must compose ${slot.name}")
+                    }
+                    assertTrue(!bottomBounds.isEmpty && toolbarBounds.bottom <= bottomBounds.top,
+                        "Public modifier/insets must allocate space without overlapping the caller's bottom row")
+                }
+
+                val (beforeCollapsed, collapsedRevision) = runOnIdle {
+                    expanded.value = false
+                    main.compositions to ++revision.value
+                }
+                runOnIdle {
+                    main.assertDisplayed(collapsedRevision, toolbarBounds)
+                    assertTrue(main.compositions > beforeCollapsed, "Collapsed fallback must keep current main content")
+                }
+
+                val reopenedRevision = runOnIdle {
+                    expanded.value = true
+                    ++revision.value
+                }
+                // The optional slots enter with a size animation on the real frame clock.
+                waitForNative { leading.isDisplayedIn(toolbarBounds) && trailing.isDisplayedIn(toolbarBounds) }
+                runOnIdle {
+                    leading.assertDisplayed(reopenedRevision, toolbarBounds)
+                    trailing.assertDisplayed(reopenedRevision, toolbarBounds)
+                    println("NATIVECMPKIT_ADAPTIVE_TOOLBAR_FALLBACK branch=${branch.label} populated=$populated " +
+                        "mainCompositions=${main.compositions} leadingCompositions=${leading.compositions} " +
+                        "trailingCompositions=${trailing.compositions} callerPlacementVerified=true")
+                }
             }
+        }
+    }
+
+    private class FallbackSlot(val name: String) {
+        var compositions = 0
+            private set
+        private var laidOutText: String? = null
+        private var coordinates: LayoutCoordinates? = null
+
+        @Composable
+        fun Content(revision: Int) {
+            Text(
+                text = "$name $revision",
+                modifier = Modifier.onGloballyPositioned { coordinates = it },
+                onTextLayout = { laidOutText = it.layoutInput.text.text },
+            )
+            SideEffect { compositions++ }
+        }
+
+        fun isDisplayedIn(toolbarBounds: Rect): Boolean {
+            val layout = coordinates ?: return false
+            return layout.isAttached && !layout.boundsInRoot().intersect(toolbarBounds).isEmpty
+        }
+
+        fun assertDisplayed(revision: Int, toolbarBounds: Rect) {
+            assertEquals("$name $revision", laidOutText)
+            assertTrue(isDisplayedIn(toolbarBounds), "$name must be laid out within the visible toolbar")
         }
     }
 }

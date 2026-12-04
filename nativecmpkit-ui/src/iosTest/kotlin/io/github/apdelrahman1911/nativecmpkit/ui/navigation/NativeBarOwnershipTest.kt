@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.alpha
@@ -156,7 +158,9 @@ class NativeBarOwnershipTest {
                         val scrollState = rememberTopAppBarState(initialContentOffset = if (screen == 0) 0f else -100f)
                         val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(scrollState)
                         AdaptiveScaffold(
-                            modifier = Modifier.width(if (screen == 0) 180.dp else 220.dp),
+                            // Keep the animated viewport at 220 dp while allowing a narrower route.
+                            modifier = Modifier.wrapContentWidth(Alignment.Start)
+                                .width(if (screen == 0) 180.dp else 220.dp),
                             contentWindowInsets = zeroInsets,
                             topBar = {
                                 if (screen != 2) AdaptiveTopBar(
