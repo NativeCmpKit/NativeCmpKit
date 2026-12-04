@@ -24,6 +24,7 @@ import io.github.apdelrahman1911.nativecmpkit.permissions.registerRemoteNotifica
 import io.github.apdelrahman1911.nativecmpkit.permissions.rememberMultiplePermissionsState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -289,9 +290,11 @@ class NotificationPermissionBatchTest {
 private class BatchComposition(scope: CoroutineScope) {
     private val frameClock = BroadcastFrameClock()
     private var frameTime = 0L
-    private val recomposer = Recomposer(scope.coroutineContext + frameClock)
+    private val compositionJob = SupervisorJob()
+    private val compositionScope = CoroutineScope(scope.coroutineContext + compositionJob + frameClock)
+    private val recomposer = Recomposer(compositionScope.coroutineContext)
     private val composition = Composition(BatchApplier(), recomposer)
-    private val runner = scope.launch(frameClock, start = CoroutineStart.UNDISPATCHED) {
+    private val runner = compositionScope.launch(start = CoroutineStart.UNDISPATCHED) {
         recomposer.runRecomposeAndApplyChanges()
     }
     private val lifecycleOwner = object : LifecycleOwner {
@@ -312,8 +315,9 @@ private class BatchComposition(scope: CoroutineScope) {
     fun disposeContent() = composition.dispose()
     suspend fun close() {
         try { composition.dispose() } finally {
-            recomposer.close()
+            recomposer.cancel()
             runner.cancelAndJoin()
+            compositionJob.cancelAndJoin()
         }
     }
 }

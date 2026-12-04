@@ -15,6 +15,8 @@ import io.github.apdelrahman1911.nativecmpkit.permissions.Permission
 import io.github.apdelrahman1911.nativecmpkit.permissions.PermissionStatus
 import io.github.apdelrahman1911.nativecmpkit.permissions.registerBackgroundLocationPermission
 import io.github.apdelrahman1911.nativecmpkit.permissions.rememberMultiplePermissionsState
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import platform.CoreLocation.kCLAuthorizationStatusAuthorizedAlways
 import platform.CoreLocation.kCLAuthorizationStatusAuthorizedWhenInUse
@@ -78,7 +80,8 @@ class BackgroundLocationBatchTest {
     private fun withBatch(verify: (Batch, () -> Unit) -> Unit) = runBlocking {
         assertTrue(NSThread.isMainThread)
         val batch = Batch()
-        val recomposer = Recomposer(coroutineContext)
+        val compositionJob = SupervisorJob()
+        val recomposer = Recomposer(coroutineContext + compositionJob)
         val composition = Composition(NoNodes(), recomposer)
         val owner = object : LifecycleOwner {
             override val lifecycle = LifecycleRegistry(this).apply { currentState = Lifecycle.State.CREATED }
@@ -97,7 +100,8 @@ class BackgroundLocationBatchTest {
             verify(batch, composition::dispose)
         } finally {
             composition.dispose()
-            recomposer.close()
+            recomposer.cancel()
+            compositionJob.cancelAndJoin()
         }
     }
 
