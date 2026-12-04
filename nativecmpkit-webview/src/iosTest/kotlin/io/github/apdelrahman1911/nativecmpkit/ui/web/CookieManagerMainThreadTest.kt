@@ -113,7 +113,7 @@ class CookieManagerMainThreadTest {
 
     @Test
     fun expiryIsExclusiveAtTheTimeTheStoreReadCompletes() {
-        val expiry = 2_050_000_000.0
+        val expiry = kotlin.math.floor(NSDate().timeIntervalSince1970) + 86_400.0
         val native = nativeCookie("expiry", "value", "/", expiry = expiry)
         assertEquals(expiry, native.expiresDate?.timeIntervalSince1970)
         val store = FakeCookieStore().apply { add(native) }

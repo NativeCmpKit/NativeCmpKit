@@ -33,6 +33,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.apdelrahman1911.nativecmpkit.ui.button.AdaptiveButton
 import io.github.apdelrahman1911.nativecmpkit.ui.button.AdaptiveIconButton
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.onApplicationMain
 import io.github.apdelrahman1911.nativecmpkit.ui.slider.AdaptiveSlider
 import io.github.apdelrahman1911.nativecmpkit.ui.toggle.AdaptiveSwitch
 import kotlin.test.Test
@@ -42,7 +43,7 @@ import kotlin.test.assertTrue
 /** Tests the actual iOS adaptive APIs. The executed OS version determines their selected branch. */
 @OptIn(ExperimentalTestApi::class)
 class AdaptiveControlForwardingTest {
-    @Test fun buttonForwardsShapePaddingEnabledAndDisabledColorsAndInteractionSource() = runComposeUiTest {
+    @Test fun buttonForwardsShapePaddingEnabledAndDisabledColorsAndInteractionSource() = onApplicationMain { runComposeUiTest {
         val enabled = mutableStateOf(true)
         val source = MutableInteractionSource()
         val interactions = mutableListOf<Interaction>()
@@ -72,6 +73,7 @@ class AdaptiveControlForwardingTest {
         assertTrue(corner.red > .8f && corner.green < .2f && corner.blue < .2f,
             "Rectangle shape and red surface must reach the corner, got $corner")
         onNodeWithTag("button").performTouchInput { click() }
+        mainClock.advanceTimeBy(500)
         waitForIdle()
         assertEquals(1, clicks)
         val press = interactions.filterIsInstance<PressInteraction.Press>().single()
@@ -85,9 +87,9 @@ class AdaptiveControlForwardingTest {
         val disabled = disabledPixels[disabledPixels.width / 2, 12]
         assertTrue(disabled.blue > .8f && disabled.red < .2f && disabled.green < .2f,
             "Explicit disabled blue must not be multiplied by another global disabled alpha, got $disabled")
-    }
+    } }
 
-    @Test fun iconButtonForwardsBothContainerAndContentColorStates() = runComposeUiTest {
+    @Test fun iconButtonForwardsBothContainerAndContentColorStates() = onApplicationMain { runComposeUiTest {
         val enabled = mutableStateOf(true)
         var contentColor = Color.Unspecified
         setContent {
@@ -111,9 +113,9 @@ class AdaptiveControlForwardingTest {
         val disabledPixels = onNodeWithTag("icon").captureToImage().toPixelMap()
         val disabledColor = disabledPixels[disabledPixels.width / 2, disabledPixels.height / 2]
         assertTrue(disabledColor.blue > .8f && disabledColor.red < .2f && disabledColor.green < .2f)
-    }
+    } }
 
-    @Test fun sliderForwardsTrackAndDisabledTrackColors() = runComposeUiTest {
+    @Test fun sliderForwardsTrackAndDisabledTrackColors() = onApplicationMain { runComposeUiTest {
         val enabled = mutableStateOf(true)
         setContent {
             Box(Modifier.background(Color.White)) {
@@ -136,9 +138,9 @@ class AdaptiveControlForwardingTest {
         val disabledInactive = disabledPixels[disabledPixels.width * 3 / 4, disabledPixels.height / 2]
         assertTrue(disabledActive.green > .9f && disabledActive.red < .1f && disabledActive.blue < .1f)
         assertTrue(disabledInactive.red > .9f && disabledInactive.blue > .9f && disabledInactive.green < .1f)
-    }
+    } }
 
-    @Test fun switchForwardsThumbContentAndItsIconColorForAllStates() = runComposeUiTest {
+    @Test fun switchForwardsThumbContentAndItsIconColorForAllStates() = onApplicationMain { runComposeUiTest {
         val enabled = mutableStateOf(true)
         val checked = mutableStateOf(false)
         var contentColor = Color.Unspecified
@@ -164,5 +166,5 @@ class AdaptiveControlForwardingTest {
         runOnIdle { checked.value = false }
         waitForIdle()
         assertEquals(Color.Blue, contentColor)
-    }
+    } }
 }
