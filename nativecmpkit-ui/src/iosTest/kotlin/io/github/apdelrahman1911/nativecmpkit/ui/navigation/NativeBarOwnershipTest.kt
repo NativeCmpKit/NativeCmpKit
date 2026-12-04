@@ -4,6 +4,13 @@ package io.github.apdelrahman1911.nativecmpkit.ui.navigation
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.rememberTransition
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.visibleNativeAccessibilityElements
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -42,6 +49,84 @@ import platform.UIKit.*
 import kotlin.test.*
 
 class NativeBarOwnershipTest {
+    @OptIn(ExperimentalNativeCmpKitUiApi::class, ExperimentalMaterial3Api::class)
+    @Test fun interactiveTransitionsCancelAndCompleteWithoutLeavingAccessibleBars() = runApplicationUiTest {
+        lateinit var state: SeekableTransitionState<Int>
+        lateinit var scope: CoroutineScope
+        var completedCommands = 0
+        val insets = WindowInsets(0, 0, 0, 0)
+        val root = runOnIdle { checkNotNull(requireOwnedApplicationWindow().rootViewController).view }
+        setContent {
+            MaterialTheme {
+                state = remember { SeekableTransitionState(0) }
+                scope = rememberCoroutineScope()
+                val transition = rememberTransition(state)
+                transition.AnimatedContent(
+                    modifier = Modifier.width(280.dp).clipToBounds(),
+                    transitionSpec = {
+                        slideInHorizontally(tween(1_000)) { it } togetherWith
+                            slideOutHorizontally(tween(1_000)) { -it }
+                    },
+                ) { screen ->
+                    AdaptiveScaffold(
+                        contentWindowInsets = insets,
+                        topBar = { AdaptiveTopBar(title = {}, windowInsets = insets, iosTitle = "Interactive $screen") },
+                        bottomBar = {
+                            if (screen == 0) AdaptiveNavigationBar(windowInsets = insets,
+                                iosItems = listOf(UIKitUITabBarItem("Interactive tab 0")), content = {})
+                        },
+                    ) { padding -> Box(Modifier.padding(padding)) }
+                }
+            }
+        }
+        fun labels() = visibleNativeAccessibilityElements(root).mapNotNull { it.accessibilityLabel }
+        waitForNative { root.descendantBars().size == 2 && "Interactive 0" in labels() }
+        val original = runOnIdle { root.descendantBars() }
+        fun seek(progress: Float) {
+            val expected = completedCommands + 1
+            runOnIdle { scope.launch { state.seekTo(progress, 1); completedCommands++ } }
+            waitForNative {
+                completedCommands == expected && root.descendantBars().filterIsInstance<UINavigationBar>().size == 2 &&
+                    root.descendantBars().filterIsInstance<UINavigationBar>().all { bar ->
+                        val x = bar.convertRect(bar.bounds, toView = root).useContents { origin.x }
+                        if (bar.topItem?.title == "Interactive 0") x < -1.0 else x in 1.0..279.0
+                    }
+            }
+            runOnIdle { assertEquals(progress, state.fraction, .001f) }
+        }
+        // Drive production AnimatedContent with interactive progress, including a reversal.
+        // This is controlled transition progress, not a synthesized OS edge-swipe gesture.
+        seek(.25f)
+        seek(.7f)
+        seek(.35f)
+        val abandoned = runOnIdle {
+            root.descendantBars().filterIsInstance<UINavigationBar>().single { it.topItem?.title == "Interactive 1" }
+        }
+        runOnIdle { scope.launch { state.snapTo(0); completedCommands++ } }
+        waitForNative {
+            abandoned.window == null && root.descendantBars().size == 2 &&
+                "Interactive 0" in labels() && "Interactive 1" !in labels()
+        }
+        runOnIdle {
+            assertTrue(original.all { old -> root.descendantBars().any { sameNativeObject(it, old) } })
+            assertFalse(abandoned.isDescendantOfView(root))
+            assertTrue("Interactive tab 0" in labels())
+        }
+        seek(.4f)
+        seek(.8f)
+        runOnIdle { scope.launch { state.animateTo(1, animationSpec = tween(200)); completedCommands++ } }
+        waitForNative {
+            state.currentState == 1 && root.descendantBars().size == 1 && original.all { it.window == null } &&
+                "Interactive 1" in labels() && "Interactive 0" !in labels() && "Interactive tab 0" !in labels()
+        }
+        runOnIdle {
+            assertTrue(original.none { it.isDescendantOfView(root) })
+            assertEquals("Interactive 1", (root.descendantBars().single() as UINavigationBar).topItem?.title)
+        }
+        println("NATIVECMPKIT_BAR_INTERACTIVE cancelProgress=0.25,0.7,0.35 completeProgress=0.4,0.8,1.0 " +
+            "cancelledAndDepartingBarsDetached=true nativeAccessibilityTreeChecked=true")
+    }
+
     @Test fun emptyTabsAndOutOfRangeIndicesClearSelection() = runNativeUiTest {
         val bar = UITabBar()
         val selections = mutableListOf<Int>()

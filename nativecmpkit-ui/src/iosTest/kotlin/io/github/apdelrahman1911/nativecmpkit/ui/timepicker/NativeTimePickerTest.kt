@@ -8,7 +8,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.runApplicationUiTest
 import androidx.compose.ui.uikit.LocalUIViewController
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.datePickers
-import io.github.apdelrahman1911.nativecmpkit.ui.internal.runNativeUiTest
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.runNativeControlApplicationTest
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.waitForNative
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.sameNativeObject
 import platform.Foundation.*
@@ -17,15 +17,20 @@ import kotlin.test.*
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalTestApi::class)
 class NativeTimePickerTest {
-    @Test fun nativeValueChangedTargetRetainsHourAndMinuteCallbacks() = runNativeUiTest {
-        val picker = UIDatePicker()
+    @Test fun nativeValueChangedTargetRetainsHourAndMinuteCallbacks() = runNativeControlApplicationTest { root ->
+        val picker = UIDatePicker().also(root::addSubview)
         var hour = -1
         var minute = -1
         val manager = TimePickerManager(picker, 59, 23, true, { hour = it }, { minute = it })
-        manager.setTime(12, 34)
-        picker.sendActionsForControlEvents(UIControlEventValueChanged)
-        assertEquals(12, hour)
-        assertEquals(34, minute)
+        try {
+            manager.setTime(12, 34)
+            picker.sendActionsForControlEvents(UIControlEventValueChanged)
+            assertEquals(12, hour)
+            assertEquals(34, minute)
+        } finally {
+            manager.dispose()
+            picker.removeFromSuperview()
+        }
     }
 
     @Test fun replacingStateReplacesTheNativeOwnerAndNeverWritesToOldState() = runApplicationUiTest {

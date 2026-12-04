@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: Apache-2.0
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
+package io.github.apdelrahman1911.nativecmpkit.ui.internal
+
+import platform.Foundation.NSNotFound
+import platform.UIKit.*
+import platform.darwin.NSObject
+
+/** Query UIKit's exported accessibility containers, including Compose's non-view elements.
+ * Bounds fail closed rather than silently claiming absence from a truncated tree.
+ * This inspects the native tree/actions, not VoiceOver speech or user focus.
+ */
+internal fun visibleNativeAccessibilityElements(root: UIView): List<NSObject> {
+    check(root.window != null) { "Accessibility inspection needs an attached root" }
+    val visited = mutableListOf<NSObject>()
+    val elements = mutableListOf<NSObject>()
+    fun visit(node: NSObject) {
+        if (visited.any { sameNativeObject(it, node) }) return
+        check(visited.size < 2_048) { "Accessibility tree exceeded the inspection bound" }
+        visited += node
+        if (node.accessibilityElementsHidden) return
+        if (node is UIView && (node.hidden || node.alpha <= 0.01 || node.window == null)) return
+        if (node.isAccessibilityElement) {
+            elements += node
+            return
+        }
+        val explicitChildren = node.accessibilityElements
+        if (!explicitChildren.isNullOrEmpty()) {
+            check(explicitChildren.size <= 512) { "Accessibility child list exceeded the inspection bound" }
+            explicitChildren.forEach { visit(checkNotNull(it as? NSObject)) }
+            return
+        }
+        val count = node.accessibilityElementCount()
+        check(count <= 512 || count == NSNotFound) { "Accessibility container exceeded the inspection bound: $count" }
+        if (count in 1L..512L) {
+            for (index in 0L until count) {
+                val child = checkNotNull(node.accessibilityElementAtIndex(index) as? NSObject) {
+                    "Missing native accessibility child $index/$count"
+                }
+                visit(child)
+            }
+        } else if (node is UIView) {
+            node.subviews.filterIsInstance<UIView>().forEach(::visit)
+        }
+    }
+    visit(root)
+    return elements
+}
