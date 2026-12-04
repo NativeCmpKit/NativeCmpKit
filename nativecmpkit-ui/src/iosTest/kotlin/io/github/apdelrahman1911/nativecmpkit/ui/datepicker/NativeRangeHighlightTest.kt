@@ -17,6 +17,7 @@ import platform.UIKit.UIDatePicker
 import platform.UIKit.UIDatePickerStyle
 import platform.darwin.dispatch_get_main_queue
 import platform.darwin.dispatch_sync
+import kotlin.time.TimeSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -25,6 +26,54 @@ import kotlin.test.assertTrue
 
 /** Controlled UIKit inputs and a queued dispatcher; no presentation or scrolling acceptance. */
 class NativeRangeHighlightTest {
+    @Test
+    fun endpointAndRuleMutationTimeAndAllocationWorkStayBoundedAcrossRangeLengths() = onMain {
+        val day = utcDay(20526) // 2026-03-14, inside the controlled 89-day visible window.
+        val cases = listOf(
+            "one-day" to DateRangeSelection(day, day),
+            "one-year" to DateRangeSelection(utcDay(20454), utcDay(20818)),
+            "1900-2100" to DateRangeSelection(utcYearStartMillis(1900), utcYearStartMillis(2101) - 86_400_000L),
+        )
+        for ((label, selection) in cases) {
+            val trace = RangeHighlightWorkTrace()
+            Fixture(DateRangeSelection(null, null), TimeZone.UTC, workTrace = trace).use { fixture ->
+                fixture.showMarch()
+                // Warm native layout before measuring endpoint/rule mutations. The work budget
+                // is deterministic; the generous elapsed bound detects stalls, not frame rate.
+                val started = TimeSource.Monotonic.markNow()
+                val visitsBefore = trace.dayVisits
+                val allocationsBefore = trace.dateComponentAllocations
+                repeat(12) { iteration ->
+                    val beforeVisits = trace.dayVisits
+                    val beforeAllocations = trace.dateComponentAllocations
+                    fixture.backend.setSelectedRange(DateRangeSelection(null, null))
+                    fixture.backend.setSelectedRange(selection)
+                    fixture.rejectedDay = day.takeIf { iteration % 2 == 0 }
+                    fixture.backend.updateSelectableDates()
+                    fixture.drain()
+                    val selected = fixture.selectedDays()
+                    assertEquals(if (label == "one-day") {
+                        if (iteration % 2 == 0) emptyList() else listOf(day)
+                    } else {
+                        (20485L..20573L).map(::utcDay).filter { it != fixture.rejectedDay }
+                    }, selected, "$label/$iteration")
+                    // Two endpoint renders, a rule render and a decoration refresh; allow
+                    // one coalesced UIKit month callback, never thousands of selected days.
+                    assertTrue(trace.dayVisits - beforeVisits in 1..(5 * 89), "$label/$iteration visits")
+                    assertTrue(trace.dateComponentAllocations - beforeAllocations in 1..(8 * 89),
+                        "$label/$iteration NSDateComponents allocations")
+                }
+                val elapsedNs = started.elapsedNow().inWholeNanoseconds
+                assertTrue(elapsedNs in 1 until 5_000_000_000L, "$label elapsedNs=$elapsedNs")
+                assertEquals(0, fixture.ownerCalls)
+                println("NATIVECMPKIT_RANGE_WORK range=$label mutations=12 elapsedNs=$elapsedNs " +
+                    "dayVisits=${trace.dayVisits - visitsBefore} " +
+                    "dateComponentAllocations=${trace.dateComponentAllocations - allocationsBefore} " +
+                    "maxVisitsPerMutation=445 maxComponentsPerMutation=712 scope=library-highlight-and-decoration")
+            }
+        }
+    }
+
     @Test
     fun fullRangeUsesOnlyTheCurrentMonthAndItsNeighbours() = onMain {
         Fixture().use { fixture ->
@@ -259,6 +308,7 @@ class NativeRangeHighlightTest {
         selection: DateRangeSelection = DateRangeSelection(utcDay(0), utcDay(84005)),
         timeZone: TimeZone = TimeZone.currentSystemDefault(),
         pickerLocale: NSLocale = getCalendarLocalDefault(),
+        workTrace: RangeHighlightWorkTrace? = null,
     ) : AutoCloseable {
         val queued = mutableListOf<() -> Unit>()
         var rejectedDay: Long? = null
@@ -277,6 +327,7 @@ class NativeRangeHighlightTest {
             enqueueRefresh = { queued.add(it) },
             timeZone = timeZone,
             pickerLocale = pickerLocale,
+            workTrace = workTrace,
         )
         val calendar = backend.view as UICalendarView
         val multiSelection = calendar.selectionBehavior as UICalendarSelectionMultiDate

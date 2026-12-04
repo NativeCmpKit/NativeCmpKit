@@ -9,7 +9,7 @@ import platform.Foundation.NSCalendarUnitMinute
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSLocale
 import platform.Foundation.localeIdentifier
-import io.github.apdelrahman1911.nativecmpkit.ui.internal.runNativeUiTest
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.runNativeControlApplicationTest
 import platform.UIKit.UIControlEventValueChanged
 import platform.UIKit.UIDatePicker
 import kotlin.test.Test
@@ -18,10 +18,10 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** Real Foundation/UIKit objects without presenting UI or asserting wheel/VoiceOver output. */
+/** Real Foundation/UIKit controls in the owned application; no wheel/VoiceOver speech claims. */
 class NativeTimePickerFormatTest {
     @Test
-    fun explicitHourCyclePreservesOtherLocaleKeywords() = runNativeUiTest {
+    fun explicitHourCyclePreservesOtherLocaleKeywords() = runNativeControlApplicationTest { root ->
         val base = "th_TH@calendar=buddhist;numbers=thai;hours=h11"
         for (use24 in listOf(false, true)) {
             val identifier = timePickerLocaleIdentifier(base, use24)
@@ -34,7 +34,7 @@ class NativeTimePickerFormatTest {
     }
 
     @Test
-    fun foundationPreferredTimePatternUsesTheRequestedCycleAcrossLocales() = runNativeUiTest {
+    fun foundationPreferredTimePatternUsesTheRequestedCycleAcrossLocales() = runNativeControlApplicationTest { root ->
         for (base in LOCALES) {
             for (preferredCycle in listOf("h12", "h23")) {
                 for (use24 in listOf(false, true)) {
@@ -50,11 +50,11 @@ class NativeTimePickerFormatTest {
     }
 
     @Test
-    fun nativeValueChangedKeepsWallClockTimeAndDisposalDetachesTarget() = runNativeUiTest {
+    fun nativeValueChangedKeepsWallClockTimeAndDisposalDetachesTarget() = runNativeControlApplicationTest { root ->
         for (base in LOCALES) {
             for (use24 in listOf(false, true)) {
                 for ((hour, minute) in listOf(0 to 5, 13 to 47, 23 to 59)) {
-                    val picker = UIDatePicker()
+                    val picker = UIDatePicker().also(root::addSubview)
                     var hours = emptyList<Int>()
                     var minutes = emptyList<Int>()
                     val manager = TimePickerManager(
@@ -76,6 +76,7 @@ class NativeTimePickerFormatTest {
                         assertEquals(listOf(hour), hours)
                         assertEquals(listOf(minute), minutes)
                     } finally {
+                        picker.removeFromSuperview()
                         manager.dispose()
                     }
                 }
@@ -85,7 +86,7 @@ class NativeTimePickerFormatTest {
 
     @Test
     @Suppress("UNCHECKED_CAST")
-    fun actualSaverRoundTripReappliesTheRequestedNativeFormat() = runNativeUiTest {
+    fun actualSaverRoundTripReappliesTheRequestedNativeFormat() = runNativeControlApplicationTest { root ->
         val saver = AdaptiveTimePickerState.Saver() as Saver<AdaptiveTimePickerState, Any>
         val scope = object : SaverScope {
             override fun canBeSaved(value: Any): Boolean = true
@@ -97,7 +98,7 @@ class NativeTimePickerFormatTest {
             assertEquals(23, restored.hour)
             assertEquals(59, restored.minute)
             assertEquals(use24, restored.is24hour)
-            val picker = UIDatePicker()
+            val picker = UIDatePicker().also(root::addSubview)
             val manager = TimePickerManager(
                 datePicker = picker,
                 initialMinute = restored.minute,
@@ -115,6 +116,7 @@ class NativeTimePickerFormatTest {
                 assertEquals(23L, fields.hour)
                 assertEquals(59L, fields.minute)
             } finally {
+                picker.removeFromSuperview()
                 manager.dispose()
             }
         }

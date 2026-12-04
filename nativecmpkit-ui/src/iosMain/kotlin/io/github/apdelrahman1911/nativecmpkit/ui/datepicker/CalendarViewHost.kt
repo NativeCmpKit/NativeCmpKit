@@ -32,6 +32,7 @@ private const val MAX_MONTH = 12L
 internal class CalendarViewHost(
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
     pickerLocale: NSLocale = getCalendarLocalDefault(),
+    private val onDayWindowAllocated: ((Int) -> Unit)? = null,
 ) {
     private val nativeTimeZone = timeZone.toNSTimeZone()
 
@@ -152,5 +153,9 @@ internal class CalendarViewHost(
 
     /** Every day of the visible month and its two neighbours, which may be partly on screen. */
     fun daysAroundVisibleMonth(): List<NSDateComponents> =
-        gregorianDecorationDays(calendarView.visibleDateComponents, nativeTimeZone)
+        gregorianDecorationDays(calendarView.visibleDateComponents, nativeTimeZone).also {
+            // One NSDateComponents is constructed per returned day. Optional diagnostics
+            // count actual generated windows (including decoration refresh), not range length.
+            onDayWindowAllocated?.invoke(it.size)
+        }
 }

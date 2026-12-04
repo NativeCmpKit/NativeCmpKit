@@ -32,8 +32,11 @@ internal class CalendarRangePickerBackend(
     },
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
     pickerLocale: NSLocale = getCalendarLocalDefault(),
+    private val workTrace: RangeHighlightWorkTrace? = null,
 ) {
-    private val host = CalendarViewHost(timeZone, pickerLocale)
+    private val host = CalendarViewHost(timeZone, pickerLocale, onDayWindowAllocated = workTrace?.let { trace ->
+        { count -> trace.dayVisits += count; trace.dateComponentAllocations += count }
+    })
     private var selection = initialSelection
     private var bounds = DateBounds()
     private var disposed = false
@@ -125,7 +128,9 @@ internal class CalendarRangePickerBackend(
         rendering = true
         try {
             host.preservingVisibleMonth {
-                multiSelection.setSelectedDates(highlightedDays.map(host::dateComponents), animated = false)
+                multiSelection.setSelectedDates(highlightedDays.map { day ->
+                    host.dateComponents(day).also { workTrace?.recordSelectionComponent() }
+                }, animated = false)
             }
             renderedDays = highlightedDays
         } finally {
@@ -168,4 +173,14 @@ internal class CalendarRangePickerBackend(
         if (disposed) return
         host.applyColors(containerColor, dayContentColor, selectedDayContainerColor)
     }
+}
+
+/** Opt-in library-work trace; excludes Foundation/UIKit internals and total process heap bytes. */
+internal class RangeHighlightWorkTrace {
+    var dayVisits: Int = 0
+        internal set
+    var dateComponentAllocations: Int = 0
+        internal set
+
+    internal fun recordSelectionComponent() { dateComponentAllocations++ }
 }
