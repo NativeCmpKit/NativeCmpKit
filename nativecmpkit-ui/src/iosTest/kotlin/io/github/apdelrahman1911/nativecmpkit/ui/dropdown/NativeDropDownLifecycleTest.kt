@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.runApplicationUiTest
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.onApplicationMain
 import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.unit.dp
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.waitForNative
@@ -46,12 +47,11 @@ class NativeDropDownLifecycleTest {
             val button = parent.view.menuButtons().singleOrNull()
             button != null && sameNativeObject(button.window, parent.view.window)
         }
-        lateinit var button: DropDownMenuButton
-        runOnIdle {
+        val button = runOnIdle {
             assertTrue(supportsProgrammaticNativeMenu(UIDevice.currentDevice.systemVersion))
-            button = parent.view.menuButtons().single()
-            expanded = true
+            parent.view.menuButtons().single().also { expanded = true }
         }
+        var primary: Throwable? = null
         try {
             waitForNative { button.isMenuPresented }
             assertEquals(0, dismissals)
@@ -76,6 +76,24 @@ class NativeDropDownLifecycleTest {
             // Calls the public UIKit dismissal API, exercising its real willEnd callback.
             runOnIdle { button.contextMenuInteraction?.dismissMenu() }
             waitForNative { dismissals == 1 && !button.isMenuPresented }
-        } finally { runOnIdle { expanded = false; button.dispose() } }
+        } catch (failure: Throwable) {
+            primary = failure
+            throw failure
+        } finally {
+            try {
+                // Let UIKit finish dismissing before composition removes its anchor.
+                // Disposal clears isMenuPresented, so it cannot witness dismissal.
+                onApplicationMain { expanded = false }
+                waitForIdle()
+                waitForNative { !button.isMenuPresented }
+                setContent {}
+                waitForIdle()
+                waitForNative { button.window == null }
+            } catch (failure: Throwable) {
+                val original = primary
+                if (original == null) throw failure
+                if (original !== failure) original.addSuppressed(failure)
+            }
+        }
     }
 }

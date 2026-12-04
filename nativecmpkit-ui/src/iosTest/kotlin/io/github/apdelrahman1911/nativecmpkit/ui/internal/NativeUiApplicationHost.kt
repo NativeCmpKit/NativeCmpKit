@@ -180,14 +180,31 @@ internal class NativeApplicationUiTest {
                 if (prior == null) failure = error else if (prior !== error) prior.addSuppressed(error)
             }
         }
+        val presented = mutableListOf<UIViewController>()
+        fun capturePresented() {
+            var modal = controller.presentedViewController
+            while (modal != null) {
+                val current = modal
+                if (presented.none { sameNativeObject(it, current) }) presented += current
+                modal = current.presentedViewController
+            }
+        }
+        stage { onApplicationMain { capturePresented() } }
         stage { setContent {} }
         stage { waitForIdle() }
         stage {
             onApplicationMain {
+                capturePresented()
                 if (controller.presentedViewController != null) controller.dismissViewControllerAnimated(false, null)
             }
         }
-        stage { awaitMain("owned native presenter teardown") { controller.presentedViewController == null } }
+        stage {
+            awaitMain("owned native presenter teardown") {
+                controller.presentedViewController == null && presented.all {
+                    it.presentingViewController == null && it.viewIfLoaded?.window == null
+                }
+            }
+        }
         stage { awaitMain("owned root reappearance after presenter teardown") { rootIsAppeared } }
         // Always attempt restoring our root even after a failed presenter/idle
         // check. Never detach another test's or application's replacement root.
@@ -317,7 +334,7 @@ class NativeUiApplicationDelegate : UIResponder, UIApplicationDelegateProtocol {
         requireOwnedApplicationWindow()
         started = true
         startedAt = NSProcessInfo.processInfo.systemUptime
-        val arguments = applicationArguments
+        val arguments = selectOwnedApplicationTests(applicationArguments)
         val owned = Worker.start(name = "nativecmpkit-owned-uikit-library-tests")
         worker = owned
         println("NATIVECMPKIT_UIKIT_ACTIVE mainWorker=${Worker.current.id} ownedWorker=${owned.id}")

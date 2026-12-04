@@ -11,6 +11,8 @@ import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.window.DialogProperties
 import io.github.apdelrahman1911.nativecmpkit.ui.dialog.uikit.*
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.NativeApplicationUiTest
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.nativeXcuiInput
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.onApplicationMain
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.requireOwnedApplicationWindow
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.runApplicationUiTest
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.sameNativeObject
@@ -18,14 +20,9 @@ import io.github.apdelrahman1911.nativecmpkit.ui.internal.waitForNative
 import platform.UIKit.*
 import kotlin.test.*
 
-/**
- * PRIVATE, UNCOMPILED proposal. Supported native accessibility activation is
- * action delivery, not an outside touch, XCUI gesture or physical-key claim.
- * The helper must refuse an unavailable native action; it has no direct
- * activateAction/dismiss/selector/private-handler fallback.
- */
+/** Verifies real native alert action delivery through the independent XCTest driver. */
 class NativeAlertImportantRegressionTest {
-    @Test fun publicRecordSwapUpdatesVisibleIntentAndConfirmsOnlyB() = runApplicationUiTest {
+    @Test fun publicRecordSwapUpdatesVisibleIntentAndConfirmsOnlyB(): Unit = runApplicationUiTest {
         var parent: UIViewController? = null
         var record by mutableStateOf("A")
         var showing by mutableStateOf(true)
@@ -51,7 +48,7 @@ class NativeAlertImportantRegressionTest {
             assertEquals("Delete record B", updated.message)
             assertTrue(confirmed.isEmpty() && cancelled.isEmpty())
         }
-        activateImportantNativeAction(updated, "Confirm")
+        tapImportantNativeAction(updated, "Confirm", ::publicRecordSwapUpdatesVisibleIntentAndConfirmsOnlyB.name)
         waitForNative { parent?.presentedViewController == null && updated.view.window == null }
         runOnIdle {
             assertEquals(listOf("B"), confirmed)
@@ -59,7 +56,7 @@ class NativeAlertImportantRegressionTest {
         }
     }
 
-    @Test fun publicFieldCallbackAndEnabledChangesKeepControllerAndField() = runApplicationUiTest {
+    @Test fun publicFieldCallbackAndEnabledChangesKeepControllerAndField(): Unit = runApplicationUiTest {
         var parent: UIViewController? = null
         var showing by mutableStateOf(true)
         val oldEdits = mutableListOf<String>()
@@ -111,7 +108,7 @@ class NativeAlertImportantRegressionTest {
             assertTrue(oldEdits.isEmpty())
             assertEquals(listOf("Changed"), newEdits)
         }
-        activateImportantNativeAction(first, "Finish")
+        tapImportantNativeAction(first, "Finish", ::publicFieldCallbackAndEnabledChangesKeepControllerAndField.name)
         waitForNative { parent?.presentedViewController == null && field.window == null }
         runOnIdle {
             assertEquals(listOf("B"), actions)
@@ -119,7 +116,7 @@ class NativeAlertImportantRegressionTest {
         }
     }
 
-    @Test fun actionReorderRebuildsAndRefusesStaleIndexDispatch() = runApplicationUiTest {
+    @Test fun actionReorderRebuildsAndRefusesStaleIndexDispatch(): Unit = runApplicationUiTest {
         var parent: UIViewController? = null
         setContent { parent = LocalUIViewController.current }
         val deliveries = mutableListOf<String>()
@@ -159,7 +156,7 @@ class NativeAlertImportantRegressionTest {
                 manager!!.activateAction(0, staleStructure)
                 assertTrue(deliveries.isEmpty())
             }
-            activateImportantNativeAction(rebuilt, "Save")
+            tapImportantNativeAction(rebuilt, "Save", ::actionReorderRebuildsAndRefusesStaleIndexDispatch.name)
             waitForNative { parent?.presentedViewController == null && rebuilt.view.window == null }
             runOnIdle {
                 assertEquals(listOf("Save B"), deliveries)
@@ -172,7 +169,7 @@ class NativeAlertImportantRegressionTest {
             // Library cleanup is not a user cancel; the outer host independently
             // restores its exact root even when an assertion fails.
             try {
-                manager?.let { owned -> io.github.apdelrahman1911.nativecmpkit.ui.internal.onApplicationMain { owned.dispose() } }
+                manager?.let { owned -> onApplicationMain { owned.dispose() } }
             } catch (cleanup: Throwable) {
                 val primary = primaryFailure
                 if (primary == null) throw cleanup else if (primary !== cleanup) primary.addSuppressed(cleanup)
@@ -198,7 +195,10 @@ class NativeAlertImportantRegressionTest {
                 )
             }
             val first = awaitImportantAlert({ parent }, "Owned lifecycle")
-            activateImportantNativeAction(first, if (chooseConfirm) "Confirm" else "Cancel")
+            tapImportantNativeAction(
+                first, if (chooseConfirm) "Confirm" else "Cancel",
+                ::publicConfirmAndCancelRemovalRemainOnceAndImmediatelyReopen.name,
+            )
             waitForNative { parent?.presentedViewController == null && first.view.window == null }
             runOnIdle {
                 assertEquals(if (chooseConfirm) 1 else 0, confirms)
@@ -225,56 +225,44 @@ private fun NativeApplicationUiTest.awaitImportantAlert(
     parent: () -> UIViewController?,
     title: String,
 ): UIAlertController {
+    var presented: UIAlertController? = null
     waitForNative {
         val presenter = parent()
         val alert = presenter?.presentedViewController as? UIAlertController
-        alert?.title == title && sameNativeObject(alert?.view?.window, requireOwnedApplicationWindow()) &&
-            sameNativeObject(alert?.presentingViewController, presenter)
+        if (alert != null && alert.title == title && alert.isAttachedToPresenter(presenter)) {
+            presented = alert
+        }
+        presented != null
     }
-    return runOnIdle { parent()?.presentedViewController as UIAlertController }
+    return checkNotNull(presented)
 }
 
-private fun UIView.importantAlertDescendants(): List<UIView> =
-    listOf(this) + subviews.filterIsInstance<UIView>().flatMap { it.importantAlertDescendants() }
+private fun UIAlertController.isAttachedToPresenter(presenter: UIViewController?): Boolean =
+    presenter != null && sameNativeObject(presenter.presentedViewController, this) &&
+        sameNativeObject(presentingViewController, presenter) &&
+        sameNativeObject(viewIfLoaded?.window, requireOwnedApplicationWindow()) &&
+        !isBeingPresented() && !isBeingDismissed()
 
-private fun NativeApplicationUiTest.activateImportantNativeAction(alert: UIAlertController, title: String) {
-    // Bounded readiness comes from the actual attached, enabled native action,
-    // not an animation sleep or a guessed private control class.
-    try {
+private fun NativeApplicationUiTest.tapImportantNativeAction(alert: UIAlertController, label: String, case: String) {
+    val title = try {
+        var readyTitle: String? = null
         waitForNative {
-            val window = requireOwnedApplicationWindow()
-            val action = alert.actions.filterIsInstance<UIAlertAction>().singleOrNull { it.title == title }
-            val eligible = alert.view.importantAlertDescendants().filter {
-                it.accessibilityLabel == title && (it.accessibilityTraits and UIAccessibilityTraitButton) != 0UL &&
-                    !it.hidden && it.alpha > 0.0 && sameNativeObject(it.window, window)
+            val action = alert.actions.filterIsInstance<UIAlertAction>().singleOrNull { it.title == label }
+            if (alert.isAttachedToPresenter(alert.presentingViewController) && action?.enabled == true) {
+                readyTitle = checkNotNull(alert.title)
             }
-            sameNativeObject(alert.view.window, window) && action?.enabled == true && eligible.size == 1
+            readyTitle != null
         }
-    } catch (readinessFailure: IllegalStateException) {
-        // Observe only this exact owning timeout. Other refusals are untouched.
-        try {
-            if (readinessFailure.message?.startsWith(
-                    "Timed out awaiting native predicate; actual application state: ") == true) {
-                recordImportantAlertActionTimeoutDiagnostic(alert, title, readinessFailure)
-            }
-        } finally {
-            // A reporting/suppression failure must never replace this timeout.
-            throw readinessFailure
+        checkNotNull(readyTitle)
+    } catch (failure: IllegalStateException) {
+        if (failure.message?.startsWith("Timed out awaiting native predicate; actual application state: ") == true) {
+            recordImportantAlertActionTimeoutDiagnostic(alert, label, failure)
         }
+        throw failure
     }
-    runOnIdle {
-        val window = requireOwnedApplicationWindow()
-        assertTrue(sameNativeObject(alert.view.window, window), "Only this attached native alert may receive input")
-        val action = alert.actions.filterIsInstance<UIAlertAction>().filter { it.title == title }.single()
-        assertTrue(action.enabled, "Refuse input to a disabled native action")
-        val eligible = alert.view.importantAlertDescendants().filter {
-            it.accessibilityLabel == title && (it.accessibilityTraits and UIAccessibilityTraitButton) != 0UL &&
-                !it.hidden && it.alpha > 0.0 && sameNativeObject(it.window, window)
-        }
-        assertEquals(1, eligible.size, "Require one supported attached native action, never guess a private control")
-        assertTrue(eligible.single().accessibilityActivate(),
-            "Native accessibility action unavailable; refuse rather than call a manager or private handler")
-    }
+    // XCTest resolves the actual hittable button scoped to this titled alert.
+    // UIKit does not promise that the accessibility button is a UIView.
+    nativeXcuiInput("alert-button", mapOf("case" to case, "title" to title, "label" to label))
 }
 
 /**
@@ -288,7 +276,7 @@ private fun recordImportantAlertActionTimeoutDiagnostic(
     primaryFailure: Throwable,
 ) {
     try {
-        io.github.apdelrahman1911.nativecmpkit.ui.internal.onApplicationMain {
+        onApplicationMain {
             val window = requireOwnedApplicationWindow()
             val matchingActions = alert.actions.filterIsInstance<UIAlertAction>().filter { it.title == title }
             val action = matchingActions.singleOrNull()
