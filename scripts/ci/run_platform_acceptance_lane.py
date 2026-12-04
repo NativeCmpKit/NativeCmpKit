@@ -7,9 +7,11 @@ import os
 from pathlib import Path
 import shlex
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import time
 import tomllib
 import zipfile
 
@@ -277,6 +279,19 @@ def android_lane(api):
         status |= retain_android_reports("camera-picker", "api-34-scenario", camera_scenario)
         return status
 
+    def wait_android_ports_free(timeout_seconds: float = 30.0) -> None:
+        deadline = time.monotonic() + timeout_seconds
+        while True:
+            try:
+                for port in (5554, 5555):
+                    with socket.socket() as handle:
+                        handle.bind(("127.0.0.1", port))
+                return
+            except OSError:
+                if time.monotonic() >= deadline:
+                    return
+                time.sleep(1.0)
+
     status = 0
     for module, focus in (
         ("camera-picker", "android-camera-provider-contracts"),
@@ -288,6 +303,7 @@ def android_lane(api):
         ("permissions/core", "android-storage-api35-normal"),
         ("webview", "webview-content-policy-android"),
     ):
+        wait_android_ports_free()
         safe_module = module.replace("/", "-")
         result = execute(sys.executable, "-B", "scripts/ci/android_device_tests.py", "run", "--api-level", "35",
                          "--module", f"nativecmpkit-{module}", "--focus", focus,

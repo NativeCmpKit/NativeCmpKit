@@ -132,10 +132,11 @@ class AndroidBackgroundLocationTest {
             assertEquals(if (hasBackgroundPrompt) 2 else 1, registry.requests.size, "sdk=$sdk target=$target")
             if (hasBackgroundPrompt) registry.respond() // A background denial preserves foreground.
             assertEquals(1, results.size)
-            assertEquals(mapOf(Permission.BackgroundLocation to (sdk < 29 || target < 29), Permission.FineLocation to true), results.single())
+            assertEquals(mapOf(Permission.BackgroundLocation to (sdk < 29), Permission.FineLocation to true), results.single())
             val background = state.permissions.first()
-            if (sdk >= 29 && target >= 29) {
-                assertFalse(background.status.isGranted)
+            val fine = state.permissions.last()
+            if (sdk >= 29) {
+                assertFalse(background.status.isGranted, "sdk=$sdk target=$target must not fabricate background grant")
                 assertEquals(PermissionRequestability.SettingsOnly, background.details.requestability)
                 lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
                 app.grantPermissions(ACCESS_BACKGROUND_LOCATION)
@@ -143,6 +144,14 @@ class AndroidBackgroundLocationTest {
                 assertTrue(background.status.isGranted)
                 assertEquals(PermissionAccess.Full, background.details.access)
                 assertEquals(1, results.size) // Settings refresh is never another explicit request result.
+                // Downgrading to foreground-only in Settings revokes background while retaining foreground.
+                lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+                app.denyPermissions(ACCESS_BACKGROUND_LOCATION)
+                lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+                assertFalse(background.status.isGranted, "sdk=$sdk target=$target must observe Settings foreground-only downgrade")
+                assertEquals(PermissionRequestability.SettingsOnly, background.details.requestability)
+                assertTrue(fine.status.isGranted)
+                assertEquals(1, results.size)
             }
         }
     }
