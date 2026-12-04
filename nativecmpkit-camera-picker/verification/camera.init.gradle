@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: Apache-2.0
+import java.time.Duration
+import javax.xml.parsers.DocumentBuilderFactory
+import javax.xml.transform.TransformerFactory
+import javax.xml.transform.dom.DOMSource
+import javax.xml.transform.stream.StreamResult
+import kotlin.jvm.functions.Function1
+
+abstract class AddCameraScenarioActivity extends DefaultTask {
+    @InputFile abstract RegularFileProperty getInputManifest()
+    @InputFile abstract RegularFileProperty getScenarioManifest()
+    @OutputFile abstract RegularFileProperty getOutputManifest()
+
+    @TaskAction
+    void addActivity() {
+        def parser = DocumentBuilderFactory.newNSInstance().newDocumentBuilder()
+        def manifest = parser.parse(inputManifest.get().asFile)
+        def scenario = parser.parse(scenarioManifest.get().asFile)
+        def application = manifest.getElementsByTagName('application').item(0)
+        def activity = scenario.getElementsByTagName('activity').item(0)
+        application.appendChild(manifest.importNode(activity, true))
+        def destination = outputManifest.get().asFile
+        destination.parentFile.mkdirs()
+        TransformerFactory.newInstance().newTransformer().transform(
+            new DOMSource(manifest), new StreamResult(destination))
+    }
+}
+
+gradle.beforeProject { project ->
+    if (project.path != ':nativecmpkit-camera-picker') return
+
+    if (project.providers.gradleProperty('nativecmpkitCameraScenario').orNull == 'true') {
+        project.pluginManager.withPlugin('com.android.kotlin.multiplatform.library') {
+            def verification = project.file('verification/androidDeviceTest')
+            def components = project.extensions.getByName('androidComponents')
+            components.onVariants(components.selector().all(), { variant ->
+                variant.deviceTests.values().each { test ->
+                    test.sources.kotlin.addStaticSourceDirectory(new File(verification, 'kotlin').absolutePath)
+                    def addActivity = project.tasks.register('addCameraScenarioActivity', AddCameraScenarioActivity) {
+                        scenarioManifest.set(new File(verification, 'AndroidManifest.xml'))
+                    }
+                    def mergedManifest = test.class.classLoader.loadClass(
+                        'com.android.build.api.artifact.SingleArtifact$MERGED_MANIFEST').getField('INSTANCE').get(null)
+                    test.artifacts.use(addActivity).wiredWithFiles(
+                        { it.inputManifest } as Function1, { it.outputManifest } as Function1
+                    ).toTransform(mergedManifest)
+                }
+            } as Action)
+        }
+    }
+
+    if (project.providers.gradleProperty('nativecmpkitCameraApplication').orNull == 'true') {
+        project.pluginManager.withPlugin('org.jetbrains.kotlin.multiplatform') {
+            if (project.providers.gradleProperty('nativecmpkitCameraIosFocus').isPresent()) {
+                throw new GradleException('Select either the Camera application tests or the historical ownership focus')
+            }
+            def kotlin = project.extensions.getByName('kotlin')
+            kotlin.targets.matching { it.name == 'iosSimulatorArm64' }.configureEach { target ->
+                def binaries = target.binaries
+                binaries.test('cameraVerification', [binaries.DEBUG], { binary ->
+                    binary.freeCompilerArgs += ['-entry', 'io.github.apdelrahman1911.nativecmpkit.camerapicker.internal.nativeCameraApplicationMain']
+                } as Action)
+                def application = binaries.getTest('cameraVerification', binaries.DEBUG)
+                def testType = target.class.classLoader.loadClass(
+                    'org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeHostTest')
+                project.tasks.register('iosSimulatorArm64ApplicationTest', testType) { task ->
+                    task.group = 'verification'
+                    task.description = 'Runs Camera threading and output tests in an owned UIKit application.'
+                    task.executable(project.file('verification/run_camera_application.py'))
+                    task.dependsOn(application.linkTaskProvider)
+                    task.args = ['--binary', application.outputFile.absolutePath]
+                    task.targetName = 'iosSimulatorArm64'
+                    task.filter.includeTestsMatching('io.github.apdelrahman1911.nativecmpkit.camerapicker.IosCameraThreadingTest')
+                    task.filter.includeTestsMatching('io.github.apdelrahman1911.nativecmpkit.camerapicker.IosCameraOutputTest')
+                    task.ignoreFailures = false
+                    task.ignoreRunFailures = false
+                    task.binaryResultsDirectory.set(project.layout.buildDirectory.dir('test-results/cameraApplicationTest/binary'))
+                    task.reports.junitXml.required.set(true)
+                    task.reports.junitXml.outputLocation.set(project.layout.buildDirectory.dir('test-results/cameraApplicationTest'))
+                    task.reports.html.outputLocation.set(project.layout.buildDirectory.dir('reports/tests/cameraApplicationTest'))
+                    task.timeout.set(Duration.ofMinutes(10))
+                    task.outputs.upToDateWhen { false }
+                    task.outputs.doNotCacheIf('A fresh UIKit application execution is required') { true }
+                    task.environment('NATIVECMPKIT_UIKIT_SIMULATOR',
+                        project.providers.gradleProperty('nativecmpkitSimulatorDevice').orElse('').get())
+                }
+            }
+        }
+    }
+}

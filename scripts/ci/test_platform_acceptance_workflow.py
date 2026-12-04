@@ -102,9 +102,9 @@ class PlatformAcceptanceWorkflowTests(unittest.TestCase):
                 self.assertEqual(f"{device_type} {runtime_prefix}{runtime}\n", output.getvalue())
 
     def test_uikit_launch_uses_the_exact_registered_camera_request(self):
-        with patch.object(runner, "gradle", side_effect=(1, 0)) as gradle:
+        with patch.object(runner, "gradle", side_effect=(1, 0, 0)) as gradle:
             self.assertEqual(1, runner.ios_lane("macos-ios26-uikit-apps", "owned-udid"))
-        ordinary, camera = [call.args for call in gradle.call_args_list]
+        ordinary, camera, camera_extra = [call.args for call in gradle.call_args_list]
         self.assertEqual(
             ("-PnativecmpkitSimulatorDevice=owned-udid", ":nativecmpkit-webview:iosSimulatorArm64ApplicationTest",
              ":nativecmpkit-share:iosSimulatorArm64ApplicationTest", ":nativecmpkit-ui:iosSimulatorArm64ApplicationTest"),
@@ -114,6 +114,8 @@ class PlatformAcceptanceWorkflowTests(unittest.TestCase):
         self.assertIn("-PnativecmpkitCameraIosFocus=ios-camera-ownership-memory-callback", camera)
         self.assertIn(":nativecmpkit-camera-picker:iosSimulatorArm64ApplicationTest", camera)
         self.assertEqual(5, camera.count("--tests"))
+        self.assertIn("-PnativecmpkitCameraApplication=true", camera_extra)
+        self.assertIn(":nativecmpkit-camera-picker:iosSimulatorArm64ApplicationTest", camera_extra)
 
 
 if __name__ == "__main__":
