@@ -11,6 +11,7 @@ composeCompiler {
 
 kotlin {
     sourceSets.matching { it.name == "androidDeviceTest" }.configureEach {
+        kotlin.srcDir("src/androidTestFixtures/kotlin")
         dependencies {
             implementation(libs.junit)
             implementation(libs.androidx.test.runner)
@@ -23,9 +24,12 @@ kotlin {
         }
     }
 
-    sourceSets.named("androidHostTest").dependencies {
-        implementation(libs.junit)
-        implementation(libs.robolectric)
+    sourceSets.named("androidHostTest") {
+        kotlin.srcDir("src/androidTestFixtures/kotlin")
+        dependencies {
+            implementation(libs.junit)
+            implementation(libs.robolectric)
+        }
     }
 
     sourceSets.commonMain.dependencies {
@@ -41,10 +45,6 @@ kotlin {
 
     sourceSets.desktopTest.dependencies {
         implementation(libs.kotlinx.coroutines.core)
-    }
-
-    sourceSets.androidMain.dependencies {
-        implementation(libs.documentfile)
     }
 
     sourceSets.webMain.dependencies {

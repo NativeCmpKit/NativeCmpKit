@@ -68,6 +68,7 @@ class AndroidIoNamedSystemProviderTest {
             waitUntil { activity.firstDraw && activity.hasWindowFocus() }
             activeScenario.onActivity { it.selectSystemTree(initialParent) }
             ui = NamedSystemDocumentsUi(assertNotNull(activity.documentsUiPackage))
+            if (authority == DOWNLOADS_AUTHORITY) ui.requireDownloadsRoot()
             ui.selectOwnedFolder(seed.folder)
             waitUntil { activity.resultCode != null }
             assertEquals(1, activity.resultCount); assertEquals(Activity.RESULT_OK, activity.resultCode)
@@ -89,6 +90,10 @@ class AndroidIoNamedSystemProviderTest {
             assertOwnedRoot(root, seed.folder)
             heldRoot = root // Only now may the uniquely owned result be persisted/released by this fixture.
             val child = KmpFile(onlyOwnedChild(tree, rootId, seed))
+            if (authority == DOWNLOADS_AUTHORITY) {
+                assertEquals(listOf(child.uri), assertNotNull(root.listTreeChildren(context)).map { it.uri })
+                assertEquals(DocumentsContract.Document.MIME_TYPE_DIR, root.getMimeType(context))
+            }
             check(DocumentsContract.isDocumentUri(context, child.uri) && DocumentsContract.isTreeUri(child.uri))
             assertNotEquals(normalizedRoot, child.uri)
             assertTrue(child.exists(context)); assertTrue(child.isFile(context)); assertFalse(child.isDirectory(context))
