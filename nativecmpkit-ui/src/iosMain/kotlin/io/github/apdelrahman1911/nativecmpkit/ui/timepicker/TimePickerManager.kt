@@ -2,7 +2,6 @@
 package io.github.apdelrahman1911.nativecmpkit.ui.timepicker
 
 import androidx.compose.runtime.mutableStateOf
-import io.github.apdelrahman1911.nativecmpkit.core.InternalNativeCmpKitApi
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCAction
@@ -22,12 +21,6 @@ class TimePickerManager internal constructor(
     private val onMinuteChanged: (minute: Int) -> Unit,
     baseLocale: NSLocale = NSLocale.currentLocale,
 ) {
-    // A time-only value uses a fixed UTC date so DST and calendar-era changes
-    // cannot change the selected wall-clock hour or minute.
-    private val timeZone = NSTimeZone.timeZoneForSecondsFromGMT(0)
-    private val calendar = NSCalendar(NSCalendarIdentifierGregorian).apply {
-        timeZone = this@TimePickerManager.timeZone
-    }
     private var disposed = false
     private val changeSelector = sel_registerName("onTimeChanged:")
     private val datePickerDelegate = object : NSObject() {
@@ -35,7 +28,7 @@ class TimePickerManager internal constructor(
         fun onTimeChanged(sender: UIDatePicker) {
             requireMain()
             if (disposed) return
-            val components = calendar.components(
+            val components = effectiveCalendar(sender).components(
                 NSCalendarUnitHour or NSCalendarUnitMinute,
                 sender.date
             )
@@ -53,15 +46,27 @@ class TimePickerManager internal constructor(
         require(initialHour in 0..23) { "initialHour should be in [0..23] range" }
         require(initialMinute in 0..59) { "initialMinute should be in [0..59] range" }
 
+        // Start a time-only picker on a fixed UTC date, independent of today's DST and calendar.
+        val initialZone = NSTimeZone.timeZoneForSecondsFromGMT(0)
+        val initialCalendar = NSCalendar(NSCalendarIdentifierGregorian).apply { timeZone = initialZone }
+        val initialDate = checkNotNull(initialCalendar.dateFromComponents(NSDateComponents().apply {
+            era = 1
+            year = 2001
+            month = 1
+            day = 1
+            hour = initialHour.toLong()
+            minute = initialMinute.toLong()
+        }))
+
         datePicker.apply {
             this.locale = NSLocale(
                 localeIdentifier = timePickerLocaleIdentifier(baseLocale.localeIdentifier, is24Hour)
             )
             datePickerMode = UIDatePickerMode.UIDatePickerModeTime
             preferredDatePickerStyle = UIDatePickerStyle.UIDatePickerStyleWheels
-            this.calendar = this@TimePickerManager.calendar
-            this.timeZone = this@TimePickerManager.timeZone
-            setDate(dateAt(initialHour, initialMinute), animated = false)
+            calendar = initialCalendar
+            timeZone = initialZone
+            setDate(initialDate, animated = false)
 
             // Add target using NSObject delegate
             addTarget(
@@ -81,20 +86,23 @@ class TimePickerManager internal constructor(
     internal fun setTime(hour: Int, minute: Int) {
         requireMain()
         if (disposed) return
-        val components = calendar.components(NSCalendarUnitHour or NSCalendarUnitMinute, datePicker.date)
+        val calendar = effectiveCalendar(datePicker)
+        val components = calendar.components(
+            NSCalendarUnitEra or NSCalendarUnitYear or NSCalendarUnitMonth or NSCalendarUnitDay or
+                NSCalendarUnitHour or NSCalendarUnitMinute,
+            datePicker.date,
+        )
         if (components.hour == hour.toLong() && components.minute == minute.toLong()) return
-        datePicker.setDate(dateAt(hour, minute), animated = false)
+        components.hour = hour.toLong()
+        components.minute = minute.toLong()
+        calendar.dateFromComponents(components)?.let { datePicker.setDate(it, animated = false) }
     }
 
-    private fun dateAt(hour: Int, minute: Int): NSDate =
-        checkNotNull(calendar.dateFromComponents(NSDateComponents().apply {
-            era = 1
-            year = 2001
-            month = 1
-            day = 1
-            this.hour = hour.toLong()
-            this.minute = minute.toLong()
-        }))
+    // Read the live zone for both directions and leave the caller's calendar intact.
+    private fun effectiveCalendar(picker: UIDatePicker): NSCalendar =
+        ((picker.calendar ?: NSCalendar.currentCalendar).copyWithZone(null) as NSCalendar).apply {
+            timeZone = picker.timeZone ?: NSTimeZone.localTimeZone
+        }
 
     internal fun dispose() {
         requireMain()

@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import platform
 import plistlib
+import re
 import shutil
 import subprocess
 import sys
@@ -23,8 +24,8 @@ sys.path.insert(0, str(ROOT / "scripts/ci"))
 from ios_ui_application import (APP_EXECUTABLE, NativeProtocol, TEST_ARGUMENTS, app_information,
                                 control_status, execute_control, forward_application, installed_identity,
                                 macho_simulator_identity, missing_app, stopped_app)
-from ios_camera_photo_fixture import OwnedPhotosLease, UUID, privacy_information, protocol_adapter
 
+UUID = re.compile(r"[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\Z")
 PACKAGE = "io.github.apdelrahman1911.nativecmpkit.camerapicker."
 THREADING = PACKAGE + "IosCameraThreadingTest"
 OUTPUT = PACKAGE + "IosCameraOutputTest"
@@ -83,7 +84,9 @@ def run(binary: Path, arguments: list[str]) -> None:
         plist = app / "Info.plist"
         shutil.copy2(binary, executable)
         info = app_information(bundle, identity["minimum_os"])
-        plist.write_bytes(plistlib.dumps(info | privacy_information()))
+        # The public launcher checks this key before presenting the system picker.
+        info["NSPhotoLibraryUsageDescription"] = "Presents the system photo picker for a cancellation test."
+        plist.write_bytes(plistlib.dumps(info))
         require_success(execute_control(["/usr/bin/codesign", "--force", "--sign", "-", str(app)]))
 
         def digest(path: Path) -> str:
@@ -95,21 +98,16 @@ def run(binary: Path, arguments: list[str]) -> None:
         def owns_installation():
             return installed_identity(container(), bundle, signed_hash, plist_hash)
 
-        lease = OwnedPhotosLease(
-            root=ROOT, simulator=simulator, bundle_id=bundle, source_revision=revision,
-            session_nonce=nonce, signed_hash=signed_hash, plist_hash=plist_hash,
-            execute_control=execute_control, installed_identity=installed_identity, control_status=control_status,
-        )
-        protocol = protocol_adapter(NativeProtocol, bundle_id=bundle, source_revision=revision, session_nonce=nonce)
         cleanup_errors = []
         install_completed = False
         try:
             require_success(simctl("install", simulator, str(app), timeout=180))
             install_completed = True
-            lease.prepare()
+            if not owns_installation():
+                raise RuntimeError("Installed Camera app identity is unknown")
             result = forward_application(
                 ["/usr/bin/xcrun", "simctl", "launch", "--console", simulator, bundle, *arguments],
-                protocol, timeout=240,
+                NativeProtocol(bundle_id=bundle), timeout=240,
             )
             cases = result["testcases"]
             if {(case["classname"], case["name"]) for case in cases} != EXPECTED or len(cases) != len(EXPECTED):
@@ -130,7 +128,6 @@ def run(binary: Path, arguments: list[str]) -> None:
                 try:
                     if not stopped_app(simctl("terminate", simulator, bundle)):
                         raise RuntimeError("The owned Camera app could not be stopped")
-                    lease.close()
                 except Exception as error:
                     cleanup_errors.append(error)
                 try:

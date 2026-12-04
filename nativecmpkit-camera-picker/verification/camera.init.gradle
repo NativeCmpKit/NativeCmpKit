@@ -58,7 +58,7 @@ gradle.beforeProject { project ->
             kotlin.targets.matching { it.name == 'iosSimulatorArm64' }.configureEach { target ->
                 def binaries = target.binaries
                 binaries.test('cameraVerification', [binaries.DEBUG], { binary ->
-                    binary.freeCompilerArgs += ['-entry', 'io.github.apdelrahman1911.nativecmpkit.camerapicker.internal.nativeCameraApplicationMain']
+                    binary.freeCompilerArgs += ['-entry', 'io.github.apdelrahman1911.nativecmpkit.camerapicker.internal.supplementalCameraApplicationMain']
                 } as Action)
                 def application = binaries.getTest('cameraVerification', binaries.DEBUG)
                 def testType = target.class.classLoader.loadClass(

@@ -86,6 +86,20 @@ class NativeTimeStateLifecycleAcceptanceTest {
                 val visible = calendar.components(NSCalendarUnitHour or NSCalendarUnitMinute, original.date)
                 assertEquals(hour.toLong(), visible.hour)
                 assertEquals(minute.toLong(), visible.minute)
+                first.minuteState = minute + 1
+            }
+            waitForNative {
+                val zone = assertNotNull(original.timeZone)
+                val calendar = NSCalendar(NSCalendarIdentifierGregorian).apply { timeZone = zone }
+                calendar.components(NSCalendarUnitMinute, original.date).minute == (minute + 1).toLong()
+            }
+            runOnIdle {
+                assertTrue(sameNativeObject(original, parent.view.datePickers().single()))
+                assertTime(original, hour, minute + 1)
+                val zone = assertNotNull(original.timeZone)
+                val calendar = NSCalendar(NSCalendarIdentifierGregorian).apply { timeZone = zone }
+                val day = calendar.components(NSCalendarUnitYear or NSCalendarUnitMonth or NSCalendarUnitDay, original.date)
+                assertEquals(listOf(2026L, 3L, 15L), listOf(day.year, day.month, day.day))
             }
         }
         val priorDefaultZone = runOnIdle { NSTimeZone.defaultTimeZone }
