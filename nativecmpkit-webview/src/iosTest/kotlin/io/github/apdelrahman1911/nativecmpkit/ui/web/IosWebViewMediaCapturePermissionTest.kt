@@ -120,7 +120,7 @@ class IosWebViewMediaCapturePermissionTest {
                 assertFalse(sameNativeObject(wrapper, callerDelegate))
                 assertFalse(wrapper.respondsToSelector(sel_registerName("webViewDidClose:")))
             } else {
-                assertTrue(sameNativeObject(callerDelegate, view.UIDelegate))
+                assertTrue(sameNativeObject(callerDelegate, view.UIDelegate as? NSObject))
             }
             state.content = WebContent.Data("<script>alert('forwarded dialog')</script>")
             view
@@ -146,7 +146,7 @@ class IosWebViewMediaCapturePermissionTest {
             if (supportsIosMediaCapturePermissions()) {
                 assertNull(view.UIDelegate)
             } else {
-                assertTrue(sameNativeObject(callerDelegate, view.UIDelegate))
+                assertTrue(sameNativeObject(callerDelegate, view.UIDelegate as? NSObject))
             }
             assertNull(state.nativeUiDelegate)
         }
