@@ -89,6 +89,7 @@ internal fun selectOwnedApplicationTests(args: Array<String>): Array<String> {
         }
         if (major < 26 && device.userInterfaceIdiom == UIUserInterfaceIdiomPhone) {
             add("NativeAlertLifecycleTest.actionSheetHasAPresentingViewPopoverAnchor")
+            add("NativePopoverAnchorTest")
         }
         if (environment["NATIVECMPKIT_IMAGE_PROFILE_ACK"] == null) add(imageProfile)
     }
