@@ -228,7 +228,11 @@ class RemoteNotificationPermissionHelperTest {
         assertTrue(fixture.events.isEmpty())
         fixture.main.drain()
         assertEquals(listOf("settings", "authorize", "register", "result:true"), fixture.events)
-        assertEquals(3, fixture.main.inlineExecutions)
+        // The shared authorization owner dispatches entry once, then the settings
+        // and authorization callbacks inline. Registration and application delivery
+        // already run inside that second callback; there is no third dispatch boundary.
+        assertEquals(1, fixture.main.queuedExecutions)
+        assertEquals(2, fixture.main.inlineExecutions)
         assertEquals(1, fixture.center.authorizationRequests)
     }
 
@@ -326,6 +330,9 @@ class RemoteNotificationPermissionHelperTest {
         var executing = false
             private set
 
+        var queuedExecutions = 0
+            private set
+
         var inlineExecutions = 0
             private set
 
@@ -333,7 +340,10 @@ class RemoteNotificationPermissionHelperTest {
             if (executing && inlineWhenExecuting) {
                 inlineExecutions++
                 block()
-            } else pending.addLast(block)
+            } else {
+                queuedExecutions++
+                pending.addLast(block)
+            }
         }
 
         fun drain() {

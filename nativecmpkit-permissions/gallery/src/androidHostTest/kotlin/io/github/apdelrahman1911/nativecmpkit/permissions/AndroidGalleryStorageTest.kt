@@ -75,9 +75,10 @@ class AndroidGalleryStorageTest {
             val expectedNative = when {
                 sdk <= 28 -> listOf(READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE)
                 sdk <= 32 -> listOf(READ_EXTERNAL_STORAGE)
-                else -> listOf(READ_MEDIA_IMAGES, READ_MEDIA_VIDEO)
+                sdk == 33 -> listOf(READ_MEDIA_IMAGES, READ_MEDIA_VIDEO)
+                else -> listOf(READ_MEDIA_IMAGES, READ_MEDIA_VIDEO, READ_MEDIA_VISUAL_USER_SELECTED)
             }
-            assertEquals(sdk <= 32, gallery.details.availability == PermissionAvailability.Available)
+            assertEquals(PermissionAvailability.Available, gallery.details.availability)
             assertEquals(sdk <= 28, write.details.availability == PermissionAvailability.Available)
             assertEquals(sdk >= 33, images.details.availability == PermissionAvailability.Available)
             assertTrue(registry.requests.isEmpty())
@@ -90,7 +91,7 @@ class AndroidGalleryStorageTest {
             registry.respond(grant)
             assertEquals(
                 mapOf(
-                    Permission.Gallery to true,
+                    Permission.Gallery to (sdk <= 32),
                     Permission.ReadStorage to true,
                     Permission.WriteStorage to (sdk >= 29),
                     Permission.ReadImage to true,
@@ -99,9 +100,9 @@ class AndroidGalleryStorageTest {
                 results.single(),
             )
             assertEquals(permissions, results.single().keys.toList())
-            assertEquals(gallery.status, read.status)
+            if (sdk <= 32) assertEquals(gallery.status, read.status)
             assertEquals(
-                if (sdk <= 32) PermissionAccess.Full else PermissionAccess.Unknown,
+                if (sdk <= 32) PermissionAccess.Full else PermissionAccess.Limited,
                 gallery.details.access,
             )
             if (sdk >= 34) {

@@ -62,6 +62,7 @@ internal class PermissionOperationOwner<Status>(
     },
     private val onRefreshFailure: (Throwable) -> Unit = { throw it },
     private val onOperationFailure: (Throwable) -> Unit = {},
+    private val refreshPendingRequest: () -> Unit = {},
 ) {
     private class Operation(val callbacks: MutableList<(Result<Boolean>) -> Unit>)
     private var active: Operation? = null
@@ -116,7 +117,13 @@ internal class PermissionOperationOwner<Status>(
     }
 
     fun refresh() = dispatch {
-        if (disposed || active != null) return@dispatch
+        if (disposed) return@dispatch
+        if (active != null) {
+            // Lifecycle observation may settle a deferred native request. It must
+            // not invalidate the generation or its owned post-authorization query.
+            refreshPendingRequest()
+            return@dispatch
+        }
         val version = ++observation
         var answered = false
         try {

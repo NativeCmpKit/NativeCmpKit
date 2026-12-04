@@ -19,10 +19,16 @@ class BackgroundLocationPermissionPolicyTest {
         }
     }
     @Test fun initialAndUnchangedUpgradeDelegateEventsAreNotTerminal() {
-        assertFalse(backgroundLocationIsTerminal(BackgroundLocationAuthorization.NotDetermined, BackgroundLocationAuthorization.NotDetermined))
-        assertFalse(backgroundLocationIsTerminal(BackgroundLocationAuthorization.WhenInUse, BackgroundLocationAuthorization.WhenInUse))
-        assertTrue(backgroundLocationIsTerminal(BackgroundLocationAuthorization.WhenInUse, BackgroundLocationAuthorization.Always))
-        assertTrue(backgroundLocationIsTerminal(BackgroundLocationAuthorization.WhenInUse, BackgroundLocationAuthorization.Denied))
+        assertFalse(backgroundLocationIsTerminal(BackgroundLocationAuthorization.NotDetermined))
+        assertFalse(backgroundLocationIsTerminal(BackgroundLocationAuthorization.WhenInUse))
+        assertTrue(backgroundLocationIsTerminal(BackgroundLocationAuthorization.Always))
+        assertTrue(backgroundLocationIsTerminal(BackgroundLocationAuthorization.Denied))
+    }
+    @Test fun everyUnresolvedStageRemainsPendingAndOnlyDefinitiveStatusesComplete() {
+        BackgroundLocationAuthorization.entries.forEach { current ->
+            assertEquals(current in setOf(BackgroundLocationAuthorization.Always, BackgroundLocationAuthorization.Denied,
+                BackgroundLocationAuthorization.Restricted), backgroundLocationIsTerminal(current), current.name)
+        }
     }
     @Test fun deniedAndRestrictedRemainNonrequestable() {
         assertEquals(PermissionRequestability.SettingsOnly, backgroundLocationSnapshot(BackgroundLocationAuthorization.Denied).details.requestability)

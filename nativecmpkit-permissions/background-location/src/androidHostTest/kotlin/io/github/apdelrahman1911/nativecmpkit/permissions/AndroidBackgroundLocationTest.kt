@@ -7,6 +7,8 @@ import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.app.Activity
 import android.os.Build
+import android.content.pm.PackageManager
+import android.provider.Settings
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
@@ -118,7 +120,116 @@ class AndroidBackgroundLocationTest {
             assertEquals(1, registry.requests.size)
         }
 
+    @Test
+    fun targetSdkControlsBackgroundPromptAndSettingsReturn() {
+        for (target in listOf(28, 29, 31, 33, 34)) withBatch(targetSdk = target) { state, registry, activity, lifecycle, results, _ ->
+            val sdk = Build.VERSION.SDK_INT
+            val app = shadowOf(activity.application)
+            state.launchMultiplePermissionRequest()
+            app.grantPermissions(ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION)
+            registry.respond(ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION)
+            val hasBackgroundPrompt = sdk >= 29 && target >= 29 && !(sdk >= 30 && target >= 30)
+            assertEquals(if (hasBackgroundPrompt) 2 else 1, registry.requests.size, "sdk=$sdk target=$target")
+            if (hasBackgroundPrompt) registry.respond() // A background denial preserves foreground.
+            assertEquals(1, results.size)
+            assertEquals(mapOf(Permission.BackgroundLocation to (sdk < 29 || target < 29), Permission.FineLocation to true), results.single())
+            val background = state.permissions.first()
+            if (sdk >= 29 && target >= 29) {
+                assertFalse(background.status.isGranted)
+                assertEquals(PermissionRequestability.SettingsOnly, background.details.requestability)
+                lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+                app.grantPermissions(ACCESS_BACKGROUND_LOCATION)
+                lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+                assertTrue(background.status.isGranted)
+                assertEquals(PermissionAccess.Full, background.details.access)
+                assertEquals(1, results.size) // Settings refresh is never another explicit request result.
+            }
+        }
+    }
+
+    @Test
+    fun fineCoarseAndCombinedRequestsAcrossTargetSdks() {
+        for (target in listOf(28, 29, 31, 33, 34)) {
+            for (permissions in listOf(listOf(Permission.FineLocation), listOf(Permission.CoarseLocation),
+                listOf(Permission.FineLocation, Permission.CoarseLocation))) {
+                withBatch(targetSdk = target, permissions = permissions) { state, registry, activity, lifecycle, results, _ ->
+                    state.launchMultiplePermissionRequest()
+                    val expected = if (Permission.FineLocation in permissions && Build.VERSION.SDK_INT >= 31)
+                        listOf(ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION)
+                    else permissions.map { if (it == Permission.FineLocation) ACCESS_FINE_LOCATION else ACCESS_COARSE_LOCATION }
+                    assertEquals(expected, registry.requests.single(), "sdk=${Build.VERSION.SDK_INT} target=$target")
+                    shadowOf(activity.application).grantPermissions(ACCESS_COARSE_LOCATION)
+                    registry.respond(ACCESS_COARSE_LOCATION)
+                    assertEquals(permissions.associateWith { it == Permission.CoarseLocation }, results.single())
+                    state.permissions.forEach { assertEquals(PermissionAccess.Approximate, it.details.access) }
+                    lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+                    shadowOf(activity.application).grantPermissions(ACCESS_FINE_LOCATION)
+                    lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+                    state.permissions.forEach { assertEquals(PermissionAccess.Full, it.details.access) }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun missingDeclarationsAreConfigurationErrorsAndNeverRuntimeDenials() {
+        for (target in listOf(28, 29, 31, 33, 34)) {
+            withBatch(targetSdk = target, declared = emptyArray()) { state, registry, _, _, results, _ ->
+                val fine = state.permissions.last()
+                assertEquals(if (Build.VERSION.SDK_INT >= 31) listOf(ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION)
+                    else listOf(ACCESS_FINE_LOCATION), fine.details.missingManifestPermissions)
+                assertEquals(PermissionRequestability.ConfigurationError, fine.details.requestability)
+                state.launchMultiplePermissionRequest()
+                assertTrue(registry.requests.isEmpty())
+                assertEquals(1, results.size)
+                assertEquals(PermissionRequestOutcome.ConfigurationError, fine.details.lastRequest)
+                assertEquals(PermissionRequestHistory.Unknown, fine.details.requestHistory)
+            }
+        }
+    }
+
+    @Test
+    fun missingBackgroundDeclarationDoesNotBlockADeclaredForegroundRequest() {
+        for (target in listOf(28, 29, 31, 33, 34)) {
+            withBatch(targetSdk = target, declared = arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)) { state, registry, activity, _, results, _ ->
+                state.launchMultiplePermissionRequest()
+                shadowOf(activity.application).grantPermissions(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)
+                registry.respond(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)
+                assertEquals(1, registry.requests.size)
+                assertEquals(1, results.size)
+                assertTrue(state.permissions.last().status.isGranted)
+                val background = state.permissions.first()
+                if (Build.VERSION.SDK_INT >= 29 && target >= 29) {
+                    assertEquals(listOf(ACCESS_BACKGROUND_LOCATION), background.details.missingManifestPermissions)
+                    assertEquals(PermissionRequestability.ConfigurationError, background.details.requestability)
+                    assertEquals(PermissionRequestOutcome.ConfigurationError, background.details.lastRequest)
+                } else assertTrue(background.status.isGranted)
+            }
+        }
+    }
+
+    @Test
+    fun disabledLocationServicesAreIndependentOfGrantAndRefreshOnSettingsReturn() {
+        for (target in listOf(28, 29, 31, 33, 34)) withBatch(targetSdk = target) { state, _, activity, lifecycle, results, _ ->
+            Settings.Secure.putInt(activity.contentResolver, Settings.Secure.LOCATION_MODE, Settings.Secure.LOCATION_MODE_OFF)
+            shadowOf(activity.application).grantPermissions(ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION)
+            lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+            val fine = state.permissions.last()
+            assertTrue(fine.status.isGranted)
+            assertEquals(false, fine.details.locationServicesEnabled)
+            assertEquals(emptyList(), fine.details.missingManifestPermissions)
+            lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+            Settings.Secure.putInt(activity.contentResolver, Settings.Secure.LOCATION_MODE, Settings.Secure.LOCATION_MODE_HIGH_ACCURACY)
+            lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+            assertEquals(true, fine.details.locationServicesEnabled)
+            assertTrue(results.isEmpty())
+        }
+    }
+
     private fun withBatch(
+        targetSdk: Int = 34,
+        permissions: List<Permission> = listOf(Permission.BackgroundLocation, Permission.FineLocation),
+        declared: Array<String> = arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION, ACCESS_BACKGROUND_LOCATION),
         verify: (
             MultiplePermissionsState, RecordingRegistry, Activity, LifecycleRegistry,
             MutableList<Map<Permission, Boolean>>, () -> Unit,
@@ -126,6 +237,11 @@ class AndroidBackgroundLocationTest {
     ) = runBlocking {
         val controller = Robolectric.buildActivity(Activity::class.java).setup()
         val activity = controller.get()
+        activity.applicationInfo.targetSdkVersion = targetSdk
+        val info = activity.packageManager.getPackageInfo(activity.packageName, PackageManager.GET_PERMISSIONS)
+        info.requestedPermissions = declared
+        shadowOf(activity.packageManager).installPackage(info)
+        activity.getSharedPreferences("nativecmpkit.permission.requests", Activity.MODE_PRIVATE).edit().clear().commit()
         shadowOf(activity.application).denyPermissions(
             ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION, ACCESS_BACKGROUND_LOCATION,
         )
@@ -145,7 +261,7 @@ class AndroidBackgroundLocationTest {
                     LocalLifecycleOwner provides owner,
                 ) {
                     state = rememberMultiplePermissionsState(
-                        listOf(Permission.BackgroundLocation, Permission.FineLocation), results::add,
+                        permissions, results::add,
                     )
                 }
             }

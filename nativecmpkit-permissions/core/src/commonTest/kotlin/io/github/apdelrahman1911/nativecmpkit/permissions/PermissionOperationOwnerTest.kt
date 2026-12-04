@@ -160,6 +160,38 @@ class PermissionOperationOwnerTest {
     }
 
     @Test
+    fun lifecycleRefreshCanSettleADeferredNativeRequestWithoutAnotherPrompt() {
+        lateinit var complete: (Result<Boolean>) -> Unit
+        var status = Status.Denied
+        var requests = 0
+        var refreshes = 0
+        val results = mutableListOf<Result<Boolean>>()
+        val published = mutableListOf<Status>()
+        val owner = PermissionOperationOwner(
+            dispatch = { it() },
+            request = { requests++; complete = it },
+            query = { it(status) },
+            publish = { published += it },
+            isGranted = { it == Status.Allowed },
+            retire = {},
+            refreshPendingRequest = { refreshes++; if (status == Status.Allowed) complete(Result.success(true)) },
+        )
+        owner.launch { results += it }
+        owner.refresh() // Intermediate WhenInUse observation: no terminal native answer.
+        assertTrue(results.isEmpty())
+        status = Status.Allowed // Settings grants Always without a delegate event.
+        owner.refresh()
+        complete(Result.success(false)) // Old native event cannot overwrite the completed generation.
+        assertEquals(listOf(Result.success(true)), results)
+        assertEquals(listOf(Status.Allowed), published)
+        assertEquals(1, requests)
+        assertEquals(2, refreshes)
+        owner.dispose()
+        owner.refresh()
+        assertEquals(2, refreshes)
+    }
+
+    @Test
     fun refreshCannotInvalidateAnOwnedPostAuthorizationQuery() {
         val fixture = OwnerFixture()
         fixture.owner.resolve { fixture.results += it }
