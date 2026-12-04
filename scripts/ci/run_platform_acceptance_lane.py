@@ -24,12 +24,11 @@ IOS_LANES = ("macos-ios26-libraries", "macos-ios26-uikit-apps", "macos15-pre26-i
 ANDROID_LANE = "android-emulator-acceptance"
 BUILD_LANE = "build006-api-and-inventory"
 IOS_LIBRARIES = (
-    "io", "file-picker", "file-picker-coil", "cupertino-icons",
+    "io", "file-picker-coil", "cupertino-icons",
     "permissions/core", "permissions/location", "permissions/background-location",
     "permissions/bluetooth", "permissions/camera", "permissions/contacts",
     "permissions/calendar", "permissions/gallery", "permissions/microphone",
     "permissions/notifications", "permissions/wifi",
-    "share", "camera-picker", "webview",
 )
 
 
@@ -99,7 +98,7 @@ def ios_lane(lane, udid):
     # leaks in its receipt independently of the Kotlin test outcome.
     import camera_ios_ownership_native_focus as camera_focus
 
-    apps = gradle(simulator_option, *(task(module, app_test) for module in ("webview", "share", "ui")))
+    apps = gradle(simulator_option, *(task(module, app_test) for module in ("webview", "share", "ui", "file-picker")))
     camera = gradle(
         simulator_option, "--init-script", camera_focus.INIT_SCRIPT,
         f"-P{camera_focus.FOCUS_PROPERTY}={camera_focus.FOCUS}", *camera_focus.native_request(),

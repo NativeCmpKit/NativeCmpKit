@@ -14,8 +14,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import platform.CoreLocation.CLAuthorizationStatus
-import platform.CoreLocation.CLLocationManager
-import platform.CoreLocation.CLLocationManagerDelegateProtocol
 import platform.CoreLocation.kCLAuthorizationStatusAuthorized
 import platform.CoreLocation.kCLAuthorizationStatusAuthorizedAlways
 import platform.CoreLocation.kCLAuthorizationStatusAuthorizedWhenInUse
@@ -504,9 +502,8 @@ internal class ControlledLocationManager : LocationPermissionManager {
         private set
     var onRequest: () -> Unit = {}
     var onAttach: () -> Unit = {}
-    private val callbackArgument by lazy { CLLocationManager() }
 
-    override var delegate: CLLocationManagerDelegateProtocol? = null
+    override var delegate: LocationManagerDelegate? = null
         set(value) {
             field = value
             if (value == null) detachments++ else onAttach()
@@ -527,12 +524,12 @@ internal class ControlledLocationManager : LocationPermissionManager {
     fun emit(
         authorization: CLAuthorizationStatus,
         modern: Boolean = false,
-        target: CLLocationManagerDelegateProtocol? = delegate,
+        target: LocationManagerDelegate? = delegate,
         updateStatus: Boolean = true,
     ) {
         if (updateStatus) status = authorization
-        if (modern) target?.locationManagerDidChangeAuthorization(callbackArgument)
-        else target?.locationManager(callbackArgument, didChangeAuthorizationStatus = authorization)
+        if (modern) target?.authorizationChanged()
+        else target?.authorizationChanged(authorization)
     }
 }
 
