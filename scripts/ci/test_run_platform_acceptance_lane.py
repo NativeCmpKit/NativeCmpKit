@@ -34,7 +34,8 @@ class IosLaneTests(unittest.TestCase):
         self.assertFalse(any("ios-webview-content-policy" in call.args for call in execute.call_args_list))
 
     def test_uikit_population_excludes_all_other_runner_and_wire_classes(self):
-        with patch.object(lane, "gradle", return_value=0) as gradle:
+        with patch.object(lane, "gradle", return_value=0) as gradle, \
+                patch.object(lane, "execute", return_value=0) as execute:
             self.assertEqual(0, lane.ios_lane("macos-ios26-uikit-apps", "owned"))
         webview = [call.args for call in gradle.call_args_list if lane.task("webview", "iosSimulatorArm64ApplicationTest") in call.args]
         self.assertEqual(1, len(webview))
@@ -43,6 +44,8 @@ class IosLaneTests(unittest.TestCase):
             self.assertNotIn(excluded, joined)
         for included in ("IosWebViewLifecycleAcceptanceTest", "IosWebViewRequestAcceptanceTest", "IosWebViewMediaCapturePermissionTest"):
             self.assertIn(included, joined)
+        xcui_scenarios = [call.args[call.args.index("--scenario") + 1] for call in execute.call_args_list]
+        self.assertEqual(["edge-swipes", "inline-media"], xcui_scenarios)
 
     def test_main_thread_cookies_run_only_in_standalone_library_runner(self):
         with patch.object(lane, "gradle", return_value=0) as gradle, \

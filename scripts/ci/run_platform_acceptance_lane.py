@@ -294,6 +294,14 @@ def ios_lane(lane, udid):
     import library_tests as lt
     webview = gradle(simulator_option, task("webview", app_test),
                      *test_options(lt.ui_application_focus_filter(lt.IOS_WEBVIEW_UIKIT_FOCUS).split(",")))
+    webview_xcui = 0
+    webview_binary = "nativecmpkit-webview/build/bin/iosSimulatorArm64/applicationDebugTest/test.kexe"
+    for scenario in ("edge-swipes", "inline-media"):
+        webview_xcui |= execute(
+            sys.executable, "-B", "scripts/ci/ios_webview_xcui_runner.py",
+            "--binary", webview_binary, "--simulator", udid, "--scenario", scenario,
+            "--receipt", OUTPUT / f"ios-webview-xcui-{scenario}.json",
+        )
     apps = gradle(simulator_option, *(task(module, app_test) for module in ("share", "ui", "file-picker")))
     camera = gradle(
         simulator_option, "--init-script", camera_focus.INIT_SCRIPT,
@@ -303,7 +311,7 @@ def ios_lane(lane, udid):
         simulator_option, "--init-script", "nativecmpkit-camera-picker/verification/camera.init.gradle",
         "-PnativecmpkitCameraApplication=true", task("camera-picker", app_test),
     )
-    return webview or apps or camera or camera_extra
+    return webview or webview_xcui or apps or camera or camera_extra
 
 
 def desktop_lane(lane):
