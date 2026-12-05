@@ -1,11 +1,18 @@
 package io.github.apdelrahman1911.nativecmpkit.picker
 
+import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.os.ParcelFileDescriptor
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import io.github.apdelrahman1911.nativecmpkit.io.KmpFile
+import io.github.apdelrahman1911.nativecmpkit.io.exists
+import io.github.apdelrahman1911.nativecmpkit.io.getName
+import io.github.apdelrahman1911.nativecmpkit.io.getPath
+import io.github.apdelrahman1911.nativecmpkit.io.getSize
+import io.github.apdelrahman1911.nativecmpkit.io.isDirectory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -91,7 +98,7 @@ class SaveDestinationDeviceTest {
     @Test fun actualHardLinkIsNotTruncatedOrDeleted() = runBlocking(Dispatchers.IO) {
         val source = fixture.file("hardlink-source", CONTENT)
         val alias = File(fixture.directory, "hardlink-alias")
-        Os.link(source.path, alias.path)
+        fixture.createHardLink(source, alias)
         val first = Os.stat(source.path)
         val second = Os.stat(alias.path)
         assertNotEquals(0L, first.st_ino)
@@ -227,6 +234,25 @@ class SaveDestinationDeviceTest {
         assertEquals(0, fixture.stats(destinationUri).getInt("writeAttempts"))
         assertEquals(1, fixture.stats(destinationUri).getInt("deletes"))
         assertNoDeviceFileDescriptors(source)
+    }
+
+    @Test fun bareTreeMetadataAndInitialDirectoryRetainTheContentUriWithoutInventingPersistence() {
+        val tree = DocumentsContract.buildTreeDocumentUri(fixture.documentsAuthority, fixture.directory.name)
+        val folder = KmpFile(tree)
+        assertTrue(folder.exists(fixture.context))
+        assertTrue(folder.isDirectory(fixture.context))
+        assertEquals(fixture.directory.name, folder.getName(fixture.context))
+        assertNull(folder.getPath(fixture.context))
+        assertNull(folder.getSize(fixture.context))
+        assertEquals(tree.toString(), folder.toInitialDirectory())
+        val persistedBefore = fixture.resolver.persistedUriPermissions.map { it.uri }
+        // Same-UID provider access is not a received persistable OS grant. Refuse
+        // inventing persistence from a constructed URI; actual SAF grants have a
+        // separate system-DocumentsUI lane.
+        assertFailsWith<SecurityException> {
+            fixture.resolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        assertEquals(persistedBefore, fixture.resolver.persistedUriPermissions.map { it.uri })
     }
 
     companion object { private val CONTENT = byteArrayOf(1, 2, 0, -1, 3, 9) }

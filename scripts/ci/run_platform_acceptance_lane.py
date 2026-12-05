@@ -2,16 +2,15 @@
 # SPDX-License-Identifier: Apache-2.0
 """Run one platform acceptance lane from an Actions checkout."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
 import shlex
 import shutil
-import socket
 import subprocess
 import sys
 import tempfile
-import time
 import tomllib
 import zipfile
 
@@ -82,12 +81,113 @@ def test_options(selectors):
     return [argument for selector in selectors for argument in ("--tests", selector)]
 
 
+def bind_ios_cross_origin_fixture(root, *, bundle_id, signed_hash, plist_hash, inherited):
+    """Post-sign/install hook for ios_ui_application's exact cross-origin focus.
+
+    The historical fixture accepts only its complete iOS method envelope when
+    binding an app. This fresh supplementary attempt exercises only headers;
+    it is validated below as cross-origin evidence, never as that full matrix.
+    """
+    import webview_content_policy_fixture as wk_content
+    fixture = wk_content.OwnedContentPolicyFixture(methods=wk_content.IOS_METHODS)
+    try:
+        fixture.bind_application(root, bundle_id=bundle_id, signed_hash=signed_hash, plist_hash=plist_hash)
+        return fixture, fixture.launch_environment(inherited)
+    except BaseException:
+        fixture.close()
+        raise
+
+
+def finish_ios_cross_origin_fixture(fixture, *, root, bundle_id, signed_hash, plist_hash, native_pid):
+    """Close independently and authenticate the supplementary receipt to the real host."""
+    import webview_content_policy_fixture as wk_content
+    try:
+        fixture.close()
+    finally:
+        receipt = fixture.receipt()
+        OUTPUT.mkdir(parents=True, exist_ok=True)
+        (OUTPUT / "ios-cross-origin-authorization-receipt.json").write_text(
+            json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    binding = receipt.get("native_binding", {})
+    expected = {"bundle_id": bundle_id, "signed_application_executable_sha256": signed_hash,
+                "application_plist_sha256": plist_hash, "launch_environment_process_local_only": True}
+    for key, source in (("fixture_source_sha256", wk_content.SOURCE),
+                        ("native_source_sha256", wk_content.NATIVE_SOURCE),
+                        ("native_helper_sha256", wk_content.NATIVE_HELPER)):
+        expected[key] = hashlib.sha256((root / source).read_bytes()).hexdigest()
+    if (type(native_pid) is not int or native_pid <= 0 or binding != expected
+            or receipt.get("process_sha256") != wk_content.process_sha256(native_pid)
+            or receipt.get("nonce_sha256") != fixture.nonce_sha256
+            or receipt.get("closed") is not True or receipt.get("fixture_error") is not False
+            or receipt.get("refusals") != 0 or receipt.get("owned_sockets") != 0
+            or not receipt.get("cleanup") or any(value is not True for value in receipt["cleanup"].values())):
+        raise ValueError("Cross-origin fixture did not retain the actual app/process/nonce and clean shutdown")
+    # The native method has strict zero-auth assertions. This independent receipt
+    # check is also required; it cannot replace the host's KGP/JUnit testcase gate.
+    consumer_path = str(root / "tests/consumer")
+    sys.path.insert(0, consumer_path)
+    try:
+        from verify_cross_origin_authorization import require_zero_cross_origin_authorization
+        require_zero_cross_origin_authorization(receipt["methods"])
+    finally:
+        sys.path.remove(consumer_path)
+    return receipt
+
+
+def create_ios_cookie_fixture(root, *, token, material):
+    """Pre-sign hook: caller owns ephemeral DNS and simulator CA trust leases.
+
+    Put fixture.ats_domains into the test-only plist before signing. Never use
+    NSAllowsArbitraryLoads or a WK challenge-handler TLS bypass for this test.
+    """
+    from cookie_native_wire_fixture import OwnedCookieNativeWireFixture
+    fixture = OwnedCookieNativeWireFixture(root=root, token=token, certificate=material.certificate,
+        private_key=material.private_key, trust_anchor=material.trust_anchor)
+    try:
+        fixture.start()
+    except BaseException:
+        fixture.close()
+        raise
+    return fixture
+
+
+def bind_ios_cookie_fixture(fixture, *, app, bundle_id, simulator_id, inherited):
+    """Post-sign/install hook. The normal host must verify installed bytes first."""
+    fixture.bind_native(platform="ios", binary=app / "NativeCmpkitLibraryTests", plist=app / "Info.plist",
+                        bundle_id=bundle_id, simulator_id=simulator_id)
+    environment = dict(inherited)
+    for name, value in fixture.launch_environment().items():
+        child = "SIMCTL_CHILD_" + name
+        if environment.get(child) not in (None, value) or environment.get(name) not in (None, value):
+            raise ValueError("Inherited cookie fixture environment conflicts with this fresh attempt")
+        environment[child] = value
+    return environment
+
+
+def finish_ios_cookie_fixture(fixture, *, native_pid):
+    """Host finally hook, before deleting its own DNS/CA/material leases."""
+    try:
+        fixture.close()
+    finally:
+        receipt = fixture.receipt()
+        OUTPUT.mkdir(parents=True, exist_ok=True)
+        (OUTPUT / "ios-cookie-wire-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    fixture.assert_complete()
+    if (type(native_pid) is not int or native_pid <= 0
+            or receipt.get("process_sha256") != hashlib.sha256(str(native_pid).encode("ascii")).hexdigest()):
+        raise ValueError("Cookie wire process differs from the actual owned UIKit launch")
+    return receipt
+
+
 def ios_lane(lane, udid):
     simulator_option = f"-PnativecmpkitSimulatorDevice={udid}"
     library_test = "iosSimulatorArm64Test"
     app_test = "iosSimulatorArm64ApplicationTest"
     if lane == "macos-ios26-libraries":
-        return gradle(simulator_option, *(task(module, library_test) for module in IOS_LIBRARIES))
+        libraries = gradle(simulator_option, *(task(module, library_test) for module in IOS_LIBRARIES))
+        cookies = gradle(simulator_option, task("webview", library_test),
+                         "--tests", "*CookieManagerMainThreadTest*")
+        return libraries or cookies
 
     if lane == "macos-ios26-focused":
         picker_app = execute(
@@ -118,29 +218,32 @@ def ios_lane(lane, udid):
                 "*FileSaverStagingTest*",
             ]),
         )
+        # Cold Kotlin/Native linking gets its own --no-daemon JVM, as in pre26.
+        # The bounded native fixture run starts only after that JVM has exited.
+        webview_link = gradle(simulator_option, task("webview", "linkApplicationDebugTestIosSimulatorArm64"))
+        if webview_link:
+            return webview_link
         content_policy = execute(
             sys.executable, "-B", "scripts/ci/library_tests.py", "run", "--suite", "ios",
             "--module", "nativecmpkit-webview", "--focus", "ios-webview-content-policy",
             "--simulator", udid, "--timeout", "1800",
             "--output", "build/ci-verification/platform-acceptance-ios-webview-content-policy",
         )
-        import webview_content_policy_fixture as wk_content
-        cross_origin_fixture = wk_content.OwnedContentPolicyFixture(methods=("headers",))
-        try:
-            cross_env = cross_origin_fixture.launch_environment(os.environ.copy())
-            cross_origin = gradle(
-                simulator_option, task("webview", app_test),
-                "--tests", "io.github.apdelrahman1911.nativecmpkit.ui.web.IosCrossOriginAuthorizationTest.crossOriginRedirectNeverReceivesAuthorizationFromEitherPublicEntryPoint",
-                env=cross_env,
-            )
-            cross_receipt_path = OUTPUT / "ios-cross-origin-authorization-receipt.json"
-            cross_receipt_path.write_text(json.dumps(cross_origin_fixture.receipt(), indent=2) + "\n", encoding="utf-8")
-        finally:
-            cross_origin_fixture.close()
+        import library_tests as lt
+        cross_origin = gradle(
+            simulator_option, task("webview", app_test),
+            *test_options(lt.ui_application_focus_filter(lt.IOS_WEBVIEW_CROSS_ORIGIN_FOCUS).split(",")),
+        )
+        # The application host binds/launches/closes the fixture AFTER signing;
+        # constructing a fixture in this Gradle parent cannot own the native app.
         cross_origin_verify = execute(
             sys.executable, "-B", "tests/consumer/verify_cross_origin_authorization.py",
             OUTPUT / "ios-cross-origin-authorization-receipt.json",
         ) if cross_origin == 0 else cross_origin
+        cookie_wire = gradle(
+            simulator_option, "-PnativecmpkitCookieWireAcceptance=true", task("webview", app_test),
+            *test_options(lt.ui_application_focus_filter(lt.IOS_WEBVIEW_COOKIE_WIRE_FOCUS).split(",")),
+        )
         image_darwin = execute(
             sys.executable, "-B", "scripts/ci/library_tests.py", "run", "--suite", "ios",
             "--module", "nativecmpkit-ui", "--focus", "ios-native-image-memory-darwin-tools",
@@ -149,7 +252,7 @@ def ios_lane(lane, udid):
         )
         return (
             picker_app or saver_failure or photo_cancel or picker_lib
-            or content_policy or cross_origin or cross_origin_verify or image_darwin
+            or content_policy or cross_origin or cross_origin_verify or cookie_wire or image_darwin
         )
 
     if lane == "macos15-pre26-ios":
@@ -173,7 +276,10 @@ def ios_lane(lane, udid):
     # leaks in its receipt independently of the Kotlin test outcome.
     import camera_ios_ownership_native_focus as camera_focus
 
-    apps = gradle(simulator_option, *(task(module, app_test) for module in ("webview", "share", "ui", "file-picker")))
+    import library_tests as lt
+    webview = gradle(simulator_option, task("webview", app_test),
+                     *test_options(lt.ui_application_focus_filter(lt.IOS_WEBVIEW_UIKIT_FOCUS).split(",")))
+    apps = gradle(simulator_option, *(task(module, app_test) for module in ("share", "ui", "file-picker")))
     camera = gradle(
         simulator_option, "--init-script", camera_focus.INIT_SCRIPT,
         f"-P{camera_focus.FOCUS_PROPERTY}={camera_focus.FOCUS}", *camera_focus.native_request(),
@@ -182,7 +288,7 @@ def ios_lane(lane, udid):
         simulator_option, "--init-script", "nativecmpkit-camera-picker/verification/camera.init.gradle",
         "-PnativecmpkitCameraApplication=true", task("camera-picker", app_test),
     )
-    return apps or camera or camera_extra
+    return webview or apps or camera or camera_extra
 
 
 def desktop_lane(lane):
@@ -260,6 +366,8 @@ def android_lane(api):
             ("webview", "api-34-cross-origin-auth", "io.github.apdelrahman1911.nativecmpkit.ui.web.AndroidCrossOriginAuthorizationTest"),
             ("file-picker", "api-34-saver-activity", "io.github.apdelrahman1911.nativecmpkit.picker.FileSaverActivityDeviceTest"),
             ("file-picker", "api-34-save-destination", "io.github.apdelrahman1911.nativecmpkit.picker.SaveDestinationDeviceTest"),
+            ("file-picker", "api-34-photo-selection-limits", "io.github.apdelrahman1911.nativecmpkit.picker.AndroidPhotoSelectionLimitDeviceTest"),
+            ("permissions/core", "api-34-request-plan", "io.github.apdelrahman1911.nativecmpkit.permissions.AndroidPermissionPlanDeviceTest"),
             ("navigation", "api-34-nav-back", "io.github.apdelrahman1911.nativecmpkit.navigation.AndroidAdaptiveNavigationBackTest"),
             ("geo", "api-34-location-ownership", "io.github.apdelrahman1911.nativecmpkit.geo.AndroidLocationOwnershipTest"),
             ("ui", "api-34-date-transaction", "io.github.apdelrahman1911.nativecmpkit.ui.datepicker.CompactDateTransactionAcceptanceTest"),
@@ -267,7 +375,7 @@ def android_lane(api):
         ):
             result = gradle(f"-PnativecmpkitAndroidDeviceSerial={serial}",
                             f"-Pandroid.testInstrumentationRunnerArguments.class={classname}",
-                            f":nativecmpkit-{module}:{device_task}")
+                            task(module, device_task))
             status |= retain_android_reports(module, selection, result)
         camera_scenario = gradle(
             "-I", "nativecmpkit-camera-picker/verification/camera.init.gradle",
@@ -279,19 +387,6 @@ def android_lane(api):
         status |= retain_android_reports("camera-picker", "api-34-scenario", camera_scenario)
         return status
 
-    def wait_android_ports_free(timeout_seconds: float = 30.0) -> None:
-        deadline = time.monotonic() + timeout_seconds
-        while True:
-            try:
-                for port in (5554, 5555):
-                    with socket.socket() as handle:
-                        handle.bind(("127.0.0.1", port))
-                return
-            except OSError:
-                if time.monotonic() >= deadline:
-                    return
-                time.sleep(1.0)
-
     status = 0
     for module, focus in (
         ("camera-picker", "android-camera-provider-contracts"),
@@ -301,9 +396,16 @@ def android_lane(api):
         ("permissions/core", "android-permission-lifecycle-grant-api35"),
         ("permissions/core", "android-permission-lifecycle-revoke-api35"),
         ("permissions/core", "android-storage-api35-normal"),
+        ("permissions/core", "android-permission-location-api35"),
+        ("permissions/core", "android-media-selection"),
         ("webview", "webview-content-policy-android"),
+        ("webview", "android-cross-origin-authorization"),
+        ("file-picker", "android-photo-selection-limits"),
     ):
-        wait_android_ports_free()
+        from android_device_tests import wait_for_owned_ports_release
+        if not wait_for_owned_ports_release():
+            print("Owned emulator ports did not release; stop the sequential lane", flush=True)
+            return 1
         safe_module = module.replace("/", "-")
         result = execute(sys.executable, "-B", "scripts/ci/android_device_tests.py", "run", "--api-level", "35",
                          "--module", f"nativecmpkit-{module}", "--focus", focus,

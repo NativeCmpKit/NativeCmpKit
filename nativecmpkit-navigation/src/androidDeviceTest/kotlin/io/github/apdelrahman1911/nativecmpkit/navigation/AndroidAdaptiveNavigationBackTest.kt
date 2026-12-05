@@ -60,6 +60,7 @@ class AndroidAdaptiveNavigationBackTest {
             assertNull(compatibility.currentBackStackEntry)
         }
         sendNativeBack()
+        compose.waitUntil(5_000) { appBackCalls == 1 }
         compose.runOnIdle { assertEquals(1, appBackCalls); assertEquals("home", original.currentDestination) }
 
         compose.runOnIdle { original.navigate("detail") }
@@ -93,6 +94,7 @@ class AndroidAdaptiveNavigationBackTest {
         }
         compose.waitForIdle()
         sendNativeBack()
+        compose.waitUntil(5_000) { appBackCalls == 2 }
         compose.runOnIdle {
             assertEquals(2, appBackCalls, "Disposal must unregister the actual adaptive BackHandler")
             assertEquals(1, currentOwner.backStackEntries.size)
@@ -109,6 +111,13 @@ class AndroidAdaptiveNavigationBackTest {
     }
 
     private fun sendNativeBack() {
+        compose.waitUntil(5_000) {
+            compose.runOnIdle {
+                androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)
+                    .any { it.window.decorView.hasWindowFocus() }
+            }
+        }
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         val downTime = SystemClock.uptimeMillis()
         for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
@@ -116,6 +125,10 @@ class AndroidAdaptiveNavigationBackTest {
                 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, KeyEvent.FLAG_FROM_SYSTEM, InputDevice.SOURCE_KEYBOARD)
             assertTrue(automation.injectInputEvent(event, true), "Real Android system BACK input must be delivered")
         }
+        // Injecting a key synchronizes InputDispatcher, not the asynchronously
+        // posted OnBackInvoked callback/Compose commit on API 33+.
+        automation.waitForIdle(100, 5_000)
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
         compose.waitForIdle()
     }
 }
