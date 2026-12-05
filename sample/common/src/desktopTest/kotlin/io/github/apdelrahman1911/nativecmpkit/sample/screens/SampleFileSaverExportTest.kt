@@ -259,6 +259,53 @@ class SampleFileSaverExportTest {
         }
     }
 
+    @Test
+    fun maxBoundedImageExportCompletesWithBoundedHeapAndResponsiveUi() = runComposeUiTest {
+        val file = Files.createTempFile("sample-export-4mp-", ".png").toFile()
+        try {
+            val image = BufferedImage(2000, 2000, BufferedImage.TYPE_INT_RGB)
+            val graphics = image.createGraphics()
+            try {
+                graphics.color = java.awt.Color(42, 128, 196)
+                graphics.fillRect(0, 0, 2000, 2000)
+            } finally {
+                graphics.dispose()
+            }
+            assertTrue(ImageIO.write(image, "png", file))
+            val runtime = Runtime.getRuntime()
+            System.gc()
+            val heapBefore = runtime.totalMemory() - runtime.freeMemory()
+            val outputs = mutableListOf<ByteArray>()
+            val startedNs = System.nanoTime()
+            setContent {
+                NativeCmpKitTheme {
+                    FileSaverScreen(
+                        navigateBack = {},
+                        rememberPick = { result -> { result(listOf(KmpFile(file))) } },
+                        rememberSave = { { bytes, _ -> outputs += bytes } },
+                    )
+                }
+            }
+            onNodeWithText("Choose Photo").performClick()
+            waitUntilAtLeastOneExists(hasText("Ready to export"), timeoutMillis = 15_000)
+            val elapsedMs = (System.nanoTime() - startedNs) / 1_000_000L
+            onNodeWithText("Export Photo").assertIsEnabled().performClick()
+            runOnIdle {
+                assertEquals(1, outputs.size)
+                assertTrue(outputs.single().size in 1..MAX_SAMPLE_IMAGE_BYTES)
+                assertNoOpenFile(file)
+            }
+            System.gc()
+            val heapAfter = runtime.totalMemory() - runtime.freeMemory()
+            val deltaMiB = ((heapAfter - heapBefore).coerceAtLeast(0L)) / (1024 * 1024)
+            assertTrue(elapsedMs < 15_000L, "4-MP bounded sample export exceeded 15s: ${elapsedMs}ms")
+            assertTrue(deltaMiB < 128L, "4-MP bounded sample export retained excessive heap: ${deltaMiB}MiB")
+            println("NATIVECMPKIT_SAMPLE_4MP_EXPORT_BENCHMARK pixels=4000000 elapsed_ms=$elapsedMs retained_heap_mib=$deltaMiB output_bytes=${outputs.single().size}")
+        } finally {
+            file.delete()
+        }
+    }
+
     private fun assertNoOpenFile(file: File) {
         // Linux allows unlinking open files, so deletion alone cannot verify stream closure.
         val descriptorDirectory = File("/proc/self/fd")
