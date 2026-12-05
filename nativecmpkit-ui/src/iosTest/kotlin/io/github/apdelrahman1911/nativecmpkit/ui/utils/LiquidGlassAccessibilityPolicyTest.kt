@@ -31,6 +31,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import kotlin.time.TimeSource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
@@ -168,6 +170,18 @@ class LiquidGlassAccessibilityPolicyTest {
             onNodeWithTag("button-0").performTouchInput { click() }
             waitForIdle()
             assertEquals(1, clicks)
+            val started = TimeSource.Monotonic.markNow()
+            mainClock.autoAdvance = false
+            try {
+                repeat(60) {
+                    mainClock.advanceTimeBy(16)
+                    runOnUiThread {
+                        assertEquals(100, helpers.size, "A frame recreated highlight helpers")
+                        assertTrue(helpers.all { !it.hasAttemptedShader && it.ownedDrawingShader == null })
+                    }
+                }
+                assertTrue(started.elapsedNow().inWholeMilliseconds < 5_000, "Optional-effects budget stalled")
+            } finally { mainClock.autoAdvance = true }
             runOnIdle { showButtons.value = false }
             waitForIdle()
             assertEquals(100, helpers.size)
@@ -218,6 +232,12 @@ class LiquidGlassAccessibilityPolicyTest {
             assertEquals(Color.Black, captureOwnedCenterColor("solid-true"))
             assertEquals(Color.Black, textColors["solid-false"])
             assertEquals(Color.White, textColors["solid-true"])
+            for ((tag, surface) in listOf("solid-false" to Color.White, "solid-true" to Color.Black)) {
+                val foreground = assertNotNull(textColors[tag])
+                val a = foreground.luminance(); val b = surface.luminance()
+                assertEquals(1f, foreground.alpha)
+                assertTrue((maxOf(a, b) + .05f) / (minOf(a, b) + .05f) >= 4.5f)
+            }
         }
     }
 

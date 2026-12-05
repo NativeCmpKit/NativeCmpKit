@@ -3,7 +3,6 @@ package io.github.apdelrahman1911.nativecmpkit.ui.navigation
 
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.unit.LayoutDirection
-import io.github.apdelrahman1911.nativecmpkit.ui.utils.isIOS26OrAbove
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.toUIColor
 import io.github.apdelrahman1911.nativecmpkit.ui.utils.toUIImage
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -88,12 +87,14 @@ internal class TabBarManager(
         tabBar.unselectedItemTintColor = unselectedColor ?: defaultUnselectedItemTintColor
 
         val font = configuration.titleTypography?.toUIFont()
-        val useLegacyTints = !isIOS26OrAbove()
-        val hasOverrides = font != null || (useLegacyTints && (selectedColor != null || unselectedColor != null))
+        // Supply both public appearance channels on every supported OS. iOS 26
+        // glass may ignore normal-state tint when rendering, but that is not a
+        // reason to discard the caller's requested item appearance in advance.
+        val hasOverrides = font != null || selectedColor != null || unselectedColor != null
         fun style(appearance: UITabBarAppearance) = appearance.copy().apply {
             for (layout in listOf(stackedLayoutAppearance, inlineLayoutAppearance, compactInlineLayoutAppearance)) {
-                val normalColor = unselectedColor.takeIf { useLegacyTints }
-                val activeColor = selectedColor.takeIf { useLegacyTints }
+                val normalColor = unselectedColor
+                val activeColor = selectedColor
                 layout.normal.titleTextAttributes = layout.normal.titleTextAttributes.withOverrides(normalColor, font)
                 layout.selected.titleTextAttributes = layout.selected.titleTextAttributes.withOverrides(activeColor, font)
                 if (normalColor != null) layout.normal.iconColor = normalColor

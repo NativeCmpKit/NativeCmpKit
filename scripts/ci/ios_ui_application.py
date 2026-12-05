@@ -65,6 +65,44 @@ MAX_LINE_BYTES = 512 * 1024
 APP_TIMEOUT_SECONDS = 1920
 SLIDER_TIMEOUT_SECONDS = 300
 
+FULL_UI_DROPDOWN_METHODS = (
+    "outsideTapCanReopenImmediatelyWithoutADuplicateDismissal",
+    "selectingAfterOutsideDismissalAndRapidReopenDeliversCallbacksInOrder",
+    "nativeItemCallbackCanSetExpandedFalseWithoutDuplicateDismissal",
+)
+
+
+def full_ui_scene_information() -> dict:
+    return {"UIApplicationSceneManifest": {
+        "UIApplicationSupportsMultipleScenes": False,
+        "UISceneConfigurations": {"UIWindowSceneSessionRoleApplication": [{
+            "UISceneConfigurationName": "NativeCmpKitFullUI",
+            "UISceneClassName": "UIWindowScene",
+            "UISceneDelegateClassName": "NativeCmpKitFullUiSceneDelegate",
+        }]},
+    }}
+
+
+def full_ui_input_driver(root, device, bundle_id, token, execute, signed_hash, plist_hash):
+    """Reuse the owned XCTest transport with only three reviewed dropdown tap cases."""
+    import native_ui_input
+    driver = native_ui_input.InputDriver(root, device, bundle_id, token, execute, signed_hash, plist_hash)
+    driver.methods = FULL_UI_DROPDOWN_METHODS
+    driver.receipt["focus"] = "full-ui-dropdown-input"
+    driver.receipt["required_methods"] = list(FULL_UI_DROPDOWN_METHODS)
+    return driver
+
+
+def validate_full_ui_input_receipt(receipt, root, **identity) -> bool:
+    import native_ui_input
+    if (type(receipt) is not dict or receipt.get("focus") != "full-ui-dropdown-input" or
+            receipt.get("required_methods") != list(FULL_UI_DROPDOWN_METHODS)):
+        return False
+    # Same public tap protocol and custody validator as the modal runner. The
+    # archived receipt keeps its distinct full-profile scope and exact methods.
+    return native_ui_input.validate_receipt(
+        {**receipt, "focus": native_ui_input.FOCUS}, root, FULL_UI_DROPDOWN_METHODS, **identity)
+
 
 def application_timeout_seconds(focus: str | None) -> int:
     if focus is not None and focus not in lt.UI_APPLICATION_FOCUS_SPECS:
@@ -1433,6 +1471,7 @@ def run(binary_relative: str, arguments: list[str], *, image_diagnostics: str | 
     else:
         focus = application_test_focus(arguments, image_diagnostics)
     host = application_host(binary_relative, focus)
+    full_ui = host["module"] == "nativecmpkit-ui" and focus is None and not appinfo_shape_only
     import cookie_common_jdk_plan as cookie_scope
     cookie_scope.validate_native_exclusion_owner(host["module"], arguments)
     device = os.environ.get("NATIVECMPKIT_UIKIT_SIMULATOR", "")
@@ -1516,6 +1555,8 @@ def run(binary_relative: str, arguments: list[str], *, image_diagnostics: str | 
         app.mkdir()
         shutil.copy2(binary, app / APP_EXECUTABLE)
         information = app_information(bundle_id, identity["minimum_os"], local_webview_requests=request_fixture_requested or content_fixture_requested)
+        if full_ui:
+            information.update(full_ui_scene_information())
         if host["module"] == "nativecmpkit-ui" and focus in lt.IOS_POPOVER_GEOMETRY_FOCUSES:
             import ios_popover_geometry_plan as geometry_plan
             geometry_plan.validate_sources(root)
@@ -1613,12 +1654,22 @@ def run(binary_relative: str, arguments: list[str], *, image_diagnostics: str | 
                 native_input_driver = native_ui_input.InputDriver(
                     root, device, bundle_id, token, execute_control, signed_hash, plist_hash, focus=focus)
                 native_environment = {**(native_environment or {}), **native_input_driver.prepare()}
+        if full_ui:
+            phase = "prepare-owned-full-ui-dropdown-input"
+            native_input_driver = full_ui_input_driver(
+                root, device, bundle_id, token, execute_control, signed_hash, plist_hash)
+            native_environment = {**os.environ, **(native_environment or {}), **native_input_driver.prepare(),
+                "SIMCTL_CHILD_NATIVECMPKIT_OWNED_POPOVER_GEOMETRY": "1",
+                "SIMCTL_CHILD_NATIVECMPKIT_NATIVE_INPUT_SCOPE": "dropdown"}
         if host["module"] == "nativecmpkit-ui" and focus in (None, lt.IOS_IMAGE_MEMORY_FOCUS, *lt.IOS_IMAGE_DARWIN_FOCUSES):
             import apple_image_profile
             phase = "prepare-owned-image-memory-profile"
             image_profile_driver = apple_image_profile.ImageProfileDriver(
                 root, output, device, bundle_id, signed_hash, plist_hash, execute_control)
-            native_environment = image_profile_driver.prepare()
+            # Profile environment must not erase the full UI scene/input credentials.
+            profile_environment = image_profile_driver.prepare()
+            if profile_environment is not None:
+                native_environment = {**profile_environment, **(native_environment or {})}
             protocol.image_profile_request = image_profile_driver.observe_native_request
             protocol.image_profile_poll = image_profile_driver.poll
         if host["module"] == "nativecmpkit-ui" and focus in (
@@ -1678,6 +1729,11 @@ def run(binary_relative: str, arguments: list[str], *, image_diagnostics: str | 
                 if not native_input_driver.receipt.get("verified"):
                     receipt["transport_passed"] = False
                     receipt.setdefault("error", {"phase": "independent-owned-xctest-input", "type": "EvidenceError"})
+                if full_ui and not validate_full_ui_input_receipt(
+                        native_input_driver.receipt, root, bundle_id=bundle_id, device=device,
+                        native_pid=protocol.observed_launch_pid, signed_hash=signed_hash, plist_hash=plist_hash):
+                    receipt["transport_passed"] = False
+                    receipt.setdefault("error", {"phase": "full-ui-dropdown-input-evidence", "type": "EvidenceError"})
             except Exception as error:
                 receipt["native_xctest_input"] = {**native_input_driver.receipt, "cleanup_error_type": type(error).__name__}
                 receipt["transport_passed"] = False

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
-@file:OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+@file:OptIn(androidx.compose.ui.test.ExperimentalTestApi::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 
 package io.github.apdelrahman1911.nativecmpkit.ui.utils
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,6 +20,10 @@ import io.github.apdelrahman1911.nativecmpkit.ui.internal.cancelScenePointerInpu
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.onApplicationMain
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -173,86 +178,88 @@ class DampedDragLifecycleRegressionTest {
 
     @Test fun thousandSustainedUpdatesTraceActualJobTreesAcrossFramesAndRepressWithoutCancellingSiblingWork() {
         requireUiDragShaderApplication()
-        runUiDragShaderTest {
-            lateinit var scope: CoroutineScope
-            lateinit var animation: DampedDragAnimation
-            lateinit var sibling: Job
-            var cleanupScope: CoroutineScope? = null
-            var cleanupAnimation: DampedDragAnimation? = null
+        // This case exercises the animation/job lanes, not pointer input (covered above).
+        // The former empty scene used Skiko waitForIdle on UIKit Main with an
+        // infinite timeout, although none of its nodes observed the animation.
+        // That adds a global snapshot-idle loop and Darwin's nested runOnUiThread
+        // runBlocking/run-loop bridge to a job-lane test. Neither can be bounded
+        // by the elapsed assertion AFTER the call. Remove both waits entirely;
+        // use finite explicit frames and inspect the actual animation jobs.
+        // A fresh native run must confirm the historical stall is gone.
+        onApplicationMain {
+            val started = TimeSource.Monotonic.markNow()
+            val scheduler = TestCoroutineScheduler()
+            val clock = BroadcastFrameClock()
+            val owner = SupervisorJob()
+            val scope = CoroutineScope(StandardTestDispatcher(scheduler) + clock + owner)
+            val animation = DampedDragAnimation(scope, 0f, 0f..1f, .001f, 1f, 1.5f, {}, {}, { _, _ -> })
+            val sibling = scope.launch(start = CoroutineStart.UNDISPATCHED) { awaitCancellation() }
             val observedJobs = mutableSetOf<Job>()
             var maxRoot = 0; var maxActive = 0; var maxTotal = 0; var updates = 0; var represses = 0
+            var frames = 0
+            var maxFrameNs = 0L
+            fun frame() {
+                val frameStarted = TimeSource.Monotonic.markNow()
+                scheduler.advanceTimeBy(16)
+                scheduler.runCurrent()
+                clock.sendFrame(scheduler.currentTime * 1_000_000L)
+                scheduler.runCurrent()
+                Snapshot.sendApplyNotifications()
+                frames++
+                maxFrameNs = maxOf(maxFrameNs, frameStarted.elapsedNow().inWholeNanoseconds)
+                assertTrue(started.elapsedNow().inWholeMilliseconds < 10_000, "Animation workload exceeded 10s")
+            }
             try {
-                setContent {
-                    scope = rememberCallerOwnedAnimationScope()
-                    cleanupScope = scope
-                    animation = remember {
-                        DampedDragAnimation(scope, 0f, 0f..1f, .001f, 1f, 1.5f, {}, {}, { _, _ -> })
+                animation.press()
+                repeat(50) { index ->
+                    if (index > 0 && index % 10 == 0) { animation.release(); animation.press(); represses++ }
+                    repeat(20) { update ->
+                        animation.updateValue((index * 20 + update) / 999f)
+                        updates++
+                        observedJobs += ownedDescendants(owner)
                     }
-                    cleanupAnimation = animation
-                    DisposableEffect(animation) { onDispose { animation.cancel() } }
+                    frame()
+                    val roots = owner.children.toList()
+                    val descendants = ownedDescendants(owner)
+                    observedJobs += descendants
+                    maxRoot = maxOf(maxRoot, roots.size)
+                    maxActive = maxOf(maxActive, descendants.count { it.isActive })
+                    maxTotal = maxOf(maxTotal, descendants.size)
+                    assertTrue(roots.size <= 3, "Unbounded root jobs after frame $index: ${roots.size}")
+                    assertTrue(descendants.size <= 6, "Completed jobs accumulated at frame $index: ${descendants.size}")
+                    assertTrue(roots.count { it.isActive && it !== sibling } <= 2)
+                    assertTrue(descendants.count { it.isActive } <= 6)
+                    assertTrue(animation.value.isFinite() && animation.progress in 0f..1f)
+                    assertTrue(animation.velocity.isFinite() && sibling.isActive)
                 }
-                waitForIdle()
-                mainClock.autoAdvance = false
-                val started = TimeSource.Monotonic.markNow()
-                // runOnIdle waits for animation-driven work while this clock is frozen. On
-                // UIApplication's main thread that can starve every iteration until timeout.
-                // Mutate/inspect on the UI thread without an idle barrier, then explicitly
-                // deliver frames. No wall-clock sleeps or per-update scheduler drain.
-                runOnUiThread {
-                    sibling = scope.launch(start = CoroutineStart.UNDISPATCHED) { awaitCancellation() }
-                    animation.press()
-                }
-                repeat(50) { frame ->
-                    runOnUiThread {
-                        if (frame > 0 && frame % 10 == 0) { animation.release(); animation.press(); represses++ }
-                        repeat(20) { index -> animation.updateValue((frame * 20 + index) / 999f); updates++ }
-                    }
-                    mainClock.advanceTimeBy(16)
-                    runOnUiThread {
-                        val owner = scope.coroutineContext[Job]!!
-                        val roots = owner.children.toList()
-                        val descendants = ownedDescendants(owner)
-                        observedJobs += descendants
-                        maxRoot = maxOf(maxRoot, roots.size)
-                        maxActive = maxOf(maxActive, descendants.count { it.isActive })
-                        maxTotal = maxOf(maxTotal, descendants.size)
-                        assertTrue(roots.size <= 3, "Unbounded root jobs after frame $frame: ${roots.size}")
-                        assertTrue(descendants.size <= 6, "Unbounded descendant jobs after frame $frame: ${descendants.size}")
-                        assertTrue(roots.count { it.isActive && it !== sibling } <= 2)
-                        // Value lane + feedback owner/three animations, plus the independent sibling.
-                        assertTrue(descendants.count { it.isActive } <= 6)
-                        assertTrue(animation.value.isFinite() && animation.progress in 0f..1f)
-                        assertTrue(animation.velocity.isFinite())
-                        assertTrue(sibling.isActive)
-                    }
-                }
-                mainClock.advanceTimeUntil(timeoutMillis = 2_000) {
-                    animation.activeOwnedJobCount == 0
-                }
-                runOnUiThread {
-                    assertEquals(4, represses)
-                    assertEquals(1_000, updates); assertEquals(1f, animation.value, .001f)
-                    assertEquals(1f, animation.pressProgress, .001f)
-                    assertTrue(observedJobs.size > 10, "The trace must observe real animation jobs, not only a source counter")
-                    assertTrue(observedJobs.size <= 1_000 + 5 * 4 + 1,
-                        "Observed allocations exceed one value job per update plus feedback and sibling jobs")
-                    animation.cancel()
-                    assertEquals(0, animation.activeOwnedJobCount)
-                    assertSame(sibling, scope.coroutineContext[Job]!!.children.filter { it.isActive }.single())
-                    assertTrue(scope.isActive && sibling.isActive)
-                }
+                // At most 125 explicit frames; never an unbounded scheduler.advanceUntilIdle().
+                repeat(125) { if (animation.activeOwnedJobCount > 0) frame() }
+                assertEquals(0, animation.activeOwnedJobCount)
+                assertEquals(4, represses)
+                assertEquals(1_000, updates)
+                assertEquals(1f, animation.value, .001f)
+                assertEquals(1f, animation.pressProgress, .001f)
+                assertTrue(observedJobs.size >= 1_000, "Trace must include the actual per-update jobs")
+                // 1,000 value jobs; five feedback owners with three children; four
+                // cancelled delayed releases; the caller's unrelated sibling.
+                assertTrue(observedJobs.size <= 1_000 + 5 * 4 + 4 + 1,
+                    "More jobs allocated than the two bounded animation lanes require")
+                animation.cancel()
+                scheduler.runCurrent()
+                assertSame(sibling, owner.children.single())
+                assertTrue(scope.isActive && sibling.isActive)
                 val elapsedNs = started.elapsedNow().inWholeNanoseconds
-                assertTrue(elapsedNs in 1 until 15_000_000_000L, "Stress workload stalled: elapsedNs=$elapsedNs")
-                mainClock.autoAdvance = true
-                waitForIdle()
-                println("NATIVECMPKIT_DAMPED_JOB_TRACE updates=$updates frames=50 represses=$represses maxRootChildren=$maxRoot " +
+                assertTrue(elapsedNs in 1 until 10_000_000_000L, "Stress workload stalled: elapsedNs=$elapsedNs")
+                assertTrue(maxFrameNs in 1 until 1_000_000_000L, "One virtual frame stalled: $maxFrameNs ns")
+                println("NATIVECMPKIT_DAMPED_JOB_TRACE updates=$updates frames=$frames represses=$represses maxRootChildren=$maxRoot " +
                     "maxActiveDescendants=$maxActive maxTotalDescendants=$maxTotal " +
-                    "distinctObservedJobs=${observedJobs.size} elapsedNs=$elapsedNs " +
+                    "distinctObservedJobs=${observedJobs.size} elapsedNs=$elapsedNs maxFrameNs=$maxFrameNs " +
                     "virtualFrameClock=true hardwareFrameBudgetMeasured=false")
             } finally {
-                cleanupAnimation?.cancel()
-                cleanupScope?.coroutineContext?.get(Job)?.cancel()
-                mainClock.autoAdvance = true
+                animation.cancel()
+                owner.cancel()
+                scheduler.runCurrent()
+                Snapshot.sendApplyNotifications()
             }
         }
     }

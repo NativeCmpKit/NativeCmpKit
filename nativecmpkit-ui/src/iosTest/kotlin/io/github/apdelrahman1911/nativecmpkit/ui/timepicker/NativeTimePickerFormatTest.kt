@@ -84,8 +84,8 @@ class NativeTimePickerFormatTest {
         }
     }
 
-    @Test
     @Suppress("UNCHECKED_CAST")
+    @Test
     fun actualSaverRoundTripReappliesTheRequestedNativeFormat() = runNativeControlApplicationTest { root ->
         val saver = AdaptiveTimePickerState.Saver() as Saver<AdaptiveTimePickerState, Any>
         val scope = object : SaverScope {

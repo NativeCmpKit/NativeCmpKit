@@ -93,7 +93,7 @@ internal actual fun AdaptiveExpandableFAB(
 
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalForeignApi::class)
 @Composable
-private fun LiquidGlassExpandableFAB(
+internal fun LiquidGlassExpandableFAB(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     mainImage: UIKitExpandableFABItem,
