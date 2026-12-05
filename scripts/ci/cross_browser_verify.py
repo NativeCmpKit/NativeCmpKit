@@ -1152,7 +1152,7 @@ HTMLAnchorElement.prototype.click = function() {
   if (!this.href.startsWith('blob:')) return click.call(this);
   audit.clicks++; audit.connected.push(this.isConnected); audit.names.push(this.download);
   audit.activated.push(navigator.userActivation?.isActive === true);
-  if (mode === 'anchor-failure') throw new Error('Owned anchor dispatch failure');
+  if (mode === 'anchor-failure') throw new window.Error('Owned anchor dispatch failure');
   if (mode === 'large-download') return click.call(this);
 };
 audit.release = function(index) {
