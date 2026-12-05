@@ -4,21 +4,28 @@ package io.github.apdelrahman1911.nativecmpkit.ui.timepicker
 
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.SaverScope
+import platform.CoreGraphics.CGRectMake
 import platform.Foundation.NSCalendarUnitHour
 import platform.Foundation.NSCalendarUnitMinute
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSLocale
+import platform.Foundation.currentLocale
 import platform.Foundation.localeIdentifier
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.runNativeControlApplicationTest
 import platform.UIKit.UIControlEventValueChanged
 import platform.UIKit.UIDatePicker
+import platform.UIKit.UILabel
+import platform.UIKit.UIPickerView
+import platform.UIKit.UIView
+import platform.UIKit.accessibilityLabel
+import platform.UIKit.accessibilityValue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** Real Foundation/UIKit controls in the owned application; no wheel/VoiceOver speech claims. */
+/** Real Foundation/UIKit controls and wheel subview readout in the owned application. */
 class NativeTimePickerFormatTest {
     @Test
     fun explicitHourCyclePreservesOtherLocaleKeywords() = runNativeControlApplicationTest { root ->
@@ -44,6 +51,67 @@ class NativeTimePickerFormatTest {
                     // Ignore quoted literals; only the actual hour field proves a cycle.
                     val fields = unquotedHourFields(pattern)
                     assertEquals(setOf(if (use24) 'H' else 'h'), fields, "$baseIdentifier/$use24: $pattern")
+                }
+            }
+        }
+        // Also verify against the simulator's real default system locale (no injected
+        // hour keyword) and inspect the attached UIDatePicker wheel columns and labels.
+        val systemLocale = NSLocale.currentLocale
+        for (base in listOf(systemLocale, NSLocale("en_US"))) {
+            for (use24 in listOf(false, true)) {
+                val picker = UIDatePicker().apply {
+                    setFrame(CGRectMake(0.0, 0.0, 320.0, 216.0))
+                }.also(root::addSubview)
+                val manager = TimePickerManager(
+                    datePicker = picker,
+                    initialMinute = 20,
+                    initialHour = 19,
+                    is24Hour = use24,
+                    onHourChanged = {},
+                    onMinuteChanged = {},
+                    baseLocale = base,
+                )
+                try {
+                    picker.setNeedsLayout()
+                    picker.layoutIfNeeded()
+                    val appliedLocale = assertNotNull(picker.locale)
+                    val pattern = assertNotNull(NSDateFormatter.dateFormatFromTemplate("jmm", 0uL, appliedLocale))
+                    assertEquals(
+                        setOf(if (use24) 'H' else 'h'),
+                        unquotedHourFields(pattern),
+                        "system=${base.localeIdentifier}/$use24: $pattern",
+                    )
+                    val wheel = assertNotNull(
+                        picker.findFirstDescendant<UIPickerView>(),
+                        "Expected real UIPickerView inside UIDatePicker wheels style",
+                    )
+                    wheel.layoutIfNeeded()
+                    val expectedComponents = if (use24) 2L else 3L
+                    assertEquals(
+                        expectedComponents,
+                        wheel.numberOfComponents,
+                        "24h omits AM/PM wheel (2 cols), 12h includes AM/PM wheel (3 cols) for ${base.localeIdentifier}/$use24",
+                    )
+                    val selectedTexts = (0L until wheel.numberOfComponents).mapNotNull { component ->
+                        val row = wheel.selectedRowInComponent(component)
+                        wheel.viewForRow(row, forComponent = component)?.collectLabelTexts()?.joinToString("")
+                    }.filter { it.isNotBlank() }
+                    val allLabels = wheel.collectLabelTexts()
+                    val readout = if (selectedTexts.isNotEmpty()) selectedTexts else allLabels
+                    if (base.localeIdentifier.startsWith("en_US")) {
+                        if (use24) {
+                            assertTrue(readout.any { it.contains("19") }, "Expected 24h hour '19' in $readout")
+                            assertTrue(readout.none { it.equals("AM", ignoreCase = true) || it.equals("PM", ignoreCase = true) },
+                                "24h wheel must not display AM/PM in $readout")
+                        } else {
+                            assertTrue(readout.any { it.contains("7") }, "Expected 12h hour '7' for 19:20 in $readout")
+                            assertTrue(readout.any { it.equals("PM", ignoreCase = true) },
+                                "Expected 12h PM meridiem wheel for 19:20 in $readout")
+                        }
+                    }
+                } finally {
+                    picker.removeFromSuperview()
+                    manager.dispose()
                 }
             }
         }
@@ -148,6 +216,27 @@ private fun unquotedHourFields(pattern: String): Set<Char> {
         index++
     }
     return fields
+}
+
+private inline fun <reified T : UIView> UIView.findFirstDescendant(): T? {
+    if (this is T) return this
+    for (child in subviews.filterIsInstance<UIView>()) {
+        child.findFirstDescendant<T>()?.let { return it }
+    }
+    return null
+}
+
+private fun UIView.collectLabelTexts(): List<String> {
+    val result = mutableListOf<String>()
+    if (this is UILabel) {
+        text?.trim()?.takeIf { it.isNotEmpty() }?.let(result::add)
+    }
+    accessibilityValue?.trim()?.takeIf { it.isNotEmpty() }?.let(result::add)
+    accessibilityLabel?.trim()?.takeIf { it.isNotEmpty() }?.let(result::add)
+    for (child in subviews.filterIsInstance<UIView>()) {
+        result += child.collectLabelTexts()
+    }
+    return result
 }
 
 private val LOCALES = listOf("en_US", "en_GB", "fr_FR", "ar_EG", "th_TH", "ja_JP")
