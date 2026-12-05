@@ -295,7 +295,7 @@ def ios_lane(lane, udid):
     webview = gradle(simulator_option, task("webview", app_test),
                      *test_options(lt.ui_application_focus_filter(lt.IOS_WEBVIEW_UIKIT_FOCUS).split(",")))
     webview_xcui = 0
-    webview_binary = "nativecmpkit-webview/build/bin/iosSimulatorArm64/applicationDebugTest/test.kexe"
+    webview_binary = "nativecmpkit-webview/build/bin/iosSimulatorArm64/applicationDebugTest/application.kexe"
     for scenario in ("edge-swipes", "inline-media"):
         webview_xcui |= execute(
             sys.executable, "-B", "scripts/ci/ios_webview_xcui_runner.py",

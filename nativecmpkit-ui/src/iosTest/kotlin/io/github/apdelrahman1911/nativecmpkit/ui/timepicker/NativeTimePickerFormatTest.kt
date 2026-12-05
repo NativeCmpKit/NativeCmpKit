@@ -218,13 +218,11 @@ private fun unquotedHourFields(pattern: String): Set<Char> {
     return fields
 }
 
-private inline fun <reified T : UIView> UIView.findFirstDescendant(): T? {
-    if (this is T) return this
-    for (child in subviews.filterIsInstance<UIView>()) {
-        child.findFirstDescendant<T>()?.let { return it }
-    }
-    return null
-}
+private inline fun <reified T : UIView> UIView.findFirstDescendant(): T? =
+    findDescendantView { it as? T }
+
+private fun <T : UIView> UIView.findDescendantView(match: (UIView) -> T?): T? =
+    match(this) ?: subviews.filterIsInstance<UIView>().firstNotNullOfOrNull { it.findDescendantView(match) }
 
 private fun UIView.collectLabelTexts(): List<String> {
     val result = mutableListOf<String>()

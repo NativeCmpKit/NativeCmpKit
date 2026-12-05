@@ -144,6 +144,7 @@ class IosCameraOutputTest {
         }
         var ranOffMain = false
         var outputPath: String? = null
+        var capturedFile: io.github.apdelrahman1911.nativecmpkit.io.KmpFile? = null
         val started = TimeSource.Monotonic.markNow()
         try {
             writeCameraOutput(
@@ -156,13 +157,14 @@ class IosCameraOutputTest {
                 deliver = { result ->
                     val captured = assertIs<CameraPickerResult.Captured>(result)
                     outputPath = assertNotNull(captured.file.getPath())
-                    val bytes = captured.file.readByteArray()
-                    assertTrue(bytes.size > 16_384, "Expected non-trivial 12-MP JPEG output, got ${bytes.size} bytes")
-                    assertEquals(0xFF.toByte(), bytes[0])
-                    assertEquals(0xD8.toByte(), bytes[1])
+                    capturedFile = captured.file
                 },
             )
             val elapsedMs = started.elapsedNow().inWholeMilliseconds
+            val bytes = assertNotNull(capturedFile).readByteArray()
+            assertTrue(bytes.size > 16_384, "Expected non-trivial 12-MP JPEG output, got ${bytes.size} bytes")
+            assertEquals(0xFF.toByte(), bytes[0])
+            assertEquals(0xD8.toByte(), bytes[1])
             assertTrue(ranOffMain, "12-MP JPEG encoding must execute off the main thread")
             assertTrue(elapsedMs < 30_000L, "12-MP JPEG encoding exceeded bounded latency: ${elapsedMs}ms")
             println("NATIVECMPKIT_IOS_CAMERA_12MP_BENCHMARK width=4000 height=3000 elapsed_ms=$elapsedMs off_main=$ranOffMain")

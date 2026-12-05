@@ -22,7 +22,6 @@ import platform.darwin.dispatch_get_main_queue
 internal class CameraPickerLauncherIosImpl(
     private val viewController: UIViewController,
     private val options: () -> CameraPickerOptions,
-    private val onResult: (CameraPickerResult) -> Unit,
     private val isSourceTypeAvailable: (UIImagePickerControllerSourceType) -> Boolean =
         UIImagePickerController.Companion::isSourceTypeAvailable,
     private val privacyUsageDescription: (String) -> String? = { key ->
@@ -31,6 +30,7 @@ internal class CameraPickerLauncherIosImpl(
     private val cameraAuthorizationStatus: () -> Long = {
         AVCaptureDevice.authorizationStatusForMediaType(AVMediaTypeVideo)
     },
+    private val onResult: (CameraPickerResult) -> Unit,
 ) : CameraPickerLauncher {
     private class Request(val options: CameraPickerOptions) {
         var picker: UIImagePickerController? = null
@@ -183,8 +183,8 @@ internal class CameraPickerLauncherIosImpl(
 internal suspend fun writeCameraOutput(
     format: CameraImageFormat,
     write: (String) -> Boolean,
-    deliver: (CameraPickerResult) -> Unit,
     outputDirectory: String = NSTemporaryDirectory(),
+    deliver: (CameraPickerResult) -> Unit,
 ) {
     val suffix = if (format == CameraImageFormat.Png) ".png" else ".jpg"
     val base = if (outputDirectory.endsWith("/")) outputDirectory else "$outputDirectory/"
@@ -227,7 +227,9 @@ actual fun rememberCameraPickerResultLauncher(options: CameraPickerOptions, onRe
     val viewController = LocalUIViewController.current
     val currentResult by rememberUpdatedState(onResult)
     val currentOptions by rememberUpdatedState(options)
-    val owner = remember(viewController) { CameraPickerLauncherIosImpl(viewController, { currentOptions }, { currentResult(it) }) }
+    val owner = remember(viewController) {
+        CameraPickerLauncherIosImpl(viewController, { currentOptions }, onResult = { currentResult(it) })
+    }
     DisposableEffect(owner) { onDispose { owner.dispose() } }
     return owner
 }

@@ -3,11 +3,9 @@
 package io.github.apdelrahman1911.nativecmpkit.camerapicker
 
 import androidx.compose.ui.uikit.LocalUIViewController
-import io.github.apdelrahman1911.nativecmpkit.camerapicker.internal.nativePickerHasNoPresentation
-import io.github.apdelrahman1911.nativecmpkit.camerapicker.internal.nativePickerIsPresented
-import io.github.apdelrahman1911.nativecmpkit.camerapicker.internal.requireActualSimulatorPhotoLibrary
-import io.github.apdelrahman1911.nativecmpkit.camerapicker.internal.rootIsReappeared
 import io.github.apdelrahman1911.nativecmpkit.camerapicker.internal.runCameraApplicationUiTest
+import io.github.apdelrahman1911.nativecmpkit.camerapicker.internal.sameNativeObject
+import io.github.apdelrahman1911.nativecmpkit.camerapicker.internal.waitForCameraNative
 import platform.AVFoundation.AVAuthorizationStatusDenied
 import platform.AVFoundation.AVAuthorizationStatusRestricted
 import platform.Foundation.NSThread
@@ -167,4 +165,19 @@ class IosCameraAuthorizationAndBoundaryTest {
                 runOnIdle { launcher.dispose() }
             }
         }
+
+    private fun requireActualSimulatorPhotoLibrary() {
+        assertTrue(
+            UIImagePickerController.isSourceTypeAvailable(
+                UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypePhotoLibrary,
+            ),
+            "Simulator must provide UIImagePickerControllerSourceTypePhotoLibrary",
+        )
+    }
+
+    private fun nativePickerIsPresented(parent: UIViewController, picker: UIImagePickerController?): Boolean =
+        picker != null && !picker.isBeingPresented() && sameNativeObject(picker.presentingViewController, parent)
+
+    private fun nativePickerHasNoPresentation(parent: UIViewController, picker: UIImagePickerController): Boolean =
+        parent.presentedViewController == null && picker.presentingViewController == null && !picker.isBeingDismissed()
 }
