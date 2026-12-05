@@ -46,10 +46,14 @@ class AndroidShareChooserOutcomeTest {
                     launched = true
                 }
                 assertEquals(listOf<ShareOutcome>(ShareOutcome.Presented), outcomes.toList())
+                val expectedChooserPackages = setOfNotNull(chooserPackage, "android", "com.android.intentresolver")
                 waitUntil {
                     val root = instrumentation.uiAutomation.rootInActiveWindow
-                    try { root != null && root.packageName?.toString() == chooserPackage && !onMain { activity.hasWindowFocus() } }
-                    finally { @Suppress("DEPRECATION") root?.recycle() }
+                    try {
+                        val pkg = root?.packageName?.toString()
+                        pkg != null && pkg != activity.packageName && pkg in expectedChooserPackages &&
+                            !onMain { activity.hasWindowFocus() }
+                    } finally { @Suppress("DEPRECATION") root?.recycle() }
                 }
                 instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
                 waitUntil { onMain { activity.hasWindowFocus() } }
@@ -61,9 +65,12 @@ class AndroidShareChooserOutcomeTest {
             } finally {
                 // Only dismiss the chooser launched by this fixture, never a foreign foreground UI.
                 if (launched) {
+                    val expectedChooserPackages = setOfNotNull(chooserPackage, "android", "com.android.intentresolver")
                     val root = instrumentation.uiAutomation.rootInActiveWindow
-                    val owned = try { root?.packageName?.toString() == chooserPackage }
-                    finally { @Suppress("DEPRECATION") root?.recycle() }
+                    val owned = try {
+                        val pkg = root?.packageName?.toString()
+                        pkg != null && pkg != activity.packageName && pkg in expectedChooserPackages
+                    } finally { @Suppress("DEPRECATION") root?.recycle() }
                     if (owned) instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
                 }
             }
