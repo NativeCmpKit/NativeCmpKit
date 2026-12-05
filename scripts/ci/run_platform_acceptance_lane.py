@@ -302,7 +302,17 @@ def ios_lane(lane, udid):
             "--binary", webview_binary, "--simulator", udid, "--scenario", scenario,
             "--receipt", OUTPUT / f"ios-webview-xcui-{scenario}.json",
         )
-    apps = gradle(simulator_option, *(task(module, app_test) for module in ("share", "ui", "file-picker")))
+    # Separate cold Kotlin/Native linking from UIKit app execution so the
+    # --no-daemon linker JVM releases RAM before CoreSimulator launches each
+    # ComposeUIViewController app on 3-vCPU macOS runners.
+    apps_link = gradle(
+        simulator_option,
+        *(task(module, "linkApplicationDebugTestIosSimulatorArm64") for module in ("share", "ui", "file-picker")),
+    )
+    apps = apps_link
+    if apps_link == 0:
+        for module in ("share", "ui", "file-picker"):
+            apps |= gradle(simulator_option, task(module, app_test))
     camera = gradle(
         simulator_option, "--init-script", camera_focus.INIT_SCRIPT,
         f"-P{camera_focus.FOCUS_PROPERTY}={camera_focus.FOCUS}", *camera_focus.native_request(),

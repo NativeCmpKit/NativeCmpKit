@@ -29,11 +29,16 @@ UUID = re.compile(r"[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\Z")
 PACKAGE = "io.github.apdelrahman1911.nativecmpkit.camerapicker."
 THREADING = PACKAGE + "IosCameraThreadingTest"
 OUTPUT = PACKAGE + "IosCameraOutputTest"
+AUTH_BOUNDARY = PACKAGE + "IosCameraAuthorizationAndBoundaryTest"
 EXPECTED = {
     (THREADING, "publicOffMainLaunchAndControlledCancellationDeliverOnMain"),
     (OUTPUT, "writeFailureCleansItsOutputBeforeDeliveringAndLeavesPriorSuccess"),
     (OUTPUT, "cancellationDuringWriteWaitsForWorkerAndCleansItsOutputWithoutDelivery"),
     (OUTPUT, "throwingSuccessCallbackKeepsItsTransferredFile"),
+    (OUTPUT, "highResolution12MpEncodingRunsOffMainWithBoundedLatency"),
+    (OUTPUT, "unwritableOutputDirectoryFailureCleansUpWithoutOrphanFile"),
+    (AUTH_BOUNDARY, "deniedAndRestrictedCameraAuthorizationFailWithPermissionWithoutPresentingOrLeakingActiveSlot"),
+    (AUTH_BOUNDARY, "throwingTerminalCallbackAtDismissalBoundaryStillReleasesOwnershipForFreshLaunch"),
 }
 
 
@@ -47,8 +52,8 @@ def run(binary: Path, arguments: list[str]) -> None:
     prefix = "--ktest_gradle_filter="
     filters = [arg.removeprefix(prefix).split(",") for arg in arguments if arg.startswith(prefix)]
     if (len(arguments) != len(TEST_ARGUMENTS) + 1 or not TEST_ARGUMENTS.issubset(arguments) or
-            len(filters) != 1 or sorted(filters[0]) != sorted([THREADING, OUTPUT])):
-        raise ValueError("Select the Camera threading and output classes")
+            len(filters) != 1 or sorted(filters[0]) != sorted([THREADING, OUTPUT, AUTH_BOUNDARY])):
+        raise ValueError("Select the Camera threading, output, and authorization boundary classes")
     expected_directory = MODULE / "build/bin/iosSimulatorArm64/cameraVerificationDebugTest"
     if binary.resolve().parent != expected_directory or binary.suffix != ".kexe":
         raise ValueError("Expected the linked Camera verification executable")

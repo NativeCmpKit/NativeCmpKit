@@ -72,6 +72,7 @@ gradle.beforeProject { project ->
                     task.targetName = 'iosSimulatorArm64'
                     task.filter.includeTestsMatching('io.github.apdelrahman1911.nativecmpkit.camerapicker.IosCameraThreadingTest')
                     task.filter.includeTestsMatching('io.github.apdelrahman1911.nativecmpkit.camerapicker.IosCameraOutputTest')
+                    task.filter.includeTestsMatching('io.github.apdelrahman1911.nativecmpkit.camerapicker.IosCameraAuthorizationAndBoundaryTest')
                     task.ignoreFailures = false
                     task.ignoreRunFailures = false
                     task.binaryResultsDirectory.set(project.layout.buildDirectory.dir('test-results/cameraApplicationTest/binary'))

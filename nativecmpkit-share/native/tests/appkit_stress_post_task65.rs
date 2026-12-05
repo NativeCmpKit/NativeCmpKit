@@ -211,13 +211,22 @@ mod appkit {
         }
     }
 
+    fn ensure_regular_app(app: &NSApplication) {
+        let regular = NSApplicationActivationPolicy::Regular;
+        if app.activationPolicy() != regular {
+            assert!(app.setActivationPolicy(regular));
+        }
+        assert_eq!(app.activationPolicy(), regular);
+        static LAUNCHED: std::sync::Once = std::sync::Once::new();
+        LAUNCHED.call_once(|| app.finishLaunching());
+    }
+
     // These failure paths must run without cancellation masking the missing parent.
     // Keep the historical lifecycle harness byte-for-byte; this is the current stress runner.
     pub(crate) fn no_key_window() {
         let main = MainThreadMarker::new().expect("AppKit failure stress requires process main");
         let app = NSApplication::sharedApplication(main);
-        assert!(app.setActivationPolicy(NSApplicationActivationPolicy::Regular));
-        app.finishLaunching();
+        ensure_regular_app(&app);
         assert!(macos::is_supported(), "Unsupported AppKit cannot prove parent failures");
         assert!(app.keyWindow().is_none(), "Expected a process with no key window");
         for _ in 0..32 {
@@ -243,8 +252,7 @@ mod appkit {
             };
             unsafe { window.setReleasedWhenClosed(false) };
             let witness = Weak::from_retained(&window);
-            assert!(app.setActivationPolicy(NSApplicationActivationPolicy::Regular));
-            app.finishLaunching();
+            ensure_regular_app(&app);
             window.makeKeyAndOrderFront(None);
             #[allow(deprecated)]
             app.activateIgnoringOtherApps(true);
@@ -305,8 +313,7 @@ mod appkit {
     pub(crate) fn stress_live_picker() {
         let main = MainThreadMarker::new().expect("AppKit stress requires process main");
         let app = NSApplication::sharedApplication(main);
-        assert!(app.setActivationPolicy(NSApplicationActivationPolicy::Regular));
-        app.finishLaunching();
+        ensure_regular_app(&app);
         // This additional case needs an interactive desktop that grants an
         // owned key window. It opens no user-selected service or recipient.
         assert!(
