@@ -2,6 +2,13 @@
 package io.github.apdelrahman1911.nativecmpkit.picker
 
 import io.github.apdelrahman1911.nativecmpkit.picker.platform.PlatformFilePicker
+import io.github.apdelrahman1911.nativecmpkit.picker.platform.withPickerParent
+import io.github.apdelrahman1911.nativecmpkit.picker.platform.withNativePicker
+import io.github.apdelrahman1911.nativecmpkit.picker.internal.jodd.net.MimeTypes
+import kotlinx.coroutines.Dispatchers
+import java.awt.Toolkit
+import javax.swing.JFrame
+import javax.swing.SwingUtilities
 import java.io.File
 import java.nio.file.Files
 import java.util.UUID
@@ -24,6 +31,55 @@ import kotlin.test.assertTrue
  * Exact Linux-only cases are N/A on other desktop OS families, never passed there.
  */
 class NativeLinuxPortalFunctionalityTest {
+    @Test fun parentedPortalModernAndRegisteredCustomFiltersExcludeOtherVisibleFiles() = runBlocking {
+        requirePortal()
+        // XToolkit on a Wayland desktop is XWayland evidence, never an xdg-foreign export.
+        assertEquals("sun.awt.X11.XToolkit", Toolkit.getDefaultToolkit().javaClass.name)
+        println("NATIVECMPKIT_PICKER_BACKEND toolkit=${Toolkit.getDefaultToolkit().javaClass.name} " +
+            "session=${System.getenv("XDG_SESSION_TYPE")} wayland=${System.getenv("WAYLAND_DISPLAY")} " +
+            "display=${System.getenv("DISPLAY")} parent=x11 peerLifetime=admission-through-result")
+        val root = Files.createTempDirectory("nck-portal-filters-").toFile()
+        val expected = listOf("webp", "avif", "heic", "heif", "svg", "nckcustom").map {
+            File(root, "selected.$it").apply { writeText("Synthetic extension-filter fixture: $it") }
+        }
+        val rejected = File(root, "must-not-be-visible.txt").apply { writeText("Not an image") }
+        MimeTypes.registerMimeType("nckcustom", "application/x-nativecmpkit-portal-custom")
+        val type = FilePickerFileType.Custom(listOf("image/webp", "image/avif", "image/heic", "image/heif",
+            "image/svg+xml", "application/x-nativecmpkit-portal-custom"))
+        var frame: JFrame? = null
+        try {
+            SwingUtilities.invokeAndWait {
+                frame = JFrame(title()).apply { setSize(240, 160); isVisible = true }
+            }
+            val selectedTitle = title()
+            val selected = dialog(selectedTitle, {
+                withPickerParent(checkNotNull(frame)) { binding ->
+                    withContext(Dispatchers.IO) {
+                        withNativePicker(binding,
+                            create = { PlatformFilePicker.createFilePickerHandle(root.path, type,
+                                FilePickerSelectionMode.Multiple(), selectedTitle) },
+                            destroy = PlatformFilePicker::destroyDialog,
+                            standalone = { error("This must exercise parent/linux.rs") },
+                            parented = { paths -> paths.map(::File) })
+                    }
+                }
+            }) {
+                focus(it)
+                // Select every visible row in the real GTK chooser. Supplying exact file paths
+                // would bypass the listing filter on some portals and prove no exclusion.
+                ownedXdotool("key", "--window", "$it", "--clearmodifiers", "ctrl+a")
+                ownedXdotool("key", "--window", "$it", "--clearmodifiers", "Return")
+            }
+            assertEquals(expected.map { it.canonicalFile }.toSet(), selected.map { it.canonicalFile }.toSet())
+            assertEquals(expected.size, selected.size)
+            assertTrue(rejected.canonicalFile !in selected.map { it.canonicalFile })
+            assertEquals("Not an image", rejected.readText())
+        } finally {
+            SwingUtilities.invokeAndWait { frame?.dispose() }
+            assertTrue(root.deleteRecursively())
+        }
+    }
+
     @Test fun singleAndMultipleOpenReturnExactRealFilesWithoutChangingTheirBytes() = runBlocking {
         requirePortal()
         val root = Files.createTempDirectory("nck-portal-open-").toFile()

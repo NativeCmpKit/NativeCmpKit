@@ -100,27 +100,51 @@ class NativeShareApplicationHostTest {
     }
 
     @Test fun failedAssertionPreservesCauseAndReleasesRealCompositionAndPresenter() {
+        println("NATIVECMPKIT_SHARE_HOST_FAILURE_PROBE phase=begin")
         val prior = onApplicationMain { requireNotNull(requireOwnedApplicationWindow().rootViewController) }
         var disposals = 0
         lateinit var parent: UIViewController
+        val expected = OwnedHostProbeFailure()
+        lateinit var native: OwnedNativePresentation
         val failure = assertFailsWith<OwnedHostProbeFailure> {
             runApplicationUiTest {
                 setContent {
                     parent = LocalUIViewController.current
-                    DisposableEffect(Unit) { onDispose { disposals++ } }
+                    DisposableEffect(Unit) { onDispose { assertTrue(NSThread.isMainThread); disposals++ } }
                 }
                 runOnIdle {
                     val alert = UIAlertController.alertControllerWithTitle("Owned library fixture", null, UIAlertControllerStyleAlert)
                     alert.addAction(UIAlertAction.actionWithTitle("Close", UIAlertActionStyleDefault) {})
-                    val native = retainOwnedNativePresentation(alert)
-                    parent.presentViewController(alert, animated = false, completion = native::presentationCompleted)
+                    assertTrue(NSThread.isMainThread)
+                    native = retainOwnedNativePresentation(alert)
+                    parent.presentViewController(alert, animated = false, completion = {
+                        assertTrue(NSThread.isMainThread)
+                        native.presentationCompleted()
+                        println("NATIVECMPKIT_SHARE_HOST_FAILURE_PROBE phase=actual-presentation-completion")
+                    })
                 }
-                waitForNative { parent.presentedViewController is UIAlertController }
-                throw OwnedHostProbeFailure()
+                // UIKit sets presentedViewController before its completion callback. An
+                // attachment-only predicate can throw during the real transition, then
+                // obscure the probe with a teardown refusal. Wait on the exact lease.
+                waitForNative {
+                    assertTrue(NSThread.isMainThread)
+                    native.presentationAcknowledged && !native.controller.isBeingPresented() &&
+                        sameNativeObject(parent.presentedViewController, native.controller) &&
+                        sameNativeObject(native.controller.view.window, requireOwnedApplicationWindow())
+                }
+                println("NATIVECMPKIT_SHARE_HOST_FAILURE_PROBE phase=throw-original")
+                throw expected
             }
         }
-        assertTrue(failure.suppressedExceptions.isEmpty(), "Cleanup must not be silently hidden behind the primary assertion")
+        println("NATIVECMPKIT_SHARE_HOST_FAILURE_PROBE phase=caught-after-host-close")
+        assertSame(expected, failure, "The owning Worker must receive the original failure")
+        assertTrue(failure.suppressedExceptions.isEmpty(),
+            "Cleanup must not be silently hidden behind the primary assertion: ${failure.suppressedExceptions}")
         onApplicationMain {
+            assertTrue(NSThread.isMainThread)
+            assertTrue(native.presentationAcknowledged)
+            assertTrue(native.dismissalAcknowledged, "Actual UIKit dismissal callback must precede release")
+            assertNull(native.controller.view.window)
             assertEquals(1, disposals)
             assertNull(parent.presentedViewController)
             assertNull(parent.view.window)
@@ -128,6 +152,7 @@ class NativeShareApplicationHostTest {
         }
         // A failed fixture cannot poison the next native presentation lease.
         runApplicationUiTest { setContent { }; runOnIdle { requireOwnedApplicationWindow() } }
+        println("NATIVECMPKIT_SHARE_HOST_FAILURE_PROBE phase=fresh-host-verified")
     }
 
     private class OwnedHostProbeFailure : IllegalStateException("Intentional caught host-cleanup fixture")

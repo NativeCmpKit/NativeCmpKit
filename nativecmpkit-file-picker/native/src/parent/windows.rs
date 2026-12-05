@@ -458,13 +458,7 @@ fn show_on_owner(parent: &Arc<Parent>, config: &DialogConfig, guard: &Arc<Reques
         }
         if !config.extensions.is_empty() {
             let name = wide("Selected types")?;
-            let patterns = config
-                .extensions
-                .iter()
-                .map(|ext| format!("*.{ext}"))
-                .collect::<Vec<_>>()
-                .join(";");
-            let patterns = wide(&patterns)?;
+            let patterns = crate::filters::windows_spec(&config.extensions);
             let filter = COMDLG_FILTERSPEC {
                 pszName: name.as_ptr(),
                 pszSpec: patterns.as_ptr(),
@@ -535,6 +529,23 @@ unsafe fn item_path(item: Com<IShellItem>) -> Result<PathBuf, ParentError> {
 mod tests {
     use super::*;
     use winapi::shared::winerror::{ERROR_CANCELLED, E_FAIL, HRESULT_FROM_WIN32, S_OK};
+
+    #[test]
+    fn com_filter_spec_keeps_utf16_storage_alive_through_the_call() {
+        let name = wide("Selected types").unwrap();
+        let extensions = ["webp", "avif", "heic", "heif", "svg", "nckcustom"].map(str::to_owned);
+        let patterns = crate::filters::windows_spec(&extensions);
+        let spec = COMDLG_FILTERSPEC {
+            pszName: name.as_ptr(),
+            pszSpec: patterns.as_ptr(),
+        };
+        let actual = unsafe { std::slice::from_raw_parts(spec.pszSpec, patterns.len()) };
+        assert_eq!(actual.last(), Some(&0));
+        assert_eq!(
+            String::from_utf16(&actual[..actual.len() - 1]).unwrap(),
+            "*.webp;*.avif;*.heic;*.heif;*.svg;*.nckcustom"
+        );
+    }
 
     #[test]
     fn validates_hwnd_affinity_before_using_the_handle() {

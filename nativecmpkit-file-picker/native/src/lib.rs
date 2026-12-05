@@ -5,6 +5,7 @@ use jni::JNIEnv;
 use rfd::FileDialog;
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
+mod filters;
 #[cfg(test)]
 mod jni_path_tests;
 mod parent;
@@ -26,19 +27,26 @@ fn jstring_to_string(env: &mut JNIEnv, js: &JString) -> Option<String> {
 }
 
 /// Convert a Java String[] to Vec<String>, properly releasing JNI local references.
-fn jstring_array_to_vec(env: &mut JNIEnv, array: &JObjectArray) -> Vec<String> {
-    let len = env.get_array_length(array).unwrap_or(0);
+fn jstring_array_to_vec(env: &mut JNIEnv, array: &JObjectArray) -> jni::errors::Result<Vec<String>> {
+    let len = env.get_array_length(array)?;
     let mut result = Vec::with_capacity(len as usize);
     for i in 0..len {
-        if let Ok(obj) = env.get_object_array_element(array, i) {
-            let jstr: JString = obj.into();
-            if let Some(s) = jstring_to_string(env, &jstr) {
-                result.push(s);
+        let value = env.with_local_frame(4, |env| -> jni::errors::Result<String> {
+            let object = env.get_object_array_element(array, i)?;
+            if object.is_null() {
+                env.throw_new(
+                    "java/lang/IllegalArgumentException",
+                    "A file extension must not be null",
+                )?;
+                return Err(jni::errors::Error::JavaException);
             }
-            let _ = env.delete_local_ref(jstr);
-        }
+            let string = JString::from(object);
+            let value = env.get_string(&string)?.into();
+            Ok(value)
+        })?;
+        result.push(value);
     }
-    result
+    Ok(result)
 }
 
 /// Convert a Vec of paths to a Java String[], with proper error handling.
@@ -191,6 +199,10 @@ fn register_config(env: &mut JNIEnv, config: DialogConfig) -> jlong {
     if env.exception_check().unwrap_or(true) {
         return 0;
     }
+    if let Err(message) = filters::validate(&config.extensions) {
+        let _ = env.throw_new("java/lang/IllegalArgumentException", message);
+        return 0;
+    }
     match configs().insert(config) {
         Ok(handle) => handle,
         Err(message) => {
@@ -257,7 +269,13 @@ pub extern "system" fn Java_io_github_apdelrahman1911_nativecmpkit_picker_platfo
             extensions: if extensions.is_null() {
                 Vec::new()
             } else {
-                jstring_array_to_vec(env, &extensions)
+                match jstring_array_to_vec(env, &extensions) {
+                    Ok(values) => values,
+                    Err(error) => {
+                        throw_runtime_exception(env, &error.to_string());
+                        return 0;
+                    }
+                }
             },
         };
         register_config(env, config)
