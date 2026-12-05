@@ -12,6 +12,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.runApplicationUiTest
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.onApplicationMain
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.nativeXcuiInput
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.requireOwnedApplicationWindow
 import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.unit.dp
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.waitForNative
@@ -23,6 +25,55 @@ import kotlin.test.*
 class NativeDropDownLifecycleTest {
     private fun UIView.menuButtons(): List<DropDownMenuButton> = if (this is DropDownMenuButton) listOf(this)
         else subviews.filterIsInstance<UIView>().flatMap { it.menuButtons() }
+
+    @Test fun nativeItemCallbackCanSetExpandedFalseWithoutDuplicateDismissal() = runApplicationUiTest {
+        val window = runOnIdle { requireOwnedApplicationWindow() }
+        var expanded by mutableStateOf(true)
+        var selected = 0
+        var dismissals = 0
+        setContent {
+            Box(Modifier.offset(32.dp, 90.dp).size(160.dp, 44.dp)) {
+                AdaptiveDropDown(expanded, { dismissals++; expanded = false },
+                    iosItems = listOf(AdaptiveDropDownItem("Select owned item", onClick = {
+                        selected++
+                        expanded = false
+                    }))) {}
+            }
+        }
+        val root = runOnIdle { checkNotNull(window.rootViewController).view }
+        waitForNative { root.menuButtons().singleOrNull()?.isMenuPresented == true }
+        val button = runOnIdle { root.menuButtons().single() }
+        val scene = runOnIdle { assertNotNull(window.windowScene) }
+        fun UIView.labels(): List<UILabel> = when {
+            hidden || alpha <= 0.0 -> emptyList()
+            this is UILabel && text == "Select owned item" -> listOf(this)
+            else -> subviews.filterIsInstance<UIView>().flatMap { it.labels() }
+        }
+        fun target() = scene.windows.filterIsInstance<UIWindow>().filter { !it.hidden }
+            .flatMap { it.labels() }.singleOrNull()
+        waitForNative { target() != null }
+        val point = runOnIdle {
+            val label = assertNotNull(target())
+            val sourceWindow = assertNotNull(label.window)
+            val rect = sourceWindow.convertRect(label.convertRect(label.bounds, toView = sourceWindow), toWindow = window)
+            val (width, height) = window.bounds.useContents { size.width to size.height }
+            rect.useContents {
+                mapOf("x" to (origin.x + size.width / 2) / width, "y" to (origin.y + size.height / 2) / height)
+            }.also { assertTrue(it.values.all { coordinate -> coordinate in 0.01..0.99 }) }
+        }
+        nativeXcuiInput("tap", mapOf("case" to "nativeItemCallbackCanSetExpandedFalseWithoutDuplicateDismissal") + point)
+        waitForNative { selected == 1 && !expanded && !button.isMenuPresented }
+        runOnIdle {
+            assertEquals(1, selected)
+            // Programmatic closure from the item callback must not notify onDismissRequest.
+            assertEquals(0, dismissals)
+            expanded = true
+        }
+        waitForNative { button.isMenuPresented }
+        runOnIdle { expanded = false }
+        waitForNative { !button.isMenuPresented }
+        runOnIdle { assertEquals(1, selected); assertEquals(0, dismissals) }
+    }
 
     @Test fun expandedStateControlsActualMenuAndDismissalIsNotReportedAtOpen() = runApplicationUiTest {
         var expanded by mutableStateOf(false)

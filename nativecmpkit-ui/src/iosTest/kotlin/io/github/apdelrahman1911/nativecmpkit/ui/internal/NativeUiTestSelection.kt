@@ -32,13 +32,8 @@ private val ownedApplicationCases = listOf(
     "InteractiveHighlightResourceLifecycleTest",
     "LiquidButtonConstructionTraceTest",
     "LiquidGlassControlTest.nativeAccessibilityActionsAndTargetsAtAccessibilityTextSize",
-    // These policy cases (including light/dark and changing backdrop) run on BOTH
-    // pre-26 and 26+; they exercise the library controls, not only the OS glass branch.
-    "LiquidGlassAccessibilityPolicyTest.scrollingBackdropCannotChangeReducedTransparencySurfaces",
-    "LiquidGlassAccessibilityPolicyTest.hundredNormalButtonsKeepOptionalShaderAllocationAtZero",
-    "LiquidGlassAccessibilityPolicyTest.realHighlightUsesShaderOnlyInNormalModeAndSnapsWithoutMotion",
-    "LiquidGlassAccessibilityPolicyTest.reducedMotionButtonKeepsGeometryStillAndRespondsToPress",
-    "LiquidGlassAccessibilityPolicyTest.reducedTransparencyUsesOpaqueThemedSurfacesAndNeverSamplesTheBackdrop",
+    // All six policy cases run together in the application, including observer custody.
+    "LiquidGlassAccessibilityPolicyTest",
     "NativeAlertImportantRegressionTest",
     "NativeAlertLifecycleTest",
     "NativeBarOwnershipTest.nestedScaffoldSwitchesBetweenDifferentBarsAndNoBars",
@@ -76,22 +71,28 @@ internal fun selectOwnedApplicationTests(args: Array<String>): Array<String> {
     val device = UIDevice.currentDevice
     val environment = NSProcessInfo.processInfo.environment
     val hasNativeInput = environment["NATIVECMPKIT_NATIVE_INPUT_TOKEN"] != null
+    // The full profile's input runner is scoped to dropdown taps. Do not admit
+    // unrelated modal/action-sheet cases just because its credential exists.
+    val dropdownOnlyInput = environment["NATIVECMPKIT_NATIVE_INPUT_SCOPE"] == "dropdown"
+    val hasModalInput = hasNativeInput && !dropdownOnlyInput
     val hasScene = requireOwnedApplicationWindow().windowScene != null
     val excluded = buildList {
         val inactiveBranch = if (major >= 26) "pre26" else "ios26"
         add("AdaptiveControlCustomizationMatrixTest.${inactiveBranch}*")
         add("AdaptiveSliderNativeMatrixTest.${inactiveBranch}*")
         add("AdaptiveToolbarFallbackNativeTest.${inactiveBranch}*")
-        if (major < 26) add("ExpandableFABViewportTest")
         if (major < 26 || !hasScene) add(toolbarGeometry)
         val supportsNativeMenu = supportsProgrammaticNativeMenu(device.systemVersion)
         if (!supportsNativeMenu) add("NativeDropDownLifecycleTest")
+        if (!hasNativeInput || !hasScene) {
+            add("NativeDropDownLifecycleTest.nativeItemCallbackCanSetExpandedFalseWithoutDuplicateDismissal")
+        }
         if (!supportsNativeMenu || !hasNativeInput) {
             add("NativeDropDownOutsideInputTest")
         } else if (!hasScene) {
             add("NativeDropDownOutsideInputTest.selectingAfterOutsideDismissalAndRapidReopenDeliversCallbacksInOrder")
         }
-        if (!hasNativeInput) {
+        if (!hasModalInput) {
             add("NativeAlertImportantRegressionTest")
             add("NativeModalXcuiBatchTest")
             if (device.userInterfaceIdiom == UIUserInterfaceIdiomPhone) add(actionSheet)

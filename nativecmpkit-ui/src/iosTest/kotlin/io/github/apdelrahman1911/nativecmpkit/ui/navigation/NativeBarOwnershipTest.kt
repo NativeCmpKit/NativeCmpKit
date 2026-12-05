@@ -70,7 +70,13 @@ class NativeBarOwnershipTest {
                 ) { screen ->
                     AdaptiveScaffold(
                         contentWindowInsets = insets,
-                        topBar = { AdaptiveTopBar(title = {}, windowInsets = insets, iosTitle = "Interactive $screen") },
+                        topBar = {
+                            AdaptiveTopBar(title = {}, windowInsets = insets, iosTitle = "Interactive $screen",
+                                iosTrailingItems = listOf(UIKitUIBarButtonItem(
+                                    image = UIKitImage.SystemName("house"),
+                                    accessibilityLabel = "Interactive action $screen",
+                                )))
+                        },
                         bottomBar = {
                             if (screen == 0) AdaptiveNavigationBar(windowInsets = insets,
                                 iosItems = listOf(UIKitUITabBarItem("Interactive tab 0")), content = {})
@@ -80,12 +86,26 @@ class NativeBarOwnershipTest {
             }
         }
         fun labels() = visibleNativeAccessibilityElements(root).mapNotNull { it.accessibilityLabel }
-        waitForNative { root.descendantBars().size == 2 && "Interactive 0" in labels() }
+        // generation=2 in the failed receipt is BEFORE the first seek command:
+        // it was the initial hierarchy/title-label predicate, not interactive cancellation.
+        // UIKit owns title accessibility (including grouping); use the explicitly
+        // labeled native action as the stable ownership witness on iOS 26 too.
+        fun awaitBars(phase: String, predicate: () -> Boolean) {
+            try { awaitMain("bar ownership: $phase", predicate) } catch (failure: Throwable) {
+                val detail = io.github.apdelrahman1911.nativecmpkit.ui.internal.onApplicationMain {
+                    "bars=${root.descendantBars().size} labels=${labels()} commands=$completedCommands " +
+                        "state=${state.currentState}->${state.targetState} fraction=${state.fraction}"
+                }
+                throw IllegalStateException("$phase: $detail", failure)
+            }
+        }
+        awaitBars("initial attached hierarchy") { root.descendantBars().size == 2 }
+        awaitBars("initial exported action") { "Interactive action 0" in labels() }
         val original = runOnIdle { root.descendantBars() }
         fun seek(progress: Float) {
             val expected = completedCommands + 1
             runOnIdle { scope.launch { state.seekTo(progress, 1); completedCommands++ } }
-            waitForNative {
+            awaitBars("seek $progress") {
                 completedCommands == expected && root.descendantBars().filterIsInstance<UINavigationBar>().size == 2 &&
                     root.descendantBars().filterIsInstance<UINavigationBar>().all { bar ->
                         val x = bar.convertRect(bar.bounds, toView = root).useContents { origin.x }
@@ -103,9 +123,9 @@ class NativeBarOwnershipTest {
             root.descendantBars().filterIsInstance<UINavigationBar>().single { it.topItem?.title == "Interactive 1" }
         }
         runOnIdle { scope.launch { state.snapTo(0); completedCommands++ } }
-        waitForNative {
+        awaitBars("cancel to original") {
             abandoned.window == null && root.descendantBars().size == 2 &&
-                "Interactive 0" in labels() && "Interactive 1" !in labels()
+                "Interactive action 0" in labels() && "Interactive action 1" !in labels()
         }
         runOnIdle {
             assertTrue(original.all { old -> root.descendantBars().any { sameNativeObject(it, old) } })
@@ -115,9 +135,9 @@ class NativeBarOwnershipTest {
         seek(.4f)
         seek(.8f)
         runOnIdle { scope.launch { state.animateTo(1, animationSpec = tween(200)); completedCommands++ } }
-        waitForNative {
+        awaitBars("complete to destination") {
             state.currentState == 1 && root.descendantBars().size == 1 && original.all { it.window == null } &&
-                "Interactive 1" in labels() && "Interactive 0" !in labels() && "Interactive tab 0" !in labels()
+                "Interactive action 1" in labels() && "Interactive action 0" !in labels() && "Interactive tab 0" !in labels()
         }
         runOnIdle {
             assertTrue(original.none { it.isDescendantOfView(root) })
@@ -483,6 +503,24 @@ class NativeBarOwnershipTest {
         host.onMeasuredHeight = { heights += it }
         host.layoutIfNeeded()
         assertEquals(listOf(44.0), heights)
+    }
+
+    @Test
+    fun synchronousMeasurementResizeUpdatesChildInTheSameLayoutPass() = runNativeUiTest {
+        val bar = ControlledBarView().apply { preferredHeight = 54.0 }
+        val parent = UIView(frame = CGRectMake(0.0, 0.0, 280.0, 100.0))
+        val host = NativeBarHost(bar)
+        var callbacks = 0
+        host.setFrame(CGRectMake(0.0, 0.0, 280.0, 1.0))
+        host.onMeasuredHeight = { height ->
+            callbacks++
+            host.setFrame(CGRectMake(0.0, 0.0, 280.0, height))
+        }
+        parent.addSubview(host)
+        host.layoutIfNeeded()
+        assertEquals(54.0, bar.bounds.useContents { size.height })
+        repeat(64) { host.layoutIfNeeded() }
+        assertEquals(1, callbacks)
     }
 
     /** Deterministic sizing for exercising the host's layout contract; it is a real UIView. */

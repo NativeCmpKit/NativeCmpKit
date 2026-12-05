@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import plistlib
+import re
 import shutil
 import struct
 import subprocess
@@ -18,6 +19,7 @@ import unittest
 import uuid
 from unittest.mock import patch
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ios_ui_application as a
 
 DEVICE = "11111111-1111-1111-1111-111111111111"
@@ -46,6 +48,60 @@ def macho(platform=7, cpu=0x0100000C, kind=2, with_uuid=True):
     command = struct.pack("<6I", 0x32, 24, platform, 15 << 16, 26 << 16, 0)
     identity = struct.pack("<2I", 0x1B, 24) + uuid.UUID(EXECUTABLE_UUID).bytes if with_uuid else b""
     return struct.pack("<8I", 0xFEEDFACF, cpu, 0, kind, 2 if with_uuid else 1, len(command + identity), 0, 0) + command + identity
+
+
+class SelectionRegressionTests(unittest.TestCase):
+    root = Path(__file__).resolve().parents[2]
+    native = root / "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui"
+
+    def test_pre26_admits_all_attached_fab_and_time_picker_cases(self):
+        focus = "ui-native-adaptive-pre26"
+        self.assertTrue(a.lt.ui_related.validate_sources(self.root, focus))
+        groups = a.lt.ui_related.focus_spec(focus)["groups"]
+        wanted = {"ExpandableFABManagerTest": 13, "ExpandableFABViewportTest": 1,
+                  "NativeTimePickerFormatTest": 5, "NativeTimePickerTest": 2}
+        for name, count in wanted.items():
+            group, = [g for g in groups if g["classname"].endswith("." + name)]
+            self.assertEqual(count, len(group["methods"]))
+            self.assertEqual(group["declared_methods"], group["methods"])
+        self.assertEqual(25, len(a.lt.ui_related.selectors(focus)))
+        selection = (self.native / "internal/NativeUiTestSelection.kt").read_text()
+        self.assertNotIn('if (major < 26) add("ExpandableFABViewportTest")', selection)
+
+    def test_all_six_policy_cases_belong_to_the_full_application(self):
+        source = (self.native / "utils/LiquidGlassAccessibilityPolicyTest.kt").read_text()
+        self.assertEqual(6, len(re.findall(r"@Test\s+fun\s+", source)))
+        self.assertNotRegex(source, r"@(Ignore|Disabled)\b")
+        selection = (self.native / "internal/NativeUiTestSelection.kt").read_text()
+        self.assertIn('"LiquidGlassAccessibilityPolicyTest",', selection)
+        self.assertNotIn('add("LiquidGlassAccessibilityPolicyTest', selection)
+        self.assertIsNone(a.application_test_focus(list(a.TEST_ARGUMENTS)))
+
+    def test_full_scene_exports_the_registered_delegate(self):
+        configuration, = a.full_ui_scene_information()["UIApplicationSceneManifest"][
+            "UISceneConfigurations"]["UIWindowSceneSessionRoleApplication"]
+        source = (self.native / "internal/NativeFullUiScene.kt").read_text()
+        self.assertIn('@ExportObjCClass(name = "' + configuration["UISceneDelegateClassName"] + '")', source)
+        self.assertIn("connectOwnedPopoverGeometryScene(windowScene)", source)
+        self.assertIn("activateOwnedPopoverGeometryScene", source)
+
+    def test_full_input_reuses_transport_with_only_declared_dropdown_cases(self):
+        with patch("native_ui_input.InputDriver") as factory:
+            driver = a.full_ui_input_driver(self.root, DEVICE, "bundle", "token", object(), "signed", "plist")
+            self.assertEqual(a.FULL_UI_DROPDOWN_METHODS, driver.methods)
+            self.assertEqual(list(a.FULL_UI_DROPDOWN_METHODS), driver.receipt.__setitem__.call_args_list[-1].args[1])
+        sources = "\n".join((self.native / ("dropdown/" + name + ".kt")).read_text()
+                            for name in ("NativeDropDownOutsideInputTest", "NativeDropDownLifecycleTest"))
+        for method in a.FULL_UI_DROPDOWN_METHODS:
+            self.assertRegex(sources, r"@Test\s+fun\s+" + method + r"\(")
+
+    def test_full_input_receipt_cannot_omit_its_scope_or_required_methods(self):
+        for receipt in (None, {}, {"focus": "full-ui-dropdown-input", "required_methods": []}):
+            self.assertFalse(a.validate_full_ui_input_receipt(receipt, self.root))
+        receipt = {"focus": "full-ui-dropdown-input", "required_methods": list(a.FULL_UI_DROPDOWN_METHODS)}
+        with patch("native_ui_input.validate_receipt", return_value=False) as validator:
+            self.assertFalse(a.validate_full_ui_input_receipt(receipt, self.root))
+            self.assertEqual(a.FULL_UI_DROPDOWN_METHODS, validator.call_args.args[2])
 
 
 class LinkedIdentityTests(unittest.TestCase):
@@ -276,25 +332,30 @@ class OwnedApplicationTests(unittest.TestCase):
         if "uninstall" in argv: shutil.rmtree(self.installed)
         return subprocess.CompletedProcess(argv, 0, b"", b"")
 
-    def launch(self, argv, protocol, *, timeout):
+    def launch(self, argv, protocol, *, timeout, environment=None):
         self.assertEqual(self.expected_timeout, timeout)
         self.observed_timeouts.append(timeout)
         self.commands.append(argv)
+        self.launch_environment = environment
         for line in complete_lines(): protocol.feed(line)
         return {"process_exit": 0, **protocol.finish(0)}
 
-    def fixture_run(self, control=None, contexts=None, launch=None, arguments=None, image_diagnostics=None):
+    def fixture_run(self, control=None, contexts=None, launch=None, arguments=None, image_diagnostics=None, profile_environment=None):
         with patch.object(a.runtime, "capture", side_effect=contexts or [self.before, self.before]), \
                 patch.object(a, "execute_control", side_effect=control or self.control), \
                 patch.object(a, "forward_application", side_effect=launch or self.launch), \
                 patch("apple_image_profile.ImageProfileDriver") as profile, \
+                patch.object(a, "full_ui_input_driver") as full_input, \
+                patch.object(a, "validate_full_ui_input_receipt", return_value=True), \
                 patch.object(a.shutil, "disk_usage", return_value=SimpleNamespace(free=10 * 1024**3)):
             # Explicit synthetic capacity isolates these ownership contracts from
             # the host's shared /tmp reserve. The production reserve is tested
             # independently below; no real app/build is staged by these fixtures.
             # These old transport-only fixtures do not execute a native profile
             # case. Isolate the new optional boundary, not its real assertions.
-            profile.return_value.prepare.return_value = None
+            full_input.return_value.prepare.return_value = {"SIMCTL_CHILD_NATIVECMPKIT_NATIVE_INPUT_TOKEN": "synthetic"}
+            full_input.return_value.receipt = {"verified": True, "operations": []}
+            profile.return_value.prepare.return_value = profile_environment
             profile.return_value.receipt = {"owned_ack_removed": True, "owned_readiness_removed": True, "owned_private_tree_removed": True,
                                             "supported": False, "profile_passed": False}
             return a.run(self.binary.relative_to(self.root).as_posix(), arguments or list(a.TEST_ARGUMENTS),
@@ -319,6 +380,17 @@ class OwnedApplicationTests(unittest.TestCase):
         self.assertFalse(result["packages_published"])
         self.assertEqual(self.binary.read_bytes(), macho())
         self.assertEqual({DEVICE}, {cmd[3] for cmd in self.commands if len(cmd) > 3 and cmd[2] in {"install", "uninstall", "terminate", "get_app_container"}})
+
+    def test_full_ui_launch_preserves_scene_and_scoped_input_environment(self):
+        result = self.fixture_run(profile_environment={
+            "SIMCTL_CHILD_NATIVECMPKIT_NATIVE_INPUT_TOKEN": "stale-inherited-value",
+            "SIMCTL_CHILD_NATIVECMPKIT_IMAGE_PROFILE_ACK": "synthetic-profile"})
+        self.assertTrue(result["transport_passed"])
+        self.assertEqual("1", self.launch_environment["SIMCTL_CHILD_NATIVECMPKIT_OWNED_POPOVER_GEOMETRY"])
+        self.assertEqual("dropdown", self.launch_environment["SIMCTL_CHILD_NATIVECMPKIT_NATIVE_INPUT_SCOPE"])
+        self.assertEqual("synthetic", self.launch_environment["SIMCTL_CHILD_NATIVECMPKIT_NATIVE_INPUT_TOKEN"])
+        self.assertEqual("synthetic-profile", self.launch_environment["SIMCTL_CHILD_NATIVECMPKIT_IMAGE_PROFILE_ACK"])
+        self.assertTrue(result["native_xctest_input"]["verified"])
 
     def test_finite_debug_recovery_signs_before_install_and_retains_owned_lifecycle(self):
         focus = a.lt.IOS_IMAGE_PROFILE_RECOVERY_FOCUS
@@ -363,7 +435,7 @@ class OwnedApplicationTests(unittest.TestCase):
         self.assertFalse(any(self.root.rglob("owned-image-profile-debug.entitlements.plist")))
 
     def failed_profile_launch(self, *, pid=None, active=False, reason="nonzero-console-exit"):
-        def launch(argv, protocol, *, timeout):
+        def launch(argv, protocol, *, timeout, environment=None):
             self.commands.append(argv)
             protocol.observed_launch_pid = pid
             if active:
@@ -532,8 +604,8 @@ class OwnedApplicationTests(unittest.TestCase):
         self.assertFalse(any("launch" in cmd for cmd in self.commands))
 
     def test_changed_installed_bytes_are_not_treated_as_owned_cleanup(self):
-        def launch(argv, protocol, *, timeout):
-            result = self.launch(argv, protocol, timeout=timeout)
+        def launch(argv, protocol, *, timeout, environment=None):
+            result = self.launch(argv, protocol, timeout=timeout, environment=environment)
             (self.installed / a.APP_EXECUTABLE).write_bytes(b"foreign replacement")
             return result
         result = self.fixture_run(launch=launch)
@@ -550,7 +622,7 @@ class OwnedApplicationTests(unittest.TestCase):
         self.assertTrue(result["cleanup"]["owned_app_absence_verified"])
 
     def test_crash_timeout_and_transport_error_still_clean_only_the_owned_app(self):
-        def launch(argv, protocol, *, timeout): raise TimeoutError("synthetic transport hang")
+        def launch(argv, protocol, *, timeout, environment=None): raise TimeoutError("synthetic transport hang")
         result = self.fixture_run(contexts=[self.before], launch=launch)
         self.assertFalse(result["transport_passed"])
         self.assertEqual("TimeoutError", result["error"]["type"])
@@ -558,7 +630,7 @@ class OwnedApplicationTests(unittest.TestCase):
 
     def test_failed_transport_retains_partial_finished_cases_and_owner_bound_diagnostics(self):
         bundle = None
-        def launch(argv, protocol, *, timeout):
+        def launch(argv, protocol, *, timeout, environment=None):
             nonlocal bundle
             bundle = next(x for x in argv if x.startswith("io.github.apdelrahman1911.nativecmpkit.verification.ui."))
             protocol.feed(bundle + ": 321")
@@ -582,7 +654,7 @@ class OwnedApplicationTests(unittest.TestCase):
         self.assertNotIn("synthetic private crash body", json.dumps(result))
 
     def test_missing_diagnostics_never_turn_failure_or_an_unfinished_case_into_a_pass(self):
-        def launch(argv, protocol, *, timeout):
+        def launch(argv, protocol, *, timeout, environment=None):
             for line in complete_lines()[:3]: protocol.feed(line)
             protocol.transport_observation = {"started_at_utc": "2026-10-27T13:00:00+00:00",
                 "finished_at_utc": "2026-10-27T13:01:00+00:00", "console_process_exit": 1}
@@ -595,7 +667,7 @@ class OwnedApplicationTests(unittest.TestCase):
         self.assertTrue(result["cleanup"]["owned_app_absence_verified"])
 
     def test_diagnostic_exception_never_prevents_owned_app_cleanup_or_exports_private_body(self):
-        def launch(argv, protocol, *, timeout):
+        def launch(argv, protocol, *, timeout, environment=None):
             protocol.transport_observation = {"started_at_utc": "2026-10-27T13:00:00+00:00",
                 "finished_at_utc": "2026-10-27T13:01:00+00:00", "console_process_exit": 1}
             raise ValueError("synthetic transport crash")
@@ -627,7 +699,7 @@ class OwnedApplicationTests(unittest.TestCase):
         self.assertTrue(result["cleanup"]["owned_local_bundle_removed"])
 
     def test_startup_failure_receipt_retains_only_booleans_and_owned_cleanup(self):
-        def launch(argv, protocol, *, timeout): protocol.feed(STARTUP_TIMEOUT)
+        def launch(argv, protocol, *, timeout, environment=None): protocol.feed(STARTUP_TIMEOUT)
         result = self.fixture_run(contexts=[self.before], launch=launch)
         self.assertFalse(result["transport_passed"])
         self.assertIsNone(result["application_protocol"])

@@ -10,10 +10,12 @@ import androidx.compose.ui.graphics.Color
  * colors will be used. Only properties explicitly set by the caller are applied.
  *
  * @param selectedItemColor The tint color for selected tab bar items (icon + label).
- *   Uses the selected item appearance on iOS before 26 and the bar tint on iOS 26+.
+ *   Sets both the selected item appearance and the bar tint on every supported iOS version.
  * @param unselectedItemColor The color for unselected tab bar items (icon + label).
- *   Uses the normal item appearance on iOS before 26.
- *   The iOS 26+ Liquid Glass appearance uses its system unselected tint even when UIKit stores this value.
+ *   Sets both the normal item appearance (all three layouts) and unselectedItemTintColor.
+ *   Some iOS 26 Liquid Glass runtimes retain these values but render unselected icons/labels
+ *   with system contrast colors. Setting a value does not guarantee that those renderers honor it;
+ *   the library does not replace UIKit's labels or alter private tab-bar views to force a color.
  * @param isTranslucent Whether the tab bar is translucent.
  * @param titleTypography The title font supplied to UIKit for selected and unselected labels.
  *   Null keeps the native font. On iOS 26+, Liquid Glass controls final rendering.

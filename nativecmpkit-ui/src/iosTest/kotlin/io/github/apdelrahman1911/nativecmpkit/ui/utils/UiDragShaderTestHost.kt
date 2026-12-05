@@ -19,6 +19,7 @@ import io.github.apdelrahman1911.nativecmpkit.ui.internal.requireOwnedApplicatio
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlin.time.Duration.Companion.seconds
 
 /** Wrong/spawned/non-application hosts fail rather than silently replacing native coverage. */
 internal fun requireUiDragShaderApplication() {
@@ -30,7 +31,7 @@ internal fun requireUiDragShaderApplication() {
  * never uses Skiko's off-main NSRunLoop.runMode path for individual scene operations.
  */
 internal fun runUiDragShaderTest(block: suspend ComposeUiTest.() -> Unit) = onApplicationMain {
-    runComposeUiTest(block = block)
+    runComposeUiTest(testTimeout = 10.seconds, block = block)
 }
 
 /** Real composition dispatcher/frame clock, but a caller-owned Job unaffected by node removal.

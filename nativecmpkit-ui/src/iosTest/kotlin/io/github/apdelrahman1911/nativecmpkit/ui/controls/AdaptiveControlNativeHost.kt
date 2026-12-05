@@ -10,7 +10,7 @@ import io.github.apdelrahman1911.nativecmpkit.ui.internal.onApplicationMain
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.requireOwnedApplicationWindow
 import platform.Foundation.NSBundle
 import platform.Foundation.NSProcessInfo
-import io.github.apdelrahman1911.nativecmpkit.ui.internal.runtimeIosMajorVersion
+import platform.UIKit.UIDevice
 import kotlin.test.assertTrue
 
 internal enum class AdaptiveControlBranch(val label: String) {
@@ -19,15 +19,16 @@ internal enum class AdaptiveControlBranch(val label: String) {
 
 /** The wrong runtime is an assertion failure, not ignored/assumed old-OS coverage. */
 internal fun requireAdaptiveControlHost(branch: AdaptiveControlBranch) {
-    onApplicationMain {
+    val version = onApplicationMain {
         requireOwnedApplicationWindow()
         if (branch == AdaptiveControlBranch.Pre26) {
             NSBundle.mainBundle.bundleIdentifier?.let { bundle ->
                 println("NATIVECMPKIT_PRE26_OWNED_PROCESS bundle=$bundle pid=${NSProcessInfo.processInfo.processIdentifier}")
             }
         }
+        UIDevice.currentDevice.systemVersion
     }
-    val major = runtimeIosMajorVersion()
+    val major = version.substringBefore('.').toIntOrNull() ?: 0
     assertTrue(major > 0, "An actual positive iOS major version is required")
     assertTrue(if (branch == AdaptiveControlBranch.Pre26) major < 26 else major >= 26,
         "${branch.label} must execute on its actual iOS runtime; observed major=$major")

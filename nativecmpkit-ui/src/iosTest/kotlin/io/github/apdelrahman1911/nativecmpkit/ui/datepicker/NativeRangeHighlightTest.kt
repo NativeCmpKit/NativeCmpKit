@@ -34,6 +34,7 @@ class NativeRangeHighlightTest {
             "one-year" to DateRangeSelection(utcDay(20454), utcDay(20818)),
             "1900-2100" to DateRangeSelection(utcYearStartMillis(1900), utcYearStartMillis(2101) - 86_400_000L),
         )
+        val measurements = mutableMapOf<String, Triple<Long, Int, Int>>()
         for ((label, selection) in cases) {
             val trace = RangeHighlightWorkTrace()
             Fixture(DateRangeSelection(null, null), TimeZone.UTC, workTrace = trace).use { fixture ->
@@ -65,12 +66,29 @@ class NativeRangeHighlightTest {
                 }
                 val elapsedNs = started.elapsedNow().inWholeNanoseconds
                 assertTrue(elapsedNs in 1 until 5_000_000_000L, "$label elapsedNs=$elapsedNs")
+                measurements[label] = Triple(elapsedNs, trace.dayVisits - visitsBefore,
+                    trace.dateComponentAllocations - allocationsBefore)
                 assertEquals(0, fixture.ownerCalls)
                 println("NATIVECMPKIT_RANGE_WORK range=$label mutations=12 elapsedNs=$elapsedNs " +
                     "dayVisits=${trace.dayVisits - visitsBefore} " +
                     "dateComponentAllocations=${trace.dateComponentAllocations - allocationsBefore} " +
                     "maxVisitsPerMutation=445 maxComponentsPerMutation=712 scope=library-highlight-and-decoration")
             }
+        }
+        // A year and two centuries both cover the entire visible window. Their
+        // work/allocations must match, rather than merely fit a large global cap.
+        val year = measurements.getValue("one-year")
+        val centuries = measurements.getValue("1900-2100")
+        assertEquals(year.second, centuries.second, "Visits scaled with the selected span")
+        assertEquals(year.third, centuries.third, "Component allocations scaled with the selected span")
+        val oneDay = measurements.getValue("one-day")
+        for ((label, result) in measurements) {
+            assertTrue(result.second <= 12 * 5 * 89, "$label total day visits")
+            assertTrue(result.third <= 12 * 8 * 89, "$label total component allocations")
+            // Native scheduling/GC noise gets a fixed 250ms allowance; multiplying
+            // the range by ~200 may not multiply elapsed work by that factor.
+            assertTrue(result.first <= maxOf(oneDay.first, year.first) * 4 + 250_000_000L,
+                "$label elapsed work scaled with range length: $result")
         }
     }
 

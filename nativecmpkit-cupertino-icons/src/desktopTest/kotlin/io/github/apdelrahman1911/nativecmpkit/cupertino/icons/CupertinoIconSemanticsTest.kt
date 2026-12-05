@@ -17,7 +17,6 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -31,30 +30,64 @@ import kotlin.test.assertEquals
 class CupertinoIconSemanticsTest {
     @Test
     fun decorativeIconDoesNotExposePrivateUseText() = runComposeUiTest {
-        setContent { CupertinoIcon(CupertinoIcons.house, contentDescription = null) }
-        onAllNodes(hasText(Char(CupertinoIcons.house).toString())).assertCountEquals(0)
-        onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)).assertCountEquals(0)
-        onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).assertCountEquals(0)
+        val scale = mutableStateOf(1f)
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, scale.value)) {
+                CupertinoIcon(CupertinoIcons.house, contentDescription = null)
+            }
+        }
+        for (fontScale in listOf(1f, 2f)) {
+            runOnIdle { scale.value = fontScale }
+            for (unmerged in listOf(false, true)) {
+                onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription),
+                    useUnmergedTree = unmerged).assertCountEquals(0)
+                onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text),
+                    useUnmergedTree = unmerged).assertCountEquals(0)
+            }
+        }
     }
 
     @Test
     fun labeledIconExposesExactlyOneDescriptionAndNoGlyphText() = runComposeUiTest {
-        setContent { CupertinoIcon(CupertinoIcons.heartFill, contentDescription = "Favorite") }
-        onAllNodesWithContentDescription("Favorite").assertCountEquals(1)
-        onNodeWithContentDescription("Favorite")
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Image))
-        onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).assertCountEquals(0)
+        val scale = mutableStateOf(1f)
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, scale.value)) {
+                CupertinoIcon(CupertinoIcons.heartFill, contentDescription = "Favorite")
+            }
+        }
+        for (fontScale in listOf(1f, 2f)) {
+            runOnIdle { scale.value = fontScale }
+            for (unmerged in listOf(false, true)) {
+                onAllNodesWithContentDescription("Favorite", useUnmergedTree = unmerged).assertCountEquals(1)
+                onNodeWithContentDescription("Favorite", useUnmergedTree = unmerged)
+                    .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Image))
+                onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text),
+                    useUnmergedTree = unmerged).assertCountEquals(0)
+            }
+        }
     }
 
     @Test
     fun decorativeIconDoesNotReplaceContainingButtonLabelOrAction() = runComposeUiTest {
+        val scale = mutableStateOf(1f)
+        var clicks = 0
         setContent {
-            IconButton(onClick = {}, modifier = Modifier.semantics { contentDescription = "Open home" }) {
-                CupertinoIcon(CupertinoIcons.house)
+            CompositionLocalProvider(LocalDensity provides Density(1f, scale.value)) {
+                IconButton(onClick = { clicks++ }, modifier = Modifier.semantics { contentDescription = "Open home" }) {
+                    CupertinoIcon(CupertinoIcons.house)
+                }
             }
         }
-        onNodeWithContentDescription("Open home").assert(hasClickAction())
-        onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).assertCountEquals(0)
+        for (fontScale in listOf(1f, 2f)) {
+            runOnIdle { scale.value = fontScale }
+            onNodeWithContentDescription("Open home").assert(hasClickAction()).performClick()
+            for (unmerged in listOf(false, true)) {
+                onAllNodesWithContentDescription("Open home", useUnmergedTree = unmerged).assertCountEquals(1)
+                onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text),
+                    useUnmergedTree = unmerged).assertCountEquals(0)
+            }
+        }
+        assertEquals(2, clicks)
     }
 
     @Test

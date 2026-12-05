@@ -48,7 +48,7 @@ _SELECTIONS = {'ui-native-adaptive-drag-shader-ios26plus': {'focus_property': 'n
                                                           'methods': ['ios26CustomColorsContentAndInteractionsSurviveDarkAndLargeText'],
                                                           'source': 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/controls/AdaptiveControlCustomizationMatrixTest.kt'},
                                                          {'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.toolbar.AdaptiveToolbarFallbackNativeTest',
-                                                          'declared_methods': list(adaptive.TOOLBAR_DECLARATIONS),
+                                                          'declared_methods': [*adaptive.TOOLBAR_DECLARATIONS, 'nativeToolbarAndTabBarFollowKeyboardAndWindowGeometry'],
                                                           'methods': ['ios26EmptyItemsRenderMaterialSlotsAndCallerPlacement'],
                                                           'source': 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/toolbar/AdaptiveToolbarFallbackNativeTest.kt'},
                                                          {'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.utils.DampedDragLifecycleRegressionTest',
@@ -97,7 +97,7 @@ _SELECTIONS = {'ui-native-adaptive-drag-shader-ios26plus': {'focus_property': 'n
                                           'methods': ['pre26CustomColorsContentAndInteractionsSurviveDarkAndLargeText'],
                                           'source': 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/controls/AdaptiveControlCustomizationMatrixTest.kt'},
                                          {'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.toolbar.AdaptiveToolbarFallbackNativeTest',
-                                          'declared_methods': list(adaptive.TOOLBAR_DECLARATIONS),
+                                          'declared_methods': [*adaptive.TOOLBAR_DECLARATIONS, 'nativeToolbarAndTabBarFollowKeyboardAndWindowGeometry'],
                                           'methods': ['pre26EmptyAndPopulatedItemsRenderMaterialSlotsAndCallerPlacement'],
                                           'source': 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/toolbar/AdaptiveToolbarFallbackNativeTest.kt'}],
                               'init_script': 'scripts/ci/ios_adaptive_controls_native.init.gradle.kts',
@@ -179,6 +179,90 @@ for _focus in SPLIT_FOCUSES:
     INIT_SHA256[_focus] = "98a0228646f62d82bfd72aea3b23f0e77031fd0d54bbdec174780a00acf3afdd"
 
 
+# Current pre26 acceptance adds real window-attached FAB/time-picker ownership.
+# Keep the historical narrow recovery selections independent.
+_PRE26_OWNER_GROUPS = [{'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.fab.ExpandableFABManagerTest',
+  'source': 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/fab/ExpandableFABManagerTest.kt',
+  'declared_methods': ['expandedModelReplacementKeepsNewItemsVisibleAndAccessible',
+                       'expansionBeforeFirstModelIsAppliedToCreatedButtons',
+                       'collapsedReplacementRemainsHiddenAndCannotDeliverAnOptionAction',
+                       'emptyModelsCanBeReplacedInEitherExpansionState',
+                       'retiredButtonsCannotInvokeReplacementCallbacks',
+                       'detachIsIdempotentAndRevokesRetainedControls',
+                       'mainModelAndFallbackAccessibilityLabelsFollowCurrentExpansion',
+                       'transparentGapsAndCollapsedSpaceDoNotHitTheNativeHost',
+                       'actualHostBoundsDriveLayoutInBothDirections',
+                       'overflowingOptionsScrollInsideTheHostWhileTheMainButtonStaysPinned',
+                       'delayedReleaseOfOldHostDoesNotDetachTheNewHost',
+                       'selectionThatDisposesItsOwnerCannotEmitASubsequentCollapseRequest',
+                       'unchangedModelPreservesControlsAcrossExpansionAndLayoutUpdates'],
+  'methods': ['expandedModelReplacementKeepsNewItemsVisibleAndAccessible',
+              'expansionBeforeFirstModelIsAppliedToCreatedButtons',
+              'collapsedReplacementRemainsHiddenAndCannotDeliverAnOptionAction',
+              'emptyModelsCanBeReplacedInEitherExpansionState',
+              'retiredButtonsCannotInvokeReplacementCallbacks',
+              'detachIsIdempotentAndRevokesRetainedControls',
+              'mainModelAndFallbackAccessibilityLabelsFollowCurrentExpansion',
+              'transparentGapsAndCollapsedSpaceDoNotHitTheNativeHost',
+              'actualHostBoundsDriveLayoutInBothDirections',
+              'overflowingOptionsScrollInsideTheHostWhileTheMainButtonStaysPinned',
+              'delayedReleaseOfOldHostDoesNotDetachTheNewHost',
+              'selectionThatDisposesItsOwnerCannotEmitASubsequentCollapseRequest',
+              'unchangedModelPreservesControlsAcrossExpansionAndLayoutUpdates']},
+ {'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.fab.ExpandableFABViewportTest',
+  'source': 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/fab/ExpandableFABViewportTest.kt',
+  'declared_methods': ['longNativeMenuFitsBetweenSafeAreaAndTheAttachedTabBar'],
+  'methods': ['longNativeMenuFitsBetweenSafeAreaAndTheAttachedTabBar']},
+ {'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.timepicker.NativeTimePickerFormatTest',
+  'source': 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/timepicker/NativeTimePickerFormatTest.kt',
+  'declared_methods': ['explicitHourCyclePreservesOtherLocaleKeywords',
+                       'foundationPreferredTimePatternUsesTheRequestedCycleAcrossLocales',
+                       'nativeValueChangedKeepsWallClockTimeAndDisposalDetachesTarget',
+                       'actualSaverRoundTripReappliesTheRequestedNativeFormat',
+                       'restoredStateRejectsInvalidHourAndMinuteRanges'],
+  'methods': ['explicitHourCyclePreservesOtherLocaleKeywords',
+              'foundationPreferredTimePatternUsesTheRequestedCycleAcrossLocales',
+              'nativeValueChangedKeepsWallClockTimeAndDisposalDetachesTarget',
+              'actualSaverRoundTripReappliesTheRequestedNativeFormat',
+              'restoredStateRejectsInvalidHourAndMinuteRanges']},
+ {'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.timepicker.NativeTimePickerTest',
+  'source': 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/timepicker/NativeTimePickerTest.kt',
+  'declared_methods': ['nativeValueChangedTargetRetainsHourAndMinuteCallbacks',
+                       'replacingStateReplacesTheNativeOwnerAndNeverWritesToOldState'],
+  'methods': ['nativeValueChangedTargetRetainsHourAndMinuteCallbacks',
+              'replacingStateReplacesTheNativeOwnerAndNeverWritesToOldState']}]
+_PRE26_OWNER_HELPERS = ['nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeControlApplicationTest.kt', 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiTest.kt']
+for _focus in (FOCUSES[0], *PRE26_RECOVERY_FOCUSES, *PRE26_PENDING_FOCUSES):
+    _SELECTIONS[_focus] = {**_SELECTIONS[_focus],
+        "test_sources": [*_SELECTIONS[_focus]["test_sources"], 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiTestSelection.kt']}
+_SELECTIONS[FOCUSES[0]] = {**_SELECTIONS[FOCUSES[0]],
+    "groups": [*_SELECTIONS[FOCUSES[0]]["groups"], *_PRE26_OWNER_GROUPS],
+    "test_sources": [*_SELECTIONS[FOCUSES[0]]["test_sources"],
+        *(group["source"] for group in _PRE26_OWNER_GROUPS), *_PRE26_OWNER_HELPERS],
+    "scope": "Pre26 adaptive controls plus 21 real attached native FAB/time-picker cases. Native execution, target/action, viewport and cleanup evidence required; no iOS26 glass or spoken VoiceOver claim.",
+}
+SOURCE_SHA256.update({'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/button/LiquidButtonConstructionTraceTest.kt': 'dc8931c905b9d29fc14ef5dac53161789e0af080fefc74a67fec578dc11f9471',
+ 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/controls/AdaptiveControlNativeHost.kt': 'e38c0ec28d09421cbdfd1291938516d36f104825b3fa5e202b022621348a8de8',
+ 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/fab/ExpandableFABManagerTest.kt': '4fb03a456e847de46c1a7c800dd2fdb5c9f93e7cebc3dd191a64960e94d4b813',
+ 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/fab/ExpandableFABViewportTest.kt': '73795e4ecf54bd2b7714bbde0e7ee3470adc52e0ceb5f24b8bcb9b5cb6cd2353',
+ 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeControlApplicationTest.kt': '3d83bd2bbf260579f321c4ea205687148012eb3909adc5d1eda3c1a7a674d47c',
+ 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeObjectIdentity.kt': '262319f38945fb86e292934f619695f1acb061cd12cb33527d0bbf9f0a4eacc8',
+ 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiApplicationHost.kt': '3ff7f97b63e33d4276db3c8f7c44bb05aaa398c40cfe2b9bce6e8b4246eca569',
+ 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiTest.kt': '81f5cec70893f4d08348a4bb4e998e8446101d30197b2082fd3cdbdb768e6acb',
+ 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiTestSelection.kt': '015977a8bfed60d0310d6a233f2b647b7fd6bb21305fe0fdbd24b4abc669f9cd',
+ 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/PointerCancellation.kt': 'd23184314f829f01d5030c4f8ab242ec2637a6e97d748e8662d982aa3f2351d3',
+ 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/slider/AdaptiveSliderNativeMatrixTest.kt': '11161b52f434b5297b65c271fb829efafd675dae2f760047995eda905b20052e',
+ 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/timepicker/NativeTimePickerFormatTest.kt': 'b4c4a963b7bf788a0d6a0aae471a47413f69b6e645f234ec7ee578486b3a119e',
+ 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/timepicker/NativeTimePickerTest.kt': 'd4c7496142c5673dbbb31d2ceeffb176a0b1c70de80e42435266aa32d076a0b3',
+ 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/toolbar/AdaptiveToolbarFallbackNativeTest.kt': '6167b855b1897d5b7ef919c626d4c47bf84bfa6b6bc28c05282220114573fbaf',
+ 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/DampedDragLifecycleRegressionTest.kt': '817513451adc696c8f0631b29f00b17c2f1a3c2e6a9ce3c3f008af6a5c477fb7',
+ 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/InteractiveHighlightResourceLifecycleTest.kt': '232b27c2fed66a5809196d8913ba452e221998272716e51bd8e0de7c2b0aca72',
+ 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/UiDragShaderTestHost.kt': 'd3bbbed5a95b39b0b9ffa5118a425f3398a0f42fae3e58ec8a2e0f99bb7910c9'})
+
+for _focus in (FOCUSES[0], *PRE26_RECOVERY_FOCUSES, *PRE26_PENDING_FOCUSES):
+    INIT_SHA256[_focus] = "2bdd15caa1a39282a5e0d54317abc2b066f2035761db10af248e514f3ed75a78"
+
+
 def _selection(focus: str) -> dict:
     if type(focus) is not str or focus not in ALL_FOCUSES:
         raise ValueError("Select only the related iOS26+ ten or independent pre26 four")
@@ -258,7 +342,15 @@ def validate_sources(root: Path, focus: str, test_sources: list[str] | None = No
         raise ValueError("Related UI requires its exact ordinary eleven/six source list, not a superset")
     text = {name: _ordinary_bytes(root, name)[0].decode("utf-8") for name in wanted}
     # Reuse the unchanged actual-UIDevice branch checker; do not replay its old controls.
-    adaptive.validate_sources(root, None if focus in SPLIT_FOCUSES else list(wanted))
+    # Current declarations include the later native toolbar geometry case. The
+    # archived adaptive validator predates that case; validate the exact current
+    # groups/hashes below, keeping the actual OS-branch witness mandatory.
+    branch_source = _ordinary_bytes(root, adaptive.BRANCH_SOURCE)[0].decode("utf-8")
+    if any(fragment not in branch_source for fragment in (
+            "val version = onApplicationMain", "requireOwnedApplicationWindow()",
+            "UIDevice.currentDevice.systemVersion", "assertTrue(major > 0",
+            "major < 26 else major >= 26")):
+        raise ValueError("Adaptive admission must assert the actual owned application's OS branch")
     for group in focus_spec(focus)["groups"]:
         source = text[group["source"]]
         package, classname = group["classname"].rsplit(".", 1)
@@ -266,7 +358,7 @@ def validate_sources(root: Path, focus: str, test_sources: list[str] | None = No
                 not re.search(r"(?m)^package " + re.escape(package) + r"\s*$", source) or
                 not re.search(r"\bclass\s+" + re.escape(classname) + r"\s*\{", source)):
             raise ValueError("Related UI must retain every exact enabled authored declaration")
-        if group["source"] not in adaptive.SOURCES:
+        if group["source"] not in adaptive.SOURCES and group["source"] not in {item["source"] for item in _PRE26_OWNER_GROUPS}:
             for method in group["methods"]:
                 if re.search(r"@Test\s+fun\s+" + re.escape(method) +
                              r"\s*\(\s*\)\s*\{\s*requireUiDragShaderApplication\(\)", source) is None:

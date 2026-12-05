@@ -38,7 +38,6 @@ class ExpandableFABViewportTest {
     @Test
     fun longNativeMenuFitsBetweenSafeAreaAndTheAttachedTabBar() = runApplicationUiTest {
         val window = runOnIdle {
-            assertTrue(isIOS26OrAbove(), "Select an iOS 26+ simulator for native FAB coverage")
             requireOwnedApplicationWindow()
         }
         val icon = ImageVector.Builder("Placeholder", 24.dp, 24.dp, 24f, 24f).build()
@@ -55,8 +54,16 @@ class ExpandableFABViewportTest {
                         )
                     },
                     floatingActionButton = {
-                        AdaptiveExpandableFAB(expanded, { expanded = it }, icon,
-                            iosMainImage = UIKitExpandableFABItem(title = "Menu"), iosItems = options)
+                        if (isIOS26OrAbove()) {
+                            AdaptiveExpandableFAB(expanded, { expanded = it }, icon,
+                                iosMainImage = UIKitExpandableFABItem(title = "Menu"), iosItems = options)
+                        } else {
+                            // The public pre26 control uses Material. Exercise the SAME
+                            // native host/manager explicitly with its filled-button fallback;
+                            // this is manager viewport coverage, not pre26 glass availability.
+                            LiquidGlassExpandableFAB(expanded, { expanded = it },
+                                UIKitExpandableFABItem(title = "Menu"), options, {}, Modifier)
+                        }
                     },
                 ) { padding -> Box(Modifier.padding(padding)) }
             }

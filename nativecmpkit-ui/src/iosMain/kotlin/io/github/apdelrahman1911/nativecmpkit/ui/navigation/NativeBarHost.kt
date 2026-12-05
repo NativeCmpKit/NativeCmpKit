@@ -67,6 +67,13 @@ internal class NativeBarHost(private val bar: UIView) : UIView(frame = CGRectMak
 
         lastHeight = fittedHeight
         onMeasuredHeight?.invoke(fittedHeight)
+        // The owner may synchronously resize us in the measurement callback. UIKit
+        // can coalesce that invalidation into this very layout pass, leaving the
+        // child at the cold placeholder until some unrelated resize occurs.
+        // Reconcile to the CURRENT bounds; Compose owners still apply their size
+        // asynchronously through the next ordinary interop layout.
+        bar.setFrame(bounds)
+        bar.layoutIfNeeded()
     }
 
     override fun didMoveToSuperview() {

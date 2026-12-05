@@ -63,7 +63,7 @@ class TabBarAppearanceTest {
                 appearance.compactInlineLayoutAppearance)) {
                 assertEquals(font, layout.normal.titleTextAttributes[NSFontAttributeName])
                 assertEquals(font, layout.selected.titleTextAttributes[NSFontAttributeName])
-                if (!isIOS26OrAbove()) {
+                run {
                     assertEquals(selectedTint.toUIColor(), layout.selected.iconColor)
                     assertEquals(unselectedTint.toUIColor(), layout.normal.iconColor)
                     assertEquals(selectedTint.toUIColor(), layout.selected.titleTextAttributes[NSForegroundColorAttributeName])
@@ -73,11 +73,20 @@ class TabBarAppearanceTest {
         }
         waitForNative {
             val (selectedPixels, unselectedPixels) = bar.renderedTintCounts() ?: return@waitForNative false
-            val expectedNormal = if (isIOS26OrAbove()) unselectedPixels <= baseline.second + 4
-                else unselectedPixels > baseline.second + 8
-            selectedPixels > baseline.first + 8 && expectedNormal
+            // iOS 26's glass renderer has shipped builds which ignore the public
+            // normal-state tint despite retaining the appearance values. Do not
+            // REQUIRE that OS limitation: a runtime that honors tint is better.
+            selectedPixels > baseline.first + 8 &&
+                (isIOS26OrAbove() || unselectedPixels > baseline.second + 8)
         }
-        runOnIdle { configuration.value = UIKitTabBarConfiguration() }
+        runOnIdle {
+            val (selectedPixels, normalPixels) = assertNotNull(bar.renderedTintCounts())
+            assertEquals(unselectedTint.toUIColor(), bar.unselectedItemTintColor)
+            println("NATIVECMPKIT_TAB_TINT ios26=${isIOS26OrAbove()} selectedPixels=$selectedPixels " +
+                "unselectedPixels=$normalPixels baselineUnselected=${baseline.second} " +
+                "normalAppearanceConfigured=true unselectedTintRendered=${normalPixels > baseline.second + 8}")
+            configuration.value = UIKitTabBarConfiguration()
+        }
         waitForNative {
             val (selectedPixels, unselectedPixels) = bar.renderedTintCounts() ?: return@waitForNative false
             selectedPixels <= baseline.first + 4 && unselectedPixels <= baseline.second + 4

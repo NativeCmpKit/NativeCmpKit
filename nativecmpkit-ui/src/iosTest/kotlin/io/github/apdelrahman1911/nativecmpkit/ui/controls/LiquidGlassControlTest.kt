@@ -101,7 +101,9 @@ class LiquidGlassControlTest {
             }
             fun element(id: String) = visibleNativeAccessibilityElements(child.view)
                 .single { it.accessibilityLabel == id }
-            val initialNativeValue = runOnIdle { checkNotNull(element("native-slider").accessibilityValue) }
+            val initialNativeValue = runOnIdle {
+                checkNotNull(element("native-slider").accessibilityValue).also { assertTrue(it.isNotBlank()) }
+            }
             runOnIdle {
                 assertEquals(UIContentSizeCategoryAccessibilityExtraExtraExtraLarge,
                     child.traitCollection.preferredContentSizeCategory)
@@ -111,13 +113,16 @@ class LiquidGlassControlTest {
                             "$id native target is ${size.width} x ${size.height} points at fontScale=$fontScale")
                     }
                 }
+                // Labels are caller supplied; value/state wording is exported by
+                // Compose/UIKit localization, never an English stateDescription.
+                assertTrue(element("native-switch").accessibilityTraits and UIAccessibilityTraitNotEnabled == 0uL)
                 val slider = element("native-slider")
                 assertTrue(slider.accessibilityTraits and UIAccessibilityTraitAdjustable != 0uL)
                 slider.accessibilityIncrement()
             }
             waitForNative {
                 val nativeValue = element("native-slider").accessibilityValue
-                value.value == .5f && nativeValue != null && nativeValue != initialNativeValue
+                value.value == .5f && !nativeValue.isNullOrBlank() && nativeValue != initialNativeValue
             }
             runOnIdle { element("native-slider").accessibilityDecrement() }
             waitForNative { value.value == 0f && element("native-slider").accessibilityValue == initialNativeValue }
