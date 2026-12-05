@@ -59,6 +59,7 @@ def notices_zip(module, contents):
     with ZipFile(stream, "w", compression=ZIP_STORED) as archive:
         for name, data in sorted(contents.items()):
             info = ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.create_system = 3  # Portable Unix header across Linux, macOS, and Windows.
             info.external_attr = 0o100644 << 16
             archive.writestr(info, data)
     return stream.getvalue()
