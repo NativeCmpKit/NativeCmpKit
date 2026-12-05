@@ -1236,7 +1236,8 @@ def verify_compiled_blob_lifecycle(client: WebDriverClient, url: str, wait_secon
         path = None
         base_name = "nativecmpkit-large-" + uuid.uuid4().hex
         try:
-            client.navigate(url)
+            scenario_url = f"{url}&blob_scenario={scenario}" if "?" in url else f"{url}?blob_scenario={scenario}"
+            client.navigate(scenario_url)
             wait_for_probe_result(client, "saver", None, wait_seconds)
             client.execute_sync(SETUP_BLOB_AUDIT, [scenario, base_name])
             result = click_probe(client, "saver", scenario, wait_seconds)
