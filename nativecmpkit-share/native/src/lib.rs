@@ -87,7 +87,7 @@ pub extern "system" fn Java_io_github_apdelrahman1911_nativecmpkit_share_platfor
     _env: JNIEnv,
     _class: JClass,
 ) -> jint {
-    registry().len() as jint
+    registry().active_count() as jint
 }
 #[no_mangle]
 pub extern "system" fn Java_io_github_apdelrahman1911_nativecmpkit_share_platform_NativeShareBridge_liveUiOperationCount(

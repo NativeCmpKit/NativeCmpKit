@@ -19,9 +19,24 @@ raw-window-handle = "=0.6.2"
 # Real embedded JVM/JNI tests only; production does not enable JVM invocation.
 jni = { version = "=0.21.1", features = ["invocation"] }
 
+[target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
+libloading = "=0.8.9"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+async-io = "=2.6.0"
+futures-lite = "=2.6.1"
+url = "=2.5.9"
+zbus = "=5.19.0"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+winapi = { version = "=0.3.9", features = ["combaseapi", "errhandlingapi", "objbase", "processthreadsapi", "shobjidl", "shobjidl_core", "winerror", "winuser"] }
+
 [target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+dispatch2 = "0.3"
+objc2-foundation = "0.3"
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", features = ["NSWindow", "NSView", "NSResponder"] }
+objc2-app-kit = { version = "0.3", features = ["NSWindow", "NSView", "NSResponder", "NSOpenPanel", "NSSavePanel", "NSApplication"] }
 
 [profile.release]
 opt-level = "s"

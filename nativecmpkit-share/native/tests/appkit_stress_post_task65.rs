@@ -243,10 +243,21 @@ mod appkit {
             };
             unsafe { window.setReleasedWhenClosed(false) };
             let witness = Weak::from_retained(&window);
+            assert!(app.setActivationPolicy(NSApplicationActivationPolicy::Regular));
+            app.finishLaunching();
             window.makeKeyAndOrderFront(None);
+            #[allow(deprecated)]
+            app.activateIgnoringOtherApps(true);
             app.activate();
             pump_until(Some(&app), "nil-content test window did not become key", || {
-                if app.isActive() && !window.isKeyWindow() { window.makeKeyWindow(); }
+                if !app.isActive() {
+                    #[allow(deprecated)]
+                    app.activateIgnoringOtherApps(true);
+                }
+                if !window.isKeyWindow() {
+                    window.makeKeyAndOrderFront(None);
+                    window.makeKeyWindow();
+                }
                 window.isKeyWindow()
             });
             let original = window.contentView().expect("Owned window initially has a view");
@@ -313,9 +324,16 @@ mod appkit {
         };
         unsafe { window.setReleasedWhenClosed(false) };
         window.makeKeyAndOrderFront(None);
+        #[allow(deprecated)]
+        app.activateIgnoringOtherApps(true);
         app.activate();
         pump_until(Some(&app), "stress window did not become key", || {
-            if app.isActive() && !window.isKeyWindow() {
+            if !app.isActive() {
+                #[allow(deprecated)]
+                app.activateIgnoringOtherApps(true);
+            }
+            if !window.isKeyWindow() {
+                window.makeKeyAndOrderFront(None);
                 window.makeKeyWindow();
             }
             window.isKeyWindow()

@@ -536,6 +536,28 @@ class VcsLicenseSupplementTest(unittest.TestCase):
         self.assert_gate_fails(entries, "text-present")
         self.assert_gate_fails(entries, "native-license-collection-complete")
 
+    def test_pinned_root_authors_supplement_loads_r_efi_and_rejects_tampering(self):
+        catalog = Path(__file__).resolve().parents[2] / supplements.CATALOG_RELATIVE
+        package = {
+            "id": "r-efi@5.3.0",
+            "name": "r-efi",
+            "version": "5.3.0",
+            "source_kind": "crates.io",
+            "checksum": "69cdb34c158ceb288df11e18b4bd39de994f6657d83847bdffdbd7f346754b0f",
+            "license": "MIT OR Apache-2.0 OR LGPL-2.1-or-later",
+            "license_file": None,
+        }
+        loaded = supplements.load_supplement(catalog, package)
+        self.assertIsNotNone(loaded)
+        prefix = "META-INF/nativecmpkit/native-dependencies/nativecmpkit-file-picker/r-efi-5.3.0/"
+        entries = loaded.license_entries(prefix)
+        self.assertEqual(1, len(entries))
+        self.assertEqual(prefix + "LICENSE-r-efi-AUTHORS.txt", entries[0]["path"])
+        self.assertEqual("AUTHORS", entries[0]["origin"]["path"])
+        self.assertIn(prefix + "LICENSE-r-efi-AUTHORS.txt", loaded.license_payloads(prefix))
+        with self.assertRaises(gate.InvalidArtifact):
+            supplements.load_supplement(catalog, package | {"checksum": "0" * 64})
+
 
 if __name__ == "__main__":
     unittest.main()

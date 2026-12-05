@@ -93,6 +93,13 @@ impl Registry {
     pub(crate) fn len(&self) -> usize {
         self.entries.len()
     }
+    pub(crate) fn active_count(&self) -> usize {
+        self.entries.len()
+            + usize::from(
+                self.active
+                    .is_some_and(|id| !self.entries.contains_key(&id)),
+            )
+    }
 }
 
 #[cfg(test)]
@@ -190,5 +197,19 @@ mod tests {
         }
         assert!(registry.begin().is_none());
         assert_eq!(registry.len(), 64);
+    }
+    #[test]
+    fn cancelled_request_remains_counted_until_main_cleanup_finishes() {
+        let mut registry = Registry::default();
+        let (id, _) = registry.begin().unwrap();
+        assert_eq!(registry.active_count(), 1);
+        assert!(registry.cancel(id));
+        assert_eq!(registry.len(), 0);
+        assert_eq!(registry.active_count(), 1);
+        assert!(registry.begin().is_none());
+        registry.finish(id, DISMISSED);
+        assert_eq!(registry.len(), 0);
+        assert_eq!(registry.active_count(), 0);
+        assert!(registry.begin().is_some());
     }
 }

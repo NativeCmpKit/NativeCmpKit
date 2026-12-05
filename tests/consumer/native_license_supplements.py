@@ -131,14 +131,14 @@ class Supplement:
     contents: dict[str, bytes]
 
     def license_entries(self, prefix: str) -> list[dict]:
-        return [{"path": prefix + record["path"], "bytes": record["bytes"], "sha256": record["sha256"],
+        return [{"path": prefix + record.get("output_path", record["path"]), "bytes": record["bytes"], "sha256": record["sha256"],
                  "origin": {"kind": "pinned-vcs", "repository": self.manifest["repository"],
                             "revision": self.manifest["revision"], "path": record["path"],
                             "git_blob_oid": record["git_blob_oid"]}}
                 for record in self.manifest["license_files"]]
 
     def license_payloads(self, prefix: str) -> dict[str, bytes]:
-        return {prefix + record["path"]: self.contents[record["catalog_path"]]
+        return {prefix + record.get("output_path", record["path"]): self.contents[record["catalog_path"]]
                 for record in self.manifest["license_files"]}
 
     def provenance_payloads(self, prefix: str) -> dict[str, bytes]:
@@ -153,6 +153,77 @@ class Supplement:
                 "path_in_vcs": self.manifest["path_in_vcs"],
                 "provenance_files": [{"path": path, "bytes": len(payload), "sha256": digest(payload)}
                                      for path, payload in self.provenance_payloads(prefix).items()]}
+
+
+PINNED_ROOT_AUTHORS_MANIFESTS = {
+    "r-efi-5.3.0": "5f69329aa9d5c4a459b45bfeb979fe4df6de3b0897b96a28ec47e81012e467d9",
+}
+
+
+def _load_pinned_root_authors_supplement(entry: Path, package: dict, data: dict, raw: bytes) -> Supplement:
+    """Strictly pinned root-crate AUTHORS-license supplement; never a general waiver."""
+    identity = package["name"] + "-" + package["version"]
+    expected_manifest = PINNED_ROOT_AUTHORS_MANIFESTS.get(identity)
+    if expected_manifest is None or digest(raw) != expected_manifest:
+        raise InvalidArtifact("Unreviewed or modified root-crate AUTHORS supplement")
+    keys = {"schema_version", "kind", "package", "repository", "revision", "path_in_vcs",
+            "crate_files", "vcs_files", "license_files", "scope", "license_obligations_reviewed"}
+    expected_package = {key: package[key] for key in ("name", "version", "checksum", "license")}
+    if (not isinstance(data, dict) or set(data) != keys or data["schema_version"] != 5
+            or data["kind"] != "root-crate-authors-license-text"
+            or data["package"] != expected_package or package["source_kind"] != "crates.io"
+            or package["license_file"] is not None or data["path_in_vcs"] != ""
+            or data["scope"] != SCOPE or data["license_obligations_reviewed"] is not False
+            or not isinstance(data["repository"], str) or not PUBLIC_REPOSITORY.fullmatch(data["repository"])
+            or not isinstance(data["revision"], str) or not GIT_OID.fullmatch(data["revision"])):
+        raise InvalidArtifact("Pinned root-crate AUTHORS supplement failed contract validation")
+    contents, seen_paths = {"manifest.json": raw}, set()
+    for kind in ("crate_files", "vcs_files", "license_files"):
+        records = data[kind]
+        if not isinstance(records, list) or not 1 <= len(records) <= 8:
+            raise InvalidArtifact("Supplement proof/text records must be complete and bounded")
+        seen_kind = set()
+        for record in records:
+            fields = {"path", "catalog_path", "bytes", "sha256"}
+            if kind != "crate_files":
+                fields |= {"git_blob_oid"}
+            if kind == "license_files":
+                fields |= {"output_path"}
+            if not isinstance(record, dict) or set(record) != fields:
+                raise InvalidArtifact("Unexpected root-crate supplement record fields")
+            path, local = canonical_path(record["path"]), canonical_path(record["catalog_path"])
+            if path in seen_kind or local in seen_paths or local == "manifest.json":
+                raise InvalidArtifact("Duplicate/overlapping supplement proof/text record")
+            seen_kind.add(path)
+            seen_paths.add(local)
+            payload = regular_bytes(entry, local)
+            if len(payload) != record["bytes"] or digest(payload) != record["sha256"]:
+                raise InvalidArtifact("Supplement file bytes do not match their reviewed binding")
+            if kind != "crate_files" and (not isinstance(record["git_blob_oid"], str)
+                    or not GIT_OID.fullmatch(record["git_blob_oid"]) or git_blob_oid(payload) != record["git_blob_oid"]):
+                raise InvalidArtifact("Supplement file differs from its immutable Git blob")
+            if kind == "license_files":
+                output_path = canonical_path(record["output_path"])
+                if not autodiscovered_license_path(output_path) or output_path.startswith("provenance/"):
+                    raise InvalidArtifact("Supplement output_path is not a license/notice text path")
+                text_bytes(payload)
+            contents[local] = payload
+        if kind == "crate_files" and seen_kind != {".cargo_vcs_info.json", "Cargo.toml", "Cargo.toml.orig"}:
+            raise InvalidArtifact("Supplement needs exact crate VCS and both manifest proofs")
+        if kind == "vcs_files" and seen_kind != {"Cargo.toml"}:
+            raise InvalidArtifact("Root-crate supplement needs exact root VCS manifest")
+    crate = {record["path"]: contents[record["catalog_path"]] for record in data["crate_files"]}
+    vcs = {record["path"]: contents[record["catalog_path"]] for record in data["vcs_files"]}
+    info = load_json_bytes(crate[".cargo_vcs_info.json"])
+    if info != {"git": {"sha1": data["revision"]}, "path_in_vcs": ""}:
+        raise InvalidArtifact("Crate VCS proof differs from the reviewed commit/path")
+    if crate["Cargo.toml.orig"] != vcs["Cargo.toml"]:
+        raise InvalidArtifact("Crate original manifest is not the exact VCS root manifest")
+    for payload in (crate["Cargo.toml"], crate["Cargo.toml.orig"]):
+        original = tomllib.loads(payload.decode("utf-8"))["package"]
+        if any(original[key] != expected_package[key] for key in ("name", "version", "license")) or original["repository"] != data["repository"]:
+            raise InvalidArtifact("Crate manifest identity/license/origin differs from catalog")
+    return Supplement(identity, data, contents)
 
 
 def load_supplement(catalog: Path, package: dict, *, source_root: Path | None = None) -> Supplement | None:
@@ -176,6 +247,8 @@ def load_supplement(catalog: Path, package: dict, *, source_root: Path | None = 
         # Explicit legacy format, not relaxation of v1's three Cargo VCS proofs.
         from native_license_legacy_winapi import load_legacy
         return load_legacy(entry, package, data, raw)
+    if isinstance(data, dict) and type(data.get("schema_version")) is int and data["schema_version"] == 5:
+        return _load_pinned_root_authors_supplement(entry, package, data, raw)
     keys = {"schema_version", "package", "repository", "revision", "path_in_vcs", "crate_files",
             "vcs_files", "license_files", "scope", "license_obligations_reviewed"}
     expected_package = {key: package[key] for key in ("name", "version", "checksum", "license")}

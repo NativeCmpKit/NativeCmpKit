@@ -233,7 +233,7 @@ class ActiveObjc2MaterialTest(unittest.TestCase):
             self.assertTrue(all('/_reviewed-objc2/' in path for path in pool))
             outputs.append(pool)
         self.assertTrue(all(pool == outputs[0] for pool in outputs[1:]))
-        self.assertEqual(1670130, sum(map(len, outputs[0].values())))
+        self.assertEqual(1692986, sum(map(len, outputs[0].values())))
         with self.assertRaises(gate.InvalidArtifact):
             next(iter(self.values.values())).provenance_payloads('synthetic/foreign-package/')
 
