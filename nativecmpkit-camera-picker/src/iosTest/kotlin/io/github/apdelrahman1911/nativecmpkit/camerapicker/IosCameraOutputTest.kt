@@ -3,14 +3,33 @@
 package io.github.apdelrahman1911.nativecmpkit.camerapicker
 
 import io.github.apdelrahman1911.nativecmpkit.io.getPath
+import io.github.apdelrahman1911.nativecmpkit.io.readByteArray
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import platform.CoreGraphics.CGBitmapContextCreate
+import platform.CoreGraphics.CGBitmapContextCreateImage
+import platform.CoreGraphics.CGColorSpaceCreateDeviceRGB
+import platform.CoreGraphics.CGColorSpaceRelease
+import platform.CoreGraphics.CGContextFillRect
+import platform.CoreGraphics.CGContextRelease
+import platform.CoreGraphics.CGContextSetRGBFillColor
+import platform.CoreGraphics.CGImageAlphaInfo
+import platform.CoreGraphics.CGImageRelease
+import platform.CoreGraphics.CGRectMake
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSThread
+import platform.Foundation.NSUUID
+import platform.Foundation.writeToFile
+import platform.UIKit.UIImage
+import platform.UIKit.UIImageJPEGRepresentation
+import platform.posix.chmod
+import platform.posix.geteuid
 import kotlin.test.*
+import kotlin.time.TimeSource
 
 class IosCameraOutputTest {
     private val files get() = NSFileManager.defaultManager
@@ -88,6 +107,94 @@ class IosCameraOutputTest {
             assertTrue(files.fileExistsAtPath(assertNotNull(delivered)))
         } finally {
             delivered?.let { files.removeItemAtPath(it, null) }
+        }
+    }
+
+    @Test
+    fun highResolution12MpEncodingRunsOffMainWithBoundedLatency() = runTest {
+        val width = 4000UL
+        val height = 3000UL
+        val colorSpace = checkNotNull(CGColorSpaceCreateDeviceRGB())
+        val image = try {
+            val context = checkNotNull(
+                CGBitmapContextCreate(
+                    data = null,
+                    width = width,
+                    height = height,
+                    bitsPerComponent = 8UL,
+                    bytesPerRow = width * 4UL,
+                    space = colorSpace,
+                    bitmapInfo = CGImageAlphaInfo.kCGImageAlphaPremultipliedLast.value,
+                )
+            )
+            try {
+                CGContextSetRGBFillColor(context, 0.2, 0.55, 0.85, 1.0)
+                CGContextFillRect(context, CGRectMake(0.0, 0.0, 4000.0, 3000.0))
+                val cgImage = checkNotNull(CGBitmapContextCreateImage(context))
+                try {
+                    UIImage.imageWithCGImage(cgImage)
+                } finally {
+                    CGImageRelease(cgImage)
+                }
+            } finally {
+                CGContextRelease(context)
+            }
+        } finally {
+            CGColorSpaceRelease(colorSpace)
+        }
+        var ranOffMain = false
+        var outputPath: String? = null
+        val started = TimeSource.Monotonic.markNow()
+        try {
+            writeCameraOutput(
+                format = CameraImageFormat.Jpeg,
+                write = { path ->
+                    ranOffMain = !NSThread.isMainThread
+                    val data = UIImageJPEGRepresentation(image, 0.85)
+                    data?.writeToFile(path, true) == true
+                },
+                deliver = { result ->
+                    val captured = assertIs<CameraPickerResult.Captured>(result)
+                    outputPath = assertNotNull(captured.file.getPath())
+                    val bytes = captured.file.readByteArray()
+                    assertTrue(bytes.size > 16_384, "Expected non-trivial 12-MP JPEG output, got ${bytes.size} bytes")
+                    assertEquals(0xFF.toByte(), bytes[0])
+                    assertEquals(0xD8.toByte(), bytes[1])
+                },
+            )
+            val elapsedMs = started.elapsedNow().inWholeMilliseconds
+            assertTrue(ranOffMain, "12-MP JPEG encoding must execute off the main thread")
+            assertTrue(elapsedMs < 30_000L, "12-MP JPEG encoding exceeded bounded latency: ${elapsedMs}ms")
+            println("NATIVECMPKIT_IOS_CAMERA_12MP_BENCHMARK width=4000 height=3000 elapsed_ms=$elapsedMs off_main=$ranOffMain")
+        } finally {
+            outputPath?.let { files.removeItemAtPath(it, null) }
+        }
+    }
+
+    @Test
+    fun unwritableOutputDirectoryFailureCleansUpWithoutOrphanFile() = runTest {
+        check(geteuid() != 0u) { "Unwritable directory check cannot use root DAC bypass" }
+        val readOnlyDir = NSTemporaryDirectory() + "nativecmpkit-camera-ro-" + NSUUID().UUIDString
+        assertTrue(files.createDirectoryAtPath(readOnlyDir, true, null, null))
+        assertEquals(0, chmod(readOnlyDir, 0x16Du)) // 0555
+        try {
+            var delivered: CameraPickerResult? = null
+            writeCameraOutput(
+                format = CameraImageFormat.Jpeg,
+                write = { path ->
+                    assertFalse(NSThread.isMainThread)
+                    files.createFileAtPath(path, contents = null, attributes = null)
+                },
+                deliver = { delivered = it },
+                outputDirectory = readOnlyDir,
+            )
+            val failed = assertIs<CameraPickerResult.Failed>(delivered)
+            assertEquals(CameraFailureReason.Io, failed.reason)
+            val entries = files.contentsOfDirectoryAtPath(readOnlyDir, null).orEmpty()
+            assertTrue(entries.isEmpty(), "Failed write in read-only directory must leave zero orphan files: $entries")
+        } finally {
+            chmod(readOnlyDir, 0x1C0u) // 0700
+            files.removeItemAtPath(readOnlyDir, null)
         }
     }
 

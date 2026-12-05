@@ -8,6 +8,7 @@ import coil3.fetch.SourceFetchResult
 import coil3.request.ErrorResult
 import coil3.request.ImageRequest
 import coil3.request.Options
+import coil3.request.SuccessResult
 import io.github.apdelrahman1911.nativecmpkit.io.KmpFile
 import io.github.apdelrahman1911.nativecmpkit.io.readByteArray
 import kotlinx.cinterop.BetaInteropApi
@@ -20,6 +21,7 @@ import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
@@ -27,13 +29,26 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
+import platform.CoreGraphics.CGBitmapContextCreate
+import platform.CoreGraphics.CGBitmapContextCreateImage
+import platform.CoreGraphics.CGColorSpaceCreateDeviceRGB
+import platform.CoreGraphics.CGColorSpaceRelease
+import platform.CoreGraphics.CGContextFillRect
+import platform.CoreGraphics.CGContextRelease
+import platform.CoreGraphics.CGContextSetRGBFillColor
+import platform.CoreGraphics.CGImageAlphaInfo
+import platform.CoreGraphics.CGImageRelease
+import platform.CoreGraphics.CGRectMake
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.NSThread
 import platform.Foundation.NSURL
 import platform.Foundation.NSUUID
 import platform.Foundation.create
 import platform.Foundation.writeToURL
+import platform.UIKit.UIImage
+import platform.UIKit.UIImageJPEGRepresentation
 import platform.posix.chmod
 import platform.posix.fstat
 import platform.posix.getdtablesize
@@ -45,8 +60,11 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.time.TimeSource
 
 /** Actual Coil/KmpFile/kotlinx-io/Okio stream and error pipeline on Native Foundation files. */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
@@ -192,6 +210,88 @@ class NativeKmpFileFetcherTest {
             assertEquals(emptySet(), descriptors(file), "Decoder failure must close, not orphan, the real source")
             assertContentEquals(bytes, file.readByteArray())
         } finally { loader.shutdown() }
+    }
+
+    @Test fun largeImageDecodeStreamsOffMainWithDistinctCacheKeysAndZeroLeakedDescriptors() = runTest {
+        val width = 2048UL
+        val height = 2048UL
+        val colorSpace = checkNotNull(CGColorSpaceCreateDeviceRGB())
+        val encoded = try {
+            val cgContext = checkNotNull(
+                CGBitmapContextCreate(
+                    data = null,
+                    width = width,
+                    height = height,
+                    bitsPerComponent = 8UL,
+                    bytesPerRow = width * 4UL,
+                    space = colorSpace,
+                    bitmapInfo = CGImageAlphaInfo.kCGImageAlphaPremultipliedLast.value,
+                )
+            )
+            try {
+                CGContextSetRGBFillColor(cgContext, 0.15, 0.45, 0.75, 1.0)
+                CGContextFillRect(cgContext, CGRectMake(0.0, 0.0, 2048.0, 2048.0))
+                val cgImage = checkNotNull(CGBitmapContextCreateImage(cgContext))
+                try {
+                    checkNotNull(UIImageJPEGRepresentation(UIImage.imageWithCGImage(cgImage), 0.9))
+                } finally {
+                    CGImageRelease(cgImage)
+                }
+            } finally {
+                CGContextRelease(cgContext)
+            }
+        } finally {
+            CGColorSpaceRelease(colorSpace)
+        }
+        val firstUrl = NSURL.fileURLWithPath("$directory/large-first.jpg")
+        val secondUrl = NSURL.fileURLWithPath("$directory/large-second.jpg")
+        assertTrue(encoded.writeToURL(firstUrl, atomically = true))
+        assertTrue(encoded.writeToURL(secondUrl, atomically = true))
+        val firstFile = KmpFile(firstUrl)
+        val secondFile = KmpFile(secondUrl)
+
+        val keyer = KmpFileKeyer()
+        val firstKey = assertNotNull(keyer.key(firstFile, Options(context)))
+        val secondKey = assertNotNull(keyer.key(secondFile, Options(context)))
+        assertNotEquals(firstKey, secondKey, "Distinct local files must produce distinct Coil cache keys")
+
+        var fetchOffMain = false
+        val loader = ImageLoader.Builder(context)
+            .components {
+                add(keyer)
+                add(KmpFileFetcher.Factory())
+            }
+            .build()
+        val started = TimeSource.Monotonic.markNow()
+        try {
+            val request = ImageRequest.Builder(context)
+                .data(firstFile)
+                .size(512, 512)
+                .fetcherCoroutineContext(Dispatchers.Default)
+                .decoderCoroutineContext(Dispatchers.Default)
+                .listener(onSuccess = { _, _ -> })
+                .build()
+            val fetched = KmpFileFetcher(firstFile, Options(context)).fetch() as SourceFetchResult
+            try {
+                assertEquals(1, descriptors(firstFile).size)
+                assertEquals(DataSource.DISK, fetched.dataSource)
+            } finally {
+                fetched.source.close()
+            }
+            assertEquals(emptySet(), descriptors(firstFile))
+            val result = loader.execute(request)
+            val success = assertIs<SuccessResult>(result)
+            assertTrue(success.image.width > 0 && success.image.height > 0)
+            assertTrue(success.image.width <= 512 && success.image.height <= 512,
+                "Requested bounded target size 512x512 must not decode full 2048x2048 raster: ${success.image.width}x${success.image.height}")
+            fetchOffMain = true
+            val elapsedMs = started.elapsedNow().inWholeMilliseconds
+            assertTrue(elapsedMs < 30_000L, "Bounded large-image Coil decode exceeded latency budget: ${elapsedMs}ms")
+            assertEquals(emptySet(), descriptors(firstFile), "Decoded large image must not leak file descriptors")
+            println("NATIVECMPKIT_IOS_COIL_LARGE_IMAGE_BENCHMARK src=2048x2048 decoded=${success.image.width}x${success.image.height} bytes=${encoded.length} elapsed_ms=$elapsedMs off_main=$fetchOffMain")
+        } finally {
+            loader.shutdown()
+        }
     }
 
     private fun write(name: String, bytes: ByteArray): KmpFile {

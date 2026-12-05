@@ -23,6 +23,14 @@ internal class CameraPickerLauncherIosImpl(
     private val viewController: UIViewController,
     private val options: () -> CameraPickerOptions,
     private val onResult: (CameraPickerResult) -> Unit,
+    private val isSourceTypeAvailable: (UIImagePickerControllerSourceType) -> Boolean =
+        UIImagePickerController.Companion::isSourceTypeAvailable,
+    private val privacyUsageDescription: (String) -> String? = { key ->
+        NSBundle.mainBundle.objectForInfoDictionaryKey(key) as? String
+    },
+    private val cameraAuthorizationStatus: () -> Long = {
+        AVCaptureDevice.authorizationStatusForMediaType(AVMediaTypeVideo)
+    },
 ) : CameraPickerLauncher {
     private class Request(val options: CameraPickerOptions) {
         var picker: UIImagePickerController? = null
@@ -49,20 +57,20 @@ internal class CameraPickerLauncherIosImpl(
         }
         val currentOptions = options()
         val source = when {
-            UIImagePickerController.isSourceTypeAvailable(UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera) ->
+            isSourceTypeAvailable(UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera) ->
                 UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera
-            currentOptions.iosPhotoLibraryFallback && UIImagePickerController.isSourceTypeAvailable(UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypePhotoLibrary) ->
+            currentOptions.iosPhotoLibraryFallback && isSourceTypeAvailable(UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypePhotoLibrary) ->
                 UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypePhotoLibrary
             else -> { onResult(CameraPickerResult.Unavailable("No camera or allowed photo-library fallback is available")); return@onCameraMain }
         }
         val usesCamera = source == UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera
         val privacyKey = if (usesCamera) "NSCameraUsageDescription" else "NSPhotoLibraryUsageDescription"
-        if ((NSBundle.mainBundle.objectForInfoDictionaryKey(privacyKey) as? String).isNullOrBlank()) {
+        if (privacyUsageDescription(privacyKey).isNullOrBlank()) {
             onResult(CameraPickerResult.Failed(CameraFailureReason.Configuration, "The host must provide $privacyKey"))
             return@onCameraMain
         }
         if (usesCamera) {
-            val authorization = AVCaptureDevice.authorizationStatusForMediaType(AVMediaTypeVideo)
+            val authorization = cameraAuthorizationStatus()
             if (authorization == AVAuthorizationStatusDenied || authorization == AVAuthorizationStatusRestricted) {
                 onResult(CameraPickerResult.Failed(CameraFailureReason.Permission, "Camera access is denied or restricted"))
                 return@onCameraMain
@@ -176,9 +184,11 @@ internal suspend fun writeCameraOutput(
     format: CameraImageFormat,
     write: (String) -> Boolean,
     deliver: (CameraPickerResult) -> Unit,
+    outputDirectory: String = NSTemporaryDirectory(),
 ) {
     val suffix = if (format == CameraImageFormat.Png) ".png" else ".jpg"
-    val path = NSTemporaryDirectory() + "nativecmpkit-camera-" + NSUUID().UUIDString + suffix
+    val base = if (outputDirectory.endsWith("/")) outputDirectory else "$outputDirectory/"
+    val path = base + "nativecmpkit-camera-" + NSUUID().UUIDString + suffix
     var output: KmpFile? = null
     val failure = try {
         if (withContext(Dispatchers.Default) { write(path) }) {
