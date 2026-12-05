@@ -21,7 +21,8 @@ class IosLaneTests(unittest.TestCase):
                 patch.object(lane, "execute", side_effect=lambda *args, **kw: events.append(("execute", args)) or 0):
             self.assertEqual(0, lane.ios_lane("macos-ios26-focused", "owned-simulator"))
         link = next(i for i, (_, args) in enumerate(events) if lane.task("webview", "linkApplicationDebugTestIosSimulatorArm64") in args)
-        run = next(i for i, (_, args) in enumerate(events) if "ios-webview-content-policy" in args)
+        content_filter = lt.ui_application_focus_filter(lt.content_policy.IOS_FOCUS).split(",")[0]
+        run = next(i for i, (_, args) in enumerate(events) if content_filter in args)
         self.assertLess(link, run)
         self.assertTrue(any("-PnativecmpkitCookieWireAcceptance=true" in args for _, args in events))
         self.assertTrue(any(lt.ui_application_focus_filter(lt.IOS_WEBVIEW_CROSS_ORIGIN_FOCUS) in args for _, args in events))
@@ -31,7 +32,7 @@ class IosLaneTests(unittest.TestCase):
             return 7 if lane.task("webview", "linkApplicationDebugTestIosSimulatorArm64") in args else 0
         with patch.object(lane, "gradle", side_effect=gradle), patch.object(lane, "execute", return_value=0) as execute:
             self.assertEqual(7, lane.ios_lane("macos-ios26-focused", "owned"))
-        self.assertFalse(any("ios-webview-content-policy" in call.args for call in execute.call_args_list))
+        self.assertFalse(any("verify_cross_origin_authorization.py" in str(call.args) for call in execute.call_args_list))
 
     def test_uikit_population_excludes_all_other_runner_and_wire_classes(self):
         with patch.object(lane, "gradle", return_value=0) as gradle, \

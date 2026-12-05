@@ -3,7 +3,7 @@
 
 CONTRACT_INPUT_SHA256 = {
     "scripts/ci/webview_content_policy_native_focus.py": "b888f42d0e179bbee0a91ae15bb9cd9cd90ca13767ac564997b24f1ce3dacf38",
-    "scripts/ci/ios_ui_application.py": "1d36f04b04d349270c2366cfa67a6657d3c12f68adfaf980decb3b2f7c0ec0d5",
+    "scripts/ci/ios_ui_application.py": "42ab7fd3feb6fa5b8ebf5546c49a74c4bb67fbb9e71b183ffe869a679c17b0c4",
     "scripts/ci/fixtures/webview-content-policy-routing-source-inverse.json": "c44400087570740d3248704c2165c3222229f2c05ff1a2a3840dbda9aa04b916",
     "scripts/ci/fixtures/webview-current-contract667-source-inverse.json": "56574379b6d9621e8b72009cad3551115401b860250f5c40af23bf3be279f937",
     "scripts/ci/fixtures/platform-recovery659-source-inverse.json": "c9a56d4288e1d6a71914de27b0218d0877840136e9d24d448e2d192fcf7d90e9",

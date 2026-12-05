@@ -289,7 +289,13 @@ internal fun iosMimeContentType(
         else -> null
     }
     // Never guess an extension from an unknown MIME subtype: that could invent a dynamic UTI.
-    return requireNotNull(resolveMime(mimeType) ?: extension?.let { UTType.typeWithFilenameExtension(it) }) {
+    return requireNotNull(
+        resolveMime(mimeType)
+            ?: extension?.let { ext ->
+                UTType.typeWithFilenameExtension(ext)
+                    ?: UTType.typeWithFilenameExtension(ext, conformingToType = UTTypeData)
+            },
+    ) {
         "Unsupported MIME type: $mimeType"
     }
 }

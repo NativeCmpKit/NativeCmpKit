@@ -159,12 +159,14 @@ class NativePhotoProviderCancellationTest {
                     val nextDelegate = assertIs<PhotoPickerDelegate>(replacement.delegate)
                     nextDelegate.pickerProviders(replacement, emptyList())
                     nextDelegate.pickerProviders(replacement, emptyList())
+                    nextDelegate.pickerProviders(replacement, providers) // Same-launch empty -> nonempty must not load or redeliver.
                 }
             }
             if (relaunch) {
                 waitForNative { delivered.size == 1 && parent.presentedViewController == null }
                 runOnIdle {
                     delegate.pickerProviders(picker, providers)
+                    replacement?.let { rep -> (rep.delegate as? PhotoPickerDelegate)?.pickerProviders(rep, providers) }
                     assertEquals(listOf(emptyList()), delivered)
                     assertTrue(errors.isEmpty())
                 }

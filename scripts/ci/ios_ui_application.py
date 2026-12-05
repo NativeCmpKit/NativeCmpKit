@@ -1580,8 +1580,24 @@ def run(binary_relative: str, arguments: list[str], *, image_diagnostics: str | 
             import cookie_wire_material
             import run_platform_acceptance_lane as lane_hooks
             phase = "prepare-owned-cookie-wire-tls-and-dns"
+            openssl_bin = None
+            for candidate in (
+                "/opt/homebrew/opt/openssl@3/bin/openssl",
+                "/opt/homebrew/bin/openssl",
+                "/usr/local/opt/openssl@3/bin/openssl",
+                "/usr/local/bin/openssl",
+                "/usr/bin/openssl",
+            ):
+                resolved = Path(candidate).resolve()
+                if resolved.is_file() and not resolved.is_symlink():
+                    ver = execute_control([str(resolved), "version"], 15)
+                    if ver.returncode == 0 and ver.stdout.startswith(b"OpenSSL "):
+                        openssl_bin = resolved
+                        break
+            if openssl_bin is None:
+                raise RuntimeError("OpenSSL 3 executable supporting -addext is unavailable on this macOS runner")
             cookie_tls_material = cookie_wire_material.OwnedCookieTlsMaterial.create(
-                token=token, openssl=Path("/usr/bin/openssl"),
+                token=token, openssl=openssl_bin,
             )
             hosts = (f"r{token}.nativecmpkit.test", f"sub.r{token}.nativecmpkit.test")
             marker = f"# nativecmpkit-cookie-{token}"

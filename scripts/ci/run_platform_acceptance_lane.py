@@ -113,8 +113,9 @@ def finish_ios_cross_origin_fixture(fixture, *, root, bundle_id, signed_hash, pl
         fixture.close()
     finally:
         receipt = fixture.receipt()
-        OUTPUT.mkdir(parents=True, exist_ok=True)
-        (OUTPUT / "ios-cross-origin-authorization-receipt.json").write_text(
+        output_dir = root / OUTPUT
+        output_dir.mkdir(parents=True, exist_ok=True)
+        (output_dir / "ios-cross-origin-authorization-receipt.json").write_text(
             json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
     binding = receipt.get("native_binding", {})
     expected = {"bundle_id": bundle_id, "signed_application_executable_sha256": signed_hash,
@@ -178,8 +179,9 @@ def finish_ios_cookie_fixture(fixture, *, native_pid):
         fixture.close()
     finally:
         receipt = fixture.receipt()
-        OUTPUT.mkdir(parents=True, exist_ok=True)
-        (OUTPUT / "ios-cookie-wire-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+        output_dir = ROOT / OUTPUT
+        output_dir.mkdir(parents=True, exist_ok=True)
+        (output_dir / "ios-cookie-wire-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
     fixture.assert_complete()
     if (type(native_pid) is not int or native_pid <= 0
             or receipt.get("process_sha256") != hashlib.sha256(str(native_pid).encode("ascii")).hexdigest()):
@@ -238,13 +240,11 @@ def ios_lane(lane, udid):
         webview_link = gradle(simulator_option, task("webview", "linkApplicationDebugTestIosSimulatorArm64"))
         if webview_link:
             return webview_link
-        content_policy = execute(
-            sys.executable, "-B", "scripts/ci/library_tests.py", "run", "--suite", "ios",
-            "--module", "nativecmpkit-webview", "--focus", "ios-webview-content-policy",
-            "--simulator", udid, "--timeout", "1800",
-            "--output", "build/ci-verification/platform-acceptance-ios-webview-content-policy",
-        )
         import library_tests as lt
+        content_policy = gradle(
+            simulator_option, task("webview", app_test),
+            *test_options(lt.ui_application_focus_filter(lt.content_policy.IOS_FOCUS).split(",")),
+        )
         cross_origin = gradle(
             simulator_option, task("webview", app_test),
             *test_options(lt.ui_application_focus_filter(lt.IOS_WEBVIEW_CROSS_ORIGIN_FOCUS).split(",")),

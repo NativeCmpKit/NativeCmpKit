@@ -30,7 +30,9 @@ class IosPickerContractTest {
             FilePickerFileType.Presentation.value.toList() + listOf("application/zip", "application/gzip", "application/x-tar")
         val extensions = listOf("odt", "doc", "docx", "ods", "xls", "xlsx", "odp", "ppt", "pptx", "zip", "gz", "tar")
         for ((mime, extension) in types.zip(extensions)) {
-            assertEquals(UTType.typeWithFilenameExtension(extension)?.identifier,
+            val expected = UTType.typeWithFilenameExtension(extension)
+                ?: UTType.typeWithFilenameExtension(extension, conformingToType = UTTypeData)
+            assertEquals(expected?.identifier,
                 iosMimeContentType(mime, resolveMime = { null }).identifier)
         }
         assertFailsWith<IllegalArgumentException> { iosMimeContentType("application/x-unregistered-nativecmpkit", { null }) }
