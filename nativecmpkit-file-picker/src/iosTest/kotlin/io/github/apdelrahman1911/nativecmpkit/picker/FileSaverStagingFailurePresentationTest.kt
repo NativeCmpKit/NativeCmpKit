@@ -43,7 +43,7 @@ class FileSaverStagingFailurePresentationTest {
             // Calibrate actual Foundation denial, not a synthetic stage failure or a long leaf.
             assertFalse(data.writeToURL(destination, atomically = true))
             assertFalse(manager.copyItemAtURL(source, toURL = destination, error = null))
-            assertEquals(emptyList(), manager.contentsOfDirectoryAtPath(directory, null))
+            assertEquals(emptyList<Any?>(), manager.contentsOfDirectoryAtPath(directory, null))
             setContent {
                 presenter = LocalUIViewController.current
                 val current = rememberIosFileSaverLauncher(FilePickerSettings(),
@@ -67,7 +67,7 @@ class FileSaverStagingFailurePresentationTest {
                 assertEquals(0, results)
                 assertNull(presenter.presentedViewController)
             }
-            assertEquals(emptyList(), manager.contentsOfDirectoryAtPath(directory, null))
+            assertEquals(emptyList<Any?>(), manager.contentsOfDirectoryAtPath(directory, null))
             assertFalse(manager.fileExistsAtPath(destination.path!!))
             assertContentEquals(bytes, runBlocking { KmpFile(source).readByteArray() })
         } finally {

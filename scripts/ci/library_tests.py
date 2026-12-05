@@ -683,10 +683,12 @@ UI_APPLICATION_FOCUS_SPECS["picker-ios-saver-failure-presentation"] = {
             "methods": (
                 "failedNativeByteWriteReportsErrorWithoutPresentingAPicker",
                 "failedNativeCopyReportsErrorWithoutPresentingOrDeletingTheCallerSource",
+                "readOnlyStagingDirectoryRejectsNativeWriteWithoutPresentationOrPartialFiles",
+                "readOnlyStagingDirectoryRejectsNativeCopyWithoutPresentationOrSourceLoss",
             ),
         },
     ),
-    "scope": "Two actual UIKit FileSaver staging-failure presentation regressions (overlong leaf write/copy failure without presenting or deleting caller source).",
+    "scope": "Four actual UIKit FileSaver staging-failure presentation regressions (overlong leaf and POSIX 0555 read-only staging directory write/copy failures without presenting or deleting caller source).",
 }
 UI_APPLICATION_FOCUS_SPECS["webview-ios-cross-origin-authorization"] = {
     "module": "nativecmpkit-webview",
@@ -1203,6 +1205,7 @@ IOS_PICKER_PROVIDER_CANCELLATION_CLASS = "io.github.apdelrahman1911.nativecmpkit
 IOS_PICKER_PROVIDER_CANCELLATION_SOURCE = "nativecmpkit-file-picker/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/NativePhotoProviderCancellationTest.kt"
 IOS_PICKER_PROVIDER_CANCELLATION_METHODS = (
     "publicPhotoCancellationStopsAnInFlightNativeProviderCopyAndReleasesEarlierStaging",
+    "activeRelaunchCancelsHeldProviderAndLateCompletionCannotFinishTheReplacement",
 )
 UI_APPLICATION_FOCUS_SPECS[IOS_PICKER_PROVIDER_CANCELLATION_FOCUS] = {
     "module": "nativecmpkit-file-picker",

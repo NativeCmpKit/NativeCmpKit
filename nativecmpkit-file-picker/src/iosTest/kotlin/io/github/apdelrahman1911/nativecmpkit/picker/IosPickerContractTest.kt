@@ -26,8 +26,8 @@ class IosPickerContractTest {
     }
 
     @Test fun knownOfficeAndArchiveTypesKeepSpecificExtensionsWhenMimeRegistrationIsMissing() {
-        val types = FilePickerFileType.Word.value + FilePickerFileType.Spreadsheet.value +
-            FilePickerFileType.Presentation.value + arrayOf("application/zip", "application/gzip", "application/x-tar")
+        val types = FilePickerFileType.Word.value.toList() + FilePickerFileType.Spreadsheet.value.toList() +
+            FilePickerFileType.Presentation.value.toList() + listOf("application/zip", "application/gzip", "application/x-tar")
         val extensions = listOf("odt", "doc", "docx", "ods", "xls", "xlsx", "odp", "ppt", "pptx", "zip", "gz", "tar")
         for ((mime, extension) in types.zip(extensions)) {
             assertEquals(UTType.typeWithFilenameExtension(extension)?.identifier,

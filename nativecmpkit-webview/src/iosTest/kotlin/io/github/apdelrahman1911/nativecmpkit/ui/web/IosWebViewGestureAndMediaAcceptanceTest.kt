@@ -179,7 +179,7 @@ class IosWebViewGestureAndMediaAcceptanceTest {
         val button = onApplicationMain {
             val window = requireOwnedApplicationWindow()
             UIButton(frame = window.bounds.useContents { CGRectMake(16.0, size.height - 80.0, 280.0, 44.0) }).apply {
-                accessibilityIdentifier = "nativecmpkit-driver-$id"
+                accessibilityLabel = "nativecmpkit-driver-$id"
                 setTitle("XCTest acknowledgement: $id", UIControlStateNormal)
                 backgroundColor = UIColor.grayColor
                 addTarget(target, sel_registerName("acknowledge"), UIControlEventTouchUpInside)
