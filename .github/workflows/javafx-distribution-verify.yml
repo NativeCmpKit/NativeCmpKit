@@ -43,6 +43,11 @@ jobs:
       SOURCE_OS: ${{ startsWith(inputs.platform, 'distribution-macos-') && 'macos' || inputs.platform == 'distribution-windows-x64' && 'windows' || 'linux' }}
       DISTRIBUTION_CLASSIFIER: ${{ fromJSON('{"distribution-linux-x64":"linux","distribution-linux-arm64":"linux-aarch64","distribution-macos-x64":"mac","distribution-macos-arm64":"mac-aarch64","distribution-windows-x64":"win"}')[inputs.platform] }}
     steps:
+      - name: Preserve exact source line endings and long paths on Windows
+        if: runner.os == 'Windows'
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
@@ -159,6 +164,11 @@ jobs:
       LC_ALL: C.UTF-8
       TZ: UTC
     steps:
+      - name: Preserve exact source line endings and long paths on Windows
+        if: runner.os == 'Windows'
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
