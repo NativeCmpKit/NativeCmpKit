@@ -15,6 +15,7 @@ on:
           - macos15-pre26-ios
           - android-emulator-acceptance
           - windows-webview-and-desktop
+          - linux-wayland-portal-and-webview
           - build006-api-and-inventory
 
 permissions:
@@ -34,7 +35,7 @@ env:
 
 jobs:
   acceptance:
-    runs-on: ${{ fromJSON('{"macos-ios26-libraries":"macos-26","macos-desktop-and-appkit":"macos-26","macos-ios26-uikit-apps":"macos-26","macos-ios26-focused":"macos-26","macos15-pre26-ios":"macos-15","android-emulator-acceptance":"ubuntu-latest","windows-webview-and-desktop":"windows-2025","build006-api-and-inventory":"macos-26"}')[inputs.lane] }}
+    runs-on: ${{ fromJSON('{"macos-ios26-libraries":"macos-26","macos-desktop-and-appkit":"macos-26","macos-ios26-uikit-apps":"macos-26","macos-ios26-focused":"macos-26","macos15-pre26-ios":"macos-15","android-emulator-acceptance":"ubuntu-latest","windows-webview-and-desktop":"windows-2025","linux-wayland-portal-and-webview":"ubuntu-latest","build006-api-and-inventory":"macos-26"}')[inputs.lane] }}
     timeout-minutes: 180
     defaults:
       run:
@@ -139,6 +140,54 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           python scripts/ci/run_platform_acceptance_lane.py "$LANE" --android-api 35
+      - name: Run Linux Wayland/XWayland portal and WebView startup verification
+        if: inputs.lane == 'linux-wayland-portal-and-webview'
+        run: |
+          mkdir -p build/platform-acceptance
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            weston xwayland libgtk-3-dev libwayland-dev xdg-desktop-portal xdg-desktop-portal-gtk xdotool dbus-x11 x11-utils
+          weston_runtime="$(mktemp -d /tmp/nck-weston-XXXXXX)"
+          chmod 700 "$weston_runtime"
+          before_x11="$(ls -1 /tmp/.X11-unix 2>/dev/null | sort || true)"
+          export XDG_RUNTIME_DIR="$weston_runtime"
+          export XDG_SESSION_TYPE=wayland
+          weston --backend=headless-backend.so --xwayland --socket=wayland-nck --idle-time=0 --width=1280 --height=800 \
+            > build/platform-acceptance/weston.log 2>&1 &
+          weston_pid=$!
+          cleanup() {
+            rc=$?
+            kill "$weston_pid" 2>/dev/null || true
+            wait "$weston_pid" 2>/dev/null || true
+            rm -rf "$weston_runtime"
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          for _ in $(seq 1 100); do
+            [[ -S "$weston_runtime/wayland-nck" ]] && break
+            sleep 0.1
+          done
+          test -S "$weston_runtime/wayland-nck"
+          xdisplay=""
+          for _ in $(seq 1 100); do
+            if grep -Eo 'xserver listening on display :[0-9]+' build/platform-acceptance/weston.log >/dev/null 2>&1; then
+              xdisplay="$(grep -Eo 'xserver listening on display :[0-9]+' build/platform-acceptance/weston.log | tail -n1 | awk '{print $NF}')"
+              break
+            fi
+            after_x11="$(ls -1 /tmp/.X11-unix 2>/dev/null | sort || true)"
+            new_sock="$(comm -13 <(printf '%s\n' "$before_x11") <(printf '%s\n' "$after_x11") | grep -E '^X[0-9]+$' | head -n1 || true)"
+            if [[ -n "$new_sock" ]]; then
+              xdisplay=":${new_sock#X}"
+              break
+            fi
+            sleep 0.1
+          done
+          test -n "$xdisplay"
+          export WAYLAND_DISPLAY="$weston_runtime/wayland-nck"
+          export DISPLAY="$xdisplay"
+          xdpyinfo -display "$DISPLAY" >/dev/null
+          echo "Weston Wayland session ready: XDG_SESSION_TYPE=$XDG_SESSION_TYPE WAYLAND_DISPLAY=$WAYLAND_DISPLAY DISPLAY=$DISPLAY"
+          python scripts/ci/run_platform_acceptance_lane.py "$LANE"
       - name: Run desktop and BUILD-006 verification
         if: inputs.lane == 'macos-desktop-and-appkit' || inputs.lane == 'windows-webview-and-desktop' || inputs.lane == 'build006-api-and-inventory'
         run: python scripts/ci/run_platform_acceptance_lane.py "$LANE"

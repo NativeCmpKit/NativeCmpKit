@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = Path("build/platform-acceptance")
 ANDROID_RESULTS = Path("build/outputs/androidTest-results/connected/androidMain")
 DESKTOP_LANES = ("macos-desktop-and-appkit", "windows-webview-and-desktop")
+LINUX_WAYLAND_LANE = "linux-wayland-portal-and-webview"
 IOS_LANES = ("macos-ios26-libraries", "macos-ios26-uikit-apps", "macos-ios26-focused", "macos15-pre26-ios")
 ANDROID_LANE = "android-emulator-acceptance"
 BUILD_LANE = "build006-api-and-inventory"
@@ -452,6 +453,64 @@ def desktop_lane(lane):
     return checker or desktop or sample or picker or share
 
 
+def linux_wayland_lane():
+    """Run WebView Wayland/XWayland startup witness and live GTK FileChooser portal tests."""
+    import picker_dialog_context as portal_context
+
+    env = os.environ.copy()
+    cargo_bin = Path(env.get("CARGO_HOME") or Path.home() / ".cargo") / "bin"
+    env["PATH"] = os.pathsep.join(filter(None, (str(cargo_bin), env.get("PATH"))))
+    webview = gradle(
+        task("webview", "desktopTest"),
+        *test_options(["*DesktopWebViewStartupTest*"]),
+        env=env,
+    )
+    portal_output = ROOT / "build/ci-verification/platform-acceptance-linux-wayland-portal"
+    portal_output.mkdir(parents=True, exist_ok=True)
+    plan = {
+        "suite": "desktop",
+        "explicit_test_focus": "picker-linux-portal-functionality",
+        "expected": [{"module": "nativecmpkit-file-picker", "test_source_files": [portal_context.SOURCE]}],
+    }
+    prior_gdk = os.environ.get("GDK_BACKEND")
+    os.environ["GDK_BACKEND"] = "x11"
+    portal = portal_context.OwnedPickerPortal(ROOT, portal_output, plan)
+    picker_status = 1
+    try:
+        portal.start()
+        portal_env = dict(portal.environment or env)
+        portal_env["PATH"] = env["PATH"]
+        portal_env["NATIVECMPKIT_NATIVE_UI_TESTS"] = "true"
+        picker_status = gradle(
+            task("file-picker", "desktopTest"),
+            *test_options([
+                "*NativeLinuxPortalFunctionalityTest*",
+                "*LinuxPickerBackendWitnessTest*",
+                "*MimeFilterRegressionTest*",
+                "*NativeMimeFilterBoundaryTest*",
+                "*DocumentFilterBoundaryAcceptanceTest*",
+                "*NativePickerComposeLifetimeTest*",
+            ]),
+            env=portal_env,
+        )
+    finally:
+        try:
+            portal.close()
+        finally:
+            if prior_gdk is None:
+                os.environ.pop("GDK_BACKEND", None)
+            else:
+                os.environ["GDK_BACKEND"] = prior_gdk
+        if portal.receipt is not None:
+            OUTPUT.mkdir(parents=True, exist_ok=True)
+            (OUTPUT / "linux-wayland-portal-receipt.json").write_text(
+                json.dumps(portal.receipt, indent=2) + "\n", encoding="utf-8",
+            )
+    picker_rust = execute("cargo", "test", "--locked", cwd=ROOT / "nativecmpkit-file-picker/native", env=env)
+    share_rust = execute("cargo", "test", "--locked", cwd=ROOT / "nativecmpkit-share/native", env=env)
+    return webview or picker_status or picker_rust or share_rust
+
+
 def retain_android_reports(module, selection, status):
     root = Path(f"nativecmpkit-{module}")
     reports = sorted((root / ANDROID_RESULTS).rglob("TEST-*.xml"))
@@ -601,7 +660,7 @@ def main():
     for lane in IOS_LANES:
         commands.add_parser(lane).add_argument("--simulator", required=True)
     commands.add_parser(ANDROID_LANE).add_argument("--android-api", required=True, type=int, choices=(34, 35))
-    for lane in (*DESKTOP_LANES, BUILD_LANE):
+    for lane in (*DESKTOP_LANES, LINUX_WAYLAND_LANE, BUILD_LANE):
         commands.add_parser(lane)
     args = parser.parse_args()
 
@@ -613,6 +672,8 @@ def main():
         return ios_lane(args.lane, args.simulator)
     if args.lane in DESKTOP_LANES:
         return desktop_lane(args.lane)
+    if args.lane == LINUX_WAYLAND_LANE:
+        return linux_wayland_lane()
     if args.lane == ANDROID_LANE:
         return android_lane(args.android_api)
     return build006()
