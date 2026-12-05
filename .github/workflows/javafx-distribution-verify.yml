@@ -1,0 +1,233 @@
+# Private verification of retained five-host OpenJFX rebuild artifacts; never publishes or signs.
+name: NativeCmpKit OpenJFX distribution verification
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Verify one host consumer+probe against retained rebuild artifact, or assemble/verify the five-host bundle
+        type: choice
+        required: true
+        default: verify-host
+        options: [verify-host, combine-and-bundle]
+      platform:
+        description: Host platform for verify-host mode (ignored in combine-and-bundle mode)
+        type: choice
+        required: true
+        default: distribution-linux-x64
+        options: [distribution-linux-x64, distribution-linux-arm64, distribution-macos-x64, distribution-macos-arm64, distribution-windows-x64]
+      rebuild_artifact_id:
+        description: Numeric artifact ID of openjfx-rebuild-evidence-<classifier>-<run>-1 (for verify-host) or JSON map of five verified distribution artifact IDs (for combine-and-bundle)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: nativecmpkit-openjfx-distribution-verify-${{ inputs.mode }}-${{ inputs.platform }}
+  cancel-in-progress: false
+
+jobs:
+  verify-host:
+    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-host'
+    runs-on: ${{ fromJSON('{"distribution-linux-x64":"ubuntu-24.04","distribution-linux-arm64":"ubuntu-22.04-arm","distribution-macos-x64":"macos-26-intel","distribution-macos-arm64":"macos-26","distribution-windows-x64":"windows-2022"}')[inputs.platform] }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      LC_ALL: C.UTF-8
+      TZ: UTC
+      SOURCE_OS: ${{ startsWith(inputs.platform, 'distribution-macos-') && 'macos' || inputs.platform == 'distribution-windows-x64' && 'windows' || 'linux' }}
+      DISTRIBUTION_CLASSIFIER: ${{ fromJSON('{"distribution-linux-x64":"linux","distribution-linux-arm64":"linux-aarch64","distribution-macos-x64":"mac","distribution-macos-arm64":"mac-aarch64","distribution-windows-x64":"win"}')[inputs.platform] }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Set up Python on Linux ARM64
+        if: inputs.platform == 'distribution-linux-arm64'
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12.16'
+          architecture: arm64
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17.0.21+100000002'
+          verify-signature: true
+          overwrite-settings: false
+      - name: Install Linux runtime dependencies for JavaFX probe and Maven consumer
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y libasound2-dev libgl1-mesa-dev libgtk-3-0 libpango-1.0-0 libx11-6 libxxf86vm1 libxtst6 maven xauth xvfb
+      - name: Download retained rebuild artifact and stage against approved pins
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ inputs.rebuild_artifact_id }}
+        run: |
+          python3 -B - <<'PY'
+          import json, os, re, shutil, subprocess, sys, zipfile
+          from pathlib import Path
+
+          sys.path.insert(0, "tests/dependency/javafx-http2-cancellation")
+          import distribution_packager as dist
+          import fallback_repository as fx
+
+          artifact_id = os.environ["ARTIFACT_ID"].strip()
+          if not re.fullmatch(r"[0-9]{1,20}", artifact_id):
+              raise SystemExit(f"Invalid numeric artifact id: {artifact_id!r}")
+          classifier = os.environ["DISTRIBUTION_CLASSIFIER"]
+          raw_zip = Path("build/openjfx-rebuild-input.zip").absolute()
+          extract_dir = Path("build/openjfx-rebuild-input").absolute()
+          out_dir = Path("build/openjfx-distribution").absolute()
+          raw_zip.parent.mkdir(parents=True, exist_ok=True)
+          with raw_zip.open("wb") as handle:
+              subprocess.run(
+                  ["gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts/{artifact_id}/zip"],
+                  stdout=handle, check=True, timeout=600,
+              )
+          extract_dir.mkdir(parents=True, exist_ok=True)
+          with zipfile.ZipFile(raw_zip) as archive:
+              for member in archive.infolist():
+                  target = (extract_dir / member.filename).resolve()
+                  if not str(target).startswith(str(extract_dir) + os.sep) and target != extract_dir:
+                      raise SystemExit(f"Unsafe zip member: {member.filename}")
+              archive.extractall(extract_dir)
+          raw_zip.unlink()
+
+          def locate(suffix: str) -> Path:
+              for candidate in (extract_dir / suffix, extract_dir / "build" / suffix):
+                  if candidate.is_dir():
+                      return candidate
+              raise SystemExit(f"Missing retained directory {suffix} in artifact {artifact_id}")
+
+          maven_dir = locate("openjfx-source-verification/javafx-maven")
+          legal_dir = locate("openjfx-source/build/sdk/legal")
+          source_dir = locate("openjfx-distribution/source")
+
+          out_dir.mkdir(parents=True, exist_ok=True)
+          shutil.copytree(source_dir, out_dir / "source")
+          dist.verify_source_bundle(out_dir / "source")
+          fx.stage(out_dir / "repository", maven_dir, legal_dir, classifier)
+          verified = fx.verify(out_dir / "repository", classifier)
+          dist.dump(out_dir / "stage-verified.json", {
+              "classifier": classifier,
+              "rebuild_artifact_id": int(artifact_id),
+              "sha256": verified,
+          })
+          print(f"Verified {len(verified)} staged files for {classifier} from artifact {artifact_id}")
+          PY
+      - name: Independent adopted-coordinate Gradle and Maven consumers
+        run: |
+          wrapper="$GITHUB_WORKSPACE/gradlew"
+          maven=mvn
+          if [[ "$SOURCE_OS" == windows ]]; then wrapper="$GITHUB_WORKSPACE/gradlew.bat"; maven=mvn.cmd; fi
+          python3 -B tests/dependency/javafx-http2-cancellation/distribution_consumer.py \
+            --repository build/openjfx-distribution/repository --classifier "$DISTRIBUTION_CLASSIFIER" \
+            --output build/openjfx-distribution/consumer --gradle "$wrapper" --maven "$maven"
+      - name: Adopted-coordinate HTTP1 HTTP2 and repeated-cancellation regression
+        run: |
+          command=(python3 -B tests/dependency/javafx-http2-cancellation/fallback_repository.py probe
+            --repository build/openjfx-distribution/repository --classifier "$DISTRIBUTION_CLASSIFIER"
+            --output build/openjfx-distribution/probe)
+          if [[ "$SOURCE_OS" == linux ]]; then command=(xvfb-run -a "${command[@]}"); fi
+          "${command[@]}"
+      - name: Retain verified private distribution artifacts and consumer/probe receipts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: openjfx-distribution-${{ env.DISTRIBUTION_CLASSIFIER }}-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            build/openjfx-distribution/repository
+            build/openjfx-distribution/source
+            build/openjfx-distribution/*.json
+            build/openjfx-distribution/consumer/consumer-result.json
+            build/openjfx-distribution/probe/*.json
+
+  combine-and-bundle:
+    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch' && inputs.mode == 'combine-and-bundle'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      LC_ALL: C.UTF-8
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Assemble and verify the five-host distribution bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISTRIBUTION_ARTIFACTS_JSON: ${{ inputs.rebuild_artifact_id }}
+        run: |
+          python3 -B - <<'PY'
+          import json, os, subprocess, sys, zipfile
+          from pathlib import Path
+
+          sys.path.insert(0, "tests/dependency/javafx-http2-cancellation")
+          import distribution_packager as dist
+
+          mapping = json.loads(os.environ["DISTRIBUTION_ARTIFACTS_JSON"])
+          if set(mapping.keys()) != set(dist.HOSTS):
+              raise SystemExit(f"Expected exact 5 host artifact IDs {dist.HOSTS}, got {sorted(mapping)}")
+
+          work = Path("build/openjfx-five-host").absolute()
+          work.mkdir(parents=True, exist_ok=True)
+          repos = []
+          receipts_dir = work / "receipts"
+          receipts_dir.mkdir()
+          source_folder = None
+          for host in dist.HOSTS:
+              art_id = int(mapping[host])
+              zpath = work / f"dist-{host}.zip"
+              with zpath.open("wb") as handle:
+                  subprocess.run(
+                      ["gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts/{art_id}/zip"],
+                      stdout=handle, check=True, timeout=600,
+                  )
+              hdir = work / f"host-{host}"
+              hdir.mkdir()
+              with zipfile.ZipFile(zpath) as zf:
+                  zf.extractall(hdir)
+              zpath.unlink()
+              repos.append(hdir / "repository")
+              if source_folder is None:
+                  source_folder = hdir / "source"
+              # Download the exact pinned source-build receipt zip for this host
+              _, _, receipt_art_id, _ = dist.RECEIPTS[host]
+              with (receipts_dir / f"{host}.zip").open("wb") as handle:
+                  subprocess.run(
+                      ["gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts/{receipt_art_id}/zip"],
+                      stdout=handle, check=True, timeout=600,
+                  )
+
+          combined = work / "combined-repository"
+          dist.combine(repos, combined)
+          bundle_path = work / "openjfx-five-host-distribution.tar.gz"
+          dist.bundle(combined, source_folder, receipts_dir, bundle_path)
+          members = dist.verify_bundle(bundle_path)
+          out = work / "receipt"
+          out.mkdir()
+          dist.dump(out / "five-host-verification.json", {
+              "publication": "DEFERRED",
+              "hosts": list(dist.HOSTS),
+              "distribution_artifact_ids": mapping,
+              "verified_bundle_members": members,
+              "bundle_sha256": dist.sha256(bundle_path),
+          })
+          print(f"Verified 5-host OpenJFX distribution bundle ({members} members, sha256={dist.sha256(bundle_path)})")
+          PY
+      - name: Retain five-host bundle verification receipt
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: openjfx-five-host-bundle-receipt-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 30
+          path: build/openjfx-five-host/receipt/five-host-verification.json
