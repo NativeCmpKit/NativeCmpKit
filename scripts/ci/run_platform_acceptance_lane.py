@@ -26,10 +26,18 @@ ANDROID_LANE = "android-emulator-acceptance"
 BUILD_LANE = "build006-api-and-inventory"
 IOS_LIBRARIES = (
     "io", "file-picker-coil", "cupertino-icons",
-    "permissions/core", "permissions/location", "permissions/background-location",
+    "permissions", "permissions/core", "permissions/location", "permissions/background-location",
     "permissions/bluetooth", "permissions/camera", "permissions/contacts",
     "permissions/calendar", "permissions/gallery", "permissions/microphone",
     "permissions/notifications", "permissions/wifi",
+)
+IOS_PRIVACY_SCENARIOS = (
+    ("calendar-full", "nativecmpkit-permissions/calendar/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
+    ("calendar-write", "nativecmpkit-permissions/calendar/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
+    ("calendar-denied", "nativecmpkit-permissions/calendar/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
+    ("calendar-undetermined", "nativecmpkit-permissions/calendar/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
+    ("location-sequence", "nativecmpkit-permissions/background-location/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
+    ("batch-resume", "nativecmpkit-permissions/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
 )
 
 
@@ -187,7 +195,14 @@ def ios_lane(lane, udid):
         libraries = gradle(simulator_option, *(task(module, library_test) for module in IOS_LIBRARIES))
         cookies = gradle(simulator_option, task("webview", library_test),
                          "--tests", "*CookieManagerMainThreadTest*")
-        return libraries or cookies
+        privacy = 0
+        for scenario, binary in IOS_PRIVACY_SCENARIOS:
+            privacy |= execute(
+                sys.executable, "-B", "scripts/ci/ios_privacy_simctl_fixture.py",
+                "--binary", binary, "--simulator", udid, "--scenario", scenario,
+                "--receipt", OUTPUT / f"ios-privacy-{scenario}.json",
+            )
+        return libraries or cookies or privacy
 
     if lane == "macos-ios26-focused":
         picker_app = execute(

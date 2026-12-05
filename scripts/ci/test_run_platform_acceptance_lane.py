@@ -45,11 +45,17 @@ class IosLaneTests(unittest.TestCase):
             self.assertIn(included, joined)
 
     def test_main_thread_cookies_run_only_in_standalone_library_runner(self):
-        with patch.object(lane, "gradle", return_value=0) as gradle:
+        with patch.object(lane, "gradle", return_value=0) as gradle, \
+                patch.object(lane, "execute", return_value=0) as execute:
             self.assertEqual(0, lane.ios_lane("macos-ios26-libraries", "owned"))
         self.assertEqual(2, gradle.call_count)
         self.assertIn(lane.task("webview", "iosSimulatorArm64Test"), gradle.call_args.args)
         self.assertIn("*CookieManagerMainThreadTest*", gradle.call_args.args)
+        scenarios = [call.args[call.args.index("--scenario") + 1] for call in execute.call_args_list]
+        self.assertEqual(
+            ["calendar-full", "calendar-write", "calendar-denied", "calendar-undetermined", "location-sequence", "batch-resume"],
+            scenarios,
+        )
 
     def test_each_cross_origin_attempt_is_fresh_bound_and_env_is_not_mutated(self):
         inherited = {"PATH": "/owned"}
