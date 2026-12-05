@@ -37,6 +37,35 @@ class IosDialogSessionTest {
         assertFailsWith<IllegalStateException> { owner.begin() }
     }
 
+    @Test fun replacementCancelsOnlyADismissedProviderGenerationAndKeepsTheNewOwner() {
+        val owner = IosDialogOwner()
+        val old = owner.begin()
+        val job = Job()
+        old.job = job
+        var completeDismissal: (() -> Unit)? = null
+        old.beginPresentation { completeDismissal = it }
+        assertFailsWith<IllegalStateException> { owner.begin(replaceDismissed = true) }
+        old.presentationCompleted()
+        assertFailsWith<IllegalStateException> { owner.begin(replaceDismissed = true) }
+        old.requestDismissal()
+        assertFailsWith<IllegalStateException> { owner.begin(replaceDismissed = true) }
+        assertFalse(job.isCancelled)
+        assertNotNull(completeDismissal).invoke()
+        assertEquals(IosDialogPhase.Dismissed, old.phase)
+        assertFailsWith<IllegalStateException> { owner.begin() } // Savers retain exclusive ownership.
+        val next = owner.begin(replaceDismissed = true)
+        assertTrue(job.isCancelled)
+        assertTrue(old.cancelled)
+        assertEquals(IosDialogPhase.Finished, old.phase)
+        old.presentationCompleted()
+        old.dismissalCompleted()
+        owner.end(old)
+        assertFalse(old.claimResult())
+        assertTrue(owner.current === next)
+        assertTrue(next.claimResult())
+        owner.close()
+    }
+
     @Test fun cancellationCancelsProviderWorkAndCleansOwnershipOnlyOnce() {
         val owner = IosDialogOwner()
         val session = owner.begin()

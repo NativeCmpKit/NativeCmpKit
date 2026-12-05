@@ -126,8 +126,11 @@ internal class IosDialogOwner {
     var isClosed = false
         private set
 
-    fun begin(): IosDialogSession {
+    fun begin(replaceDismissed: Boolean = false): IosDialogSession {
         check(!isClosed) { "The picker composition was disposed" }
+        // Once PhotosUI has really dismissed, provider copying may still be in flight.
+        // A new pick cancels that generation; modal presentations themselves never overlap.
+        if (replaceDismissed && current?.phase == IosDialogPhase.Dismissed) current?.cancel()
         check(current == null) { "A picker/save operation is already in progress" }
         return IosDialogSession().also { session ->
             current = session

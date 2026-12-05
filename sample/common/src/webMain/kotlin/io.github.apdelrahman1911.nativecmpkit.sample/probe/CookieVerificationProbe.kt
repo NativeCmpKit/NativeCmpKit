@@ -66,6 +66,10 @@ internal fun mountCookieProbe(root: HTMLElement) {
         probe.step("setMalformed") {
             manager.setAndDescribe(probe.url, client.copy(name = "nativecmpkit_probe_invalid;name"))
         }
+        probe.step("setMalformedValue") {
+            manager.setAndDescribe(probe.url, Cookie("nc_bad_val", "value; Secure", path = "/"))
+        }
+        probe.step("afterMalformedValue") { manager.snapshot(probe.url) }
         probe.step("setHttpOnly") {
             manager.setAndDescribe(probe.url, client.copy(name = "nativecmpkit_probe_http_only", isHttpOnly = true))
         }

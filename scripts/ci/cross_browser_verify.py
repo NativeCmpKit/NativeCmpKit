@@ -16,6 +16,7 @@ Verifies:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import http.server
 import ipaddress
 import json
@@ -26,11 +27,13 @@ import shutil
 import socket
 import socketserver
 import subprocess
+import tempfile
 import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -42,6 +45,9 @@ COOKIE_SCOPE_PATHS = ("/scoped/path-a/", "/scoped/path-b/")
 PROBE_QUERY = "nativecmpkit_probe=1"
 SAVER_FILE_NAME = "nativecmpkit-probe.txt"
 SAVER_PAYLOAD = b"NativeCmpKit-CrossBrowser-Verify-Payload"
+LARGE_DOWNLOAD_SIZE = 3 * 1024 * 1024 + 17
+# Same byte contract as the compiled JS/Wasm probe, independently hashed here.
+LARGE_DOWNLOAD_SHA256 = hashlib.sha256(bytes((i * 37 + 11) % 251 for i in range(LARGE_DOWNLOAD_SIZE))).hexdigest()
 SAMPLE_BOOTSTRAP = """
 <script>
 (() => {
@@ -414,6 +420,7 @@ class WebDriverClient:
         self.endpoint = endpoint.rstrip("/")
         self.timeout = timeout
         self.session_id: str | None = None
+        self.download_directory = Path.home() / "Downloads"
 
     def _req(self, method: str, path: str, body: dict[str, Any] | None = None) -> Any:
         url = f"{self.endpoint}{path}"
@@ -512,7 +519,8 @@ def perform_trusted_click(client: WebDriverClient, x: int, y: int) -> None:
 
 
 def build_driver_command_and_caps(
-    browser: str, port: int, driver_bin: str | None = None, browser_bin: str | None = None
+    browser: str, port: int, driver_bin: str | None = None, browser_bin: str | None = None,
+    *, download_directory: Path | None = None,
 ) -> tuple[list[str], dict[str, Any]]:
     if browser == "firefox":
         driver = driver_bin or shutil.which("geckodriver")
@@ -529,6 +537,12 @@ def build_driver_command_and_caps(
                 "gfx.webrender.software": True,
             },
         }
+        if download_directory is not None:
+            ff_opts["prefs"].update({
+                "browser.download.folderList": 2, "browser.download.dir": str(download_directory),
+                "browser.download.useDownloadDir": True, "browser.download.alwaysOpenPanel": False,
+                "browser.helperApps.neverAsk.saveToDisk": "application/octet-stream,text/plain",
+            })
         if browser_bin:
             ff_opts["binary"] = browser_bin
         caps = {"alwaysMatch": {"browserName": "firefox", "moz:firefoxOptions": ff_opts}}
@@ -549,6 +563,11 @@ def build_driver_command_and_caps(
                 "--window-size=1280,900",
             ]
         }
+        if download_directory is not None:
+            chrome_opts["prefs"] = {
+                "download.default_directory": str(download_directory), "download.prompt_for_download": False,
+                "download.directory_upgrade": True,
+            }
         if browser_bin:
             chrome_opts["binary"] = browser_bin
         caps = {"alwaysMatch": {"browserName": "chrome", "goog:chromeOptions": chrome_opts}}
@@ -1101,6 +1120,184 @@ def verify_compiled_saver(
             final = saver_launch({"launches": history}, detail["launchId"])
             detail["checks"]["retained_launch_receipt"] = final == detail["result"]
             detail["passed"] = all(detail["checks"].values())
+    evidence["blob_lifecycle"] = verify_compiled_blob_lifecycle(client, url, wait_seconds)
+    evidence["passed"] = (all(detail["passed"] for detail in evidence["scenarios"].values())
+                          and evidence["blob_lifecycle"]["passed"])
+    return evidence
+
+
+# These observers wrap genuine DOM/URL/timer APIs on a fresh compiled-probe page. Capacity
+# clicks alone suppress the download dispatch (32 OS downloads would add no cap evidence).
+# The integrity scenario calls the actual native anchor click and verifies its on-disk output.
+SETUP_BLOB_AUDIT = """
+const [mode, name] = arguments;
+const descriptors = [Object.getOwnPropertyDescriptor(URL, 'createObjectURL'),
+  Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL'),
+  Object.getOwnPropertyDescriptor(HTMLAnchorElement.prototype, 'click'),
+  Object.getOwnPropertyDescriptor(window, 'setTimeout')];
+const create = URL.createObjectURL, revoke = URL.revokeObjectURL;
+const click = HTMLAnchorElement.prototype.click, timeout = window.setTimeout;
+const audit = window.__ncBlobAudit = {created: [], revoked: [], timers: [], clicks: 0,
+  connected: [], names: [], activated: [], mode};
+Object.defineProperty(window, 'showSaveFilePicker', {configurable: true, value: undefined});
+document.getElementById('nativecmpkit-probe').setAttribute('data-download-name', name);
+URL.createObjectURL = function(blob) { const url = create.call(URL, blob); audit.created.push(url); return url; };
+URL.revokeObjectURL = function(url) { audit.revoked.push(url); return revoke.call(URL, url); };
+window.setTimeout = function(callback, delay, ...args) {
+  const handle = timeout.call(window, callback, delay, ...args);
+  if (delay === 40000) audit.timers.push({callback, handle, args, delay});
+  return handle;
+};
+HTMLAnchorElement.prototype.click = function() {
+  if (!this.href.startsWith('blob:')) return click.call(this);
+  audit.clicks++; audit.connected.push(this.isConnected); audit.names.push(this.download);
+  audit.activated.push(navigator.userActivation?.isActive === true);
+  if (mode === 'anchor-failure') throw new Error('Owned anchor dispatch failure');
+  if (mode === 'large-download') return click.call(this);
+};
+audit.release = function(index) {
+  const timer = audit.timers[index]; clearTimeout(timer.handle);
+  timer.callback.apply(window, timer.args);
+};
+audit.close = function() {
+  // Invoke every captured production release, including duplicate callbacks, before restoring.
+  try { audit.timers.forEach((_, index) => audit.release(index)); }
+  finally {
+    [[URL, 'createObjectURL'], [URL, 'revokeObjectURL'], [HTMLAnchorElement.prototype, 'click'],
+      [window, 'setTimeout']].forEach(([owner, key], index) => {
+      if (descriptors[index]) Object.defineProperty(owner, key, descriptors[index]); else delete owner[key];
+    });
+  }
+};
+return true;
+"""
+
+BLOB_AUDIT_STATE = """
+const a = window.__ncBlobAudit;
+return {created: a.created.length, revoked: a.revoked.length, uniqueRevoked: new Set(a.revoked).size,
+  live: a.created.filter(url => !a.revoked.includes(url)).length,
+  oldestRevoked: a.revoked[0] === a.created[0], clicks: a.clicks,
+  connected: a.connected.every(Boolean), activated: a.activated.every(Boolean), names: a.names,
+  timers: a.timers.length, delays: a.timers.map(t => t.delay),
+  anchors: document.querySelectorAll('a[download][href^="blob:"]').length};
+"""
+RELEASE_BLOB_URLS = """
+const a = window.__ncBlobAudit, index = arguments[0];
+if (index === null) a.timers.forEach((_, i) => { a.release(i); a.release(i); });
+else { a.release(index); a.release(index); }
+return true;
+"""
+CHECK_REVOKED_BLOB_URLS = """
+const done = arguments[arguments.length - 1], a = window.__ncBlobAudit;
+Promise.all(a.created.map(url => fetch(url).then(() => false, () => true)))
+  .then(results => done({count: results.length, allUnavailable: results.every(Boolean)}),
+        error => done({error: String(error)}));
+"""
+CLOSE_BLOB_AUDIT = "window.__ncBlobAudit?.close(); return true;"
+
+
+def completed_download_path(client: WebDriverClient, name: str, wait_seconds: float) -> Path:
+    # Never scan or remove unrelated downloads. Each compiled launch gets a fresh nonce name.
+    if Path(name).name != name or not name.startswith("nativecmpkit-large-") or not name.endswith(".bin"):
+        raise ValueError("Unexpected integrity download filename")
+    path = client.download_directory / name
+    deadline = time.monotonic() + wait_seconds
+    while True:
+        if (path.is_file() and path.stat().st_size == LARGE_DOWNLOAD_SIZE
+                and not path.with_suffix(path.suffix + ".part").exists()
+                and not path.with_suffix(path.suffix + ".crdownload").exists()):
+            return path
+        if time.monotonic() >= deadline:
+            raise TimeoutError(f"Browser did not complete the owned download: {name}")
+        time.sleep(0.05)
+
+
+def download_integrity(path: Path) -> dict[str, Any]:
+    payload = path.read_bytes()
+    digest = hashlib.sha256(payload).hexdigest()
+    return {"bytes": len(payload), "sha256": digest,
+            "passed": len(payload) == LARGE_DOWNLOAD_SIZE and digest == LARGE_DOWNLOAD_SHA256}
+
+
+def blob_receipt_ok(result: dict[str, Any], scenario: str, events: list[str]) -> bool:
+    actual = result.get("events", [])
+    return (result.get("scenario") == scenario and result.get("capability") == "DownloadOnly"
+            and type(result.get("callbackCount")) is int and result["callbackCount"] == len(events)
+            and [event.get("type") for event in actual] == events
+            and result.get("status") == ("error" if events[-1] == "Failed" else "done")
+            and all(event.get("errorType") and event.get("errorMessage") for event in actual if event.get("type") == "Failed"))
+
+
+def verify_compiled_blob_lifecycle(client: WebDriverClient, url: str, wait_seconds: float = 30.0) -> dict[str, Any]:
+    evidence: dict[str, Any] = {"passed": False, "scenarios": {}}
+    for scenario in ("large-download", "capacity-fill", "anchor-failure"):
+        detail: dict[str, Any] = {"passed": False}
+        evidence["scenarios"][scenario] = detail
+        path = None
+        base_name = "nativecmpkit-large-" + uuid.uuid4().hex
+        try:
+            client.navigate(url)
+            wait_for_probe_result(client, "saver", None, wait_seconds)
+            client.execute_sync(SETUP_BLOB_AUDIT, [scenario, base_name])
+            result = click_probe(client, "saver", scenario, wait_seconds)
+            detail["result"] = result
+            detail["before"] = before = client.execute_sync(BLOB_AUDIT_STATE)
+            expected = (["DownloadStarted"] * 32 + ["Failed"] if scenario == "capacity-fill"
+                        else ["Failed"] if scenario == "anchor-failure" else ["DownloadStarted"])
+            checks = {"compiled_receipt": blob_receipt_ok(result, scenario, expected),
+                      "anchor_removed": before.get("anchors") == 0, "anchor_was_attached": before.get("connected") is True,
+                      "native_delay_registered": before.get("delays") == [40000] * (32 if scenario == "capacity-fill" else 1)}
+            if scenario == "large-download":
+                name = base_name + ".bin"
+                checks["native_download_requested"] = (before.get("created") == before.get("live") == before.get("clicks") == 1
+                    and before.get("revoked") == 0 and before.get("activated") is True and before.get("names") == [name]
+                    and result.get("events", [{}])[0].get("fileName") == name)
+                path = completed_download_path(client, name, wait_seconds)
+                client.execute_sync(RELEASE_BLOB_URLS, [None])
+                # Read the completed browser download AFTER revoking its URL, never the source Blob.
+                detail["download"] = download_integrity(path)
+                checks["completed_file_length_and_sha256_after_revocation"] = detail["download"]["passed"]
+            elif scenario == "capacity-fill":
+                checks["cap_rejects_33_without_evicting_active_urls"] = (
+                    before.get("created") == before.get("live") == before.get("clicks") == before.get("timers") == 32
+                    and before.get("revoked") == 0)
+                client.execute_sync(RELEASE_BLOB_URLS, [0])
+                detail["one_released"] = released = client.execute_sync(BLOB_AUDIT_STATE)
+                checks["one_release_is_idempotent"] = (released.get("live") == 31 and released.get("revoked") == 1
+                                                        and released.get("oldestRevoked") is True)
+                recovery = click_probe(client, "saver", "capacity-recovery", wait_seconds, after_launch_id=result["launchId"])
+                detail["recovery"] = recovery
+                recovered = client.execute_sync(BLOB_AUDIT_STATE)
+                checks["released_capacity_reused"] = (blob_receipt_ok(recovery, "capacity-recovery", ["DownloadStarted"])
+                    and recovered.get("created") == recovered.get("clicks") == recovered.get("timers") == 33
+                    and recovered.get("live") == 32 and recovered.get("revoked") == 1)
+                # The overflow receipt must remain exact-once after a subsequent public launch.
+                retained = saver_launch(recovery, result["launchId"])
+                checks["overflow_receipt_retained"] = retained == saver_launch(result, result["launchId"])
+                client.execute_sync(RELEASE_BLOB_URLS, [None])
+            else:
+                checks["failed_anchor_immediately_releases_url"] = (
+                    before.get("created") == before.get("clicks") == before.get("revoked") == before.get("uniqueRevoked") == 1
+                    and before.get("live") == 0)
+                client.execute_sync(RELEASE_BLOB_URLS, [None])
+            detail["after"] = after = client.execute_sync(BLOB_AUDIT_STATE)
+            count = 33 if scenario == "capacity-fill" else 1
+            checks["all_urls_revoked_once"] = (after.get("created") == after.get("revoked") == after.get("uniqueRevoked") == count
+                                              and after.get("live") == after.get("anchors") == 0)
+            detail["revoked_fetch"] = fetched = client.execute_async(CHECK_REVOKED_BLOB_URLS)
+            checks["native_urls_unavailable"] = fetched.get("count") == count and fetched.get("allUnavailable") is True
+            detail["checks"] = checks
+            detail["passed"] = all(checks.values())
+        except Exception as exc:
+            detail["error"] = str(exc)
+        finally:
+            try:
+                client.execute_sync(CLOSE_BLOB_AUDIT)
+            except Exception as exc:
+                detail.update(passed=False, cleanup_error=str(exc))
+            # Remove only this nonce-owned completed file; no shared Downloads directory cleanup.
+            if path is not None:
+                path.unlink(missing_ok=True)
     evidence["passed"] = all(detail["passed"] for detail in evidence["scenarios"].values())
     return evidence
 
@@ -1219,6 +1416,8 @@ def verify_compiled_cookies(
             "setPastExpiry": steps.get("setPastExpiry", {}).get("status") == "ok",
             "afterPastExpiry": cookie_snapshot_matches(steps, "afterPastExpiry", {client_cookie: round_trip, expiry_cookie: []}),
             "setMalformed": cookie_step_failed(steps, "setMalformed", "IllegalArgumentException"),
+            "setMalformedValue": cookie_step_failed(steps, "setMalformedValue", "IllegalArgumentException"),
+            "afterMalformedValue": cookie_snapshot_matches(steps, "afterMalformedValue", {client_cookie: round_trip, expiry_cookie: [], "nc_bad_val": []}),
             "setHttpOnly": cookie_step_failed(steps, "setHttpOnly", unsupported),
             "removeAllCookies": cookie_step_failed(steps, "removeAllCookies", unsupported),
             "afterRemoveAll": cookie_snapshot_matches(steps, "afterRemoveAll", {client_cookie: round_trip, expiry_cookie: []}),
@@ -1490,6 +1689,8 @@ def main(argv: list[str] | None = None) -> int:
     driver_proc: subprocess.Popen[str] | None = None
     client: WebDriverClient | None = None
     session_caps: dict[str, Any] = {}
+    downloads = tempfile.TemporaryDirectory(prefix="nativecmpkit-downloads-") if args.browser != "safari" else None
+    download_directory = Path(downloads.name) if downloads is not None else Path.home() / "Downloads"
     try:
         server, http_port = start_fixture_server(args.js_dist, args.wasm_dist)
         servers.append(server)
@@ -1504,9 +1705,11 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, RuntimeError) as exc:
                 insecure_fixture_error = str(exc)
         driver_port = find_free_port()
-        cmd, caps = build_driver_command_and_caps(args.browser, driver_port, args.driver_bin, args.browser_bin)
+        cmd, caps = build_driver_command_and_caps(args.browser, driver_port, args.driver_bin, args.browser_bin,
+                                                  download_directory=download_directory)
         driver_proc = subprocess.Popen(cmd, text=True)
         client = WebDriverClient(f"http://127.0.0.1:{driver_port}")
+        client.download_directory = download_directory
         client.wait_ready(deadline_seconds=25.0)
         session_caps = client.start_session(caps)
         domain_base_url = f"http://{args.domain_host}:{http_port}" if args.domain_host else None
@@ -1538,6 +1741,8 @@ def main(argv: list[str] | None = None) -> int:
         for server in servers:
             server.shutdown()
             server.server_close()
+        if downloads is not None:
+            downloads.cleanup()
     report["session_capabilities"] = {
         "browserName": session_caps.get("browserName"),
         "browserVersion": session_caps.get("browserVersion"),

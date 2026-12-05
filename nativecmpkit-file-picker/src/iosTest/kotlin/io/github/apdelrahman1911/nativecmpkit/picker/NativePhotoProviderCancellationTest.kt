@@ -38,7 +38,13 @@ import kotlin.test.*
  * Photos-library selection or cloud-scope claim.
  */
 class NativePhotoProviderCancellationTest {
-    @Test fun publicPhotoCancellationStopsAnInFlightNativeProviderCopyAndReleasesEarlierStaging() = runApplicationUiTest {
+    @Test fun publicPhotoCancellationStopsAnInFlightNativeProviderCopyAndReleasesEarlierStaging() =
+        verifyProviderCancellation(relaunch = false)
+
+    @Test fun activeRelaunchCancelsHeldProviderAndLateCompletionCannotFinishTheReplacement() =
+        verifyProviderCancellation(relaunch = true)
+
+    private fun verifyProviderCancellation(relaunch: Boolean) = runApplicationUiTest {
         val bytes = ByteArray(131_079) { ((it * 37 + 11) % 251).toByte() }
         val fixtures = mutableListOf<OwnedNativeProviderCopy>()
         var primaryFailure: Throwable? = null
@@ -107,8 +113,22 @@ class NativePhotoProviderCancellationTest {
             assertEquals(1, pending.provider.loadRequests.value)
             assertEquals(before.size + 1, pickerDirectories().size)
 
-            runOnIdle { included.value = false } // Public DisposableEffect + composition-owned Job cancel.
+            assertEquals(0, pending.heldCompletionIssued.value)
+            assertEquals(0, pending.cancelled.value)
+            // Relaunch on the SAME public launcher while the old provider is still in flight.
+            // Its sheet has dismissed, but its first staging copy and two native FDs are owned.
+            runOnIdle { if (relaunch) launcher.launch() else included.value = false }
             waitForIdle()
+            val replacement = if (relaunch) {
+                waitForNative { parent.presentedViewController is PHPickerViewController &&
+                    !parent.presentedViewController!!.isBeingPresented() }
+                runOnIdle {
+                    assertEquals(0, pending.heldCompletionIssued.value)
+                    assertIs<PHPickerViewController>(parent.presentedViewController).also {
+                        assertFalse(sameNativeObject(picker, it))
+                    }
+                }
+            } else null
             waitForNative { pending.cancelled.value == 1 && pending.closedHandles.value == 2 &&
                 !NSFileManager.defaultManager.fileExistsAtPath(pending.partialPath) && pickerDirectories() == before }
             pending.requireNoFailure()
@@ -130,9 +150,24 @@ class NativePhotoProviderCancellationTest {
                 pending.heldCompletionReturned.value == 1 }
             runOnIdle {
                 delegate.pickerProviders(picker, providers) // Captured old native delegate after disposal.
-                retained.launch() // A disposed public launcher must not revive the old owner.
+                if (!relaunch) retained.launch() // A disposed launcher must not revive the old owner.
                 assertTrue(delivered.isEmpty()); assertTrue(errors.isEmpty())
-                assertNull(parent.presentedViewController)
+                if (replacement == null) assertNull(parent.presentedViewController)
+                else {
+                    assertTrue(sameNativeObject(replacement, parent.presentedViewController),
+                        "Late old native completion must not dismiss the replacement")
+                    val nextDelegate = assertIs<PhotoPickerDelegate>(replacement.delegate)
+                    nextDelegate.pickerProviders(replacement, emptyList())
+                    nextDelegate.pickerProviders(replacement, emptyList())
+                }
+            }
+            if (relaunch) {
+                waitForNative { delivered.size == 1 && parent.presentedViewController == null }
+                runOnIdle {
+                    delegate.pickerProviders(picker, providers)
+                    assertEquals(listOf(emptyList()), delivered)
+                    assertTrue(errors.isEmpty())
+                }
             }
             assertEquals(1, first.starts.value)
             assertEquals(1, pending.starts.value)
@@ -150,7 +185,10 @@ class NativePhotoProviderCancellationTest {
                 assertContentEquals(bytes, KmpFile(NSURL.fileURLWithPath(pending.sourcePath)).readByteArray())
             }
             assertEquals(listOf(0), ownedDescriptorCounts(pending.sourceIdentity))
-            println("NATIVECMPKIT_PROVIDER_CANCEL starts=2 childCancel=1 pendingClosed=2 stagingBaseline=true publicCallbacks=0 nativeClientReturns=2 heldProducerReturns=1 clientBeforeHeldCompletion=" + clientBeforeHeldCompletion)
+            println("NATIVECMPKIT_PROVIDER_CANCEL starts=2 childCancel=1 pendingClosed=2 stagingBaseline=true " +
+                "publicCallbacks=${delivered.size} " +
+                "nativeClientReturns=2 heldProducerReturns=1 clientBeforeHeldCompletion=" + clientBeforeHeldCompletion)
+            if (relaunch) println("NATIVECMPKIT_PROVIDER_RELAUNCH replacementBeforeHeldCompletion=true oldCallbacks=0 newCallbacks=1")
         } catch (error: Throwable) {
             primaryFailure = error
             throw error

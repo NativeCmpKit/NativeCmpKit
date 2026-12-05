@@ -7,6 +7,7 @@ import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
 import platform.UIKit.UIDocumentPickerViewController
 import platform.UIKit.UIViewController
+import platform.UIKit.transitionCoordinator
 import kotlin.test.*
 
 /**
@@ -63,6 +64,7 @@ class IosDeferredPresentationOwnershipTest {
                         invoked = true
                         parent.presentViewController(controller, true) {
                             nativePresentationCompletions++
+                            println("NATIVECMPKIT_DEFERRED_EXPORT throwing=$throwAfterScheduling phase=native-presented")
                             attachedAtPresentationCompletion = !iosDialogHasNoPresentation(parent, controller)
                             completed()
                             stagingRetainedWhileCallbackUnwinds =
@@ -92,6 +94,7 @@ class IosDeferredPresentationOwnershipTest {
                 assertEquals(0, detaches)
                 assertEquals(0, finishes)
                 assertTrue(NSFileManager.defaultManager.fileExistsAtPath(stagedPath))
+                println("NATIVECMPKIT_DEFERRED_EXPORT throwing=$throwAfterScheduling phase=queued-owned")
                 assertNotNull(request).invoke()
                 request = null
             }
@@ -99,6 +102,15 @@ class IosDeferredPresentationOwnershipTest {
             awaitMain("document export dismissal and session cleanup") {
                 session.phase == IosDialogPhase.Finished && iosDialogHasNoPresentation(parent, picker)
             }
+            // Nil presentation links alone used to permit root replacement during an unfinished
+            // appearance transition. iOS 26.5 reported unbalanced transitions and lost the worker
+            // during the next fixture. Keep this host until both native transitions are settled.
+            awaitMain("native export and presenter appearance transitions settled") {
+                picker.transitionCoordinator == null && parent.transitionCoordinator == null &&
+                    !picker.isBeingPresented() && !picker.isBeingDismissed() &&
+                    !parent.isBeingPresented() && !parent.isBeingDismissed()
+            }
+            println("NATIVECMPKIT_DEFERRED_EXPORT throwing=$throwAfterScheduling phase=native-teardown-settled")
             runOnIdle {
                 assertTrue(invoked)
                 assertEquals(1, nativePresentationCompletions)
@@ -139,7 +151,12 @@ class IosDeferredPresentationOwnershipTest {
                         request = null
                     }
                 }
-                waitForNative { session.phase == IosDialogPhase.Finished }
+                awaitMain("deferred export cleanup and native transition teardown") {
+                    session.phase == IosDialogPhase.Finished &&
+                        session.controller == null &&
+                        (!invoked || (iosDialogHasNoPresentation(parent, picker) &&
+                            picker.transitionCoordinator == null && parent.transitionCoordinator == null))
+                }
                 onApplicationMain { owner.close() }
             } catch (cleanup: Throwable) {
                 val prior = primary

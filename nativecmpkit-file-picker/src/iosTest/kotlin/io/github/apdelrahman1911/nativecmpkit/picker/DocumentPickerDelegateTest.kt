@@ -72,6 +72,28 @@ class DocumentPickerDelegateTest {
         assertEquals(listOf("cancelled", "picked [b.pdf]"), outcomes)
     }
 
+    @Test fun emptySelectionIsDeliveredOnceAndTheNextNonemptySelectionIsIndependent() {
+        delegate.attachTo(picker)
+        val next = DocumentPickerDelegate(
+            onPicked = { urls -> outcomes += "picked ${urls.map { it.lastPathComponent }}" },
+            onCancelled = { outcomes += "cancelled" },
+        )
+        try {
+            delegate.documentPicker(picker, didPickDocumentsAtURLs = emptyList<NSURL>())
+            delegate.documentPicker(picker, didPickDocumentsAtURLs = listOf(NSURL.fileURLWithPath("/tmp/stale.pdf")))
+            delegate.documentPickerWasCancelled(picker)
+            delegate.presentationControllerDidDismiss(presentation)
+            assertEquals(listOf("picked []"), outcomes)
+            delegate.close()
+            next.attachTo(picker)
+            delegate.documentPicker(picker, didPickDocumentsAtURLs = emptyList<NSURL>())
+            next.documentPicker(picker, didPickDocumentsAtURLs = listOf(NSURL.fileURLWithPath("/tmp/next.pdf")))
+            next.documentPicker(picker, didPickDocumentsAtURLs = emptyList<NSURL>())
+            next.presentationControllerDidDismiss(presentation)
+            assertEquals(listOf("picked []", "picked [next.pdf]"), outcomes)
+        } finally { delegate.close(); next.close() }
+    }
+
     @Test fun callbacksFromAnotherPickerCannotFinishTheSession() {
         val foreign = UIDocumentPickerViewController(forOpeningContentTypes = listOf(UTTypeData))
         val url = NSURL.fileURLWithPath("/tmp/a.pdf")
