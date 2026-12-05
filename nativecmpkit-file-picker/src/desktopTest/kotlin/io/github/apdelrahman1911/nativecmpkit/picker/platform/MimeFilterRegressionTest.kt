@@ -14,10 +14,19 @@ import kotlin.test.assertTrue
 class MimeFilterRegressionTest {
     @Test fun contemporaryImagesAreIncludedAndUnknownMimeIsNeverAnUnfilteredDialog() {
         val images = resolveExtensions(FilePickerFileType.Image)!!
-        for (extension in listOf("avif", "heic", "heif", "heics", "heifs")) assertTrue(extension in images, extension)
+        for (extension in listOf("webp", "avif", "heic", "heif", "heics", "heifs", "svg")) assertTrue(extension in images, extension)
         assertFailsWith<IllegalArgumentException> { resolveExtensions(FilePickerFileType.Custom(listOf("application/x-nativecmpkit-unknown"))) }
         assertFailsWith<IllegalArgumentException> { resolveExtensions(FilePickerFileType.Custom(listOf("image/png", "application/x-nativecmpkit-unknown"))) }
         assertEquals(listOf("custom"), resolveExtensions(FilePickerFileType.Extension(listOf("custom"))))
+    }
+
+    @Test fun eachModernMimeAndRegisteredCustomMimeResolvesWithoutAnAllFilesFallback() {
+        for ((mime, extension) in listOf("image/webp" to "webp", "image/avif" to "avif",
+            "image/heic" to "heic", "image/heif" to "heif", "image/svg+xml" to "svg")) {
+            assertTrue(extension in checkNotNull(resolveExtensions(FilePickerFileType.Custom(listOf(mime)))))
+        }
+        MimeTypes.registerMimeType("nckfilter", "application/x-nativecmpkit-filter")
+        assertEquals(listOf("nckfilter"), resolveExtensions(FilePickerFileType.Custom(listOf("application/x-nativecmpkit-filter"))))
     }
 
     @Test fun customCommaSeparatedMimeTypesAreValidatedIndividually() {

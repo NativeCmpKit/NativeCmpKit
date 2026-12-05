@@ -18,6 +18,7 @@ internal fun runDesktopWebViewTestJvm(
     includeJavaFx: Boolean = true,
     loopbackHosts: List<String> = emptyList(),
     forwardOutput: Boolean = false,
+    systemProperties: Map<String, String> = emptyMap(),
 ) {
     val classpath = (System.getProperty("java.class.path").split(File.pathSeparator) +
         generateSequence(probe.classLoader) { it.parent }.filterIsInstance<URLClassLoader>()
@@ -35,6 +36,15 @@ internal fun runDesktopWebViewTestJvm(
         val arguments = buildList {
             add("-Xmx256m")
             add("-Djava.awt.headless=$headless")
+            // Carry renderer settings into the fresh JVM; setting them after JFXPanel/AWT
+            // initialization cannot test the requested pipeline.
+            val rendererKeys = setOf("sun.java2d.metal", "sun.java2d.opengl", "prism.order", "prism.verbose",
+                "nativecmpkit.test.expectedDisplayBackend")
+            require(systemProperties.keys.all { it in rendererKeys })
+            val rendererProperties = rendererKeys.mapNotNull { key ->
+                System.getProperty(key)?.let { key to it }
+            }.toMap() + systemProperties
+            rendererProperties.forEach { (key, value) -> add("-D$key=$value") }
             if (loopbackHosts.isNotEmpty()) {
                 Files.writeString(hosts, loopbackHosts.joinToString("\n", postfix = "\n") { "127.0.0.1 $it" })
                 add("-Djdk.net.hosts.file=$hosts")

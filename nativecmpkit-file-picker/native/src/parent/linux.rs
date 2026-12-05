@@ -53,6 +53,11 @@ impl Parent {
                     peer: env.new_global_ref(peer)?,
                 })
             }
+            // OpenJDK 17 uses XToolkit, including in a Wayland session via XWayland.
+            // Never reinterpret a WLToolkit surface pointer as an XID. Loading libwayland
+            // or connecting a second display does not give us ownership of AWT's surface,
+            // event queue or xdg_exported_v2 lifetime. Until a toolkit-specific owned
+            // export/revoke contract is implemented, native Wayland fails closed here.
             "sun.awt.wl.WLToolkit" => Err(ParentError::Unsupported(
                 "This Wayland AWT runtime does not expose an owned xdg-foreign export",
             )),
@@ -83,6 +88,13 @@ fn awt_peer<'local>(
     Ok(env
         .get_field(owner, "peer", "Ljava/awt/peer/ComponentPeer;")?
         .l()?)
+}
+
+fn portal_filter_globs(extensions: &[String]) -> Vec<(u32, String)> {
+    crate::filters::globs(extensions)
+        .into_iter()
+        .map(|glob| (0, glob))
+        .collect()
 }
 
 fn valid_identifier(identifier: &str) -> bool {
@@ -159,11 +171,7 @@ async fn show_portal(parent: &Parent, config: &DialogConfig, guard: &Request) ->
         options.insert("current_folder", Value::from(path));
     }
     if !config.extensions.is_empty() {
-        let globs = config
-            .extensions
-            .iter()
-            .map(|ext| (0u32, format!("*.{ext}")))
-            .collect::<Vec<_>>();
+        let globs = portal_filter_globs(&config.extensions);
         options.insert("filters", Value::from(vec![("Selected types", globs)]));
     }
     let method = match &config.kind {
@@ -281,6 +289,20 @@ fn classify_response(code: u32, mut results: HashMap<String, OwnedValue>) -> Sel
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn portal_filter_payload_uses_glob_kind_zero_and_preserves_every_extension() {
+        let extensions = ["webp", "avif", "heic", "heif", "svg", "nckcustom"].map(str::to_owned);
+        let payload = Value::from(vec![("Selected types", portal_filter_globs(&extensions))]);
+        let decoded = Vec::<(String, Vec<(u32, String)>)>::try_from(payload).unwrap();
+        assert_eq!(
+            decoded,
+            vec![(
+                "Selected types".into(),
+                extensions.iter().map(|ext| (0, format!("*.{ext}"))).collect()
+            )]
+        );
+    }
 
     #[test]
     fn validates_portal_parent_identifiers() {

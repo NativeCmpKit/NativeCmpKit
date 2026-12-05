@@ -3,15 +3,20 @@
 package io.github.apdelrahman1911.nativecmpkit.share
 
 import io.github.apdelrahman1911.nativecmpkit.io.KmpFile
+import io.github.apdelrahman1911.nativecmpkit.share.internal.onApplicationMain
+import platform.Foundation.NSThread
 import platform.Foundation.NSURL
 import platform.UIKit.UIActivityItemSourceProtocol
 import platform.UIKit.UIActivityTypeMail
+import platform.UIKit.UIActivityTypeCopyToPasteboard
+import platform.UIKit.UIActivityTypeMessage
 import platform.UIKit.UIActivityViewController
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 class ShareActivityItemsTest {
     @Test
@@ -83,7 +88,8 @@ class ShareActivityItemsTest {
         subject: String?,
         expectedItems: List<Any>,
         compareNativeUrlEquality: Boolean = true,
-    ) {
+    ) = onApplicationMain {
+        assertTrue(NSThread.isMainThread, "UIActivityViewController construction and item callbacks belong to UIKit main")
         val items = content.toActivityItems()
         assertEquals(expectedItems.size, items.size)
         if (subject == null) {
@@ -91,7 +97,7 @@ class ShareActivityItemsTest {
                 assertFalse(item is UIActivityItemSourceProtocol)
                 assertPayload(expectedItems[index], item, compareNativeUrlEquality)
             }
-            return
+            return@onApplicationMain
         }
 
         val controller = UIActivityViewController(activityItems = items, applicationActivities = null)
@@ -99,7 +105,7 @@ class ShareActivityItemsTest {
             val source = assertIs<UIActivityItemSourceProtocol>(item)
             val placeholder = source.activityViewControllerPlaceholderItem(controller)
             assertPayload(expectedItems[index], placeholder, compareNativeUrlEquality)
-            listOf(null, UIActivityTypeMail).forEach { activityType ->
+            listOf(null, UIActivityTypeMail, UIActivityTypeMessage, UIActivityTypeCopyToPasteboard, "io.nativecmpkit.synthetic-activity").forEach { activityType ->
                 val actualItem = assertNotNull(
                     source.activityViewController(
                         activityViewController = controller,

@@ -10,6 +10,7 @@ import androidx.compose.ui.awt.ComposeWindow
 import javafx.application.Platform
 import javafx.scene.web.WebView as FxWebView
 import org.junit.Assume.assumeFalse
+import org.junit.Assume.assumeTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -52,12 +53,25 @@ class DesktopWebViewStartupTest {
         runFreshJvm("cold-remount", headless = false)
     }
 
+    @Test fun macOsMetalAwtPipelineSurvivesColdMountAndRemount() = verifyMacPipeline(metal = true)
+
+    @Test fun macOsOpenGlAwtPipelineSurvivesColdMountAndRemount() = verifyMacPipeline(metal = false)
+
+    private fun verifyMacPipeline(metal: Boolean) {
+        assumeTrue("macOS renderer witness requires AppKit", System.getProperty("os.name") == "Mac OS X")
+        assumeFalse("A graphical session is required", GraphicsEnvironment.isHeadless())
+        runDesktopWebViewTestJvm(DesktopWebViewStartupProbe::class.java, "cold-remount", false,
+            forwardOutput = true, systemProperties = mapOf("sun.java2d.metal" to metal.toString(),
+                "sun.java2d.opengl" to (!metal).toString(), "prism.verbose" to "true"))
+    }
+
     private fun runFreshJvm(scenario: String, headless: Boolean, includeJavaFx: Boolean = true) =
         runDesktopWebViewTestJvm(
             DesktopWebViewStartupProbe::class.java,
             scenario,
             headless,
             includeJavaFx,
+            forwardOutput = true,
         )
 }
 
@@ -195,9 +209,10 @@ internal object DesktopWebViewStartupProbe {
         val state = WebViewState(WebContent.NavigatorOnly)
         val created = LinkedBlockingQueue<FxWebView>()
         val disposed = LinkedBlockingQueue<FxWebView>()
+        lateinit var host: ComposeWindow
         val window = BoundedDesktopAwtWindow(
             schedule = { SwingUtilities.invokeLater(it) },
-            create = { ComposeWindow() },
+            create = { ComposeWindow().also { host = it } },
             configure = {
                 it.setSize(240, 180)
                 it.setContent {
@@ -217,15 +232,19 @@ internal object DesktopWebViewStartupProbe {
             assertTrue(initialComposition.await(10, TimeUnit.SECONDS), "Initial Compose content did not run")
             SwingUtilities.invokeAndWait {
                 assertToolkitCold()
+                DesktopDisplayWitness.awt(host, "before-cold-mount")
                 mounted.value = true
             }
             val first = assertNotNull(created.poll(15, TimeUnit.SECONDS), "Cold mount did not create a JavaFX view")
+            val coldPipeline = DesktopDisplayWitness.mounted(host, "cold-mount")
             SwingUtilities.invokeAndWait { mounted.value = false }
             assertSame(first, disposed.poll(10, TimeUnit.SECONDS), "First mount was not disposed")
             assertDetached(state)
             SwingUtilities.invokeAndWait { mounted.value = true }
             assertNotNull(created.poll(10, TimeUnit.SECONDS), "Remount did not create a JavaFX view").also {
                 assertNotSame(first, it)
+                assertEquals(coldPipeline, DesktopDisplayWitness.mounted(host, "remount"),
+                    "Remount must retain the same initialized JavaFX graphics pipeline")
             }
         } finally {
             window.close(10_000)

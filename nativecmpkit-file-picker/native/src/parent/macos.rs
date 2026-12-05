@@ -129,6 +129,13 @@ pub(super) fn show(parent: &Parent, config: &DialogConfig, guard: &Request) -> S
             }
             let panel = sheet.panel.clone();
             let completion = RcBlock::new(move |response: NSModalResponse| {
+                // This is the actual AppKit callback thread, not the JVM EDT.
+                if MainThreadMarker::new().is_none() {
+                    let _ = send.send(Err(ParentError::Native(
+                        "AppKit completion ran off main".into(),
+                    )));
+                    return;
+                }
                 let selection = classify_response(response, || selection(&panel));
                 panel.orderOut(None);
                 let _ = send.send(selection);
@@ -206,15 +213,16 @@ fn build_panel(config: &DialogConfig, main: MainThreadMarker) -> Retained<NSSave
         panel.setNameFieldStringValue(&NSString::from_str(name));
     }
     if !config.extensions.is_empty() {
-        let extensions: Vec<_> = config
-            .extensions
-            .iter()
-            .map(|ext| NSString::from_str(ext))
-            .collect();
         #[allow(deprecated)]
-        panel.setAllowedFileTypes(Some(&NSArray::from_retained_slice(&extensions)));
+        panel.setAllowedFileTypes(Some(&appkit_file_types(&config.extensions)));
+        panel.setAllowsOtherFileTypes(false);
     }
     panel
+}
+
+fn appkit_file_types(extensions: &[String]) -> Retained<NSArray<NSString>> {
+    let extensions: Vec<_> = extensions.iter().map(|ext| NSString::from_str(ext)).collect();
+    NSArray::from_retained_slice(&extensions)
 }
 
 fn classify_response(response: NSModalResponse, selected: impl FnOnce() -> Selection) -> Selection {
@@ -263,6 +271,18 @@ fn local_path(url: &NSURL) -> Result<PathBuf, ParentError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn appkit_filter_array_preserves_modern_and_unknown_custom_extensions() {
+        autoreleasepool(|_| {
+            let extensions = ["webp", "avif", "heic", "heif", "svg", "nckcustom"].map(str::to_owned);
+            let actual = appkit_file_types(&extensions);
+            assert_eq!(
+                actual.iter().map(|value| value.to_string()).collect::<Vec<_>>(),
+                extensions
+            );
+        });
+    }
 
     #[test]
     fn rejects_null_or_misaligned_nswindow_addresses() {
