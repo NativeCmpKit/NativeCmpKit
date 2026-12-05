@@ -106,7 +106,7 @@ internal fun stageExportFile(source: NSURL, fileName: String): NSURL? {
 }
 
 @OptIn(ExperimentalForeignApi::class, InternalNativeCmpKitApi::class)
-private fun copyToStaging(source: NSURL, destination: NSURL): NSURL? {
+internal fun copyToStaging(source: NSURL, destination: NSURL): NSURL? {
     return completeStaging(destination) {
         source.withSecurityScopedAccess {
             NSFileManager.defaultManager.copyItemAtURL(source, toURL = destination, error = null)

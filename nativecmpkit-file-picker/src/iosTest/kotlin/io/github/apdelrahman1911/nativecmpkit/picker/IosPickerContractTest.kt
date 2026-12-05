@@ -4,6 +4,7 @@ import platform.PhotosUI.PHPickerConfigurationAssetRepresentationModeCompatible
 import platform.PhotosUI.PHPickerConfigurationAssetRepresentationModeCurrent
 import platform.PhotosUI.PHPickerViewController
 import platform.UIKit.UIPresentationController
+import platform.UniformTypeIdentifiers.UTType
 import platform.UniformTypeIdentifiers.UTTypeData
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,6 +23,20 @@ class IosPickerContractTest {
     @Test fun emptyFiltersAndPathComponentsAreRejectedRatherThanWideningThePicker() {
         assertFailsWith<IllegalArgumentException> { iosDocumentContentTypes(FilePickerFileType.Custom(emptyList())) }
         assertFailsWith<IllegalArgumentException> { iosDocumentContentTypes(FilePickerFileType.Extension(listOf("folder/file"))) }
+    }
+
+    @Test fun knownOfficeAndArchiveTypesKeepSpecificExtensionsWhenMimeRegistrationIsMissing() {
+        val types = FilePickerFileType.Word.value + FilePickerFileType.Spreadsheet.value +
+            FilePickerFileType.Presentation.value + arrayOf("application/zip", "application/gzip", "application/x-tar")
+        val extensions = listOf("odt", "doc", "docx", "ods", "xls", "xlsx", "odp", "ppt", "pptx", "zip", "gz", "tar")
+        for ((mime, extension) in types.zip(extensions)) {
+            assertEquals(UTType.typeWithFilenameExtension(extension)?.identifier,
+                iosMimeContentType(mime, resolveMime = { null }).identifier)
+        }
+        assertFailsWith<IllegalArgumentException> { iosMimeContentType("application/x-unregistered-nativecmpkit", { null }) }
+        for (invalid in listOf("", "pdf", "application/pdf; bad", "application/../pdf", "*/pdf")) {
+            assertFailsWith<IllegalArgumentException> { iosDocumentContentTypes(FilePickerFileType.Custom(listOf(invalid))) }
+        }
     }
 
     @Test fun nativeSelectionLimitAndRepresentationUseTheLaunchArguments() {

@@ -57,6 +57,7 @@ private fun mountSaverProbe(root: HTMLElement) {
 
     fun saverButton(action: String, label: String, requiredCapability: FileSaverCapability? = null) {
         buttons += root.probeButton("probe-saver-$action", label) {
+            val expectedCallbacks = if (action == "capacity-fill") 33 else 1
             val launch = SaverProbeLaunch(launches.size + 1, action, fileSaverCapability())
             launches += launch
             if (requiredCapability != null && launch.capability != requiredCapability) {
@@ -79,15 +80,19 @@ private fun mountSaverProbe(root: HTMLElement) {
                     composition.setContent {
                         val launcher = rememberFileSaverEventLauncher { event ->
                             launch.events += event.metadata()
-                            finish((event as? FileSaverEvent.Failed)?.error)
+                            if (launch.events.size >= expectedCallbacks) finish((event as? FileSaverEvent.Failed)?.error)
+                            else publish()
                         }
                         SideEffect {
                             // Keep launch on the trusted click stack for the browser chooser.
-                            launcher.launch(
-                                bytes = "NativeCmpKit-CrossBrowser-Verify-Payload".encodeToByteArray(),
-                                baseName = "nativecmpkit-probe",
-                                extension = "txt",
-                            )
+                            val large = action == "large-download"
+                            val bytes = if (large) ByteArray(3 * 1024 * 1024 + 17) { ((it * 37 + 11) % 251).toByte() }
+                                else "NativeCmpKit-CrossBrowser-Verify-Payload".encodeToByteArray()
+                            val baseName = if (large) root.getAttribute("data-download-name") ?: "nativecmpkit-large"
+                                else "nativecmpkit-probe"
+                            repeat(expectedCallbacks) {
+                                launcher.launch(bytes = bytes, baseName = baseName, extension = if (large) "bin" else "txt")
+                            }
                         }
                     }
                 } catch (failure: Throwable) {
@@ -97,6 +102,10 @@ private fun mountSaverProbe(root: HTMLElement) {
         }
     }
 
+    saverButton("large-download", "Save 3 MiB integrity file", FileSaverCapability.DownloadOnly)
+    saverButton("capacity-fill", "Saturate the 32 URL budget", FileSaverCapability.DownloadOnly)
+    saverButton("capacity-recovery", "Save after releasing one URL", FileSaverCapability.DownloadOnly)
+    saverButton("anchor-failure", "Test failed anchor dispatch", FileSaverCapability.DownloadOnly)
     saverButton("download", "Save probe file")
     saverButton("missing-picker-fallback", "Save without the picker API", FileSaverCapability.DownloadOnly)
     saverButton("insecure-context-fallback", "Save in an insecure context", FileSaverCapability.DownloadOnly)

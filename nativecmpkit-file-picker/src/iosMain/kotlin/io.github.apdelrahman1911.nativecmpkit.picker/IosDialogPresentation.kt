@@ -44,7 +44,11 @@ internal fun presentIosDialog(
         // Let that transition unwind before asking the document picker's remote UI to dismiss.
         dispatch_async(dispatch_get_main_queue()) {
             if (session.phase == IosDialogPhase.Dismissing) {
-                dismissOwnedIosDialog(presenter, controller, completed)
+                dismissOwnedIosDialog(presenter, controller) {
+                    // Native appearance callbacks may still be unwinding. Do not detach the
+                    // weak delegate/delete staging or admit a replacement inside that stack.
+                    dispatch_async(dispatch_get_main_queue()) { completed() }
+                }
             }
         }
     }
@@ -106,5 +110,6 @@ private fun dismissOwnedIosDialog(presenter: UIViewController, controller: UIVie
     // adaptive didDismiss delegate are both idempotent. If UIKit supplies neither, retaining
     // ownership is safer than a timer/early deletion; hosted UIKit tests must cover this path.
     controller.dismissViewControllerAnimated(false, completed)
-    if (iosDialogHasNoPresentation(presenter, controller)) completed()
+    // Forward/back links can clear before UIKit balances appearance transitions. Only the
+    // native completion (or adaptive didDismiss) acknowledges this dismissal, never nil links.
 }

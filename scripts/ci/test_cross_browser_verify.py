@@ -191,6 +191,8 @@ class MockCompiledProbe:
                 "afterSet": snapshot(both_owned),
                 "setPastExpiry": ok, "afterPastExpiry": snapshot(owned),
                 "setMalformed": {"status": "error", "errorType": "IllegalArgumentException"},
+                "setMalformedValue": {"status": "error", "errorType": "IllegalArgumentException"},
+                "afterMalformedValue": snapshot(owned),
                 "setHttpOnly": unsupported, "removeAllCookies": unsupported, "afterRemoveAll": snapshot(owned),
                 "foreignSeed": ok, "restoreFutureExpiry": ok, "beforeRemoveOwned": snapshot({**both_owned, **foreign}),
                 "removeCookiesSetByThisManager": ok, "afterRemoveOwned": snapshot(foreign),
@@ -332,6 +334,20 @@ class MockWebDriverHandler(http.server.BaseHTTPRequestHandler):
 
 
 class CrossBrowserVerifyTests(unittest.TestCase):
+    def setUp(self) -> None:
+        # The dedicated BlobLifecycleTests below execute this verifier with disk/URL witnesses.
+        # Keep the existing scenario/server mock focused on its original protocol boundaries.
+        self.blob_verifier = self.enterContext(mock.patch.object(cbv, "verify_compiled_blob_lifecycle", return_value={"passed": True}))
+
+    def test_blob_lifecycle_failure_is_required_for_compiled_saver_acceptance(self) -> None:
+        self.blob_verifier.return_value = {"passed": False}
+        driver = MockCompiledProbe()
+        with mock.patch.object(cbv.time, "sleep"):
+            result = cbv.verify_compiled_saver(driver, "http://127.0.0.1:9999/probe", "sample:web-js", "firefox",
+                                              insecure_base_url=INSECURE_BASE_URL)
+        self.assertFalse(result["passed"])
+        self.assertTrue(all(detail["passed"] for detail in result["scenarios"].values()))
+
     def fixture_url(self, *, js_dist=None, wasm_dist=None) -> str:
         server, port = cbv.start_fixture_server(js_dist, wasm_dist)
         self.addCleanup(server.server_close)
@@ -540,7 +556,7 @@ class CrossBrowserVerifyTests(unittest.TestCase):
 
     def test_compiled_cookies_reject_lost_validations_or_lingering_http_only_cookie(self) -> None:
         base = "http://127.0.0.1:9999"
-        for check in ("setMalformed", "setHttpOnly", "removeAllCookies", "http_only_removed_by_server_logout"):
+        for check in ("setMalformed", "setMalformedValue", "afterMalformedValue", "setHttpOnly", "removeAllCookies", "http_only_removed_by_server_logout"):
             with self.subTest(check=check), mock.patch.object(cbv.time, "sleep"):
                 driver = MockCompiledProbe()
                 if check == "http_only_removed_by_server_logout":
@@ -550,6 +566,20 @@ class CrossBrowserVerifyTests(unittest.TestCase):
                 verdict = cbv.verify_compiled_cookies(driver, base, "sample-js", "sample:web-js")
                 self.assertFalse(verdict["passed"])
                 self.assertFalse(verdict["checks"][check])
+
+    def test_malformed_value_rejection_must_not_leave_a_cookie_in_either_bundle(self) -> None:
+        for bundle in ("sample-js", "sample-wasm"):
+            driver = MockCompiledProbe()
+            driver.cookie_step_overrides = {"run": {"afterMalformedValue": {"status": "ok", "value": {
+                "cookies": [{"name": "nc_session", "value": "nativecmpkit_round_trip"},
+                            {"name": "nc_bad_val", "value": "value"}],
+                "documentCookie": "nc_session=nativecmpkit_round_trip; nc_bad_val=value",
+            }}}}
+            with self.subTest(bundle=bundle), mock.patch.object(cbv.time, "sleep"):
+                result = cbv.verify_compiled_cookies(driver, "http://127.0.0.1:9", bundle, bundle)
+                self.assertTrue(result["checks"]["setMalformedValue"])
+                self.assertFalse(result["checks"]["afterMalformedValue"])
+                self.assertFalse(result["passed"])
 
     def test_compiled_cookies_reject_http_only_visibility_and_wrong_path_reads(self) -> None:
         driver = MockCompiledProbe()
@@ -901,6 +931,168 @@ class CrossBrowserVerifyTests(unittest.TestCase):
         self.assertEqual(report["browser"], "safari")
         self.assertFalse(report["overall_passed"])
         self.assertEqual(report["error"], "missing driver")
+
+
+class MockBlobProbe(MockCompiledProbe):
+    """Offline protocol witness, not native browser acceptance evidence."""
+    def __init__(self, directory: Path):
+        super().__init__()
+        self.download_directory = directory
+        self.audit_overrides = {}
+        self.fetch_overrides = {}
+        self.corrupt_download = False
+        self.releases = []
+        self.closed = []
+
+    def execute_sync(self, script, args=None):
+        if script == cbv.SETUP_BLOB_AUDIT:
+            self.mode, self.base_name = args
+            self.picker_active = False
+            self.stage = "before"
+            return True
+        if script == cbv.BLOB_AUDIT_STATE:
+            count = 32 if self.mode == "capacity-fill" else 1
+            revoked = 1 if self.mode == "anchor-failure" else 0
+            if self.stage == "released":
+                revoked = 1
+            if self.stage in ("recovered", "after") and self.mode == "capacity-fill":
+                count = 33
+                revoked = 1
+            if self.stage == "after":
+                revoked = count
+            name = self.base_name + ".bin" if self.mode == "large-download" else cbv.SAVER_FILE_NAME
+            return {"created": count, "revoked": revoked, "uniqueRevoked": revoked, "live": count - revoked,
+                    "oldestRevoked": revoked > 0, "clicks": count, "connected": True, "activated": True,
+                    "names": [name] * count, "timers": count, "delays": [40000] * count, "anchors": 0,
+                    **self.audit_overrides.get((self.mode, self.stage), {})}
+        if script == cbv.RELEASE_BLOB_URLS:
+            self.releases.append((self.mode, args[0]))
+            self.stage = "after" if args[0] is None else "released"
+            return True
+        if script == cbv.CLOSE_BLOB_AUDIT:
+            self.closed.append(self.mode)
+            return True
+        return super().execute_sync(script, args)
+
+    def execute_async(self, script, args=None):
+        assert script == cbv.CHECK_REVOKED_BLOB_URLS
+        return {"count": 33 if self.mode == "capacity-fill" else 1, "allUnavailable": True, **self.fetch_overrides}
+
+    def perform_actions(self, source):
+        super().perform_actions(source)
+        if self.clicked == "probe-saver-large-download":
+            payload = bytes((i * 37 + 11) % 251 for i in range(cbv.LARGE_DOWNLOAD_SIZE))
+            if self.corrupt_download:
+                payload = b"X" + payload[1:]
+            (self.download_directory / (self.base_name + ".bin")).write_bytes(payload)
+        elif self.clicked == "probe-saver-capacity-recovery":
+            self.stage = "recovered"
+
+    def saver_result(self, scenario):
+        started = {"type": "DownloadStarted", "fileName": self.base_name + ".bin" if scenario == "large-download" else cbv.SAVER_FILE_NAME}
+        failed = {"type": "Failed", "errorType": "FilePickerException", "errorMessage": "Owned expected failure"}
+        events = [started] * 32 + [failed] if scenario == "capacity-fill" else [failed] if scenario == "anchor-failure" else [started]
+        receipt = {"status": "error" if events[-1] is failed else "done", "scenario": scenario,
+                   "launchId": self.launch_id, "capability": "DownloadOnly", "events": events, "callbackCount": len(events),
+                   **self.saver_overrides.get(scenario, {})}
+        self.launches[self.launch_id] = receipt
+        return {**receipt, "launches": list(self.launches.values())}
+
+
+class BlobLifecycleTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.driver = MockBlobProbe(self.directory)
+        self.enterContext(mock.patch.object(cbv.time, "sleep"))
+
+    def verify(self, mount="sample-js"):
+        return cbv.verify_compiled_blob_lifecycle(self.driver, f"http://127.0.0.1:9/{mount}/?{cbv.PROBE_QUERY}", 1)
+
+    def test_both_compiled_bundles_require_disk_integrity_capacity_and_anchor_failure(self):
+        for mount in ("sample-js", "sample-wasm"):
+            with self.subTest(mount=mount):
+                result = self.verify(mount)
+                self.assertTrue(result["passed"], result)
+                self.assertEqual(len(result["scenarios"]), 3)
+                download = result["scenarios"]["large-download"]["download"]
+                self.assertEqual(download["bytes"], 3 * 1024 * 1024 + 17)
+                self.assertEqual(download["sha256"], cbv.LARGE_DOWNLOAD_SHA256)
+                self.assertEqual(list(self.directory.iterdir()), [])
+                self.assertIn(("capacity-fill", 0), self.driver.releases)
+                self.assertEqual(self.driver.closed[-3:], ["large-download", "capacity-fill", "anchor-failure"])
+
+    def test_completed_file_is_read_only_after_production_release_callback(self):
+        real_integrity = cbv.download_integrity
+        def observe(path):
+            self.assertEqual(self.driver.stage, "after")
+            self.assertEqual(self.driver.releases[-1], ("large-download", None))
+            return real_integrity(path)
+        with mock.patch.object(cbv, "download_integrity", side_effect=observe) as read:
+            self.assertTrue(self.verify()["passed"])
+            read.assert_called_once()
+
+    def test_same_length_corrupt_download_fails_sha256_acceptance(self):
+        self.driver.corrupt_download = True
+        result = self.verify()
+        self.assertFalse(result["passed"])
+        detail = result["scenarios"]["large-download"]
+        self.assertEqual(detail["download"]["bytes"], cbv.LARGE_DOWNLOAD_SIZE)
+        self.assertFalse(detail["checks"]["completed_file_length_and_sha256_after_revocation"])
+
+    def test_missing_partial_and_truncated_downloads_are_not_complete(self):
+        name = "nativecmpkit-large-owned.bin"
+        path = self.directory / name
+        for payload, partial in ((None, None), (b"short", None), (b"x" * cbv.LARGE_DOWNLOAD_SIZE, ".part"),
+                                 (b"x" * cbv.LARGE_DOWNLOAD_SIZE, ".crdownload")):
+            with self.subTest(partial=partial, size=len(payload) if payload else 0):
+                if payload is not None:
+                    path.write_bytes(payload)
+                marker = path.with_suffix(path.suffix + partial) if partial else None
+                if marker:
+                    marker.touch()
+                with self.assertRaises(TimeoutError):
+                    cbv.completed_download_path(self.driver, name, 0)
+                if marker:
+                    marker.unlink()
+                path.unlink(missing_ok=True)
+        with self.assertRaises(ValueError):
+            cbv.completed_download_path(self.driver, "../foreign.bin", 0)
+
+    def test_cap_eviction_leaks_double_revoke_and_anchor_failure_are_fail_closed(self):
+        cases = [
+            ("capacity-fill", "before", {"created": 33}, "cap_rejects_33_without_evicting_active_urls"),
+            ("capacity-fill", "before", {"revoked": 1, "live": 31}, "cap_rejects_33_without_evicting_active_urls"),
+            ("capacity-fill", "released", {"revoked": 2}, "one_release_is_idempotent"),
+            ("capacity-fill", "recovered", {"live": 31}, "released_capacity_reused"),
+            ("capacity-fill", "after", {"live": 1}, "all_urls_revoked_once"),
+            ("anchor-failure", "before", {"revoked": 0, "live": 1}, "failed_anchor_immediately_releases_url"),
+            ("anchor-failure", "before", {"anchors": 1}, "anchor_removed"),
+            ("anchor-failure", "after", {"revoked": 2}, "all_urls_revoked_once"),
+            ("large-download", "before", {"activated": False}, "native_download_requested"),
+        ]
+        for scenario, stage, override, check in cases:
+            with self.subTest(scenario=scenario, stage=stage, override=override):
+                self.driver.audit_overrides = {(scenario, stage): override}
+                result = self.verify()
+                self.assertFalse(result["passed"])
+                self.assertFalse(result["scenarios"][scenario]["checks"][check])
+
+    def test_missing_compiled_callbacks_and_still_fetchable_urls_fail(self):
+        self.driver.saver_overrides = {"capacity-fill": {"callbackCount": 32}, "anchor-failure": {"events": []}}
+        self.driver.fetch_overrides = {"allUnavailable": False}
+        result = self.verify()
+        self.assertFalse(result["passed"])
+        for scenario in ("capacity-fill", "anchor-failure"):
+            self.assertFalse(result["scenarios"][scenario]["checks"]["compiled_receipt"])
+        self.assertFalse(result["scenarios"]["large-download"]["checks"]["native_urls_unavailable"])
+
+    def test_download_preferences_are_explicit_for_chromium_and_firefox(self):
+        for browser, key in (("chrome", "goog:chromeOptions"), ("firefox", "moz:firefoxOptions")):
+            with self.subTest(browser=browser):
+                _, caps = cbv.build_driver_command_and_caps(browser, 4444, driver_bin="owned-driver",
+                                                           download_directory=self.directory)
+                prefs = caps["alwaysMatch"][key]["prefs"]
+                self.assertEqual(prefs["download.default_directory" if browser == "chrome" else "browser.download.dir"], str(self.directory))
 
 
 if __name__ == "__main__":

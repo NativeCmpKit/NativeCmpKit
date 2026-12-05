@@ -40,6 +40,21 @@ actual fun rememberFileSaverLauncher(
     onError: (FilePickerException) -> Unit,
     onResult: (KmpFile?) -> Unit,
 ): FileSaverLauncher {
+    return rememberIosFileSaverLauncher(settings, onError, onResult)
+}
+
+/** Per-composition staging boundary: tests can own a directory without changing global temp state. */
+@OptIn(InternalNativeCmpKitApi::class, ExperimentalForeignApi::class)
+@ExperimentalNativeCmpKitApi
+@Composable
+internal fun rememberIosFileSaverLauncher(
+    settings: FilePickerSettings,
+    onError: (FilePickerException) -> Unit,
+    onResult: (KmpFile?) -> Unit,
+    stageBytes: (ByteArray?, String) -> NSURL? = ::stageExportBytes,
+    stageFile: (NSURL, String) -> NSURL? = ::stageExportFile,
+    stageData: (NSData, String) -> NSURL? = ::stageExportData,
+): FileSaverLauncher {
     val scope = rememberCoroutineScope()
     val viewController = LocalUIViewController.current
     val currentOnResult by rememberUpdatedState(onResult)
@@ -121,14 +136,14 @@ actual fun rememberFileSaverLauncher(
             onLaunch = { bytes, name, extension, directory ->
                 // Create NSData on the worker as part of staging, not on the UI launch path.
                 launchStaged(name, extension, directory) { fileName ->
-                    stageExportBytes(bytes, fileName)
+                    stageBytes(bytes, fileName)
                 }
             },
             onLaunchFile = { file, name, extension, directory ->
-                launchStaged(name, extension, directory) { stageExportFile(file.url, it) }
+                launchStaged(name, extension, directory) { stageFile(file.url, it) }
             },
             onLaunchData = { data, name, extension, directory ->
-                launchStaged(name, extension, directory) { stageExportData(data, it) }
+                launchStaged(name, extension, directory) { stageData(data, it) }
             },
         )
     }

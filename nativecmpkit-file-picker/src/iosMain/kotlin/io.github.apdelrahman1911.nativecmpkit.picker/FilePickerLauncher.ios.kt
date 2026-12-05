@@ -41,6 +41,7 @@ import platform.UniformTypeIdentifiers.UTTypeFolder
 import platform.UniformTypeIdentifiers.UTTypeImage
 import platform.UniformTypeIdentifiers.UTTypeText
 import platform.UniformTypeIdentifiers.UTTypeVideo
+import platform.UniformTypeIdentifiers.UTTypePDF
 import platform.UniformTypeIdentifiers.UTTypeMovie
 import kotlin.concurrent.AtomicInt
 import kotlin.coroutines.resume
@@ -78,7 +79,7 @@ actual fun rememberFilePickerLauncher(
             val session = try {
                 check(NSThread.isMainThread) { "Launch the iOS picker from the main thread" }
                 check(presenter.presentedViewController == null) { "The presenter already has a presented controller" }
-                owner.begin()
+                owner.begin(replaceDismissed = true)
             } catch (failure: Exception) {
                 currentOnError(FilePickerException("Could not begin picking", failure))
                 return@launch
@@ -251,13 +252,46 @@ internal fun iosDocumentContentTypes(type: FilePickerFileType): List<UTType> {
                     FilePickerFileType.AudioContentType -> UTTypeAudio
                     FilePickerFileType.DocumentContentType -> UTTypeData
                     FilePickerFileType.TextContentType -> UTTypeText
+                    FilePickerFileType.PdfContentType -> UTTypePDF
                     FilePickerFileType.AllContentType -> UTTypeData
                     FilePickerFileType.FolderContentType -> UTTypeFolder
-                    else -> requireNotNull(UTType.typeWithMIMEType(mimeType)) { "Unsupported MIME type: $mimeType" }
+                    else -> iosMimeContentType(mimeType)
                 }
             }
     require(contentTypes.isNotEmpty()) { "At least one file type must be requested" }
     return contentTypes
+}
+
+/** Use registered MIME types first; a missing MIME tag must not widen a known format to data. */
+internal fun iosMimeContentType(
+    mimeType: String,
+    resolveMime: (String) -> UTType? = { UTType.typeWithMIMEType(it) },
+): UTType {
+    require(Regex("[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+").matches(mimeType)) {
+        "Invalid MIME type: $mimeType"
+    }
+    val extension = when (mimeType) {
+        FilePickerFileType.OpenDocumentTextContentType -> "odt"
+        FilePickerFileType.WordDocumentContentType -> "doc"
+        FilePickerFileType.WordOpenXmlDocumentContentType -> "docx"
+        FilePickerFileType.OpenDocumentSpreadsheetContentType -> "ods"
+        FilePickerFileType.ExcelSpreadsheetContentType -> "xls"
+        FilePickerFileType.ExcelSpreadsheetOpenXmlContentType -> "xlsx"
+        FilePickerFileType.OpenDocumentPresentationContentType -> "odp"
+        FilePickerFileType.PowerPointPresentationContentType -> "ppt"
+        FilePickerFileType.PowerPointOpenXmlPresentationContentType -> "pptx"
+        "application/zip", "application/x-zip-compressed" -> "zip"
+        "application/gzip", "application/x-gzip" -> "gz"
+        "application/x-tar" -> "tar"
+        "application/x-7z-compressed" -> "7z"
+        "application/rtf", "text/rtf" -> "rtf"
+        "text/csv" -> "csv"
+        else -> null
+    }
+    // Never guess an extension from an unknown MIME subtype: that could invent a dynamic UTI.
+    return requireNotNull(resolveMime(mimeType) ?: extension?.let { UTType.typeWithFilenameExtension(it) }) {
+        "Unsupported MIME type: $mimeType"
+    }
 }
 
 
