@@ -11,7 +11,7 @@ mod operation;
 include!("../src/lib.rs");
 
 mod portable {
-    use super::operation::{Registry, DISMISSED, PENDING, SUCCESS, UNAVAILABLE};
+    use super::operation::{Registry, DISMISSED, FAILED, PENDING, SUCCESS, UNAVAILABLE};
     use std::sync::{mpsc, Arc, Condvar, Mutex};
     use std::time::{Duration, Instant};
 
@@ -159,6 +159,91 @@ mod portable {
             registry.finish(id, DISMISSED);
             assert_eq!(registry.take(id), DISMISSED);
             assert_eq!(registry.len(), 0);
+        });
+    }
+
+    #[cfg_attr(not(target_os = "macos"), test)]
+    pub(super) fn concurrent_outcome_stress() {
+        let shared = Shared {
+            registry: Mutex::new(Registry::default()),
+            wake: Condvar::new(),
+        };
+        let outcomes = [SUCCESS, DISMISSED, UNAVAILABLE, FAILED];
+        std::thread::scope(|scope| {
+            for cycle in 0..CYCLES {
+                let (id, completion) = shared.registry.lock().unwrap().begin().unwrap();
+                let weak = Arc::downgrade(&completion);
+                let mode = cycle % 5;
+                let primary = outcomes[cycle % outcomes.len()];
+                let late = outcomes[(cycle + 1) % outcomes.len()];
+                let barrier = std::sync::Barrier::new(WORKERS);
+                let mut handles = Vec::with_capacity(WORKERS);
+                for worker_idx in 0..WORKERS {
+                    let shared = &shared;
+                    let barrier = &barrier;
+                    handles.push(scope.spawn(move || {
+                        barrier.wait();
+                        let mut registry = shared.registry.lock().unwrap();
+                        match (mode, worker_idx) {
+                            (0, 0) => {
+                                let _ = registry.observe(id, SUCCESS);
+                            }
+                            (0, 1) => {
+                                let _ = registry.observe(id, DISMISSED);
+                            }
+                            (0, 2) => {
+                                let _ = registry.observe(id, FAILED);
+                            }
+                            (1, 0) => {
+                                let _ = registry.observe(id, DISMISSED);
+                            }
+                            (1, 1) => {
+                                let _ = registry.cancel(id);
+                            }
+                            (2, 0) => {
+                                let _ = registry.observe(id, UNAVAILABLE);
+                            }
+                            (2, _) => {
+                                let _ = registry.observe(id, late);
+                            }
+                            (3, 0) => {
+                                let _ = registry.observe(id, FAILED);
+                            }
+                            (3, 1) => {
+                                let _ = registry.observe(id, SUCCESS);
+                            }
+                            (4, 0) => {
+                                let _ = registry.cancel(id);
+                            }
+                            (4, 1) => {
+                                let _ = registry.observe(id, primary);
+                            }
+                            _ => {
+                                let _ = registry.observe(id.saturating_sub(1), late);
+                            }
+                        }
+                    }));
+                }
+                for handle in handles {
+                    handle.join().unwrap();
+                }
+                let mut registry = shared.registry.lock().unwrap();
+                registry.finish(id, primary);
+                // Late duplicate finish and observe calls must be no-ops.
+                registry.finish(id, late);
+                assert!(!registry.observe(id, late));
+                let terminal = registry.take(id);
+                assert!(
+                    matches!(terminal, SUCCESS | DISMISSED | UNAVAILABLE | FAILED),
+                    "Unexpected terminal result {terminal}"
+                );
+                assert_eq!(registry.take(id), UNAVAILABLE);
+                assert_eq!(registry.len(), 0);
+                assert_eq!(registry.active_count(), 0);
+                assert_eq!(Arc::strong_count(&completion), 1);
+                drop(completion);
+                assert!(weak.upgrade().is_none());
+            }
         });
     }
 }
@@ -310,6 +395,24 @@ mod appkit {
         assert_eq!(registry().len(), 0, "Failure left a registry result or owner");
     }
 
+    #[repr(C)]
+    #[derive(Default, Clone, Copy)]
+    struct MallocStatistics {
+        blocks_in_use: u32,
+        size_in_use: usize,
+        max_size_in_use: usize,
+        size_allocated: usize,
+    }
+
+    fn malloc_stats() -> MallocStatistics {
+        extern "C" {
+            fn malloc_zone_statistics(zone: *mut std::ffi::c_void, stats: *mut MallocStatistics);
+        }
+        let mut stats = MallocStatistics::default();
+        unsafe { malloc_zone_statistics(std::ptr::null_mut(), &mut stats) };
+        stats
+    }
+
     pub(crate) fn stress_live_picker() {
         let main = MainThreadMarker::new().expect("AppKit stress requires process main");
         let app = NSApplication::sharedApplication(main);
@@ -320,6 +423,11 @@ mod appkit {
             macos::is_supported(),
             "picker close is unavailable on this AppKit runtime"
         );
+        let total_cycles: usize = std::env::var("NATIVECMPKIT_STRESS_LIVE_PICKER_CYCLES")
+            .ok()
+            .and_then(|value| value.parse::<usize>().ok())
+            .filter(|&value| value >= 32)
+            .unwrap_or(32);
         let window = unsafe {
             NSWindow::initWithContentRect_styleMask_backing_defer(
                 NSWindow::alloc(main),
@@ -345,8 +453,36 @@ mod appkit {
             }
             window.isKeyWindow()
         });
-        for _ in 0..32 {
-            cycle(Some(&app));
+        let warmup = 32usize.min(total_cycles);
+        let sample_every = if total_cycles >= 250 { 250 } else { warmup };
+        let mut steady_baseline: Option<MallocStatistics> = None;
+        let initial = malloc_stats();
+        println!(
+            "NATIVECMPKIT_APPKIT_LIVE_PICKER_TREND cycle=0 total={} blocks_in_use={} size_in_use={} max_size_in_use={} live_count={} registry_len={}",
+            total_cycles, initial.blocks_in_use, initial.size_in_use, initial.max_size_in_use, macos::live_count(), registry().len()
+        );
+        for index in 1..=total_cycles {
+            autoreleasepool(|_| cycle(Some(&app)));
+            if index == warmup || index % sample_every == 0 || index == total_cycles {
+                let stats = malloc_stats();
+                if index == warmup {
+                    steady_baseline = Some(stats);
+                }
+                println!(
+                    "NATIVECMPKIT_APPKIT_LIVE_PICKER_TREND cycle={} total={} blocks_in_use={} size_in_use={} max_size_in_use={} live_count={} registry_len={}",
+                    index, total_cycles, stats.blocks_in_use, stats.size_in_use, stats.max_size_in_use, macos::live_count(), registry().len()
+                );
+            }
+        }
+        let final_stats = malloc_stats();
+        if let Some(baseline) = steady_baseline {
+            let growth = final_stats.size_in_use.saturating_sub(baseline.size_in_use);
+            assert!(
+                growth < 32 * 1024 * 1024,
+                "Unexpected heap growth across {total_cycles} live AppKit share cycles: growth={growth} bytes (baseline={}, final={})",
+                baseline.size_in_use,
+                final_stats.size_in_use
+            );
         }
         window.orderOut(None);
         window.close();
@@ -418,6 +554,7 @@ mod appkit {
 extern "C" fn main() -> std::ffi::c_int {
     let mut cases: Vec<(&str, fn())> = vec![
         ("operation_stress", portable::operation_stress),
+        ("concurrent_outcome_stress", portable::concurrent_outcome_stress),
         ("appkit_main_queue_stress", appkit::stress_main_queue),
         ("no_key_window", appkit::no_key_window),
         ("missing_content_view", appkit::missing_content_view),

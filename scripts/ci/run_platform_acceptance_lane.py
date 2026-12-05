@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shlex
 import shutil
 import subprocess
@@ -324,6 +325,57 @@ def ios_lane(lane, udid):
     return webview or webview_xcui or apps or camera or camera_extra
 
 
+def run_macos_share_leaks_stress(env):
+    """Build appkit_stress_post_task65 and execute 2,000 live-picker cycles under /usr/bin/leaks."""
+    crate_dir = ROOT / "nativecmpkit-share/native"
+    build = subprocess.run(
+        ["cargo", "test", "--locked", "--test", "appkit_stress_post_task65", "--no-run", "--message-format=json"],
+        cwd=crate_dir, env=env, capture_output=True, text=True, check=False,
+    )
+    if build.stderr:
+        print(build.stderr, end="", flush=True)
+    if build.returncode != 0:
+        return build.returncode
+    executable = None
+    for line in build.stdout.splitlines():
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if (record.get("reason") == "compiler-artifact"
+                and record.get("target", {}).get("name") == "appkit_stress_post_task65"
+                and record.get("executable")):
+            executable = record["executable"]
+    if not executable:
+        print("Could not locate compiled appkit_stress_post_task65 binary", flush=True)
+        return 1
+    leaks_env = {
+        **env,
+        "NATIVECMPKIT_STRESS_LIVE_PICKER": "1",
+        "NATIVECMPKIT_STRESS_LIVE_PICKER_CYCLES": "2000",
+        "MallocStackLogging": "1",
+        "MallocScribble": "1",
+        "MallocPreScribble": "1",
+        "MallocGuardEdges": "1",
+    }
+    command = ["/usr/bin/leaks", "--atExit", "--", executable]
+    print(f"+ {shlex.join(command)}", flush=True)
+    result = subprocess.run(
+        command, cwd=crate_dir, env=leaks_env,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False,
+    )
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    report = OUTPUT / "macos-share-leaks-report.txt"
+    report.write_text(result.stdout, encoding="utf-8")
+    print(result.stdout, end="", flush=True)
+    print(f"Exit status: {result.returncode}", flush=True)
+    zero_leaks = re.search(r"Process\s+\d+:\s+0\s+leaks?\s+for\s+0\s+total\s+leaked\s+bytes", result.stdout)
+    if result.returncode != 0 or zero_leaks is None:
+        print("macOS share leaks stress failed or did not report 0 leaks for 0 total leaked bytes", flush=True)
+        return result.returncode or 1
+    return 0
+
+
 def desktop_lane(lane):
     macos = lane == "macos-desktop-and-appkit"
     selectors = [
@@ -341,13 +393,17 @@ def desktop_lane(lane):
     env = os.environ.copy()
     cargo_bin = Path(env.get("CARGO_HOME") or Path.home() / ".cargo") / "bin"
     env["PATH"] = os.pathsep.join(filter(None, (str(cargo_bin), env.get("PATH"))))
+    env["NATIVECMPKIT_NATIVE_UI_TESTS"] = "true"
+    checker_dylib = None
     if macos:
         selectors += ["*State*", "*Content*", "*MacOsShareCoroutineLifecycleTest*", "*MacOsSelectedServiceOutcomeTest*"]
-        env["NATIVECMPKIT_NATIVE_UI_TESTS"] = "true"
         if not env.get("DEVELOPER_DIR"):
             env["DEVELOPER_DIR"] = subprocess.check_output(
                 ["xcode-select", "--print-path"], env=env, text=True, timeout=30,
             ).strip()
+        candidate = Path(env["DEVELOPER_DIR"]) / "usr/lib/libMainThreadChecker.dylib"
+        if candidate.is_file():
+            checker_dylib = str(candidate)
         with (ROOT / "rust-toolchain.toml").open("rb") as config:
             channel = tomllib.load(config)["toolchain"]["channel"]
         rustc = ("rustup", "run", channel, "rustc")
@@ -367,14 +423,33 @@ def desktop_lane(lane):
             status = execute(*rustc, "--crate-type=cdylib", source, "-o", source.with_suffix(".dylib"), env=env)
             if status:
                 return status
+    checker = 0
+    if macos and checker_dylib is not None:
+        checker = gradle(
+            "--init-script", "scripts/ci/macos-main-thread-checker.init.gradle.kts",
+            f"-PnativecmpkitMainThreadChecker={checker_dylib}",
+            task("file-picker", "desktopTest"),
+            *test_options(["*NativeParentWindowBoundaryTest*"]),
+            env=env,
+        )
+        checker_xml = next(
+            (ROOT / "nativecmpkit-file-picker/build/test-results/desktopTest").glob(
+                "*NativeParentWindowBoundaryTest*.xml"
+            ),
+            None,
+        )
+        if checker_xml is not None:
+            OUTPUT.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(checker_xml, OUTPUT / f"macos-main-thread-checker-{checker_xml.name}")
     desktop = gradle(task("file-picker", "desktopTest"), task("share", "desktopTest"),
                      task("webview", "desktopTest"), *test_options(selectors), env=env)
     sample = gradle(":sample:common:desktopTest", env=env)
     picker = execute("cargo", "test", "--locked", cwd=ROOT / "nativecmpkit-file-picker/native", env=env)
-    share_env = {**env, "NATIVECMPKIT_STRESS_LIVE_PICKER": "1"} if macos else env
-    share_options = ("--test", "appkit_stress_post_task65") if macos else ()
-    share = execute("cargo", "test", "--locked", *share_options, cwd=ROOT / "nativecmpkit-share/native", env=share_env)
-    return desktop or sample or picker or share
+    if macos:
+        share = run_macos_share_leaks_stress(env)
+    else:
+        share = execute("cargo", "test", "--locked", cwd=ROOT / "nativecmpkit-share/native", env=env)
+    return checker or desktop or sample or picker or share
 
 
 def retain_android_reports(module, selection, status):
