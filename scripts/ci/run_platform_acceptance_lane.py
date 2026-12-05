@@ -311,6 +311,9 @@ def desktop_lane(lane):
     selectors = [
         "*StartupTest",
         "*NativeCacheProcessIntegrationTest*",
+        "*MimeFilterRegressionTest*",
+        "*NativeMimeFilterBoundaryTest*",
+        "*NativeParentWindowBoundaryTest*",
         "DesktopCookieManagerTest",
         "DesktopCookieRequestParityTest",
         "DesktopCookieExpiryParityTest",
@@ -321,7 +324,7 @@ def desktop_lane(lane):
     cargo_bin = Path(env.get("CARGO_HOME") or Path.home() / ".cargo") / "bin"
     env["PATH"] = os.pathsep.join(filter(None, (str(cargo_bin), env.get("PATH"))))
     if macos:
-        selectors += ["*State*", "*Content*", "*MacOsShareCoroutineLifecycleTest*"]
+        selectors += ["*State*", "*Content*", "*MacOsShareCoroutineLifecycleTest*", "*MacOsSelectedServiceOutcomeTest*"]
         env["NATIVECMPKIT_NATIVE_UI_TESTS"] = "true"
         if not env.get("DEVELOPER_DIR"):
             env["DEVELOPER_DIR"] = subprocess.check_output(
@@ -386,6 +389,7 @@ def android_lane(api):
             ("file-picker", "api-34-photo-selection-limits", "io.github.apdelrahman1911.nativecmpkit.picker.AndroidPhotoSelectionLimitDeviceTest"),
             ("permissions/core", "api-34-request-plan", "io.github.apdelrahman1911.nativecmpkit.permissions.AndroidPermissionPlanDeviceTest"),
             ("navigation", "api-34-nav-back", "io.github.apdelrahman1911.nativecmpkit.navigation.AndroidAdaptiveNavigationBackTest"),
+            ("share", "api-34-chooser-outcome", "io.github.apdelrahman1911.nativecmpkit.share.AndroidShareChooserOutcomeTest"),
             ("geo", "api-34-location-ownership", "io.github.apdelrahman1911.nativecmpkit.geo.AndroidLocationOwnershipTest"),
             ("ui", "api-34-date-transaction", "io.github.apdelrahman1911.nativecmpkit.ui.datepicker.CompactDateTransactionAcceptanceTest"),
             ("ui", "api-34-dropdown", "io.github.apdelrahman1911.nativecmpkit.ui.dropdown.MaterialDropdownAcceptanceTest"),
