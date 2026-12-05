@@ -170,8 +170,11 @@ tasks.withType<Test>().matching { it.name == "desktopTest" }.configureEach {
 }
 // Exact classes only: retain normal source-set inheritance and every other
 // native/browser test. No Ignore, forced skip or process/trust activation.
+val cookieWireAcceptance = providers.gradleProperty("nativecmpkitCookieWireAcceptance").orNull == "true"
 tasks.withType<KotlinNativeTest>().configureEach {
-    filter.excludeTestsMatching("io.github.apdelrahman1911.nativecmpkit.ui.web.IosCookieWireAcceptanceTest.*")
+    if (!cookieWireAcceptance) {
+        filter.excludeTestsMatching("io.github.apdelrahman1911.nativecmpkit.ui.web.IosCookieWireAcceptanceTest.*")
+    }
 }
 tasks.withType<KotlinJsTest>().configureEach {
     filter.excludeTestsMatching("io.github.apdelrahman1911.nativecmpkit.ui.web.BrowserCookieWireAcceptanceTest.*")

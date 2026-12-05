@@ -1473,7 +1473,10 @@ def run(binary_relative: str, arguments: list[str], *, image_diagnostics: str | 
     host = application_host(binary_relative, focus)
     full_ui = host["module"] == "nativecmpkit-ui" and focus is None and not appinfo_shape_only
     import cookie_common_jdk_plan as cookie_scope
-    cookie_scope.validate_native_exclusion_owner(host["module"], arguments)
+    if focus != lt.IOS_WEBVIEW_COOKIE_WIRE_FOCUS:
+        cookie_scope.validate_native_exclusion_owner(host["module"], arguments)
+    elif cookie_scope.NATIVE_EXCLUSION in arguments:
+        raise ValueError("Cookie wire focus must not carry the parked cookie exclusion")
     device = os.environ.get("NATIVECMPKIT_UIKIT_SIMULATOR", "")
     if not runtime.UUID.fullmatch(device):
         raise ValueError("Use the exact task-recorded simulator, not a guessed/default device")
@@ -1521,9 +1524,18 @@ def run(binary_relative: str, arguments: list[str], *, image_diagnostics: str | 
     request_fixture = None
     content_fixture = None
     content_nonce_hash = None
+    cross_origin_fixture = None
+    cookie_wire_fixture = None
+    cookie_tls_material = None
+    cookie_hosts_marker = None
+    cookie_ca_installed = False
     native_input_driver = None
-    request_fixture_requested = host["module"] == "nativecmpkit-webview" and focus in (None, lt.IOS_WEBVIEW_REQUEST_FOCUS, lt.IOS_WEBVIEW_REQUEST_DNS_FOCUS)
+    request_fixture_requested = host["module"] == "nativecmpkit-webview" and focus in (
+        None, lt.IOS_WEBVIEW_REQUEST_FOCUS, lt.IOS_WEBVIEW_REQUEST_DNS_FOCUS, lt.IOS_WEBVIEW_UIKIT_FOCUS,
+    )
     content_fixture_requested = host["module"] == "nativecmpkit-webview" and focus in lt.content_policy.IOS_FOCUSES
+    cross_origin_fixture_requested = host["module"] == "nativecmpkit-webview" and focus == lt.IOS_WEBVIEW_CROSS_ORIGIN_FOCUS
+    cookie_wire_fixture_requested = host["module"] == "nativecmpkit-webview" and focus == lt.IOS_WEBVIEW_COOKIE_WIRE_FOCUS
     native_environment = None
     camera_photos = None
     try:
@@ -1554,7 +1566,40 @@ def run(binary_relative: str, arguments: list[str], *, image_diagnostics: str | 
             raise OSError("Application staging would violate the owned disk reserve")
         app.mkdir()
         shutil.copy2(binary, app / APP_EXECUTABLE)
-        information = app_information(bundle_id, identity["minimum_os"], local_webview_requests=request_fixture_requested or content_fixture_requested)
+        information = app_information(
+            bundle_id,
+            identity["minimum_os"],
+            local_webview_requests=(
+                request_fixture_requested
+                or content_fixture_requested
+                or cross_origin_fixture_requested
+                or cookie_wire_fixture_requested
+            ),
+        )
+        if cookie_wire_fixture_requested:
+            import cookie_wire_material
+            import run_platform_acceptance_lane as lane_hooks
+            phase = "prepare-owned-cookie-wire-tls-and-dns"
+            cookie_tls_material = cookie_wire_material.OwnedCookieTlsMaterial.create(
+                token=token, openssl=Path("/usr/bin/openssl"),
+            )
+            hosts = (f"r{token}.nativecmpkit.test", f"sub.r{token}.nativecmpkit.test")
+            marker = f"# nativecmpkit-cookie-{token}"
+            hosts_line = f"127.0.0.1 {hosts[0]} {hosts[1]} {marker}\n"
+            subprocess.run(
+                ["sudo", "tee", "-a", "/etc/hosts"],
+                input=hosts_line.encode("ascii"),
+                stdout=subprocess.DEVNULL,
+                check=True,
+                timeout=30,
+            )
+            cookie_hosts_marker = marker
+            ca_result = execute_control(["/usr/bin/xcrun", "simctl", "keychain", device, "add-root-cert", str(cookie_tls_material.trust_anchor)])
+            if ca_result.returncode != 0:
+                raise RuntimeError("Could not install disposable cookie CA root into simulator keychain")
+            cookie_ca_installed = True
+            cookie_wire_fixture = lane_hooks.create_ios_cookie_fixture(root, token=token, material=cookie_tls_material)
+            information["NSAppTransportSecurity"]["NSExceptionDomains"] = cookie_wire_fixture.ats_domains
         if full_ui:
             information.update(full_ui_scene_information())
         if host["module"] == "nativecmpkit-ui" and focus in lt.IOS_POPOVER_GEOMETRY_FOCUSES:
@@ -1642,6 +1687,18 @@ def run(binary_relative: str, arguments: list[str], *, image_diagnostics: str | 
             content_nonce_hash = content_fixture.nonce_sha256
             receipt["webview_content_policy_nonce_sha256"] = content_nonce_hash
             native_environment = content_fixture.launch_environment(os.environ.copy())
+        if cross_origin_fixture_requested:
+            import run_platform_acceptance_lane as lane_hooks
+            phase = "prepare-owned-localhost-wk-cross-origin-fixture"
+            cross_origin_fixture, native_environment = lane_hooks.bind_ios_cross_origin_fixture(
+                root, bundle_id=bundle_id, signed_hash=signed_hash, plist_hash=plist_hash, inherited=os.environ.copy(),
+            )
+        if cookie_wire_fixture_requested and cookie_wire_fixture is not None:
+            import run_platform_acceptance_lane as lane_hooks
+            phase = "bind-owned-wk-cookie-wire-fixture"
+            native_environment = lane_hooks.bind_ios_cookie_fixture(
+                cookie_wire_fixture, app=app, bundle_id=bundle_id, simulator_id=device, inherited=os.environ.copy(),
+            )
         if host["module"] == "nativecmpkit-ui" and focus in lt.IOS_POPOVER_GEOMETRY_FOCUSES:
             import ios_popover_geometry_plan as geometry_plan
             native_environment = geometry_plan.process_launch_environment(before["simulator"], focus)
@@ -1776,6 +1833,50 @@ def run(binary_relative: str, arguments: list[str], *, image_diagnostics: str | 
                 receipt["webview_content_policy_fixture"] = {"receipt_error_type": type(content_receipt_error).__name__}
                 receipt["transport_passed"] = False
                 receipt.setdefault("error", {"phase": "owned-localhost-wk-content-policy-fixture-receipt", "type": type(content_receipt_error).__name__})
+        if cross_origin_fixture is not None:
+            try:
+                import run_platform_acceptance_lane as lane_hooks
+                receipt["webview_cross_origin_fixture"] = lane_hooks.finish_ios_cross_origin_fixture(
+                    cross_origin_fixture, root=root, bundle_id=bundle_id, signed_hash=signed_hash,
+                    plist_hash=plist_hash, native_pid=protocol.observed_launch_pid,
+                )
+            except Exception as cross_origin_error:
+                receipt["webview_cross_origin_fixture"] = {"error_type": type(cross_origin_error).__name__}
+                receipt["transport_passed"] = False
+                receipt.setdefault("error", {"phase": "owned-localhost-wk-cross-origin-fixture", "type": type(cross_origin_error).__name__})
+        if cookie_wire_fixture is not None:
+            try:
+                import run_platform_acceptance_lane as lane_hooks
+                receipt["webview_cookie_wire_fixture"] = lane_hooks.finish_ios_cookie_fixture(
+                    cookie_wire_fixture, native_pid=protocol.observed_launch_pid,
+                )
+            except Exception as cookie_wire_error:
+                receipt["webview_cookie_wire_fixture"] = {"error_type": type(cookie_wire_error).__name__}
+                receipt["transport_passed"] = False
+                receipt.setdefault("error", {"phase": "owned-wk-cookie-wire-fixture", "type": type(cookie_wire_error).__name__})
+        if cookie_ca_installed:
+            try:
+                execute_control(["/usr/bin/xcrun", "simctl", "keychain", device, "reset"])
+            except Exception:
+                receipt["transport_passed"] = False
+        if cookie_hosts_marker is not None:
+            try:
+                current_hosts = Path("/etc/hosts").read_text(encoding="utf-8")
+                cleaned_hosts = "".join(line for line in current_hosts.splitlines(keepends=True) if cookie_hosts_marker not in line)
+                subprocess.run(
+                    ["sudo", "tee", "/etc/hosts"],
+                    input=cleaned_hosts.encode("utf-8"),
+                    stdout=subprocess.DEVNULL,
+                    check=True,
+                    timeout=30,
+                )
+            except Exception:
+                receipt["transport_passed"] = False
+        if cookie_tls_material is not None:
+            try:
+                cookie_tls_material.close()
+            except Exception:
+                receipt["transport_passed"] = False
         if image_profile_driver is not None:
             image_profile_driver.close()
             receipt["image_memory_profile"] = image_profile_driver.receipt

@@ -333,10 +333,12 @@ def desktop_lane(lane):
                 return status
     desktop = gradle(task("file-picker", "desktopTest"), task("share", "desktopTest"),
                      task("webview", "desktopTest"), *test_options(selectors), env=env)
+    sample = gradle(":sample:common:desktopTest", env=env)
     picker = execute("cargo", "test", "--locked", cwd=ROOT / "nativecmpkit-file-picker/native", env=env)
+    share_env = {**env, "NATIVECMPKIT_STRESS_LIVE_PICKER": "1"} if macos else env
     share_options = ("--test", "appkit_stress_post_task65") if macos else ()
-    share = execute("cargo", "test", "--locked", *share_options, cwd=ROOT / "nativecmpkit-share/native", env=env)
-    return desktop or picker or share
+    share = execute("cargo", "test", "--locked", *share_options, cwd=ROOT / "nativecmpkit-share/native", env=share_env)
+    return desktop or sample or picker or share
 
 
 def retain_android_reports(module, selection, status):
@@ -412,8 +414,11 @@ def android_lane(api):
                          "--output", f"build/ci-verification/platform-acceptance-android-{safe_module}-{focus}")
         status |= retain_android_reports(module, f"api-35-{focus}", result)
     host_task, modules = CONTRACT["androidHostTest"]
-    host = gradle(*(project_task(module, host_task) for module in modules
-                    if module.startswith("nativecmpkit-permissions/")))
+    host = gradle(
+        *(project_task(module, host_task) for module in modules
+          if module.startswith("nativecmpkit-permissions/")),
+        ":sample:common:testAndroidHostTest",
+    )
     return status or host
 
 
@@ -422,6 +427,26 @@ def build006():
     version = "0.1.0-preview.1"
     desktop_task, modules = CONTRACT["desktop"]
     tests = gradle(*(project_task(module, desktop_task) for module in modules))
+    env = os.environ.copy()
+    cargo_home = Path(env.get("CARGO_HOME") or Path.home() / ".cargo")
+    env["PATH"] = os.pathsep.join(filter(None, (str(cargo_home / "bin"), env.get("PATH"))))
+    for native_dir in ("nativecmpkit-file-picker/native", "nativecmpkit-share/native"):
+        fetched = execute("cargo", "fetch", "--locked", cwd=ROOT / native_dir, env=env)
+        if fetched:
+            return fetched
+    cache_roots = sorted((cargo_home / "registry/cache").glob("*")) if (cargo_home / "registry/cache").is_dir() else []
+    if not cache_roots:
+        print("Missing public Cargo registry cache for native license collection", flush=True)
+        return 1
+    notices_dir = ROOT / "build/native-notices"
+    if notices_dir.exists() and not notices_dir.is_symlink():
+        shutil.rmtree(notices_dir)
+    prepare_cmd = [sys.executable, "-B", "tests/consumer/stage_verification_publications.py", "--prepare-only"]
+    for cache_root in cache_roots:
+        prepare_cmd += ["--registry-cache", str(cache_root)]
+    notices = execute(*prepare_cmd, env=env)
+    if notices:
+        return notices
     staged = gradle("stageVerificationPublications", ":sample:common:linkDebugFrameworkIosSimulatorArm64",
                     "-PnativecmpkitVerification=true", "-PnativecmpkitVerificationTargets=desktop",
                     f"-PnativeCmpkit.version={version}")
