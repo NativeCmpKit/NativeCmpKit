@@ -46,6 +46,26 @@ internal class DeviceSaveFixture : AutoCloseable {
 
     fun file(name: String, bytes: ByteArray): File = File(directory, name).apply { writeBytes(bytes) }
 
+    /** SELinux denies untrusted_app link(2) on API 34+. Only fixture creation uses
+     * the debuggable APK's run-as domain. Saving and all inode/byte checks remain
+     * in the ordinary application domain; never disable SELinux or skip a test. */
+    fun createHardLink(source: File, alias: File) {
+        require(source.parentFile == directory && alias.parentFile == directory)
+        require(source.isFile && !alias.exists())
+        fun quote(value: String) = "'" + value.replace("'", "'\"'\"'") + "'"
+        val command = "run-as ${quote(context.packageName)} ln ${quote(source.path)} ${quote(alias.path)}"
+        val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(
+            "$command && echo nativecmpkit-hardlink-created",
+        )
+        val result = ParcelFileDescriptor.AutoCloseInputStream(descriptor).bufferedReader().use { it.readText() }
+        assertEquals("nativecmpkit-hardlink-created", result.trim(), "Owned run-as hard-link setup failed")
+        val original = Os.stat(source.path)
+        val linked = Os.stat(alias.path)
+        assertEquals(original.st_dev, linked.st_dev)
+        assertEquals(original.st_ino, linked.st_ino)
+        assertTrue(linked.st_nlink >= 2)
+    }
+
     fun documentUri(file: File): Uri = DocumentsContract.buildDocumentUri(documentsAuthority, documentId(file))
 
     fun treeDocumentUri(file: File): Uri = DocumentsContract.buildDocumentUriUsingTree(

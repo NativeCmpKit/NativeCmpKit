@@ -128,7 +128,22 @@ def require_host() -> None:
 def ensure_ports_unused() -> None:
     for port in (PORT, PORT + 1):
         with socket.socket() as handle:
+            # A closed emulator connection may leave TIME_WAIT after the child and
+            # adb transport are gone. It is not a listener and must not block reuse.
+            handle.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             handle.bind(("127.0.0.1", port))
+
+
+def wait_for_owned_ports_release(timeout: float = 30.0) -> bool:
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            ensure_ports_unused()
+            return True
+        except OSError:
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.2)
 
 
 def adb(home: Path, *arguments: str, timeout: int = 10) -> str:
@@ -611,18 +626,17 @@ def _run(root: Path, relative: str, only_modules: tuple[str, ...] | None = None,
                     result["emulator_shutdown"] = stop_owned_emulator(home, process, name, shutdown_verified)
                     if guest_owner_error:
                         result["emulator_shutdown"].update(clean_shutdown=False, guest_owner_error=True)
-                    if guest is not None and process.poll() is not None:
-                        # Read-only absence after a known child exit is also
-                        # needed for safe disposal after a retained red shutdown.
+                    if process.poll() is not None:
+                        # Every sequential focus owns this lifecycle, including Share
+                        # and WebView (which have no camera/permission helper lease).
                         removed = wait_for_owned_transport_removal(home)
-                        result["emulator_shutdown"]["owned_adb_transport_removed"] = removed
-                        result["emulator_shutdown"]["clean_shutdown"] = (
-                            result["emulator_shutdown"].get("clean_shutdown") is True and removed)
-                    elif ((camera_receiver is not None or io_documents is not None or remote_io_documents is not None or permission_demo is not None or permission_lifecycle is not None or storage_probe is not None) and verified and
-                            result["emulator_shutdown"].get("clean_shutdown") is True):
-                        removed = wait_for_owned_transport_removal(home)
-                        result["emulator_shutdown"]["owned_adb_transport_removed"] = removed
-                        result["emulator_shutdown"]["clean_shutdown"] = removed
+                        ports_released = wait_for_owned_ports_release()
+                        result["emulator_shutdown"].update(
+                            owned_adb_transport_removed=removed,
+                            owned_ports_released=ports_released,
+                            clean_shutdown=(result["emulator_shutdown"].get("clean_shutdown") is True
+                                            and removed and ports_released))
+
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
             if camera_developer_required:
                 # Do not replace prior/partial reboot/app/engine observations.
@@ -798,7 +812,7 @@ def main() -> int:
     parser.add_argument("--output", required=True)
     parser.add_argument("--api-level", type=int, choices=[23, 28, 29, 30, 33, 34, API], required=True)
     parser.add_argument("--module", action="append", help="Explicit authored device-test subset; never a complete-suite claim")
-    parser.add_argument("--focus", choices=[*lt.content_policy.ANDROID_FOCUSES, *lt.ANDROID_STORAGE_FOCUSES, lt.DATE_TRANSACTION_FOCUS, *lt.DROPDOWN_FOCUSES, *lt.ANDROID_IO_REMOTE_FOCUSES, lt.ANDROID_IO_PROVIDER_FOCUS, lt.ANDROID_IO_UNAVAILABLE_FOCUS, lt.ANDROID_IO_DEFAULT_DECODE_FOCUS, lt.ANDROID_IO_REFERENCE_FOCUS, lt.ANDROID_IO_NAMED_SYSTEM_FOCUS, "android-io-named-external-storage", lt.ANDROID_IO_OVERSIZE_FOCUS, lt.WEBVIEW_LIFETIME_FOCUS, lt.ANDROID_POPUP_FOCUS, lt.ANDROID_WEBVIEW_REQUEST_FOCUS, lt.ANDROID_WEBVIEW_STOP_REDIRECT_RECOVERY_FOCUS, lt.ANDROID_NAV_BACK_FOCUS, lt.ANDROID_GEO_OWNERSHIP_FOCUS, *lt.ANDROID_GEO_PROVIDER_FOCUSES, lt.ANDROID_SHARE_GRANT_FOCUS, *lt.ANDROID_CAMERA_FOCUSES, *lt.ANDROID_PERMISSION_DEVICE_SPECS,
+    parser.add_argument("--focus", choices=[*lt.ANDROID_DEVICE_ACCEPTANCE_SPECS, *lt.content_policy.ANDROID_FOCUSES, *lt.ANDROID_STORAGE_FOCUSES, lt.DATE_TRANSACTION_FOCUS, *lt.DROPDOWN_FOCUSES, *lt.ANDROID_IO_REMOTE_FOCUSES, lt.ANDROID_IO_PROVIDER_FOCUS, lt.ANDROID_IO_UNAVAILABLE_FOCUS, lt.ANDROID_IO_DEFAULT_DECODE_FOCUS, lt.ANDROID_IO_REFERENCE_FOCUS, lt.ANDROID_IO_NAMED_SYSTEM_FOCUS, "android-io-named-external-storage", lt.ANDROID_IO_OVERSIZE_FOCUS, lt.WEBVIEW_LIFETIME_FOCUS, lt.ANDROID_POPUP_FOCUS, lt.ANDROID_WEBVIEW_REQUEST_FOCUS, lt.ANDROID_WEBVIEW_STOP_REDIRECT_RECOVERY_FOCUS, lt.ANDROID_NAV_BACK_FOCUS, lt.ANDROID_GEO_OWNERSHIP_FOCUS, *lt.ANDROID_GEO_PROVIDER_FOCUSES, lt.ANDROID_SHARE_GRANT_FOCUS, *lt.ANDROID_CAMERA_FOCUSES, *lt.ANDROID_PERMISSION_DEVICE_SPECS,
                                             lt.WEBVIEW_ANDROID_MEDIA_FOCUS, *lt.WEBVIEW_IDENTITY_FOCUSES, *lt.ANDROID_SAVE_IDENTITY_FOCUSES],
                         help="Finite important device methods only; never complete suite coverage")
     args = parser.parse_args()

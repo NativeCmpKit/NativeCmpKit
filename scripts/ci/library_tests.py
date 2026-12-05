@@ -1360,6 +1360,62 @@ IOS_WEBVIEW_APPLICATION_REQUIRED_GROUPS = (
     IOS_WEBVIEW_DNS_GROUP,
 )
 
+# Acceptance lanes must not launch fixture-dependent or main-thread-only tests
+# in the ordinary UIKit Worker. Keep each finite population explicit.
+IOS_WEBVIEW_UIKIT_FOCUS = "webview-ios-uikit-acceptance"
+IOS_WEBVIEW_CROSS_ORIGIN_FOCUS = "webview-ios-cross-origin-authorization"
+IOS_WEBVIEW_COOKIE_WIRE_FOCUS = "webview-ios-cookie-wire"
+UI_APPLICATION_FOCUS_SPECS[IOS_WEBVIEW_UIKIT_FOCUS] = {
+    "module": "nativecmpkit-webview",
+    "groups": (*IOS_WEBVIEW_APPLICATION_REQUIRED_GROUPS, {
+        "classname": "io.github.apdelrahman1911.nativecmpkit.ui.web.IosWebViewMediaCapturePermissionTest",
+        "source": "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosWebViewMediaCapturePermissionTest.kt",
+        "methods": ("factoryInstallsDelegateBeforeOnCreatedAndReleaseClearsIt",
+                    "callerDelegateReceivesDialogsWhileWrapperEnforcesMediaPolicy"),
+    }),
+    "scope": "UIKit host, lifecycle, request/DNS and media policy only. Request fixture required; content-policy, cookie wire and standalone main-thread cookie tests have separate owning lanes.",
+}
+for focus, classname, method in (
+    (IOS_WEBVIEW_CROSS_ORIGIN_FOCUS, "IosCrossOriginAuthorizationTest",
+     "crossOriginRedirectNeverReceivesAuthorizationFromEitherPublicEntryPoint"),
+    (IOS_WEBVIEW_COOKIE_WIRE_FOCUS, "IosCookieWireAcceptanceTest",
+     "realWkScopedCookieHeadersKeepNativeMultiplicityAcrossHttpAndTrustedHttps"),
+):
+    UI_APPLICATION_FOCUS_SPECS[focus] = {
+        "module": "nativecmpkit-webview", "groups": ({
+            "classname": "io.github.apdelrahman1911.nativecmpkit.ui.web." + classname,
+            "source": "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/" + classname + ".kt",
+            "methods": (method,),
+        },),
+        "scope": "One actual WKWebView wire method in a fresh owned signed UIKit application with its bound live fixture. Source checks and linking do not establish native acceptance.",
+    }
+
+ANDROID_PHOTO_LIMIT_FOCUS = "android-photo-selection-limits"
+ANDROID_PHOTO_LIMIT_CLASS = "io.github.apdelrahman1911.nativecmpkit.picker.AndroidPhotoSelectionLimitDeviceTest"
+ANDROID_PHOTO_LIMIT_SOURCE = "nativecmpkit-file-picker/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/AndroidPhotoSelectionLimitDeviceTest.kt"
+ANDROID_PHOTO_LIMIT_METHODS = (
+    "invalidLimitsFailBeforeAnyNativeLaunch",
+    "photoPickerUsesActualSystemMaximumAndOpensTheNativeActivity",
+    "openDocumentUsesNativeMultipleSelectionWithoutAnUnsupportedMaxExtra",
+    "bothPublicPickerRoutesClampOverdeliveryToTheLaunchTimeLimit",
+)
+
+ANDROID_CROSS_ORIGIN_FOCUS = "android-cross-origin-authorization"
+ANDROID_DEVICE_ACCEPTANCE_SPECS = {
+    ANDROID_PHOTO_LIMIT_FOCUS: ("nativecmpkit-file-picker", ANDROID_PHOTO_LIMIT_CLASS,
+                              ANDROID_PHOTO_LIMIT_SOURCE, ANDROID_PHOTO_LIMIT_METHODS),
+    ANDROID_CROSS_ORIGIN_FOCUS: (
+        "nativecmpkit-webview", "io.github.apdelrahman1911.nativecmpkit.ui.web.AndroidCrossOriginAuthorizationTest",
+        "nativecmpkit-webview/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/AndroidCrossOriginAuthorizationTest.kt",
+        ("crossOriginRedirectNeverReceivesAuthorizationFromEitherPublicEntryPoint",),
+    ),
+}
+
+def android_acceptance_identities(focus):
+    _, classname, _, methods = ANDROID_DEVICE_ACCEPTANCE_SPECS[focus]
+    return [{"classname": classname, "name": method} for method in methods]
+
+
 ANDROID_NAV_BACK_FOCUS = "android-adaptive-navigation-back"
 ANDROID_NAV_BACK_CLASS = "io.github.apdelrahman1911.nativecmpkit.navigation.AndroidAdaptiveNavigationBackTest"
 ANDROID_NAV_BACK_SOURCE = "nativecmpkit-navigation/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/navigation/AndroidAdaptiveNavigationBackTest.kt"
@@ -2073,7 +2129,8 @@ def validate_android_storage_probe_plan(test_plan: dict) -> None:
 
 
 def allowed_test_focus(suite: str, modules: tuple[str, ...] | None, focus: str) -> bool:
-    return ((focus in ANDROID_STORAGE_FOCUSES and suite == "android-device" and modules == (ANDROID_STORAGE_MODULE,)) or
+    return ((focus in ANDROID_DEVICE_ACCEPTANCE_SPECS and suite == "android-device" and modules == (ANDROID_DEVICE_ACCEPTANCE_SPECS[focus][0],)) or
+            (focus in ANDROID_STORAGE_FOCUSES and suite == "android-device" and modules == (ANDROID_STORAGE_MODULE,)) or
             content_policy.allowed(suite, modules, focus) or
             (focus == calendar_native.FOCUS and suite == "ios" and modules == (calendar_native.MODULE,)) or
             (focus == macos_share_native.FOCUS and suite == "desktop" and modules == (macos_share_native.MODULE,)) or
@@ -2558,6 +2615,20 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
             "profile": row.profile, "verification_api_level": row.api, "target_sdk": row.target, "flavor": row.flavor,
             "source_contract": android_storage_probe.source_contract(root)}
         result["scope"] = "One exact finite storage API/flavor/target method, not unrestricted Android/default-suite coverage. Separate-UID public WriteStorage, real normal-UID descriptor bytes, actual system SAF and native WRITE/all-files restoration remain required. No manual URI grant, source/sample substitution, physical/vendor/settings-dialog/process-restoration/consumer/API-ABI/security/release certification."
+    elif focus in ANDROID_DEVICE_ACCEPTANCE_SPECS:
+        module, classname, relative, methods = ANDROID_DEVICE_ACCEPTANCE_SPECS[focus]
+        source = safe_path(root, relative).read_text(encoding="utf-8")
+        package, simple = classname.rsplit(".", 1)
+        if (re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source) != list(methods)
+                or re.search(r"@(Ignore|Disabled|IgnoredTest)\b|\b(?:assumeTrue|assumeFalse|Assume)\b", source)
+                or "package " + package not in source or "class " + simple not in source
+                or relative not in selected[0]["test_source_files"]):
+            raise ValueError("Acceptance requires its exact enabled native method population")
+        result["explicit_test_focus"] = focus
+        selected[0]["test_filter"] = classname
+        selected[0]["required_testcases"] = android_acceptance_identities(focus)
+        result["scope"] = ("Actual Android picker contract/system launch plus separately labelled controlled overdelivery through the public library callback; no synthetic result claimed as user media selection."
+                           if focus == ANDROID_PHOTO_LIMIT_FOCUS else "Actual Android WebView cross-origin Authorization absence for both public entry points, with positive initial-header control and live HTTP counters.")
     elif focus == UI_DATE_YEAR_MATERIAL_FOCUS:
         source = safe_path(root, UI_DATE_YEAR_MATERIAL_SOURCE).read_text(encoding="utf-8")
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
@@ -2639,7 +2710,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
                     not observer.is_file() or observer.stat().st_nlink != 1 or
                     re.search(r"@(Test|Ignore|Disabled|IgnoredTest)\b", observer.read_text(encoding="utf-8"))):
                 raise ValueError("The exact failed Share method requires its enabled zero-test observation helper")
-        if focus in (IOS_WEBVIEW_REQUEST_FOCUS, IOS_WEBVIEW_REQUEST_DNS_FOCUS):
+        if focus in (IOS_WEBVIEW_REQUEST_FOCUS, IOS_WEBVIEW_REQUEST_DNS_FOCUS, IOS_WEBVIEW_UIKIT_FOCUS):
             fixture = safe_path(root, IOS_WEBVIEW_REQUEST_FIXTURE)
             if not fixture.is_file() or fixture.stat().st_nlink != 1:
                 raise ValueError("The new native WK request selection requires its exact owned loopback fixture")
@@ -3339,6 +3410,19 @@ def validate_test_focus(test_plan: dict) -> bool:
         raise ValueError("No security-only trust/isolation fixture on an unrelated or default focus")
     if focus != share_missing.FOCUS and any(share_missing.CONTRACT_KEY in item for item in test_plan["expected"]):
         raise ValueError("No Share630 recovery source fixture on an unrelated or accepted focus")
+    if focus in ANDROID_DEVICE_ACCEPTANCE_SPECS:
+        module, classname, source, _ = ANDROID_DEVICE_ACCEPTANCE_SPECS[focus]
+        if (test_plan.get("suite") != "android-device" or test_plan.get("explicit_module_subset") != [module]
+                or test_plan.get("complete_suite_requested") is not False or len(test_plan["expected"]) != 1):
+            raise ValueError("Acceptance is one explicit Android module subset")
+        item = test_plan["expected"][0]
+        if (item.get("module") != module or item.get("task") != ":" + module + ":connectedAndroidDeviceTest"
+                or item.get("test_filter") != classname or item.get("test_filter_argument") is not None
+                or item.get("test_exclusion_annotation") is not None
+                or item.get("required_testcases") != android_acceptance_identities(focus)
+                or source not in item.get("test_source_files", [])):
+            raise ValueError("Invalid finite Android acceptance population")
+        return True
     if focus == camera_callback.FOCUS:
         return camera_callback.validate_plan(test_plan)
     if focus in content_policy.FOCUSES:
@@ -5426,7 +5510,7 @@ def main() -> int:
     parser.add_argument("operation", choices=["plan", "run"])
     parser.add_argument("--suite", choices=sorted(SUITES), required=True)
     parser.add_argument("--module", action="append", help="Explicit module-directory subset for investigation only; never reported as the complete CI suite")
-    parser.add_argument("--focus", choices=list(dict.fromkeys([*content_policy.FOCUSES, *ANDROID_STORAGE_FOCUSES, NATIVE_SHARE_BOUNDARY_FOCUS, DATE_TRANSACTION_FOCUS, *DROPDOWN_FOCUSES, UNSUPPORTED_PERMISSION_FOCUS, ANDROID_POPUP_FOCUS, ANDROID_WEBVIEW_REQUEST_FOCUS, ANDROID_WEBVIEW_STOP_REDIRECT_RECOVERY_FOCUS, ANDROID_NAV_BACK_FOCUS, ANDROID_GEO_OWNERSHIP_FOCUS, *ANDROID_GEO_PROVIDER_FOCUSES, ANDROID_SHARE_GRANT_FOCUS, *ANDROID_CAMERA_FOCUSES, *ANDROID_PERMISSION_DEVICE_SPECS,
+    parser.add_argument("--focus", choices=list(dict.fromkeys([*ANDROID_DEVICE_ACCEPTANCE_SPECS, *content_policy.FOCUSES, *ANDROID_STORAGE_FOCUSES, NATIVE_SHARE_BOUNDARY_FOCUS, DATE_TRANSACTION_FOCUS, *DROPDOWN_FOCUSES, UNSUPPORTED_PERMISSION_FOCUS, ANDROID_POPUP_FOCUS, ANDROID_WEBVIEW_REQUEST_FOCUS, ANDROID_WEBVIEW_STOP_REDIRECT_RECOVERY_FOCUS, ANDROID_NAV_BACK_FOCUS, ANDROID_GEO_OWNERSHIP_FOCUS, *ANDROID_GEO_PROVIDER_FOCUSES, ANDROID_SHARE_GRANT_FOCUS, *ANDROID_CAMERA_FOCUSES, *ANDROID_PERMISSION_DEVICE_SPECS,
                                            WEBVIEW_CONTENT_FOCUS, WEBVIEW_REQUEST_FOCUS, WEBVIEW_OFFLINE_FOCUS, SHARE_CLIPBOARD_NATIVE_FOCUS, *WEBVIEW_DESKTOP_REQUEST_FOCUSES, *desktop_security_plan.FOCUSES, *WEBVIEW_IDENTITY_FOCUSES,
                                            IOS_PERMISSION_FOCUS, IOS_PERMISSION_SAFETY_FOCUS, IOS_PERMISSION_BATCH_FOCUS, calendar_native.FOCUS, macos_share_native.FOCUS, share_missing.FOCUS, IOS_SAVE_WRITE_FOCUS,
                                            IOS_SWITCH_CANCELLATION_FOCUS,

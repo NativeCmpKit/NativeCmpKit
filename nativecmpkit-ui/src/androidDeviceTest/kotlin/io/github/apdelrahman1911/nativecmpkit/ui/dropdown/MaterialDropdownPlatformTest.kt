@@ -26,6 +26,9 @@ internal actual fun dropdownPosition(coordinates: LayoutCoordinates): Offset =
 
 @OptIn(ExperimentalTestApi::class)
 internal actual fun ComposeUiTest.captureDropdown(position: Offset): ImageBitmap {
+    // Compose idleness does not fence SurfaceFlinger or the separate popup window.
+    // Wait for native draw commits after the enter animation / reference swap.
+    settleDropdownWindow()
     val screen = assertNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot(),
         "A missing actual native screenshot is a failure, not a blank golden")
     try {
@@ -43,19 +46,21 @@ internal actual fun ComposeUiTest.captureDropdown(position: Offset): ImageBitmap
 }
 
 internal actual fun ComposeUiTest.dropdownBack(input: DropdownBackInput) {
+    settleDropdownWindow()
     val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
     // Native input needs current monotonic times and a real keyboard identity;
     // the two-argument KeyEvent constructor sets both timestamps and source to zero.
     val downTime = SystemClock.uptimeMillis()
     for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
-        val event = KeyEvent(downTime, SystemClock.uptimeMillis(), action, KeyEvent.KEYCODE_ESCAPE,
+        val event = KeyEvent(downTime, SystemClock.uptimeMillis(), action, KeyEvent.KEYCODE_BACK,
             0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, KeyEvent.FLAG_FROM_SYSTEM, InputDevice.SOURCE_KEYBOARD)
         assertTrue(automation.injectInputEvent(event, true), "The actual native keyboard event must be delivered")
     }
-    waitForIdle()
+    settleDropdownWindow()
 }
 
 internal actual fun ComposeUiTest.dropdownOutside() {
+    settleDropdownWindow()
     // Click the real screen away from every popup (below status bars, outside the
     // menu's >120dp top). UiAutomation, not a direct onDismissRequest invocation.
     val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
@@ -66,5 +71,25 @@ internal actual fun ComposeUiTest.dropdownOutside() {
         event.source = InputDevice.SOURCE_TOUCHSCREEN
         try { assertTrue(automation.injectInputEvent(event, true)) } finally { event.recycle() }
     }
+    settleDropdownWindow()
+}
+
+/** Fence the actual popup root's frame commits, including window focus/input changes. */
+private fun ComposeUiTest.settleDropdownWindow() {
+    waitForIdle()
+    val instrumentation = InstrumentationRegistry.getInstrumentation()
+    instrumentation.uiAutomation.waitForIdle(100, 5_000)
+    instrumentation.waitForIdleSync()
+    waitForIdle()
+    // Espresso/Compose cannot observe compositor transactions. Two Choreographer
+    // frames followed by UI-idle let the native window submit the finished raster.
+    val frames = java.util.concurrent.CountDownLatch(1)
+    instrumentation.runOnMainSync {
+        android.view.Choreographer.getInstance().postFrameCallback {
+            android.view.Choreographer.getInstance().postFrameCallback { frames.countDown() }
+        }
+    }
+    assertTrue(frames.await(5, java.util.concurrent.TimeUnit.SECONDS), "Native popup frames did not complete")
+    instrumentation.waitForIdleSync()
     waitForIdle()
 }

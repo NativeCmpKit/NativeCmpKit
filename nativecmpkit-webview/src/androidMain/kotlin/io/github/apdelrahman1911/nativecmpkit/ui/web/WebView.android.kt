@@ -38,6 +38,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONTokener
+import java.net.URI
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
@@ -288,13 +290,37 @@ internal fun loadAndroidContent(view: WebView, state: WebViewState, content: Web
     if (!state.acceptContent(content, WebContentPlatform.Android)) return
     try {
         when (content) {
-            is WebContent.Url -> view.loadUrl(content.url, content.additionalHttpHeaders)
-            is WebContent.Data -> view.loadDataWithBaseURL(content.baseUrl, content.data, content.mimeType, content.encoding, content.historyUrl)
+            is WebContent.Url -> {
+                // Chromium can replay loadUrl's extra headers across a server redirect.
+                // Bind them before either public entry point starts the native request.
+                state.additionalHeadersOrigin = if (content.additionalHttpHeaders.isEmpty()) null
+                    else requireNotNull(AndroidHeaderOrigin.from(content.url)) {
+                        "Additional request headers require a valid HTTP(S) origin"
+                    }
+                view.loadUrl(content.url, content.additionalHttpHeaders)
+            }
+            is WebContent.Data -> {
+                state.additionalHeadersOrigin = null
+                view.loadDataWithBaseURL(content.baseUrl, content.data, content.mimeType, content.encoding, content.historyUrl)
+            }
             WebContent.NavigatorOnly -> Unit
         }
     } catch (error: Exception) {
         state.errorsForCurrentRequest = listOf(WebViewError(-1, error.message ?: "Invalid WebView content"))
         state.loadingState = LoadingState.Finished
+    }
+}
+
+/** An origin includes the effective port; a same-host redirect to another port is cross-origin. */
+internal data class AndroidHeaderOrigin(val scheme: String, val host: String, val port: Int) {
+    companion object {
+        fun from(url: String): AndroidHeaderOrigin? = try {
+            val uri = URI(url)
+            val scheme = uri.scheme?.lowercase(Locale.ROOT)
+            val host = uri.host?.lowercase(Locale.ROOT)
+            if (scheme !in listOf("http", "https") || host == null) null
+            else AndroidHeaderOrigin(scheme!!, host, if (uri.port != -1) uri.port else if (scheme == "https") 443 else 80)
+        } catch (_: Exception) { null }
     }
 }
 
@@ -341,6 +367,25 @@ public open class AccompanistWebViewClient : WebViewClient() {
         internal set
     public open lateinit var navigator: WebViewNavigator
         internal set
+
+    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+        request.isForMainFrame && restartWithoutCrossOriginHeaders(view, request.url.toString())
+
+    @Suppress("DEPRECATION")
+    override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean =
+        restartWithoutCrossOriginHeaders(view, url)
+
+    private fun restartWithoutCrossOriginHeaders(view: WebView, url: String): Boolean {
+        if (!::state.isInitialized || state.webView !== view) return false
+        val origin = state.additionalHeadersOrigin ?: return false
+        if (AndroidHeaderOrigin.from(url) == origin) return false
+        // Cancel the redirect BEFORE its network request. A fresh header-free load also
+        // prevents credentials being resurrected by later redirects back to the origin.
+        // onPageStarted is too late: the destination may already have received them.
+        state.additionalHeadersOrigin = null
+        view.loadUrl(url)
+        return true
+    }
 
     override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
         super.onPageStarted(view, url, favicon)
@@ -519,6 +564,7 @@ actual class WebViewState actual constructor(webContent: WebContent) {
         internal set
 
     internal var awaitingRestoredDocument = false
+    internal var additionalHeadersOrigin: AndroidHeaderOrigin? = null
 
     // We need access to this in the state saver. An internal DisposableEffect or AndroidView
     // onDestroy is called after the state saver and so can't be used.
