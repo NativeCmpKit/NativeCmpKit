@@ -86,7 +86,7 @@ def pins(classifier):
 
 
 def checked_file(root, relative, digest):
-    path = root / relative
+    path = (root / relative).absolute()
     need(path.is_file() and path.resolve() == path and sha256(path) == digest,
          f"Missing, linked or changed fallback input: {relative}")
     return path

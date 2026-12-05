@@ -18,6 +18,8 @@ def main():
     parser.add_argument('--classifier', choices=dist.HOSTS, required=True)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
+    source = args.source.absolute()
+    evidence = args.evidence.absolute()
     output = args.output.absolute()
     need(not output.exists(), 'Use new distribution output')
     output.mkdir(parents=True)
@@ -32,7 +34,7 @@ def main():
                         '--proto-redir', '=https', '--max-time', '180', '--max-filesize', str(row['bytes']),
                         '--output', str(target), row['url']], check=True, timeout=190)
         fx.checked_file(source_materials, row['file'], row['sha256'])
-    dist.corresponding_source(args.source, source_materials, output / 'source')
+    dist.corresponding_source(source, source_materials, output / 'source')
     dist.verify_source_bundle(output / 'source')
     dist.dump(output / 'sbom.cdx.json', dist.sbom(fx.all_pins()))
     dist.dump(output / 'provenance.intoto.json', dist.provenance(fx.all_pins(),
@@ -42,11 +44,11 @@ def main():
         'workflow_job': os.environ.get('GITHUB_JOB'), 'revision': os.environ.get('GITHUB_SHA'),
         'classifier': args.classifier, 'publication': 'DEFERRED',
         'new_binary_pins': 'unapproved until exact comparison succeeds',
-        'observed_jars': json.loads((args.evidence / 'javafx-consumer-jars.json').read_text()),
+        'observed_jars': json.loads((evidence / 'javafx-consumer-jars.json').read_text()),
     })
     # Intentionally fails if a repeat build differs. Raw SDK/consumer JARs are
     # retained by the workflow for review even on this failure, never relabeled.
-    fx.stage(output / 'repository', args.evidence / 'javafx-maven', args.source / 'build/sdk/legal', args.classifier)
+    fx.stage(output / 'repository', evidence / 'javafx-maven', source / 'build/sdk/legal', args.classifier)
     dist.dump(output / 'stage-verified.json', {'classifier': args.classifier, 'sha256': fx.verify(output / 'repository', args.classifier)})
 
 
