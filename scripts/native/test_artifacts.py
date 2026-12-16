@@ -348,6 +348,26 @@ class NativeArtifactsTest(unittest.TestCase):
         with patch.dict(os.environ, {"CARGO_BUILD_JOBS": "1"}, clear=True):
             self.assertEqual("1", a._build_environment()["CARGO_BUILD_JOBS"])
 
+    def test_darwinkit_cross_environment_allows_only_macos_target_vars(self):
+        cross_env = {
+            "CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER": "/tmp/apple-clang-aarch64-darwin",
+            "CARGO_TARGET_AARCH64_APPLE_DARWIN_RUSTFLAGS": "-C link-arg=-fuse-ld=lld",
+            "CARGO_TARGET_X86_64_APPLE_DARWIN_LINKER": "/tmp/apple-clang-x86_64-darwin",
+            "CARGO_TARGET_X86_64_APPLE_DARWIN_RUSTFLAGS": "-C link-arg=-fuse-ld=lld",
+        }
+        with patch.dict(os.environ, cross_env, clear=True):
+            with self.assertRaises(ValueError):
+                a._build_environment()
+            env = a._build_environment(allow_darwinkit_cross=True, target_platform="macos-arm64")
+            self.assertEqual(cross_env["CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER"],
+                             env["CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER"])
+        with patch.dict(os.environ, {**cross_env, "RUSTFLAGS": "-C opt-level=0"}, clear=True):
+            with self.assertRaises(ValueError):
+                a._build_environment(allow_darwinkit_cross=True, target_platform="macos-arm64")
+        with patch.dict(os.environ, cross_env, clear=True):
+            with self.assertRaises(ValueError):
+                a._build_environment(allow_darwinkit_cross=True, target_platform="windows-x64")
+
 
 if __name__ == "__main__":
     unittest.main()

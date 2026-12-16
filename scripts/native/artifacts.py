@@ -366,14 +366,32 @@ def assemble(root: Path, module: str, resource_root: Path, destination: Path, pl
     return manifests
 
 
-def _build_environment() -> dict[str, str]:
+DARWINKIT_CROSS_PLATFORMS = {
+    "macos-arm64": "AARCH64_APPLE_DARWIN",
+    "macos-x64": "X86_64_APPLE_DARWIN",
+}
+
+
+def _build_environment(*, allow_darwinkit_cross: bool = False, target_platform: str | None = None) -> dict[str, str]:
     env = dict(os.environ)
     disallowed = {"RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "CARGO_BUILD_RUSTFLAGS",
                   "RUSTC", "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER",
                   "CARGO_BUILD_RUSTC", "CARGO_BUILD_RUSTC_WRAPPER", "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER",
                   "CARGO_BUILD_TARGET", "CARGO_TARGET_DIR", "RUSTC_BOOTSTRAP", "CFLAGS", "CXXFLAGS", "LDFLAGS"}
-    disallowed.update(key for key in env if key.startswith("CARGO_PROFILE_") or
-                      (key.startswith("CARGO_TARGET_") and key.endswith(("_RUSTFLAGS", "_LINKER"))))
+    allowed_cross_keys: set[str] = set()
+    if allow_darwinkit_cross:
+        if target_platform not in DARWINKIT_CROSS_PLATFORMS:
+            raise ValueError("DarwinKit cross-compilation is supported only for macos-arm64 and macos-x64")
+        allowed_cross_keys = {
+            f"CARGO_TARGET_{triple_key}_{suffix}"
+            for triple_key in DARWINKIT_CROSS_PLATFORMS.values()
+            for suffix in ("LINKER", "RUSTFLAGS")
+        }
+    disallowed.update(
+        key for key in env
+        if key.startswith("CARGO_PROFILE_")
+        or (key.startswith("CARGO_TARGET_") and key.endswith(("_RUSTFLAGS", "_LINKER")) and key not in allowed_cross_keys)
+    )
     if any(env.get(key) for key in disallowed):
         # Never echo environment values, credentials, wrappers or machine paths.
         raise ValueError("Custom Rust compiler/flags/profile/target overrides are unsupported by the native manifest contract")
@@ -381,16 +399,22 @@ def _build_environment() -> dict[str, str]:
     return env
 
 
-def build(root: Path, module: str, platform: str, destination: Path, cargo_target: Path, version: str) -> dict:
+def build(root: Path, module: str, platform: str, destination: Path, cargo_target: Path, version: str, *,
+          allow_darwinkit_cross: bool = False) -> dict:
     _safe_output(root, module, destination)
-    if platform != current_platform():
-        raise ValueError("This task builds only its actual host; use the five native builders, not guessed cross-compilation")
+    host = current_platform()
+    if platform != host:
+        if not (allow_darwinkit_cross and host == "linux-x64" and platform in DARWINKIT_CROSS_PLATFORMS):
+            raise ValueError("This task builds only its actual host; use the five native builders, not guessed cross-compilation")
+        sdk_root = Path(os.environ.get("MACOSX_SDKROOT", ""))
+        if not sdk_root.is_dir() or not ((sdk_root / "SDKSettings.json").is_file() or (sdk_root / "SDKSettings.plist").is_file()):
+            raise ValueError("DarwinKit macOS cross-build requires a verified MACOSX_SDKROOT directory with SDKSettings")
     if not VERSION.fullmatch(version):
         raise ValueError("Invalid native library version")
     sources = expected_source_files(root, module)
     revision, dirty = git_provenance(root, module)
     pinned = toolchain(root)
-    env = _build_environment()
+    env = _build_environment(allow_darwinkit_cross=allow_darwinkit_cross and platform != host, target_platform=platform)
     prefix = ["rustup", "run", pinned]
     rustc = subprocess.check_output([*prefix, "rustc", "--version"], cwd=root, env=env, text=True).strip()
     if not rustc.startswith(f"rustc {pinned} "):
@@ -483,6 +507,7 @@ def main() -> int:
     parser.add_argument("--cargo-target-dir", type=Path)
     parser.add_argument("--version")
     parser.add_argument("--require-clean", action="store_true")
+    parser.add_argument("--allow-darwinkit-cross", action="store_true")
     args = parser.parse_args()
     root = args.root.resolve()
     if args.command == "inventory":
@@ -496,7 +521,8 @@ def main() -> int:
         if args.full_matrix or args.input or not args.output or not args.version:
             parser.error("build requires --output/--version, and never accepts prebuilt/full-matrix inputs")
         result = build(root, args.module, args.platform or current_platform(), args.output.resolve(),
-                       (args.cargo_target_dir or root / args.module / "native/target").resolve(), args.version)
+                       (args.cargo_target_dir or root / args.module / "native/target").resolve(), args.version,
+                       allow_darwinkit_cross=args.allow_darwinkit_cross)
         print(json.dumps({"module": args.module, "platform": result["platform"], "sha256": result["sha256"],
                           "sourceSha256": result["sourceSha256"], "sourceTreeDirty": result["sourceTreeDirty"]}))
     else:

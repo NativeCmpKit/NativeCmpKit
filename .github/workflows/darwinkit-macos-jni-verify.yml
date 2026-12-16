@@ -1,0 +1,112 @@
+name: DarwinKit Linux-to-macOS JNI cross-build verification
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Native library manifest version string for verification
+        required: false
+        default: 0.1.0-alpha.2
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nativecmpkit-darwinkit-macos-jni-verify
+  cancel-in-progress: false
+
+jobs:
+  macos-jni-on-ubuntu:
+    name: "Cross-build macos-arm64 & macos-x64 JNI dylibs on ubuntu-24.04 (darwinkit v1.1.5)"
+    if: github.repository == 'NativeCmpKit/NativeCmpKit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+
+      - name: Check out pinned ios-linux/darwinkit (v1.1.5)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: ios-linux/darwinkit
+          ref: cfa7e602f811fa6ac20380a2e46a3b4559918b57
+          path: .darwinkit
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+
+      - name: Install repository-pinned Rust with Apple Darwin targets
+        run: |
+          set -euo pipefail
+          channel="$(python3 -c 'import tomllib; print(tomllib.load(open("rust-toolchain.toml", "rb"))["toolchain"]["channel"])')"
+          rustup toolchain install "$channel" --profile minimal --no-self-update
+          rustup target add --toolchain "$channel" aarch64-apple-darwin x86_64-apple-darwin
+          rustup run "$channel" rustc --version
+
+      - name: Install darwinkit v1.1.5 Linux cross-toolchain (clang-18, lld-18, llvm-18, rcodesign)
+        run: |
+          set -euo pipefail
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends python3-yaml
+          /usr/bin/python3 -B scripts/ci/darwinkit_bridge.py \
+            --darwinkit-root .darwinkit \
+            --action setup-toolchain \
+            --input install_xtool=false \
+            --input install_x86sim=false \
+            --input install_rcodesign=true \
+            --input install_packaging_tools=false
+
+      - name: Provision MacOSX.sdk via darwinkit apple-clt mode (zero secrets)
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -B scripts/ci/darwinkit_bridge.py \
+            --darwinkit-root .darwinkit \
+            --action setup-apple-sdk \
+            --input platform=macos \
+            --input sdk_mode=apple-clt \
+            --input accept_apple_clt_license=true \
+            --input macos_deployment_target=15.0
+
+      - name: Cross-build & validate macos-arm64 and macos-x64 JNI dylibs for picker & share
+        env:
+          VERIFY_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          echo "MACOSX_SDKROOT=$MACOSX_SDKROOT"
+          for platform in macos-arm64 macos-x64; do
+            for module in nativecmpkit-file-picker nativecmpkit-share; do
+              echo "=== Building $module for $platform on ubuntu-24.04 via darwinkit ==="
+              python3 -B scripts/native/artifacts.py \
+                --root "$PWD" \
+                --module "$module" \
+                build \
+                --platform "$platform" \
+                --allow-darwinkit-cross \
+                --output "build/darwinkit-native/$platform/$module" \
+                --cargo-target-dir "build/darwinkit-rust/$module" \
+                --version "$VERIFY_VERSION"
+              python3 -B scripts/native/artifacts.py \
+                --root "$PWD" \
+                --module "$module" \
+                verify \
+                --platform "$platform" \
+                --input "build/darwinkit-native/$platform/$module" \
+                --version "$VERIFY_VERSION"
+              dylib="$(find "build/darwinkit-native/$platform/$module/native/$platform" -name '*.dylib' | head -n 1)"
+              test -f "$dylib"
+              echo "Exported JNI symbols in $dylib:"
+              llvm-nm -gU "$dylib" | grep -E 'Java_' || { echo "::error::No JNI symbols exported in $dylib"; exit 1; }
+            done
+          done
+
+      - name: Upload verified macOS cross-built JNI manifests
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: darwinkit-macos-jni-verify-${{ github.run_attempt }}
+          path: build/darwinkit-native/**/META-INF/**/*.json
+          if-no-files-found: ignore
+          retention-days: 7
