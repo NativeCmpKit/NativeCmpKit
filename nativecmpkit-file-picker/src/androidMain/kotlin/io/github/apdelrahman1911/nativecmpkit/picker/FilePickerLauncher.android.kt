@@ -206,7 +206,7 @@ internal fun FilePickerFileType.toMimeTypes(): Array<String> {
             types
         }.distinct()
         require(resolved.isNotEmpty()) {
-            "No Android MIME types registered for extension(s): ${unresolved.ifEmpty { value }.joinToString(", ")}"
+            "No Android MIME types registered for extension(s): ${unresolved.ifEmpty { extensions }.joinToString(", ")}"
         }
         return resolved.toTypedArray()
     }

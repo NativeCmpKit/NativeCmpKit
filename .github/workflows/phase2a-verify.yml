@@ -2,18 +2,31 @@ name: Phase 2A verification (#181, #182, #183)
 
 on:
   workflow_dispatch:
+    inputs:
+      run_181:
+        description: "Run #181 Windows clone verification"
+        type: boolean
+        default: true
+      run_182:
+        description: "Run #182 iOS DatePicker disposal verification"
+        type: boolean
+        default: true
+      run_183:
+        description: "Run #183 Android FilePicker verification"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: nativecmpkit-phase2a-verify
+  group: nativecmpkit-phase2a-verify-${{ inputs.run_181 }}-${{ inputs.run_182 }}-${{ inputs.run_183 }}
   cancel-in-progress: false
 
 jobs:
   windows-clone-181:
     name: "Verify #181 Windows default git clone (core.longpaths=false)"
-    if: github.repository == 'NativeCmpKit/NativeCmpKit'
+    if: github.repository == 'NativeCmpKit/NativeCmpKit' && inputs.run_181 != false
     runs-on: windows-2025
     timeout-minutes: 20
     defaults:
@@ -51,7 +64,7 @@ jobs:
 
   android-file-picker-183:
     name: "Verify #183 Android FilePickerLauncher initialDirectory & Extension MIME"
-    if: github.repository == 'NativeCmpKit/NativeCmpKit'
+    if: github.repository == 'NativeCmpKit/NativeCmpKit' && inputs.run_183 != false
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -94,7 +107,7 @@ jobs:
 
   ios-datepicker-disposal-182:
     name: "Verify #182 iOS AdaptiveDatePicker & AdaptiveCompactDatePicker native disposal"
-    if: github.repository == 'NativeCmpKit/NativeCmpKit'
+    if: github.repository == 'NativeCmpKit/NativeCmpKit' && inputs.run_182 != false
     runs-on: macos-15
     timeout-minutes: 45
     defaults:

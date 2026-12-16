@@ -98,37 +98,57 @@ class FilePickerLauncherTest {
     }
 
     @Test
-    fun singleAndMultipleDocumentPicksForwardInitialDirectoryExtra() {
+    fun singleDocumentPickForwardsInitialDirectoryExtra() {
         val initialTree = DocumentsContract.buildTreeDocumentUri(
             "com.android.externalstorage.documents",
             "primary:Documents/Reports",
         ).toString()
-        for (mode in listOf(FilePickerSelectionMode.Single, FilePickerSelectionMode.Multiple())) {
-            result = null
-            error = null
-            setContent(
-                type = FilePickerFileType.Pdf,
-                selectionMode = mode,
-                settings = FilePickerSettings(initialDirectory = initialTree),
-                withOnError = true,
-            )
+        setContent(
+            type = FilePickerFileType.Pdf,
+            selectionMode = FilePickerSelectionMode.Single,
+            settings = FilePickerSettings(initialDirectory = initialTree),
+            withOnError = true,
+        )
 
-            composeRule.runOnIdle {
-                launcher.launch()
-                val intent = registry.lastIntent()
-                assertEquals(Intent.ACTION_OPEN_DOCUMENT, intent.action)
-                assertEquals(
-                    mode is FilePickerSelectionMode.Multiple,
-                    intent.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false),
-                )
-                @Suppress("DEPRECATION")
-                val actualInitialUri = intent.getParcelableExtra<Uri>(DocumentsContract.EXTRA_INITIAL_URI)
-                assertEquals(Uri.parse(initialTree), actualInitialUri)
-                registry.dispatchLast(Activity.RESULT_CANCELED, null)
-            }
-            composeRule.waitForIdle()
-            assertNull(error)
+        composeRule.runOnIdle {
+            launcher.launch()
+            val intent = registry.lastIntent()
+            assertEquals(Intent.ACTION_OPEN_DOCUMENT, intent.action)
+            assertEquals(false, intent.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false))
+            @Suppress("DEPRECATION")
+            val actualInitialUri = intent.getParcelableExtra<Uri>(DocumentsContract.EXTRA_INITIAL_URI)
+            assertEquals(Uri.parse(initialTree), actualInitialUri)
+            registry.dispatchLast(Activity.RESULT_CANCELED, Intent())
         }
+        composeRule.waitForIdle()
+        assertNull(error)
+    }
+
+    @Test
+    fun multipleDocumentPickForwardsInitialDirectoryExtra() {
+        val initialTree = DocumentsContract.buildTreeDocumentUri(
+            "com.android.externalstorage.documents",
+            "primary:Documents/Reports",
+        ).toString()
+        setContent(
+            type = FilePickerFileType.Pdf,
+            selectionMode = FilePickerSelectionMode.Multiple(),
+            settings = FilePickerSettings(initialDirectory = initialTree),
+            withOnError = true,
+        )
+
+        composeRule.runOnIdle {
+            launcher.launch()
+            val intent = registry.lastIntent()
+            assertEquals(Intent.ACTION_OPEN_DOCUMENT, intent.action)
+            assertEquals(true, intent.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false))
+            @Suppress("DEPRECATION")
+            val actualInitialUri = intent.getParcelableExtra<Uri>(DocumentsContract.EXTRA_INITIAL_URI)
+            assertEquals(Uri.parse(initialTree), actualInitialUri)
+            registry.dispatchLast(Activity.RESULT_CANCELED, Intent())
+        }
+        composeRule.waitForIdle()
+        assertNull(error)
     }
 
     @Test
@@ -148,7 +168,7 @@ class FilePickerLauncherTest {
             assertTrue(mimes.contains("application/yaml"), "Expected YAML MIME in $mimes")
             assertTrue(mimes.contains("application/toml"), "Expected TOML MIME in $mimes")
             assertTrue(mimes.contains("application/gpx+xml"), "Expected GPX MIME in $mimes")
-            registry.dispatchLast(Activity.RESULT_CANCELED, null)
+            registry.dispatchLast(Activity.RESULT_CANCELED, Intent())
         }
         composeRule.waitForIdle()
         assertNull(error)
@@ -173,7 +193,7 @@ class FilePickerLauncherTest {
         type: FilePickerFileType,
         withOnError: Boolean,
         selectionMode: FilePickerSelectionMode = FilePickerSelectionMode.Single,
-        settings: FilePickerSettings = FilePickerSettings.Default,
+        settings: FilePickerSettings = defaultFilePickerSettings(),
     ) {
         val owner = object : ActivityResultRegistryOwner {
             override val activityResultRegistry: ActivityResultRegistry = registry
