@@ -106,10 +106,10 @@ jobs:
           retention-days: 7
 
   ios-datepicker-disposal-182:
-    name: "Verify #182 iOS AdaptiveDatePicker & AdaptiveCompactDatePicker native disposal"
+    name: "Verify #182 iOS AdaptiveDatePicker & AdaptiveCompactDatePicker native disposal (+ full iOS 26.5 UI suite)"
     if: github.repository == 'NativeCmpKit/NativeCmpKit' && inputs.run_182 != false
-    runs-on: macos-15
-    timeout-minutes: 45
+    runs-on: macos-26
+    timeout-minutes: 90
     defaults:
       run:
         shell: bash
@@ -130,7 +130,10 @@ jobs:
       - name: Select Xcode 26 SDK
         run: |
           set -euo pipefail
-          if [[ -d /Applications/Xcode_26.3.app/Contents/Developer ]]; then
+          if [[ -d /Applications/Xcode_26.5.app/Contents/Developer ]]; then
+            echo "DEVELOPER_DIR=/Applications/Xcode_26.5.app/Contents/Developer" >> "$GITHUB_ENV"
+            DEVELOPER_DIR=/Applications/Xcode_26.5.app/Contents/Developer xcodebuild -version
+          elif [[ -d /Applications/Xcode_26.3.app/Contents/Developer ]]; then
             echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
             DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer xcodebuild -version
           else
@@ -148,7 +151,7 @@ jobs:
       - name: Run NativeDatePickerDisposalTest (UIKit application host) & NativeDateControlsTest on iOS Simulator
         run: |
           set -euo pipefail
-          selection="$(python3 scripts/ci/run_platform_acceptance_lane.py simulator-template pre26 || python3 scripts/ci/run_platform_acceptance_lane.py simulator-template 26.5)"
+          selection="$(python3 scripts/ci/run_platform_acceptance_lane.py simulator-template 26.5 || python3 scripts/ci/run_platform_acceptance_lane.py simulator-template pre26)"
           read -r device_type runtime <<< "$selection"
           device="$(xcrun simctl create "NativeCmpKit-182-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$device_type" "$runtime")"
           cleanup() {
@@ -164,7 +167,7 @@ jobs:
             --no-daemon --no-configuration-cache --max-workers=2 --console=plain
           ./gradlew :nativecmpkit-ui:iosSimulatorArm64ApplicationTest \
             "-PnativecmpkitSimulatorDevice=$device" \
-            --no-daemon --no-configuration-cache --max-workers=2 --console=plain
+            --continue --no-daemon --no-configuration-cache --max-workers=2 --console=plain
           ./gradlew :nativecmpkit-ui:iosSimulatorArm64Test \
             --no-daemon --no-configuration-cache --max-workers=2 --console=plain \
             --tests 'io.github.apdelrahman1911.nativecmpkit.ui.datepicker.NativeDateControlsTest'
