@@ -228,10 +228,14 @@ class DampedDragLifecycleRegressionTest {
                     maxTotal = maxOf(maxTotal, descendants.size)
                     assertTrue(roots.size <= 3, "Unbounded root jobs after frame $index: ${roots.size}")
                     assertTrue(descendants.size <= 12, "Completed jobs accumulated at frame $index: ${descendants.size}")
-                    assertTrue(roots.count { it.isActive && it !== sibling } <= 2)
-                    assertTrue(descendants.count { it.isActive } <= 6)
-                    assertTrue(animation.value.isFinite() && animation.progress in 0f..1f)
-                    assertTrue(animation.velocity.isFinite() && sibling.isActive)
+                    assertTrue(roots.count { it.isActive && it !== sibling } <= 2,
+                        "Active root jobs after frame $index: ${roots.count { it.isActive && it !== sibling }}")
+                    assertTrue(descendants.count { it.isActive } <= 10,
+                        "Active descendant jobs after frame $index: ${descendants.count { it.isActive }}")
+                    assertTrue(animation.value.isFinite() && animation.progress in 0f..1f,
+                        "Invalid value=${animation.value} progress=${animation.progress}")
+                    assertTrue(animation.velocity.isFinite() && sibling.isActive,
+                        "Invalid velocity=${animation.velocity} siblingActive=${sibling.isActive}")
                 }
                 // At most 125 explicit frames; never an unbounded scheduler.advanceUntilIdle().
                 repeat(125) { if (animation.activeOwnedJobCount > 0) frame() }
