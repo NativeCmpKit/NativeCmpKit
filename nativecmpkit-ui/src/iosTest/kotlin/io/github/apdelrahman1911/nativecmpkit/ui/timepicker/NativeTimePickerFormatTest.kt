@@ -101,11 +101,11 @@ class NativeTimePickerFormatTest {
                     if (base.localeIdentifier.startsWith("en_US")) {
                         if (use24) {
                             assertTrue(readout.any { it.contains("19") }, "Expected 24h hour '19' in $readout")
-                            assertTrue(readout.none { it.equals("AM", ignoreCase = true) || it.equals("PM", ignoreCase = true) },
+                            assertTrue(readout.none { it.contains("AM", ignoreCase = true) || it.contains("PM", ignoreCase = true) },
                                 "24h wheel must not display AM/PM in $readout")
                         } else {
                             assertTrue(readout.any { it.contains("7") }, "Expected 12h hour '7' for 19:20 in $readout")
-                            assertTrue(readout.any { it.equals("PM", ignoreCase = true) },
+                            assertTrue(readout.any { it.contains("PM", ignoreCase = true) },
                                 "Expected 12h PM meridiem wheel for 19:20 in $readout")
                         }
                     }

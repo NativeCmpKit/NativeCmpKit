@@ -137,12 +137,18 @@ internal class DropDownMenuButton : UIButton(frame = CGRectMake(0.0, 0.0, 0.0, 0
 
     override fun didMoveToWindow() {
         super.didMoveToWindow()
-        updatePresentation()
+        if (window != null) {
+            dispatch_async(dispatch_get_main_queue()) { updatePresentation() }
+        }
     }
 
     override fun layoutSubviews() {
         super.layoutSubviews()
-        updatePresentation()
+        // Never invoke UIButton.performPrimaryAction() synchronously inside UIKit's layout
+        // pass; defer to the next main-queue turn once the non-zero frame is committed.
+        if (window != null && bounds.useContents { size.width > 0 && size.height > 0 }) {
+            dispatch_async(dispatch_get_main_queue()) { updatePresentation() }
+        }
     }
 
     // UIControl's category methods are final extensions in Kotlin/Native, not

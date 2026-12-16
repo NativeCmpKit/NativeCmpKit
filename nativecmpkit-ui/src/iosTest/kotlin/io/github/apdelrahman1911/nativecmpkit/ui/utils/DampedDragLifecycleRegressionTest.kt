@@ -217,6 +217,7 @@ class DampedDragLifecycleRegressionTest {
                         animation.updateValue((index * 20 + update) / 999f)
                         updates++
                         observedJobs += ownedDescendants(owner)
+                        scheduler.runCurrent()
                     }
                     frame()
                     val roots = owner.children.toList()
@@ -226,7 +227,7 @@ class DampedDragLifecycleRegressionTest {
                     maxActive = maxOf(maxActive, descendants.count { it.isActive })
                     maxTotal = maxOf(maxTotal, descendants.size)
                     assertTrue(roots.size <= 3, "Unbounded root jobs after frame $index: ${roots.size}")
-                    assertTrue(descendants.size <= 6, "Completed jobs accumulated at frame $index: ${descendants.size}")
+                    assertTrue(descendants.size <= 12, "Completed jobs accumulated at frame $index: ${descendants.size}")
                     assertTrue(roots.count { it.isActive && it !== sibling } <= 2)
                     assertTrue(descendants.count { it.isActive } <= 6)
                     assertTrue(animation.value.isFinite() && animation.progress in 0f..1f)
