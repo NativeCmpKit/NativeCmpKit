@@ -145,12 +145,28 @@ jobs:
           "$sdkmanager" --sdk_root="$ANDROID_HOME" --licenses < <(yes) > /dev/null
           "$sdkmanager" --sdk_root="$ANDROID_HOME" --install 'cmdline-tools;23.0' 'platforms;android-37.0'
 
-      - name: Run NativeDatePickerDisposalTest & NativeDateControlsTest on iOS Simulator
+      - name: Run NativeDatePickerDisposalTest (UIKit application host) & NativeDateControlsTest on iOS Simulator
         run: |
           set -euo pipefail
+          selection="$(python3 scripts/ci/run_platform_acceptance_lane.py simulator-template pre26 || python3 scripts/ci/run_platform_acceptance_lane.py simulator-template 26.5)"
+          read -r device_type runtime <<< "$selection"
+          device="$(xcrun simctl create "NativeCmpKit-182-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$device_type" "$runtime")"
+          cleanup() {
+            rc=$?
+            xcrun simctl shutdown "$device" || true
+            xcrun simctl delete "$device" || true
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          ./gradlew :nativecmpkit-ui:linkApplicationDebugTestIosSimulatorArm64 \
+            --no-daemon --no-configuration-cache --max-workers=2 --console=plain
+          ./gradlew :nativecmpkit-ui:iosSimulatorArm64ApplicationTest \
+            "-PnativecmpkitSimulatorDevice=$device" \
+            --no-daemon --no-configuration-cache --max-workers=2 --console=plain
           ./gradlew :nativecmpkit-ui:iosSimulatorArm64Test \
             --no-daemon --no-configuration-cache --max-workers=2 --console=plain \
-            --tests 'io.github.apdelrahman1911.nativecmpkit.ui.datepicker.NativeDatePickerDisposalTest' \
             --tests 'io.github.apdelrahman1911.nativecmpkit.ui.datepicker.NativeDateControlsTest'
 
       - name: Upload iOS Simulator JUnit reports
@@ -158,6 +174,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: phase2a-ios-182-junit-${{ github.run_attempt }}
-          path: nativecmpkit-ui/build/test-results/iosSimulatorArm64Test/
+          path: |
+            nativecmpkit-ui/build/test-results/iosSimulatorArm64ApplicationTest/
+            nativecmpkit-ui/build/test-results/iosSimulatorArm64Test/
+            build/ci-verification/native-ui-application/*/receipt.json
           if-no-files-found: ignore
           retention-days: 7

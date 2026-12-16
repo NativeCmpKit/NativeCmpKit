@@ -41,6 +41,7 @@ private val ownedApplicationCases = listOf(
     "NativeBarPostSettleTest",
     "NativeBarScrollAndKeyboardTest",
     "NativeDateBoundsAcceptanceTest",
+    "NativeDatePickerDisposalTest",
     "NativeDateStateReplacementAcceptanceTest",
     "NativeDateYearPolicyImportantTest",
     "NativeDropDownLifecycleTest",

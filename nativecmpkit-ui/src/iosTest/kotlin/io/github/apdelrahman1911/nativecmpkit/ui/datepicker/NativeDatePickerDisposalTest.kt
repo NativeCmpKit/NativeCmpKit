@@ -7,14 +7,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.uikit.LocalUIViewController
 import io.github.apdelrahman1911.nativecmpkit.core.InternalNativeCmpKitApi
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.datePickers
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.runApplicationUiTest
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.runNativeControlApplicationTest
 import io.github.apdelrahman1911.nativecmpkit.ui.internal.runNativeUiTest
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.sameNativeObject
+import io.github.apdelrahman1911.nativecmpkit.ui.internal.waitForNative
 import platform.UIKit.UICalendarSelectionSingleDate
 import platform.UIKit.UICalendarView
 import platform.UIKit.UIControlEventValueChanged
 import platform.UIKit.UIDatePicker
 import platform.UIKit.UIDatePickerStyle
+import platform.UIKit.UIView
+import platform.UIKit.UIViewController
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -55,7 +62,7 @@ class NativeDatePickerDisposalTest {
         assertTrue(months.isEmpty())
     }
 
-    @Test fun uiDatePickerBackendDisposeRemovesTargetAndSuppressesValueChanged() = runNativeUiTest {
+    @Test fun uiDatePickerBackendDisposeRemovesTargetAndSuppressesValueChanged() = runNativeControlApplicationTest { root ->
         for (style in listOf(UIDatePickerStyle.UIDatePickerStyleWheels, UIDatePickerStyle.UIDatePickerStyleCompact)) {
             val selected = mutableListOf<Long?>()
             val backend = UIDatePickerBackend(
@@ -64,24 +71,30 @@ class NativeDatePickerDisposalTest {
                 onSelectionChanged = selected::add,
                 resolveSelection = { it },
             )
-            val picker = if (backend.view is UIDatePicker) {
-                backend.view as UIDatePicker
-            } else {
-                backend.view.subviews.filterIsInstance<UIDatePicker>().single()
+            root.addSubview(backend.view)
+            try {
+                val picker = if (backend.view is UIDatePicker) {
+                    backend.view as UIDatePicker
+                } else {
+                    backend.view.subviews.filterIsInstance<UIDatePicker>().single()
+                }
+                assertTrue(picker.allTargets.isNotEmpty())
+                picker.sendActionsForControlEvents(UIControlEventValueChanged)
+                assertEquals(1, selected.size)
+
+                backend.dispose()
+                backend.dispose() // idempotent
+
+                picker.sendActionsForControlEvents(UIControlEventValueChanged)
+                assertEquals(1, selected.size, "Disposed UIDatePickerBackend must not deliver valueChanged events")
+            } finally {
+                backend.dispose()
+                backend.view.removeFromSuperview()
             }
-            assertTrue(picker.allTargets.isNotEmpty())
-            picker.sendActionsForControlEvents(UIControlEventValueChanged)
-            assertEquals(1, selected.size)
-
-            backend.dispose()
-            backend.dispose() // idempotent
-
-            picker.sendActionsForControlEvents(UIControlEventValueChanged)
-            assertEquals(1, selected.size, "Disposed UIDatePickerBackend must not deliver valueChanged events")
         }
     }
 
-    @Test fun datePickerManagerDisposeIsIdempotentAndSilencesCallbacks() = runNativeUiTest {
+    @Test fun datePickerManagerDisposeIsIdempotentAndSilencesCallbacks() = runNativeControlApplicationTest { root ->
         val selected = mutableListOf<Long?>()
         val manager = DatePickerManager(
             initialSelectedDateMillis = MAR_15_2026,
@@ -92,18 +105,26 @@ class NativeDatePickerDisposalTest {
             isDaySelectable = { true },
             resolveSelection = { it },
         )
-        val picker = manager.view as UIDatePicker
-        manager.dispose()
-        manager.dispose()
-        picker.sendActionsForControlEvents(UIControlEventValueChanged)
-        assertTrue(selected.isEmpty())
+        root.addSubview(manager.view)
+        try {
+            val picker = manager.view as UIDatePicker
+            manager.dispose()
+            manager.dispose()
+            picker.sendActionsForControlEvents(UIControlEventValueChanged)
+            assertTrue(selected.isEmpty())
+        } finally {
+            manager.dispose()
+            manager.view.removeFromSuperview()
+        }
     }
 
-    @Test fun adaptiveDatePickerAndCompactDatePickerDisposeWhenLeavingComposition() = runComposeUiTest {
+    @Test fun adaptiveDatePickerAndCompactDatePickerDisposeWhenLeavingComposition() = runApplicationUiTest {
         var showInline by mutableStateOf(true)
         var showCompact by mutableStateOf(true)
+        val state = AdaptiveDatePickerState(initialSelectedDateMillis = MAR_15_2026)
+        lateinit var parent: UIViewController
         setContent {
-            val state = rememberAdaptiveDatePickerState(initialSelectedDateMillis = MAR_15_2026)
+            parent = LocalUIViewController.current
             if (showInline) {
                 AdaptiveDatePicker(state = state)
             }
@@ -112,8 +133,39 @@ class NativeDatePickerDisposalTest {
             }
         }
         waitForIdle()
-        showInline = false
-        showCompact = false
+        waitForNative {
+            val calendars = parent.view.allCalendars()
+            val pickers = parent.view.datePickers()
+            calendars.isNotEmpty() && pickers.isNotEmpty() &&
+                calendars.all { sameNativeObject(it.window, parent.view.window) } &&
+                pickers.all { sameNativeObject(it.window, parent.view.window) }
+        }
+        var capturedCalendar: UICalendarView? = null
+        var capturedPicker: UIDatePicker? = null
+        runOnIdle {
+            capturedCalendar = parent.view.allCalendars().first()
+            capturedPicker = parent.view.datePickers().first()
+            assertNotNull(capturedCalendar?.delegate)
+            assertNotNull(capturedCalendar?.selectionBehavior)
+            showInline = false
+            showCompact = false
+        }
         waitForIdle()
+        waitForNative {
+            capturedCalendar?.window == null && capturedPicker?.window == null
+        }
+        runOnIdle {
+            val calendar = requireNotNull(capturedCalendar)
+            val picker = requireNotNull(capturedPicker)
+            assertNull(calendar.delegate, "Inline UICalendarView delegate must be cleared when leaving composition")
+            assertNull(calendar.selectionBehavior, "Inline UICalendarView selectionBehavior must be cleared when leaving composition")
+            state.selectedDateMillis = MAR_16_2026
+            picker.sendActionsForControlEvents(UIControlEventValueChanged)
+            assertEquals(MAR_16_2026, state.selectedDateMillis)
+        }
     }
 }
+
+private fun UIView.allCalendars(): List<UICalendarView> =
+    (if (this is UICalendarView) listOf(this) else emptyList()) +
+        subviews.filterIsInstance<UIView>().flatMap { it.allCalendars() }
