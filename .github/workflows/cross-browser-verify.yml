@@ -112,7 +112,7 @@ jobs:
         shell: bash
         run: |
           sudo apt-get -o Acquire::Retries=3 update -qq
-          sudo apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends webkit2gtk-driver xvfb
+          sudo apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends webkit2gtk-driver xvfb dbus-x11
       - name: Download built web distributions from Linux job
         if: inputs.include_samples
         shell: bash
@@ -139,7 +139,7 @@ jobs:
             EXTRA+=(--js-dist "$JS_DIR" --wasm-dist "$WASM_DIR")
           fi
           mkdir -p "$RUNNER_TEMP/safari-evidence"
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 python3 -B scripts/ci/cross_browser_verify.py --browser webkit "${EXTRA[@]}" \
+          xvfb-run -a dbus-run-session -- env LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 python3 -B scripts/ci/cross_browser_verify.py --browser webkit "${EXTRA[@]}" \
             --output "$RUNNER_TEMP/safari-evidence/linux-webkit.json"
       - name: Upload WebKit cross-browser evidence
         if: ${{ !cancelled() && (steps.verify_safari.outcome == 'success' || steps.verify_safari.outcome == 'failure') }}
