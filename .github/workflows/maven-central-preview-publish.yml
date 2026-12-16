@@ -74,15 +74,13 @@ jobs:
     if: github.repository == 'NativeCmpKit/NativeCmpKit'
     strategy:
       fail-fast: true
-      max-parallel: 2
+      max-parallel: 4
       matrix:
         include:
           - platform: linux-x64
             runner: ubuntu-24.04
           - platform: linux-arm64
             runner: ubuntu-24.04-arm
-          - platform: macos-arm64
-            runner: macos-26
           - platform: macos-x64
             runner: macos-26-intel
           - platform: windows-x64
@@ -129,15 +127,16 @@ jobs:
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: native-prebuilt-${{ matrix.platform }}-${{ github.run_attempt }}
+          name: native-prebuilt-${{ matrix.platform }}
           path: build/native-prebuilt/
           if-no-files-found: error
+          overwrite: true
           retention-days: 1
 
   stage-verify-and-upload:
     needs: [preflight, build-native-matrix]
     if: github.repository == 'NativeCmpKit/NativeCmpKit'
-    runs-on: macos-26
+    runs-on: macos-15
     environment: maven-central
     timeout-minutes: 90
     permissions:
@@ -162,6 +161,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
         with:
           cache-disabled: true
+      - name: Select Xcode 26 SDK on macOS arm64 runner
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          if [[ -d /Applications/Xcode_26.3.app/Contents/Developer ]]; then
+            echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
+            DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer xcodebuild -version
+          else
+            xcodebuild -version
+          fi
       - name: Install official Android SDK platform
         run: |
           set -euo pipefail
@@ -174,18 +183,29 @@ jobs:
           channel="$(python -c 'import tomllib; print(tomllib.load(open("rust-toolchain.toml", "rb"))["toolchain"]["channel"])')"
           rustup toolchain install "$channel" --profile minimal --no-self-update
           rustc --version
-      - name: Download all five verified native JNI payloads
+      - name: Assemble all five verified native JNI payloads (build macos-arm64 locally + download 4 matrix hosts)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           rm -rf build/native-downloads build/native-prebuilt
-          mkdir -p build/native-downloads build/native-prebuilt
-          for platform in linux-x64 linux-arm64 macos-arm64 macos-x64 windows-x64; do
+          mkdir -p build/native-downloads/macos-arm64 build/native-prebuilt
+          for module in nativecmpkit-file-picker nativecmpkit-share; do
+            python scripts/native/artifacts.py \
+              --root "$PWD" \
+              --module "$module" \
+              build \
+              --platform macos-arm64 \
+              --output "build/native-downloads/macos-arm64/$module" \
+              --cargo-target-dir "build/rust-$module" \
+              --version "$PUBLISH_VERSION"
+          done
+          cp -R build/native-downloads/macos-arm64/. build/native-prebuilt/
+          for platform in linux-x64 linux-arm64 macos-x64 windows-x64; do
             mkdir -p "build/native-downloads/${platform}"
             gh run download "$GITHUB_RUN_ID" \
               --repo "$GITHUB_REPOSITORY" \
-              --name "native-prebuilt-${platform}-${GITHUB_RUN_ATTEMPT}" \
+              --name "native-prebuilt-${platform}" \
               --dir "build/native-downloads/${platform}"
             cp -R "build/native-downloads/${platform}/." build/native-prebuilt/
           done
