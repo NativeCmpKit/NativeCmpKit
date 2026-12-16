@@ -136,6 +136,8 @@ private fun MultiplePermissionsItem(permissions: List<Permission>) {
         text = "Revoked permissions: ${multiplePermissionsState.revokedPermissions.joinToString { it.permission.name }}",
     )
 
+    Spacer(modifier = Modifier.height(10.dp))
+
     AdaptiveButton(
         onClick = {
             multiplePermissionsState.launchMultiplePermissionRequest()
@@ -177,6 +179,8 @@ private fun PermissionItem(permission: Permission) {
         }
     }
 
+    Spacer(modifier = Modifier.height(10.dp))
+
     AdaptiveButton(
         onClick = {
             permissionState.launchPermissionRequest()
@@ -186,6 +190,8 @@ private fun PermissionItem(permission: Permission) {
             text = "Request permission",
         )
     }
+
+    Spacer(modifier = Modifier.height(8.dp))
 
     AdaptiveButton(
         onClick = {

@@ -8,6 +8,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.*
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -19,6 +20,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
 import androidx.compose.ui.window.PopupProperties
@@ -66,6 +68,7 @@ actual fun BoxScope.AdaptiveDropDown(
     val direction = LocalLayoutDirection.current
     val button = remember { DropDownMenuButton() }
     val delegate = remember(button) { DropDownMenuDelegate() }
+    var menuActive by remember(button) { mutableStateOf(false) }
     SideEffect {
         button.menuDelegate = delegate
         val modelChanged = delegate.updateModel(iosItems, iosSections)
@@ -73,13 +76,20 @@ actual fun BoxScope.AdaptiveDropDown(
         delegate.density = density.density
         delegate.layoutDirection = direction
         button.onDismissRequest = onDismissRequest
+        button.onPresentationActiveChanged = { menuActive = it }
         button.applyLayoutDirection(direction)
         if (modelChanged || presentationStyleChanged) button.menuModelChanged()
         button.setExpanded(expanded)
     }
     DisposableEffect(button) { onDispose { button.dispose() } }
-    // The transparent native anchor is measured/moved by Compose, not by screen coordinates.
-    UIKitView(factory = { button }, modifier = modifier.matchParentSize().offset(offset.x, offset.y),
+    // Keep the native anchor attached at 0.dp while collapsed so Compose does not punch an
+    // opaque interop hole over sibling anchor controls; expand to matchParentSize() on open.
+    val anchorModifier = if (expanded || menuActive) {
+        modifier.matchParentSize().offset(offset.x, offset.y)
+    } else {
+        modifier.size(0.dp).offset(offset.x, offset.y)
+    }
+    UIKitView(factory = { button }, modifier = anchorModifier,
         properties = UIKitInteropProperties(interactionMode = null, isNativeAccessibilityEnabled = false),
         onRelease = { it.dispose() })
 }
@@ -88,6 +98,7 @@ actual fun BoxScope.AdaptiveDropDown(
 internal class DropDownMenuButton : UIButton(frame = CGRectMake(0.0, 0.0, 0.0, 0.0)),
     UIContextMenuInteractionDelegateProtocol {
     var onDismissRequest: () -> Unit = {}
+    var onPresentationActiveChanged: (Boolean) -> Unit = {}
     private val presentation = DropDownPresentationState()
     private var activeIdentifier: NSUUID? = null
     var menuDelegate: DropDownMenuDelegate? = null
@@ -118,6 +129,7 @@ internal class DropDownMenuButton : UIButton(frame = CGRectMake(0.0, 0.0, 0.0, 0
         if (window == null || !delegate.hasItems) return
         if (!bounds.useContents { size.width > 0 && size.height > 0 }) return
         val opening = presentation.beginPresentation() ?: return
+        onPresentationActiveChanged(true)
         // Every opening gets new actions bound to this exact native request.
         menu = delegate.buildMenu { presentation.consumeAction(opening) }
         performPrimaryAction()
@@ -159,6 +171,7 @@ internal class DropDownMenuButton : UIButton(frame = CGRectMake(0.0, 0.0, 0.0, 0
     private fun retryRejectedOpening() {
         if (presentation.rejectOpening()) {
             activeIdentifier = null
+            onPresentationActiveChanged(false)
             // A nil configuration has no display/end callback. Retry a newer request only
             // after leaving the delegate stack; disposal is checked by updatePresentation.
             dispatch_async(dispatch_get_main_queue()) { updatePresentation() }
@@ -187,6 +200,7 @@ internal class DropDownMenuButton : UIButton(frame = CGRectMake(0.0, 0.0, 0.0, 0
         val finished = finish@{
             if (!ownsConfiguration(willEndForConfiguration)) return@finish
             activeIdentifier = null
+            onPresentationActiveChanged(false)
             if (presentation.didEnd(ending)) onDismissRequest()
             updatePresentation()
         }
@@ -205,6 +219,8 @@ internal class DropDownMenuButton : UIButton(frame = CGRectMake(0.0, 0.0, 0.0, 0
         menuDelegate = null
         presentation.dispose()
         activeIdentifier = null
+        onPresentationActiveChanged(false)
+        onPresentationActiveChanged = {}
         onDismissRequest = {}
         contextMenuInteraction?.dismissMenu()
         menu = null

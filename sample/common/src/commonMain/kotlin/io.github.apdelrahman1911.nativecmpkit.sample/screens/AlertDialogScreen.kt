@@ -96,11 +96,14 @@ fun AlertDialogScreen(
                 Text("Show Progress Dialog")
             }
             if (currentPlatform.isIOS) {
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     "The native iOS alert shows a text message. The progress indicator uses the Material content slot.",
                     style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            Spacer(modifier = Modifier.height(8.dp))
             Text(dialogOutcome, style = MaterialTheme.typography.bodyMedium)
 
             if (currentPlatform.isIOS) {
@@ -154,6 +157,7 @@ fun AlertDialogScreen(
                 ) {
                     Text("Show ActionSheet")
                 }
+                Spacer(modifier = Modifier.height(24.dp))
             }
         }
 

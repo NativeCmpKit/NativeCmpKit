@@ -40,8 +40,9 @@ env:
   GIT_CONFIG_VALUE_1: 'true'
   IOS_BUNDLE_ID: io.github.apdelrahman1911.nativecmpkit.sample
   UI_TEST_ACTIONS_REF: dd95dbc3753afdef667c9d6ca12ef0b45ba66c88
-  DARWINKIT_VERSION: v1.1.4
-  DARWINKIT_APPIMAGE_SHA256: 6eff37c0df8af2453ff82b433f9ff3422d06fa897f125ff1dd616d934df9ae97
+  DARWINKIT_VERSION: v1.1.5
+  DARWINKIT_REF: cfa7e602f811fa6ac20380a2e46a3b4559918b57
+  DARWINKIT_APPIMAGE_SHA256: 92525b4e834e313207a1c8956f26417f2b78f45f18d309373e4edcb4624158d4
   DARWINKIT_IOS_BUILD: '24B8117'
   AXE_VERSION: v2.1.1
   AXE_SHA256: 8788838b1b32059d143cf06541b72fcaead85c16274457cdbff086510a5b17fa
@@ -69,7 +70,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: ios-linux/darwinkit
-          ref: ${{ env.DARWINKIT_VERSION }}
+          ref: ${{ env.DARWINKIT_REF }}
           path: .darwinkit
           persist-credentials: false
 
@@ -103,9 +104,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/darwinkit/bin"
-          appimage="$RUNNER_TEMP/darwinkit/darwinkit-1.1.4-x86_64.AppImage"
+          appimage="$RUNNER_TEMP/darwinkit/darwinkit-1.1.5-x86_64.AppImage"
           curl -fsSL --retry 3 \
-            "https://github.com/ios-linux/darwinkit/releases/download/${DARWINKIT_VERSION}/darwinkit-1.1.4-x86_64.AppImage" \
+            "https://github.com/ios-linux/darwinkit/releases/download/${DARWINKIT_VERSION}/darwinkit-1.1.5-x86_64.AppImage" \
             -o "$appimage"
           printf '%s  %s\n' "$DARWINKIT_APPIMAGE_SHA256" "$appimage" | sha256sum -c -
           chmod +x "$appimage"
@@ -215,11 +216,13 @@ jobs:
           conn_file="$(grep '^file=' "$out_kv" | cut -d= -f2-)"
           session_dir="$(dirname "$conn_file")"
           (
-            while [[ ! -f "$session_dir/stop" ]]; do
-              touch "$session_dir/hold-heartbeat"
-              sleep 2
-            done
-          ) &
+            cd .uita
+            UI_TEST_CONNECTION_FILE="$conn_file" \
+            UI_TEST_PUBLISH_OUTCOME=success \
+            UI_TEST_JOB_STATUS=success \
+            UI_TEST_DURATION=60 \
+            python3 lifecycle.py hold
+          ) >/dev/null 2>&1 &
           hb_pid=$!
           cleanup() {
             touch "$session_dir/stop" || true
@@ -462,11 +465,13 @@ jobs:
           conn_file="$(grep '^file=' "$out_kv" | cut -d= -f2-)"
           session_dir="$(dirname "$conn_file")"
           (
-            while [[ ! -f "$session_dir/stop" ]]; do
-              touch "$session_dir/hold-heartbeat"
-              sleep 2
-            done
-          ) &
+            cd .uita
+            UI_TEST_CONNECTION_FILE="$conn_file" \
+            UI_TEST_PUBLISH_OUTCOME=success \
+            UI_TEST_JOB_STATUS=success \
+            UI_TEST_DURATION=60 \
+            python3 lifecycle.py hold
+          ) >/dev/null 2>&1 &
           hb_pid=$!
           cleanup() {
             touch "$session_dir/stop" || true
@@ -493,8 +498,7 @@ jobs:
               --token-file "$token_file" \
               --platform ios \
               --device "$device_label" \
-              --output-root "$out_dir/functional" \
-              --continue-on-error || true
+              --output-root "$out_dir/functional" || true
           fi
 
           python3 -B scripts/ci/ios_sample_ui_audit.py \

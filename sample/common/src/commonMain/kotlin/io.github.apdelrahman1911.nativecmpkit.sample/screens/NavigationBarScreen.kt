@@ -45,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -81,6 +82,7 @@ private fun HomeTabContent(
 
     var isMaterialDialogVisible by remember { mutableStateOf(false) }
     var isAdaptiveDialogVisible by remember { mutableStateOf(false) }
+    var welcomeStarted by remember { mutableStateOf(false) }
 
     if (isMaterialDialogVisible) {
         AlertDialog(
@@ -93,7 +95,11 @@ private fun HomeTabContent(
             text = {
                 Text(text = "This is a Material 3 AlertDialog.")
             },
-            confirmButton = {}
+            confirmButton = {
+                TextButton(onClick = { isMaterialDialogVisible = false }) {
+                    Text("OK")
+                }
+            }
         )
     }
 
@@ -163,12 +169,13 @@ private fun HomeTabContent(
 
                     // iOS-style button
                     Surface(
+                        onClick = { welcomeStarted = !welcomeStarted },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(8.dp),
                         color = primaryColor
                     ) {
                         Text(
-                            text = "Get Started",
+                            text = if (welcomeStarted) "Started!" else "Get Started",
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontWeight = FontWeight.Medium
                             ),
@@ -539,8 +546,10 @@ private fun FavoriteTabContent(
         }
 
         item {
+            var favoriteCount by remember { mutableStateOf(2) }
             // iOS-style button
             Surface(
+                onClick = { favoriteCount++ },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(10.dp),
                 color = MaterialTheme.colorScheme.surface,
@@ -561,7 +570,7 @@ private fun FavoriteTabContent(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Add to Favorites",
+                        text = if (favoriteCount == 2) "Add to Favorites" else "Add to Favorites ($favoriteCount)",
                         style = MaterialTheme.typography.bodyLarge.copy(
                             fontWeight = FontWeight.Medium
                         ),
@@ -582,6 +591,9 @@ private fun ProfileTabContent(
     val onSurfaceVariantColor = MaterialTheme.colorScheme.onSurfaceVariant
     val iosGreen = Color(0xFF34C759)
     val iosRed = Color(0xFFFF2D55)
+    var darkModeEnabled by remember { mutableStateOf(true) }
+    var notificationsEnabled by remember { mutableStateOf(false) }
+    var profileStatus by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -655,6 +667,7 @@ private fun ProfileTabContent(
 
                     // Edit Profile button
                     Surface(
+                        onClick = { profileStatus = "Profile edit requested" },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(8.dp),
                         color = primaryColor
@@ -668,6 +681,14 @@ private fun ProfileTabContent(
                             modifier = Modifier
                                 .padding(vertical = 12.dp, horizontal = 16.dp)
                                 .align(Alignment.CenterHorizontally)
+                        )
+                    }
+                    profileStatus?.let { status ->
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = status,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = primaryColor,
                         )
                     }
                 }
@@ -727,8 +748,8 @@ private fun ProfileTabContent(
 
                         // iOS-style switch
                         AdaptiveSwitch(
-                            checked = true,
-                            onCheckedChange = { }
+                            checked = darkModeEnabled,
+                            onCheckedChange = { darkModeEnabled = it }
                         )
                     }
 
@@ -773,8 +794,8 @@ private fun ProfileTabContent(
 
                         // iOS-style switch
                         AdaptiveSwitch(
-                            checked = false,
-                            onCheckedChange = { }
+                            checked = notificationsEnabled,
+                            onCheckedChange = { notificationsEnabled = it }
                         )
                     }
                 }
@@ -794,6 +815,7 @@ private fun ProfileTabContent(
         item {
             // iOS-style logout button
             Surface(
+                onClick = { profileStatus = "Signed out preview (no session active)" },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(10.dp),
                 color = MaterialTheme.colorScheme.surface,
@@ -826,6 +848,7 @@ fun NavigationBarScreen(
     navigateBack: () -> Unit
 ) {
     var selectedIndex by remember { mutableStateOf(1) }
+    var showSearchNotice by remember { mutableStateOf(false) }
     val items = listOf("Home", "Favorite", "Profile")
     val icons = listOf(
         Icons.Outlined.Home,
@@ -878,13 +901,9 @@ fun NavigationBarScreen(
                     UIKitUIBarButtonItem(
                         image = UIKitImage.SystemName(SFSymbol.magnifyingglass),
                         accessibilityLabel = "Search",
-                        onClick = { /* search */ },
+                        onClick = { showSearchNotice = true },
                     ),
                 ),
-            )
-            HorizontalDivider(
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.outlineVariant
             )
         },
         bottomBar = {
@@ -944,5 +963,16 @@ fun NavigationBarScreen(
                 "Profile" -> ProfileTabContent(paddingValues)
             }
         }
+    }
+
+    if (showSearchNotice) {
+        AdaptiveAlertDialog(
+            onConfirm = { showSearchNotice = false },
+            onDismiss = { showSearchNotice = false },
+            confirmText = "OK",
+            dismissText = "Close",
+            title = "Search",
+            text = "Search action triggered on ${items[selectedIndex]} tab.",
+        )
     }
 }

@@ -2,6 +2,8 @@ package io.github.apdelrahman1911.nativecmpkit.sample.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,10 +41,12 @@ import io.github.apdelrahman1911.nativecmpkit.ui.button.CupertinoButton
 import io.github.apdelrahman1911.nativecmpkit.ui.button.CupertinoButtonDefaults
 import io.github.apdelrahman1911.nativecmpkit.ui.button.LiquidGlassButtonColors
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ButtonScreen(
     navigateBack: () -> Unit
 ) {
+    var lastAction by remember { mutableStateOf("Tap any enabled button to test interaction") }
     SampleScreenScaffold(
         title = "Adaptive Buttons",
         navigateBack = navigateBack,
@@ -59,20 +64,32 @@ fun ButtonScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = lastAction,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Filled Button
             SectionCard(title = "Filled Button") {
                 var clickCount by remember { mutableIntStateOf(0) }
 
-                Row {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     AdaptiveButton(
-                        onClick = { clickCount++ },
+                        onClick = {
+                            clickCount++
+                            lastAction = "Clicked Filled Button ($clickCount)"
+                        },
                     ) {
                         Text("Clicked $clickCount times")
                     }
-
-                    Spacer(modifier = Modifier.width(8.dp))
 
                     AdaptiveButton(
                         onClick = {},
@@ -87,9 +104,12 @@ fun ButtonScreen(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    Row {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         AdaptiveButton(
-                            onClick = {},
+                            onClick = { lastAction = "Clicked Filled Glass button" },
                             liquidGlassColors = LiquidGlassButtonColors(
                                 tintColor = Color.Unspecified,
                                 surfaceColor = Color.Unspecified,
@@ -99,8 +119,6 @@ fun ButtonScreen(
                         ) {
                             Text("Filled Glass")
                         }
-
-                        Spacer(modifier = Modifier.width(8.dp))
 
                         AdaptiveButton(
                             onClick = {},
@@ -127,7 +145,7 @@ fun ButtonScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     AdaptiveIconButton(
-                        onClick = {},
+                        onClick = { lastAction = "Clicked Favorite icon" },
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Favorite,
@@ -136,7 +154,7 @@ fun ButtonScreen(
                     }
 
                     AdaptiveIconButton(
-                        onClick = {},
+                        onClick = { lastAction = "Clicked Share icon" },
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Share,
@@ -145,7 +163,7 @@ fun ButtonScreen(
                     }
 
                     AdaptiveIconButton(
-                        onClick = {},
+                        onClick = { lastAction = "Clicked Add icon" },
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Add,
@@ -169,9 +187,12 @@ fun ButtonScreen(
 
             // Buttons with icons
             SectionCard(title = "Buttons with Icons") {
-                Row {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     AdaptiveButton(
-                        onClick = {},
+                        onClick = { lastAction = "Clicked Create New" },
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Add,
@@ -182,10 +203,8 @@ fun ButtonScreen(
                         Text("Create New")
                     }
 
-                    Spacer(modifier = Modifier.width(8.dp))
-
                     AdaptiveButton(
-                        onClick = {},
+                        onClick = { lastAction = "Clicked Share" },
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Share,
@@ -202,17 +221,17 @@ fun ButtonScreen(
 
             SectionCard(title = "Cupertino Buttons (all platforms)") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CupertinoButton(onClick = {}) {
+                    CupertinoButton(onClick = { lastAction = "Clicked Cupertino Filled" }) {
                         Text("Filled")
                     }
                     CupertinoButton(
-                        onClick = {},
+                        onClick = { lastAction = "Clicked Cupertino Bordered" },
                         colors = CupertinoButtonDefaults.borderedButtonColors(),
                     ) {
                         Text("Bordered")
                     }
                     CupertinoButton(
-                        onClick = {},
+                        onClick = { lastAction = "Clicked Cupertino Plain" },
                         colors = CupertinoButtonDefaults.plainButtonColors(),
                     ) {
                         Text("Plain")

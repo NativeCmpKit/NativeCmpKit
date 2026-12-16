@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import io.github.apdelrahman1911.nativecmpkit.ui.button.AdaptiveButton
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -91,8 +92,10 @@ fun BottomSheetScreen(
                         openBottomSheet = false
                     }
                 )
+                Spacer(modifier = Modifier.width(12.dp))
                 Text("Large detent only")
             }
+            Spacer(modifier = Modifier.height(8.dp))
             Text("Sheet dismissals: $dismissals")
         }
 
@@ -104,17 +107,20 @@ fun BottomSheetScreen(
                 var showDialog by remember { mutableStateOf(false) }
 
                 LazyColumn(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp),
                 ) {
                     item {
-                        Text("Bottom Sheet")
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Bottom Sheet",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
                         AdaptiveButton(
                             onClick = { allowHide = !allowHide },
                         ) {
                             Text("Allow swipe to hide: ${if (allowHide) "on" else "off"}")
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
                         AdaptiveButton(
                             onClick = {
                                 scope.launch {
@@ -125,6 +131,7 @@ fun BottomSheetScreen(
                         ) {
                             Text("Close")
                         }
+                        Spacer(modifier = Modifier.height(10.dp))
                     }
 
                     item {

@@ -39,8 +39,8 @@ private val LIMITS = listOf(
         "AdaptiveSwitch ignores thumbContent and per-call colors on iOS 26. AdaptiveSlider silently drops steps on iOS 26. iOS below 26 keeps the Cupertino controls.",
     ),
     Limit(
-        "Time format follows the iOS device locale",
-        "AdaptiveTimePickerState.is24Hour is accepted but is not applied by the UIKit time picker; the device locale decides 12/24-hour display.",
+        "Time format on iOS",
+        "AdaptiveTimePickerState.is24Hour applies explicit 12-hour or 24-hour formatting on UIKit UIDatePicker via locale hour-cycle keywords while preserving the host locale's localized glyphs.",
     ),
     Limit(
         "iOS menus use UIKit",

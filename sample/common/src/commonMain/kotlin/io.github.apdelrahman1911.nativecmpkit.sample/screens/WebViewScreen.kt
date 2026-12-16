@@ -271,7 +271,6 @@ fun WebViewScreen(
         containerColor = MaterialTheme.colorScheme.background,
         modifier = Modifier
             .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.systemBars)
             .windowInsetsPadding(WindowInsets.ime)
             .testTag("screen.web-view")
     ) { paddingValues ->

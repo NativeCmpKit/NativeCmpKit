@@ -48,21 +48,31 @@ actual fun LiquidGlassShowcaseContent() {
     }
 
     var clicks by remember { mutableIntStateOf(0) }
+    var lastButtonAction by remember { mutableStateOf("Tap any glass button") }
     var checked by remember { mutableStateOf(true) }
     var slider by remember { mutableFloatStateOf(0.45f) }
 
     Column(Modifier.fillMaxWidth().testTag("liquidglass.content")) {
         Text("LiquidGlassButton", style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = lastButtonAction,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
         Spacer(Modifier.height(8.dp))
-        LiquidGlassButton(onClick = { clicks++ }) { Text("Glass click $clicks") }
+        LiquidGlassButton(onClick = {
+            clicks++
+            lastButtonAction = "Glass click ($clicks)"
+        }) { Text("Glass click $clicks") }
         Spacer(Modifier.height(8.dp))
         LiquidGlassButton(
-            onClick = {},
+            onClick = { lastButtonAction = "Glass bordered tapped" },
             colors = LiquidGlassButtonDefaults.borderedButtonColors(),
         ) { Text("Glass bordered") }
         Spacer(Modifier.height(8.dp))
         LiquidGlassButton(
-            onClick = {},
+            onClick = { lastButtonAction = "Glass plain tapped" },
             colors = LiquidGlassButtonDefaults.plainButtonColors(),
         ) { Text("Glass plain") }
         Spacer(Modifier.height(8.dp))

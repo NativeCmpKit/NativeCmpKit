@@ -73,12 +73,12 @@ fun HomeScreen(
     ) {
         Text(
             text = "NativeCmpKit",
-            style = MaterialTheme.typography.displayLarge.copy(
+            style = MaterialTheme.typography.displayMedium.copy(
                 fontWeight = FontWeight.Bold
             ),
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier
-                .padding(top = 16.dp, bottom = 4.dp)
+                .padding(top = 16.dp, bottom = 4.dp, start = 16.dp, end = 16.dp)
         )
 
         Text(

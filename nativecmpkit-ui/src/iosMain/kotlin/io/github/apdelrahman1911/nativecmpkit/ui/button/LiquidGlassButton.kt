@@ -75,7 +75,10 @@ fun LiquidGlassButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    colors: LiquidGlassButtonColors = LiquidGlassButtonDefaults.filledButtonColors(),
+    colors: LiquidGlassButtonColors = LiquidGlassButtonDefaults.filledButtonColors(
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = LiquidGlassButtonDefaults.DisabledAlpha),
+    ),
     shape: Shape = LiquidGlassButtonDefaults.Shape,
     contentPadding: PaddingValues = LiquidGlassButtonDefaults.ContentPadding,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
@@ -292,8 +295,8 @@ object LiquidGlassButtonDefaults {
     fun borderedButtonColors(
         tintColor: Color = Color(0xFF007AFF),
         surfaceColor: Color = Color.Unspecified,
-        contentColor: Color = Color(0xFF007AFF),
-        disabledContentColor: Color = Color(0xFF007AFF).copy(alpha = 0.4f),
+        contentColor: Color = Color.White,
+        disabledContentColor: Color = Color.White.copy(alpha = 0.5f),
     ): LiquidGlassButtonColors = LiquidGlassButtonColors(
         tintColor = tintColor,
         surfaceColor = surfaceColor,

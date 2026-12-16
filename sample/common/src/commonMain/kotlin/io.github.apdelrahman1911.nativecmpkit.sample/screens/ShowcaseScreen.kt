@@ -151,7 +151,7 @@ fun ShowcaseScreen(
                         }
                     }
                 },
-                iosTitle = "Component Showcase",
+                iosTitle = "Showcase",
                 iosLeadingItems = listOf(
                     UIKitUIBarButtonItem(
                         title = "Back",
@@ -344,8 +344,8 @@ private fun ShowcaseControlsTab(paddingValues: PaddingValues) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .padding(paddingValues)
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
             .padding(bottom = 32.dp)
     ) {
@@ -364,6 +364,7 @@ private fun ShowcaseControlsTab(paddingValues: PaddingValues) {
 
         ShowcaseCard(label = "AdaptiveButton") {
             var clickCount by remember { mutableIntStateOf(0) }
+            var createCount by remember { mutableIntStateOf(0) }
 
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -372,14 +373,14 @@ private fun ShowcaseControlsTab(paddingValues: PaddingValues) {
                 AdaptiveButton(onClick = { clickCount++ }) {
                     Text("Clicked $clickCount")
                 }
-                AdaptiveButton(onClick = {}) {
+                AdaptiveButton(onClick = { createCount++ }) {
                     Icon(
                         imageVector = Icons.Outlined.Add,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Create")
+                    Text(if (createCount == 0) "Create" else "Created $createCount")
                 }
                 AdaptiveButton(onClick = {}, enabled = false) {
                     Text("Disabled")
@@ -390,23 +391,30 @@ private fun ShowcaseControlsTab(paddingValues: PaddingValues) {
         Spacer(modifier = Modifier.height(8.dp))
 
         ShowcaseCard(label = "AdaptiveIconButton") {
+            var iconAction by remember { mutableStateOf("Tap an icon button") }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AdaptiveIconButton(onClick = {}) {
+                AdaptiveIconButton(onClick = { iconAction = "Selected: Favorite" }) {
                     Icon(Icons.Outlined.Favorite, contentDescription = "Favorite")
                 }
-                AdaptiveIconButton(onClick = {}) {
+                AdaptiveIconButton(onClick = { iconAction = "Selected: Share" }) {
                     Icon(Icons.Outlined.Share, contentDescription = "Share")
                 }
-                AdaptiveIconButton(onClick = {}) {
+                AdaptiveIconButton(onClick = { iconAction = "Selected: Add" }) {
                     Icon(Icons.Outlined.Add, contentDescription = "Add")
                 }
                 AdaptiveIconButton(onClick = {}, enabled = false) {
                     Icon(Icons.Outlined.Favorite, contentDescription = "Disabled")
                 }
             }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = iconAction,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -552,8 +560,8 @@ private fun ShowcasePickersTab(paddingValues: PaddingValues) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .padding(paddingValues)
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
             .padding(bottom = 32.dp)
     ) {
@@ -691,8 +699,8 @@ private fun ShowcaseOverlaysTab(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .padding(paddingValues)
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
             .padding(bottom = 32.dp)
     ) {
