@@ -601,7 +601,7 @@ def build_driver_command_and_caps(
         )
         if binary:
             webkit_opts["binary"] = binary
-        caps: dict[str, Any] = {"alwaysMatch": {"browserName": "MiniBrowser"}}
+        caps: dict[str, Any] = {"alwaysMatch": {}}
         if webkit_opts:
             caps["alwaysMatch"]["webkitgtk:browserOptions"] = webkit_opts
         return [driver, f"--port={port}"], caps
