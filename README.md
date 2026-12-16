@@ -9,7 +9,7 @@ are documented explicitly.
 **Status: audited migration with platform verification in progress.** The existing
 [0.1.0-preview.1 release](https://github.com/NativeCmpKit/NativeCmpKit/releases/tag/v0.1.0-preview.1)
 belongs to the earlier Kira publication identity. This branch stages all 23
-NativeCmpKit candidates under `io.github.apdelrahman1911.nativecmpkit`. Known defects
+NativeCmpKit candidates under `io.github.nativecmpkit`. Known defects
 and device-verification gaps are tracked in the [technical audit](docs/audit/README.md)
 and [roadmap](docs/roadmap/README.md). Imported Calf tags retain their original history.
 GitHub Actions uses a selected action allowlist, mandatory commit SHA pinning and
@@ -39,7 +39,7 @@ native-UI or ABI certifications; see the [execution ledger](docs/testing/README.
 - Project and publication display name **NativeCmpKit**
 - Kotlin namespace `io.github.apdelrahman1911.nativecmpkit.*`
 - Gradle project paths `:nativecmpkit-*`
-- Maven group `io.github.apdelrahman1911.nativecmpkit` with artifact IDs such as
+- Maven group `io.github.nativecmpkit` with artifact IDs such as
   `nativecmpkit-ui` and `nativecmpkit-file-picker`
 - Development version `0.1.0-SNAPSHOT` on this branch
 

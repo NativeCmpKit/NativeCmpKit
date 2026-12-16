@@ -27,7 +27,7 @@ android {
 }
 
 dependencies {
-    implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-webview:$candidateVersion")
+    implementation("io.github.nativecmpkit:nativecmpkit-webview:$candidateVersion")
     implementation(compose.foundation)
     implementation("androidx.activity:activity-compose:1.13.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
@@ -37,7 +37,7 @@ dependencies {
 
 tasks.register("verifyPublishedWebViewBinding") {
     doLast {
-        val group = "io.github.apdelrahman1911.nativecmpkit"
+        val group = "io.github.nativecmpkit"
         val module = "nativecmpkit-webview-android"
         val staged = file(providers.gradleProperty("nativecmpkitRepository").get())
             .resolve("${group.replace('.', '/')}/$module/$candidateVersion")

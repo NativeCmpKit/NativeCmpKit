@@ -50,7 +50,7 @@ class CurrentIdentityTest(unittest.TestCase):
 
     def test_coordinates_and_public_names_share_the_current_identity(self):
         identity = json.loads((ROOT / "docs/migration/current-identity.json").read_bytes())
-        self.assertEqual("io.github.apdelrahman1911.nativecmpkit", identity["maven_group"])
+        self.assertEqual("io.github.nativecmpkit", identity["maven_group"])
         self.assertEqual("io.github.apdelrahman1911.nativecmpkit", identity["public_kotlin_namespace"])
         self.assertEqual(23, len(identity["modules"]))
         self.assertLessEqual({"nativecmpkit-geo", "nativecmpkit-navigation"},

@@ -6,7 +6,7 @@ plugins { id("com.android.application") version "9.4.0" }
 
 val candidateVersion = providers.gradleProperty("nativecmpkitVersion").get()
 require(Regex("[0-9]+\\.[0-9]+\\.[0-9]+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?").matches(candidateVersion))
-val candidateGroup = "io.github.apdelrahman1911.nativecmpkit"
+val candidateGroup = "io.github.nativecmpkit"
 val candidateModules = listOf(
     "nativecmpkit-camera-picker",
     "nativecmpkit-core",

@@ -387,7 +387,7 @@ def main() -> int:
         check("root_identity", identity.get("project") == "NativeCmpKit" and
               'rootProject.name = "NativeCmpKit"' in (ROOT / "settings.gradle.kts").read_text(),
               "Current owner-requested root Gradle/library name; archived migration identity remains historical")
-        check("maven_identity", 'group = "io.github.apdelrahman1911.nativecmpkit"' in (ROOT / "build.gradle.kts").read_text(), "Prospective independent Maven group (not publication validation)")
+        check("maven_identity", 'group = "io.github.nativecmpkit"' in (ROOT / "build.gradle.kts").read_text(), "Independent Maven group (not publication validation)")
         resource_package = "io.github.apdelrahman1911.nativecmpkit.nativecmpkit_cupertino_icons.generated.resources"
         check("resource_namespace_pinned", identity["compose_resource_package"] == resource_package and
               f'packageOfResClass = "{resource_package}"' in (ROOT / "nativecmpkit-cupertino-icons/build.gradle.kts").read_text(), resource_package)

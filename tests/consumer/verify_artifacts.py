@@ -26,7 +26,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-GROUP = "io.github.apdelrahman1911.nativecmpkit"
+GROUP = "io.github.nativecmpkit"
 UPSTREAM_GROUP = "com.mohamedrejeb.calf"
 SUPERSEDED_PREVIEW_GROUP = "io.github.apdelrahman1911.kira"
 SUPERSEDED_GROUPS = (UPSTREAM_GROUP, SUPERSEDED_PREVIEW_GROUP)

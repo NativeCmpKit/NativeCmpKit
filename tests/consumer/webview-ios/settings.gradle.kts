@@ -12,7 +12,7 @@ dependencyResolutionManagement {
     repositories {
         exclusiveContent {
             forRepository { maven { url = candidate.toURI() } }
-            filter { includeGroup("io.github.apdelrahman1911.nativecmpkit") }
+            filter { includeGroup("io.github.nativecmpkit") }
         }
         google()
         mavenCentral()

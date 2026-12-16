@@ -56,7 +56,7 @@ class CoreIoFixtureContractTest(unittest.TestCase):
 
     def test_candidate_group_remains_exclusive_to_an_absolute_existing_repository(self):
         settings = self.code("settings.gradle.kts")
-        for value in ['exclusiveContent {', 'includeGroup("io.github.apdelrahman1911.nativecmpkit")',
+        for value in ['exclusiveContent {', 'includeGroup("io.github.nativecmpkit")',
                       'candidateDirectory.isAbsolute && candidateDirectory.isDirectory',
                       'RepositoriesMode.FAIL_ON_PROJECT_REPOS', 'gradleMetadata()', 'mavenPom()']:
             self.assertIn(value, settings)

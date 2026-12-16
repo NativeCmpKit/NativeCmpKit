@@ -10,7 +10,7 @@ plugins {
     kotlin("jvm") version "2.4.20"
 }
 
-val candidateGroup = "io.github.apdelrahman1911.nativecmpkit"
+val candidateGroup = "io.github.nativecmpkit"
 val candidateVersion = providers.gradleProperty("nativecmpkitVersion").orNull
     ?: error("Pass the exact staged -PnativecmpkitVersion")
 require(Regex("[0-9]+\\.[0-9]+\\.[0-9]+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?").matches(candidateVersion)

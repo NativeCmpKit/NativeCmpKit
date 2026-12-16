@@ -9,12 +9,12 @@ NativeCmpKit `0.1.0-SNAPSHOT` on `development/preview-hardening` is unpublished.
 The following coordinates describe that development version.
 
 ```kotlin
-// Future coordinates only — do not expect these to resolve from Maven Central yet.
-implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-ui:0.1.0-SNAPSHOT")
-implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-file-picker:0.1.0-SNAPSHOT")
-implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-camera:0.1.0-SNAPSHOT")
-implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-navigation:0.1.0-SNAPSHOT")
-implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-geo:0.1.0-SNAPSHOT")
+// Early-preview coordinates (staged via maven-central preview workflow; 0.1.0-alpha.1).
+implementation("io.github.nativecmpkit:nativecmpkit-ui:0.1.0-alpha.1")
+implementation("io.github.nativecmpkit:nativecmpkit-file-picker:0.1.0-alpha.1")
+implementation("io.github.nativecmpkit:nativecmpkit-permissions-camera:0.1.0-alpha.1")
+implementation("io.github.nativecmpkit:nativecmpkit-navigation:0.1.0-alpha.1")
+implementation("io.github.nativecmpkit:nativecmpkit-geo:0.1.0-alpha.1")
 ```
 
 A future publication requires owner authorization, namespace verification,

@@ -29,7 +29,7 @@ dependencyResolutionManagement {
                     }
                 }
             }
-            filter { includeGroup("io.github.apdelrahman1911.nativecmpkit") }
+            filter { includeGroup("io.github.nativecmpkit") }
         }
         google()
         mavenCentral()

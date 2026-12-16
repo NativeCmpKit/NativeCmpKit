@@ -12,7 +12,7 @@ require(candidateVersion == "0.1.0-preview.1") { "Use the exact staged WebView c
 
 tasks.register("verifyPublishedWebViewBinding") {
     doLast {
-        val group = "io.github.apdelrahman1911.nativecmpkit"
+        val group = "io.github.nativecmpkit"
         val module = "nativecmpkit-webview-iossimulatorarm64"
         val basename = "$module-$candidateVersion"
         val names = setOf("$basename.klib", "$basename-cinterop-nskeyvalueobserving.klib")
@@ -48,7 +48,7 @@ kotlin {
         }
     }
     sourceSets.iosSimulatorArm64Main.dependencies {
-        implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-webview:$candidateVersion")
+        implementation("io.github.nativecmpkit:nativecmpkit-webview:$candidateVersion")
         implementation(compose.foundation)
         implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     }

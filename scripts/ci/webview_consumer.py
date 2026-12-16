@@ -28,7 +28,7 @@ import library_tests as lt
 import runtime_context
 
 ROOT = Path(__file__).resolve().parents[2]
-GROUP = "io.github.apdelrahman1911.nativecmpkit"
+GROUP = "io.github.nativecmpkit"
 SUPERSEDED_GROUPS = {".".join(("com", "mohamedrejeb", "calf")), ".".join(("io", "github", "apdelrahman1911", "kira"))}
 VERSION = "0.1.0-preview.1"
 MODULE = "nativecmpkit-webview"

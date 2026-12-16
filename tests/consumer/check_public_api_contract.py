@@ -9,19 +9,21 @@ import tomllib
 import zipfile
 
 from jvm_abi import inspect_jar_classes
-from verify_artifacts import GROUP
 
 ROOT = Path(__file__).resolve().parents[2]
+# Kotlin packages and JNI exports remain under the public API namespace even
+# when Maven coordinates publish under the io.github.nativecmpkit group.
+PUBLIC_NAMESPACE = "io.github.apdelrahman1911.nativecmpkit"
 PUBLIC_CLASSES = {
-    "core": f"{GROUP}.core.ExperimentalNativeCmpKitApi",
-    "io": f"{GROUP}.io.KmpFile",
-    "file-picker": f"{GROUP}.picker.FilePickerLauncher",
-    "share": f"{GROUP}.share.ShareLauncher",
+    "core": f"{PUBLIC_NAMESPACE}.core.ExperimentalNativeCmpKitApi",
+    "io": f"{PUBLIC_NAMESPACE}.io.KmpFile",
+    "file-picker": f"{PUBLIC_NAMESPACE}.picker.FilePickerLauncher",
+    "share": f"{PUBLIC_NAMESPACE}.share.ShareLauncher",
 }
 PUBLIC_METHODS = {
     "io": ("getFile", "()Ljava/io/File;"),
     "file-picker": ("launch", "()V"),
-    "share": ("launch", f"(L{GROUP.replace('.', '/')}/share/ShareContent;)V"),
+    "share": ("launch", f"(L{PUBLIC_NAMESPACE.replace('.', '/')}/share/ShareContent;)V"),
 }
 JNI_BRIDGES = {
     "file-picker": ("picker_platform_NativeFilePickerBridge_", {
@@ -69,9 +71,9 @@ def require_public_classes(artifact, classes):
     anchor = PUBLIC_CLASSES[artifact]
     if anchor not in classes:
         raise ValueError(f"{artifact}: missing public class {anchor}")
-    invalid = sorted(name for name in classes if not name.startswith(GROUP + "."))
+    invalid = sorted(name for name in classes if not name.startswith(PUBLIC_NAMESPACE + "."))
     if invalid:
-        raise ValueError(f"{artifact}: public classes outside {GROUP}: {', '.join(invalid)}")
+        raise ValueError(f"{artifact}: public classes outside {PUBLIC_NAMESPACE}: {', '.join(invalid)}")
     if artifact in PUBLIC_METHODS:
         method, descriptor = PUBLIC_METHODS[artifact]
         if not any(
@@ -86,7 +88,7 @@ def require_public_classes(artifact, classes):
 
 def require_jni_exports(artifact, symbols):
     bridge, methods = JNI_BRIDGES[artifact]
-    prefix = "Java_" + GROUP.replace(".", "_") + "_" + bridge
+    prefix = "Java_" + PUBLIC_NAMESPACE.replace(".", "_") + "_" + bridge
     expected = {prefix + method for method in methods}
     missing = expected - symbols
     foreign = {symbol for symbol in symbols if not symbol.startswith(prefix)}

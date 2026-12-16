@@ -5,8 +5,9 @@ not a declaration that a candidate is API/ABI-certified or already published.
 
 ## Names and artifacts
 
-- Use `io.github.apdelrahman1911.nativecmpkit` for public Kotlin packages and the
-  Maven group. Gradle project paths and Maven artifact IDs use `nativecmpkit-*`.
+- Use `io.github.apdelrahman1911.nativecmpkit` for public Kotlin packages and
+  `io.github.nativecmpkit` for the Maven group. Gradle project paths and Maven
+  artifact IDs use `nativecmpkit-*`.
 - Android namespaces, generated Compose resources, opt-in annotations, JNI
   exports, native library names and the Swift `NativeCmpKit` framework use the
   migrated identity. See the [identity manifest](../migration/current-identity.json).

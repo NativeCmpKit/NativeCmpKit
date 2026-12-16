@@ -387,7 +387,7 @@ class RepositoryFixtureTest(RepositoryFixtureBase):
     def test_upstream_transitive_coordinate_fails(self):
         path = self.directory("nativecmpkit-core-desktop") / f"nativecmpkit-core-desktop-{self.VERSION}.module"
         data = json.loads(path.read_text())
-        data["variants"][0]["dependencies"] = [{"group": "io.github.apdelrahman1911.nativecmpkit", "module": "nativecmpkit-io", "version": {"requires": "1.0.0"}}]
+        data["variants"][0]["dependencies"] = [{"group": "io.github.nativecmpkit", "module": "nativecmpkit-io", "version": {"requires": "1.0.0"}}]
         path.write_text(json.dumps(data))
         self.assertFalse(self.run_gate()["success"])
 

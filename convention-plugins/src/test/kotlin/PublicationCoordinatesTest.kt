@@ -4,7 +4,7 @@ import org.junit.Test
 
 /** Actual owning Kotlin validator; synthetic metadata, not consumer/native execution. */
 class PublicationCoordinatesTest {
-    private val group = "io.github.apdelrahman1911.nativecmpkit"
+    private val group = "io.github.nativecmpkit"
     private val version = "0.1.0-preview.1"
     private val schema = IndependentPublicationCoordinates("nativecmpkit-webview", group, version)
 

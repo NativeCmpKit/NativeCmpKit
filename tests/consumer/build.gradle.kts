@@ -40,7 +40,7 @@ val candidateVersion = providers.gradleProperty("nativecmpkitVersion").orNull
 require(Regex("[0-9]+\\.[0-9]+\\.[0-9]+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?").matches(candidateVersion)) {
     "nativecmpkitVersion must be an exact version, not a range, path or dynamic selector"
 }
-val candidateGroup = "io.github.apdelrahman1911.nativecmpkit"
+val candidateGroup = "io.github.nativecmpkit"
 
 // This list is deliberately independent of the producer's project model. The static validator
 // reconciles it with the identity map, so removing an artifact cannot silently shrink the test.

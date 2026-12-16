@@ -8,7 +8,7 @@ import subprocess
 
 from verify_migration import DESTINATION, ROOT
 
-MAVEN_GROUP = "io.github.apdelrahman1911.nativecmpkit"
+MAVEN_GROUP = "io.github.nativecmpkit"
 PUBLICATION_ROOT_COUNT = 23
 TAG_REF = re.compile(r"refs/tags/v((?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?)")
 PROJECT_NAME = re.compile(r"nativecmpkit-[a-z]+(?:-[a-z0-9]+)*")

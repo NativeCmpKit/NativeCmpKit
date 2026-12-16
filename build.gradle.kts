@@ -74,7 +74,7 @@ val stageVerificationPublications = tasks.register("stageVerificationPublication
 }
 
 allprojects {
-    group = "io.github.apdelrahman1911.nativecmpkit"
+    group = "io.github.nativecmpkit"
     version = nativeCmpkitVersion.get()
 
     // A deliberate local opt-in is a safety interlock, not owner authorization.
