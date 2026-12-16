@@ -580,6 +580,32 @@ def build_driver_command_and_caps(
         caps = {"alwaysMatch": {"browserName": "safari"}}
         return [driver, "-p", str(port)], caps
 
+    if browser == "webkit":
+        driver = driver_bin or shutil.which("WebKitWebDriver") or "/usr/bin/WebKitWebDriver"
+        if not Path(driver).exists():
+            raise RuntimeError(f"WebKitWebDriver not found at {driver}")
+        webkit_opts: dict[str, Any] = {}
+        binary = browser_bin or next(
+            (
+                candidate
+                for candidate in (
+                    shutil.which("MiniBrowser"),
+                    "/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser",
+                    "/usr/lib/aarch64-linux-gnu/webkit2gtk-4.1/MiniBrowser",
+                    "/usr/lib/x86_64-linux-gnu/webkit2gtk-4.0/MiniBrowser",
+                    shutil.which("epiphany"),
+                )
+                if candidate and Path(candidate).exists()
+            ),
+            None,
+        )
+        if binary:
+            webkit_opts["binary"] = binary
+        caps: dict[str, Any] = {"alwaysMatch": {"browserName": "MiniBrowser"}}
+        if webkit_opts:
+            caps["alwaysMatch"]["webkitgtk:browserOptions"] = webkit_opts
+        return [driver, f"--port={port}"], caps
+
     raise ValueError(f"Unsupported browser: {browser}")
 
 
@@ -707,7 +733,7 @@ def verify_sample_bundle(
 ) -> dict[str, Any]:
     started = time.monotonic()
     zoom_url = url + "?" + urllib.parse.urlencode({"nc_verify_zoom": 1.0})
-    if browser == "safari":
+    if browser in {"safari", "webkit"}:
         initial_size, resized_size = (1120, 820), (1240, 880)
     else:
         initial_size, resized_size = (1280, 960), (1360, 1020)
@@ -1529,7 +1555,7 @@ def run_suite(
     subdomain_base_url: str | None = None,
 ) -> dict[str, Any]:
     client.set_timeouts(script_ms=25000, page_load_ms=30000)
-    if browser == "safari":
+    if browser in {"safari", "webkit"}:
         client.set_window_rect(width=1280, height=900)
     client.navigate(f"{base_url}/harness.html")
 
@@ -1676,7 +1702,7 @@ def run_suite(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run real cross-browser W3C WebDriver verification.")
-    parser.add_argument("--browser", required=True, choices=("firefox", "chrome", "safari"))
+    parser.add_argument("--browser", required=True, choices=("firefox", "chrome", "safari", "webkit"))
     parser.add_argument("--driver-bin", default=None)
     parser.add_argument("--browser-bin", default=None)
     parser.add_argument("--js-dist", type=Path, default=None)

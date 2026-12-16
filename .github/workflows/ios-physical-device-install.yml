@@ -18,8 +18,8 @@ permissions:
 
 jobs:
   build-debug-ipa:
-    name: Build & Sign NativeCmpKit Debug IPA (macOS)
-    runs-on: macos-26
+    name: Build & Sign NativeCmpKit Debug IPA (ubuntu-24.04 + darwinkit v1.1.5)
+    runs-on: ubuntu-24.04
     environment: physical-devices
     timeout-minutes: 90
     defaults:
@@ -30,6 +30,19 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+
+      - name: Check out pinned ios-linux/darwinkit (v1.1.5)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: ios-linux/darwinkit
+          ref: cfa7e602f811fa6ac20380a2e46a3b4559918b57
+          path: .darwinkit
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
 
       - name: Set up JDK 17
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
@@ -42,7 +55,29 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
 
-      - name: Stage Apple Development certificate and provisioning profile
+      - name: Install darwinkit v1.1.5 Linux cross-toolchain and rcodesign
+        run: |
+          set -euo pipefail
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends python3-yaml
+          /usr/bin/python3 -B scripts/ci/darwinkit_bridge.py \
+            --darwinkit-root .darwinkit \
+            --action setup-toolchain \
+            --input install_xtool=true \
+            --input install_x86sim=false \
+            --input install_rcodesign=true \
+            --input install_packaging_tools=false
+
+      - name: Prepare DarwinKit Kotlin 2.4.20 ios_arm64 SDK & KMP overlay
+        env:
+          XCODE_SDK_TAR_ZST_URL: ${{ secrets.XCODE_SDK_TAR_ZST_URL }}
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py prepare-ios-kmp \
+            --darwinkit-root .darwinkit \
+            --target ios_arm64
+
+      - name: Build and sign NativeCmpKit Debug IPA on Linux (darwinkit + rcodesign)
         env:
           IOS_SIGNING_CERT_P12_BASE64: ${{ secrets.IOS_SIGNING_CERT_P12_BASE64 }}
           IOS_SIGNING_CERT_PASSWORD: ${{ secrets.IOS_SIGNING_CERT_PASSWORD }}
@@ -52,122 +87,36 @@ jobs:
         run: |
           set +x
           set -euo pipefail
-          umask 077
-          work="$RUNNER_TEMP/nck-ios-signing"
-          mkdir -p "$work"
-          kc="$work/nck-dev.keychain-db"
-          kc_pass="$(openssl rand -hex 24)"
-          printf '%s' "$kc_pass" > "$work/kc.pass"
-
-          python3 - "$work" <<'PY'
-          import base64, os, plistlib, subprocess, sys
+          python3 -c '
+          import plistlib
           from pathlib import Path
-
-          work = Path(sys.argv[1])
-          p12 = work / "dev.p12"
-          pw = work / "dev.pass"
-          prof = work / "dev.mobileprovision"
-
-          p12.write_bytes(base64.b64decode("".join(os.environ["IOS_SIGNING_CERT_P12_BASE64"].split()), validate=True))
-          pw.write_text(os.environ["IOS_SIGNING_CERT_PASSWORD"], encoding="utf-8")
-          prof.write_bytes(base64.b64decode("".join(os.environ["IOS_PROVISIONING_PROFILE_BASE64"].split()), validate=True))
-          for f in (p12, pw, prof):
-              os.chmod(f, 0o600)
-
-          cms = subprocess.run(["security", "cms", "-D", "-i", str(prof)], capture_output=True, check=True)
-          pl = plistlib.loads(cms.stdout)
-          uuid = pl["UUID"]
-          team = pl["TeamIdentifier"][0]
-          bundle_id = os.environ["IOS_BUNDLE_ID"].strip()
-          expected = f"{team}.{bundle_id}"
-          assert pl["Entitlements"].get("application-identifier") == expected, f"AppID mismatch: {pl['Entitlements'].get('application-identifier')}"
-          assert pl["Entitlements"].get("get-task-allow") is True, "Profile must grant get-task-allow=true"
-          (work / "profile_uuid.txt").write_text(uuid, encoding="utf-8")
-          (work / "team.txt").write_text(team, encoding="utf-8")
-          print(f"Verified profile {uuid} for {expected}")
-          PY
-
-          profile_uuid="$(cat "$work/profile_uuid.txt")"
-          team_id="$(cat "$work/team.txt")"
-          profiles_dir="$HOME/Library/MobileDevice/Provisioning Profiles"
-          mkdir -p "$profiles_dir"
-          cp "$work/dev.mobileprovision" "$profiles_dir/$profile_uuid.mobileprovision"
-
-          security create-keychain -p "$kc_pass" "$kc"
-          security set-keychain-settings -lut 21600 "$kc"
-          security unlock-keychain -p "$kc_pass" "$kc"
-          security import "$work/dev.p12" -P "$(cat "$work/dev.pass")" -A -t cert -f pkcs12 -k "$kc"
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kc_pass" "$kc" >/dev/null
-
-          # Prepend temp keychain to search list without losing system/login keychains.
-          existing_kcs=()
-          while IFS= read -r line; do
-            clean="$(echo "$line" | sed -e 's/^[[:space:]]*"//' -e 's/"[[:space:]]*$//')"
-            [[ -n "$clean" ]] && existing_kcs+=("$clean")
-          done < <(security list-keychains -d user)
-          security list-keychains -d user -s "$kc" "${existing_kcs[@]}"
-          security find-identity -v -p codesigning "$kc"
-
-          {
-            echo "NCK_KEYCHAIN_PATH=$kc"
-            echo "NCK_PROFILE_UUID=$profile_uuid"
-            echo "NCK_TEAM_ID=$team_id"
-          } >> "$GITHUB_ENV"
-
-          rm -f "$work/dev.p12" "$work/dev.pass" "$work/kc.pass"
-
-      - name: Archive and export NativeCmpKit Debug IPA
-        env:
-          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'io.github.apdelrahman1911.nativecmpkit.sample.debug' }}
-        run: |
-          set -euo pipefail
-          # Set side-by-side Debug display name in runner workspace only (never committed).
-          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName NativeCmpKit Debug" sample/ios/NativeCmpKit/Info.plist
-
-          archive_path="$RUNNER_TEMP/NativeCmpKit-Debug.xcarchive"
-          export_dir="$RUNNER_TEMP/NativeCmpKit-Debug-Export"
-          export_plist="$RUNNER_TEMP/ExportOptions.plist"
-          rm -rf "$archive_path" "$export_dir"
-
-          python3 - "$export_plist" "$IOS_BUNDLE_ID" "$NCK_TEAM_ID" "$NCK_PROFILE_UUID" <<'PY'
-          import plistlib, sys
-          from pathlib import Path
-          out, bundle_id, team_id, profile_uuid = sys.argv[1:5]
-          opts = {
-              "method": "development",
-              "signingStyle": "manual",
-              "teamID": team_id,
-              "provisioningProfiles": {bundle_id: profile_uuid},
-              "compileBitcode": False,
-              "stripSwiftSymbols": False,
-          }
-          Path(out).write_bytes(plistlib.dumps(opts, fmt=plistlib.FMT_XML))
-          PY
-
-          xcodebuild \
+          p = Path("sample/ios/NativeCmpKit/Info.plist")
+          d = plistlib.loads(p.read_bytes())
+          d["CFBundleDisplayName"] = "NativeCmpKit Debug"
+          d["CFBundleIdentifier"] = "'"$IOS_BUNDLE_ID"'"
+          p.write_bytes(plistlib.dumps(d, fmt=plistlib.FMT_XML))
+          '
+          "$XTOOL_NATIVE_TOOL" gradle ./gradlew :sample:common:linkDebugFrameworkIosArm64 \
+            --no-daemon --no-configuration-cache --max-workers=2 --console=plain
+          x86sim dev setup swiftbuild
+          x86sim tool xcodebuild \
             -project sample/ios/NativeCmpKit.xcodeproj \
             -scheme NativeCmpKit \
             -configuration Debug \
-            -destination 'generic/platform=iOS' \
-            -archivePath "$archive_path" \
+            -sdk iphoneos \
+            -derivedDataPath "$RUNNER_TEMP/darwinkit-device-build" \
             PRODUCT_BUNDLE_IDENTIFIER="$IOS_BUNDLE_ID" \
-            DEVELOPMENT_TEAM="$NCK_TEAM_ID" \
-            CODE_SIGN_STYLE=Manual \
-            CODE_SIGN_IDENTITY="Apple Development" \
-            PROVISIONING_PROFILE_SPECIFIER="$NCK_PROFILE_UUID" \
-            NCK_APNS_ENTITLEMENTS_FILE="NativeCmpKit/NativeCmpKit-Unentitled.entitlements" \
-            archive
-
-          xcodebuild \
-            -exportArchive \
-            -archivePath "$archive_path" \
-            -exportPath "$export_dir" \
-            -exportOptionsPlist "$export_plist"
-
-          ipa_file="$(find "$export_dir" -maxdepth 2 -name '*.ipa' | head -n 1)"
-          test -s "$ipa_file"
-          mv "$ipa_file" "$export_dir/NativeCmpKit-Debug.ipa"
-          echo "Exported signed IPA: $export_dir/NativeCmpKit-Debug.ipa"
+            DEVELOPMENT_TEAM="$IOS_DEVELOPMENT_TEAM" \
+            CODE_SIGNING_ALLOWED=NO build
+          app_bundle="$(find "$RUNNER_TEMP/darwinkit-device-build" -maxdepth 5 -name 'NativeCmpKit.app' -type d | head -n 1)"
+          test -d "$app_bundle"
+          export_dir="$RUNNER_TEMP/NativeCmpKit-Debug-Export"
+          mkdir -p "$export_dir"
+          /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py sign-ipa \
+            --app "$app_bundle" \
+            --bundle-id "$IOS_BUNDLE_ID" \
+            --output "$export_dir/NativeCmpKit-Debug.ipa"
+          test -s "$export_dir/NativeCmpKit-Debug.ipa"
 
       - name: Upload signed NativeCmpKit Debug IPA
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -177,16 +126,10 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-      - name: Clean up temporary keychain and signing files
+      - name: Clean up temporary build and signing files
         if: always()
         run: |
-          if [[ -n "${NCK_KEYCHAIN_PATH:-}" && -f "$NCK_KEYCHAIN_PATH" ]]; then
-            security delete-keychain "$NCK_KEYCHAIN_PATH" || true
-          fi
-          if [[ -n "${NCK_PROFILE_UUID:-}" ]]; then
-            rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/${NCK_PROFILE_UUID}.mobileprovision"
-          fi
-          rm -rf -- "$RUNNER_TEMP/nck-ios-signing" "$RUNNER_TEMP/NativeCmpKit-Debug.xcarchive" "$RUNNER_TEMP/NativeCmpKit-Debug-Export" "$RUNNER_TEMP/ExportOptions.plist"
+          rm -rf -- "$RUNNER_TEMP/darwinkit-device-build" "$RUNNER_TEMP/NativeCmpKit-Debug-Export"
 
   install-to-iphone:
     name: Install NativeCmpKit Debug onto iPhone (Tailscale)

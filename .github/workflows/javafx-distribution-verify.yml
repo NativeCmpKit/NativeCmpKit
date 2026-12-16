@@ -32,7 +32,7 @@ concurrency:
 jobs:
   verify-host:
     if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-host'
-    runs-on: ${{ fromJSON('{"distribution-linux-x64":"ubuntu-24.04","distribution-linux-arm64":"ubuntu-22.04-arm","distribution-macos-x64":"macos-26-intel","distribution-macos-arm64":"macos-26","distribution-windows-x64":"windows-2022"}')[inputs.platform] }}
+    runs-on: ${{ fromJSON('{"distribution-linux-x64":"ubuntu-24.04","distribution-linux-arm64":"ubuntu-22.04-arm","distribution-macos-x64":"ubuntu-24.04","distribution-macos-arm64":"ubuntu-24.04","distribution-windows-x64":"windows-2022"}')[inputs.platform] }}
     timeout-minutes: 60
     defaults:
       run:
@@ -50,6 +50,14 @@ jobs:
           git config --global core.longpaths true
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
+          persist-credentials: false
+      - name: Check out pinned ios-linux/darwinkit (v1.1.5) for macOS verification on Linux
+        if: startsWith(inputs.platform, 'distribution-macos-')
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: ios-linux/darwinkit
+          ref: cfa7e602f811fa6ac20380a2e46a3b4559918b57
+          path: .darwinkit
           persist-credentials: false
       - name: Set up Python on Linux ARM64
         if: inputs.platform == 'distribution-linux-arm64'

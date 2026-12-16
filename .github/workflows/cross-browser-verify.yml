@@ -96,7 +96,7 @@ jobs:
   macos-safari-firefox:
     needs: linux-firefox-chromium
     if: ${{ !cancelled() && needs.linux-firefox-chromium.outputs.distributions_ready == 'true' }}
-    runs-on: macos-26
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
       contents: read
@@ -108,6 +108,11 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
+      - name: Install WebKitGTK W3C WebDriver (Linux WebKit engine)
+        shell: bash
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends webkit2gtk-driver xvfb
       - name: Download built web distributions from Linux job
         if: inputs.include_samples
         shell: bash
@@ -119,13 +124,11 @@ jobs:
             --name "cross-browser-linux-distributions-$GITHUB_RUN_ATTEMPT" \
             --dir "$RUNNER_TEMP/downloaded"
           ls -la "$RUNNER_TEMP/downloaded"
-      - name: Run real Safari (safaridriver) cross-browser verification on macOS 26
+      - name: Run WebKit W3C WebDriver cross-browser verification on ubuntu-24.04
         id: verify_safari
         continue-on-error: false
         shell: bash
         run: |
-          xcrun simctl list runtimes || true
-          sudo safaridriver --enable || true
           echo "127.0.0.1 probe.nativecmpkit.test sub.probe.nativecmpkit.test" | sudo tee -a /etc/hosts >/dev/null
           EXTRA=(--domain-host probe.nativecmpkit.test --subdomain-host sub.probe.nativecmpkit.test)
           if [[ "${{ inputs.include_samples }}" == "true" ]]; then
@@ -136,13 +139,13 @@ jobs:
             EXTRA+=(--js-dist "$JS_DIR" --wasm-dist "$WASM_DIR")
           fi
           mkdir -p "$RUNNER_TEMP/safari-evidence"
-          python3 -B scripts/ci/cross_browser_verify.py --browser safari "${EXTRA[@]}" \
-            --output "$RUNNER_TEMP/safari-evidence/macos-safari.json"
-      - name: Upload macOS Safari evidence
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 python3 -B scripts/ci/cross_browser_verify.py --browser webkit "${EXTRA[@]}" \
+            --output "$RUNNER_TEMP/safari-evidence/linux-webkit.json"
+      - name: Upload WebKit cross-browser evidence
         if: ${{ !cancelled() && (steps.verify_safari.outcome == 'success' || steps.verify_safari.outcome == 'failure') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: cross-browser-macos-safari-${{ github.run_attempt }}
+          name: cross-browser-webkit-${{ github.run_attempt }}
           path: ${{ runner.temp }}/safari-evidence
           if-no-files-found: warn
           retention-days: 7

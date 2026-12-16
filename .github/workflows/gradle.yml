@@ -293,7 +293,7 @@ jobs:
   apple-xctest-startup:
     needs: tooling
     if: inputs.profile == 'ios-xctest-startup' && github.ref == 'refs/heads/development/preview-hardening'
-    runs-on: macos-26
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     defaults:
       run:
@@ -301,6 +301,13 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
+          persist-credentials: false
+      - name: Check out pinned ios-linux/darwinkit (v1.1.5) for Linux iOS XCTest startup
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: ios-linux/darwinkit
+          ref: cfa7e602f811fa6ac20380a2e46a3b4559918b57
+          path: .darwinkit
           persist-credentials: false
       - name: Select one actual iPhone without Kotlin, Gradle, Java or Rust setup
         id: runtime
@@ -343,7 +350,7 @@ jobs:
   apple-appinfo-shape:
     needs: tooling
     if: inputs.profile == 'ios-appinfo-shape' && github.ref == 'refs/heads/development/preview-hardening'
-    runs-on: macos-26
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     defaults:
       run:
@@ -358,6 +365,13 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
+          persist-credentials: false
+      - name: Check out pinned ios-linux/darwinkit (v1.1.5) for Linux iOS appinfo shape
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: ios-linux/darwinkit
+          ref: cfa7e602f811fa6ac20380a2e46a3b4559918b57
+          path: .darwinkit
           persist-credentials: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
@@ -439,7 +453,7 @@ jobs:
   apple-appinfo-capability:
     needs: tooling
     if: inputs.profile == 'ios-appinfo-capability' && github.ref == 'refs/heads/development/preview-hardening'
-    runs-on: macos-26
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     defaults:
       run:
@@ -453,6 +467,13 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
+          persist-credentials: false
+      - name: Check out pinned ios-linux/darwinkit (v1.1.5) for Linux iOS appinfo capability
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: ios-linux/darwinkit
+          ref: cfa7e602f811fa6ac20380a2e46a3b4559918b57
+          path: .darwinkit
           persist-credentials: false
       - name: Read exact selected SDK tool identities and one appinfo help only
         run: python3 -B scripts/ci/apple_appinfo_capability.py
@@ -472,7 +493,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix: ${{ fromJSON(needs.tooling.outputs.sample_matrix) }}
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ contains(fromJSON('["ubuntu-24.04","ubuntu-24.04-arm","ubuntu-latest","windows-2025","windows-2022"]'), matrix.runner) && matrix.runner || 'ubuntu-24.04' }}
     timeout-minutes: 90
     defaults:
       run:
@@ -607,7 +628,7 @@ jobs:
       # profiles retain two-way execution; no target or test is removed.
       max-parallel: ${{ (inputs.profile == 'navigation-geo-matrix' || inputs.profile == 'browser-coil-io' || inputs.profile == 'picker-saver-state' || inputs.profile == 'webview-offline-destination' || inputs.profile == 'webview-request-state' || inputs.profile == 'webview-content-transitions' || inputs.profile == 'share-clipboard-native') && 1 || 2 }}
       matrix: ${{ fromJSON(needs.tooling.outputs.matrix) }}
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ contains(fromJSON('["ubuntu-24.04","ubuntu-24.04-arm","ubuntu-latest","windows-2025","windows-2022"]'), matrix.runner) && matrix.runner || 'ubuntu-24.04' }}
     timeout-minutes: 90
     defaults:
       run:
@@ -1090,7 +1111,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix: ${{ fromJSON(needs.tooling.outputs.webview_matrix) }}
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ contains(fromJSON('["ubuntu-24.04","ubuntu-24.04-arm","ubuntu-latest","windows-2025","windows-2022"]'), matrix.runner) && matrix.runner || 'ubuntu-24.04' }}
     timeout-minutes: 85
     defaults:
       run:

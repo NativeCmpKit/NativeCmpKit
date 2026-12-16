@@ -21,7 +21,7 @@ concurrency:
 jobs:
   distribution-source-sdk:
     if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch' && startsWith(inputs.platform, 'distribution-')
-    runs-on: ${{ fromJSON('{"distribution-linux-x64":"ubuntu-24.04","distribution-linux-arm64":"ubuntu-22.04-arm","distribution-macos-x64":"macos-26-intel","distribution-macos-arm64":"macos-26","distribution-windows-x64":"windows-2022"}')[inputs.platform] }}
+    runs-on: ${{ fromJSON('{"distribution-linux-x64":"ubuntu-24.04","distribution-linux-arm64":"ubuntu-22.04-arm","distribution-macos-x64":"ubuntu-24.04","distribution-macos-arm64":"ubuntu-24.04","distribution-windows-x64":"windows-2022"}')[inputs.platform] }}
     timeout-minutes: 330
     defaults:
       run:
@@ -45,6 +45,19 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      - name: Check out pinned ios-linux/darwinkit (v1.1.5) for macOS cross-build on Linux
+        if: startsWith(inputs.platform, 'distribution-macos-')
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: ios-linux/darwinkit
+          ref: cfa7e602f811fa6ac20380a2e46a3b4559918b57
+          path: .darwinkit
+          persist-credentials: false
+      - name: Configure Linux DarwinKit Apple CLT toolchain for macOS OpenJFX target
+        if: startsWith(inputs.platform, 'distribution-macos-')
+        run: |
+          python3 -B scripts/ci/darwinkit_bridge.py setup-toolchain --darwinkit-dir "$PWD/.darwinkit"
+          python3 -B scripts/ci/darwinkit_bridge.py setup-apple-sdk --darwinkit-dir "$PWD/.darwinkit" --platform "${{ inputs.platform == 'distribution-macos-arm64' && 'macos-arm64' || 'macos-x64' }}"
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: openjdk/jfx21u

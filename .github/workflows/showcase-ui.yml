@@ -42,7 +42,9 @@ env:
   GRADLE_OPTS: >-
     -Dorg.gradle.internal.repository.max.retries=10
     -Dorg.gradle.internal.repository.initial.backoff=5000
-  UI_TEST_ACTIONS_REF: 8d1fdc28f271bcc12778255d803723ab76a0c033
+  UI_TEST_ACTIONS_REF: dd95dbc3753afdef667c9d6ca12ef0b45ba66c88
+  DARWINKIT_REF: cfa7e602f811fa6ac20380a2e46a3b4559918b57
+  DARWINKIT_IOS_BUILD: '24B8117'
   ANDROID_APP_ID: io.github.apdelrahman1911.nativecmpkit.sample
   IOS_BUNDLE_ID: io.github.apdelrahman1911.nativecmpkit.sample
   DEVICE_CLASS: ${{ inputs.device_class }}
@@ -276,11 +278,27 @@ jobs:
     permissions:
       contents: read
     if: github.repository == 'NativeCmpKit/NativeCmpKit' && (inputs.platform == 'both' || inputs.platform == 'ios')
-    runs-on: macos-26
+    runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, allowlisted
         with:
+          persist-credentials: false
+
+      - name: Check out pinned ios-linux/darwinkit (v1.1.5)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, allowlisted
+        with:
+          repository: ios-linux/darwinkit
+          ref: ${{ env.DARWINKIT_REF }}
+          path: .darwinkit
+          persist-credentials: false
+
+      - name: Check out pinned ui-test-actions (v5.4.3 with ios_x86sim)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, allowlisted
+        with:
+          repository: ui-test-actions/ui-test-actions
+          ref: ${{ env.UI_TEST_ACTIONS_REF }}
+          path: .uita
           persist-credentials: false
 
       - name: Validate live session inputs
@@ -292,6 +310,10 @@ jobs:
         run: |
           [[ "$TOKEN_DIGEST" =~ ^[a-f0-9]{64}$ ]] || { echo "Expected a lowercase SHA-256 digest" >&2; exit 2; }
           [[ "$DURATION" =~ ^([1-9]|[1-5][0-9]|60)$ ]] || { echo "Expected 1 to 60 minutes" >&2; exit 2; }
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
 
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5, allowlisted
         with:
@@ -309,29 +331,37 @@ jobs:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: false
 
-      - name: Build the iOS simulator app
+      - name: Prepare DarwinKit v1.1.5 x86sim and Apple simulator SDK on Linux
+        env:
+          XCODE_SDK_TAR_ZST_URL: ${{ secrets.XCODE_SDK_TAR_ZST_URL }}
+          XCODE_SYSTEM_RESOURCES_PKG_URL: ${{ secrets.XCODE_SYSTEM_RESOURCES_PKG_URL }}
         shell: bash
         run: |
+          python3 -B scripts/ci/darwinkit_linux_env.py prepare-x86sim --darwinkit-root .darwinkit
+
+      - name: Build the iOS simulator app on Linux via DarwinKit
+        shell: bash
+        run: |
+          x86sim dev setup swiftbuild
           delays=(60 180 300)
           for attempt in 1 2 3 4; do
-            if xcodebuild -project sample/ios/NativeCmpKit.xcodeproj -scheme NativeCmpKit \
+            if x86sim tool xcodebuild -project sample/ios/NativeCmpKit.xcodeproj -scheme NativeCmpKit \
               -configuration Debug -sdk iphonesimulator \
-              -destination 'generic/platform=iOS Simulator' \
-              -derivedDataPath build ARCHS=arm64 EXCLUDED_ARCHS=x86_64 \
+              -derivedDataPath build/darwinkit-ios \
               CODE_SIGNING_ALLOWED=NO build; then
               break
             fi
             if [[ "$attempt" == 4 ]]; then exit 1; fi
             delay=${delays[$((attempt-1))]}
-            echo "xcodebuild failed (attempt $attempt); cooling down ${delay}s for repository throttling" >&2
+            echo "darwinkit xcodebuild failed (attempt $attempt); cooling down ${delay}s" >&2
             sleep "$delay"
           done
-          app=build/Build/Products/Debug-iphonesimulator/NativeCmpKit.app
+          app="$(find build/darwinkit-ios -maxdepth 5 -name 'NativeCmpKit.app' -type d | head -n 1)"
           test -d "$app"
           echo "SHOWCASE_IOS_APP=$(realpath "$app")" >> "$GITHUB_ENV"
           echo "APP: $(realpath "$app")"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = "$IOS_BUNDLE_ID"
-          ditto -c -k --keepParent "$app" build/showcase-ios-app.zip
+          python3 -c 'import plistlib,sys; assert plistlib.loads(open(sys.argv[1],"rb").read())["CFBundleIdentifier"]==sys.argv[2]' "$app/Info.plist" "$IOS_BUNDLE_ID"
+          (cd "$(dirname "$app")" && zip -qr "$GITHUB_WORKSPACE/build/showcase-ios-app.zip" "$(basename "$app")")
 
       - name: Record the build output
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7, allowlisted
@@ -341,158 +371,47 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Select and boot the requested iOS simulator
+      - name: Boot DarwinKit x86sim iOS simulator and launch app
         if: inputs.mode == 'session'
         shell: bash
         run: |
-          xcrun simctl list devices available -j > "$RUNNER_TEMP/devices.json"
-          chosen=$(python3 - "$RUNNER_TEMP/devices.json" "$DEVICE_CLASS" <<'PY'
-          import json, sys
-          data = json.load(open(sys.argv[1]))["devices"]
-          preferred = (
-              ["iPad Pro 13-inch (M4)", "iPad Pro 12.9-inch (6th generation)",
-               "iPad Air 13-inch (M3)", "iPad Air 11-inch (M3)"]
-              if sys.argv[2] == "tablet"
-              else ["iPhone 17 Pro", "iPhone 16 Pro", "iPhone 16", "iPhone 15"]
-          )
-          available = [
-              (runtime, device)
-              for runtime in sorted(data)
-              if ".iOS-" in runtime
-              for device in data[runtime]
-              if device["isAvailable"]
-              and (device["name"].startswith("iPad") if sys.argv[2] == "tablet"
-                   else device["name"].startswith("iPhone"))
-          ]
-          for name in preferred:
-              for runtime, device in reversed(available):
-                  if device["name"] == name:
-                      print(runtime, device["name"], device["udid"], sep="\t")
-                      raise SystemExit
-          if available:
-              runtime, device = available[-1]
-              print(runtime, device["name"], device["udid"], sep="\t")
-              raise SystemExit
-          raise SystemExit("No available simulator")
-          PY
-          )
-          device_name=$(printf '%s' "$chosen" | cut -f2)
-          device_udid=$(printf '%s' "$chosen" | cut -f3)
-          test -n "$device_udid"
-          echo "Selected simulator: $chosen"
-          echo "UI_DEVICE=$device_udid" >> "$GITHUB_ENV"
-          echo "UI_DEVICE_NAME=$device_name" >> "$GITHUB_ENV"
-          xcrun simctl bootstatus "$device_udid" -b
-          xcrun simctl list devices booted
-          xcrun simctl addmedia "$device_udid" "$GITHUB_WORKSPACE/showcase/fixtures/nativecmpkit-fixture.png" \
-            || echo "warning: could not seed the photo fixture" >&2
-          open -a Simulator --args -CurrentDeviceUDID "$device_udid"
-
-      - name: Install the AXe accessibility helper
-        if: inputs.mode == 'session'
-        shell: bash
-        run: |
-          work="$RUNNER_TEMP/axe"
-          mkdir -p "$work"
-          asset=AXe-macOS-${AXE_VERSION}-universal.tar.gz
-          curl -fsSL --retry 3 \
-            "https://github.com/cameroncooke/AXe/releases/download/${AXE_VERSION}/${asset}" \
-            -o "$work/$asset"
-          printf '%s  %s\n' "$AXE_SHA256" "$work/$asset" | shasum -a 256 -c -
-          tar -xzf "$work/$asset" -C "$work"
-          axe=$(find "$work" -name axe -type f -print -quit)
-          test -x "$axe"
-          echo "AXE_BINARY=$axe" >> "$GITHUB_ENV"
-          "$axe" --version || true
-
-      - name: Create a disposable Python environment
-        if: inputs.mode == 'session'
-        shell: bash
-        run: |
-          python3 -m venv "$RUNNER_TEMP/uivenv"
-          "$RUNNER_TEMP/uivenv/bin/python" --version
-
-      - name: Check out the pinned ui-test-actions scripts
-        if: inputs.mode == 'session'
-        shell: bash
-        run: |
-          git clone --no-checkout --filter=blob:none https://github.com/ui-test-actions/ui-test-actions.git \
-            "$RUNNER_TEMP/ui-test-actions"
-          git -C "$RUNNER_TEMP/ui-test-actions" checkout --detach "$UI_TEST_ACTIONS_REF"
-          test "$(git -C "$RUNNER_TEMP/ui-test-actions" rev-parse HEAD)" = "$UI_TEST_ACTIONS_REF"
-          python3 --version
-
-      - name: Build the iOS XCTest runner
-        if: inputs.mode == 'session'
-        shell: bash
-        run: |
-          xcodebuild build-for-testing \
-            -project "$RUNNER_TEMP/ui-test-actions/ios_xctest/UitaXCTestRunner.xcodeproj" \
-            -scheme UitaRunnerUITests -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$RUNNER_TEMP/uitaxctest" CODE_SIGNING_ALLOWED=NO
-          run=$(find "$RUNNER_TEMP/uitaxctest" -name '*.xctestrun' -type f | head -1)
-          test -n "$run"
-          echo "UI_TEST_IOS_XCTEST_RUN=$run" >> "$GITHUB_ENV"
-          echo "XCTest run: $run"
-
-      - name: Install, launch, and probe the iOS app
-        if: inputs.mode == 'session'
-        shell: bash
-        run: |
-          xcrun simctl install "$UI_DEVICE" "$SHOWCASE_IOS_APP"
-          xcrun simctl launch "$UI_DEVICE" "$IOS_BUNDLE_ID"
-          axe_ready=0
-          for attempt in 1 2 3 4 5; do
-            if "$AXE_BINARY" describe-ui --udid "$UI_DEVICE" > "$RUNNER_TEMP/axe/preflight.json" \
-               && python3 -c 'import json,sys; assert len(json.load(open(sys.argv[1]))[0]["children"]) > 0' "$RUNNER_TEMP/axe/preflight.json"; then
-              axe_ready=1
-              break
-            fi
-            sleep 3
-          done
-          if [[ "$axe_ready" == 1 ]]; then
-            echo "AXE_READY=1" >> "$GITHUB_ENV"
-          else
-            echo "AXe preflight did not expose application elements; the session will use the visible Simulator." >&2
-            echo "AXE_READY=0" >> "$GITHUB_ENV"
+          device_model="iPhone 17 Pro"
+          if [[ "$DEVICE_CLASS" == "tablet" ]]; then
+            device_model="iPad Pro 13-inch (M4)"
           fi
-          xcrun simctl io "$UI_DEVICE" screenshot "$RUNNER_TEMP/axe/preflight.png"
-          python3 -c 'import sys; p=open(sys.argv[1],"rb").read(8); assert p==b"\x89PNG\r\n\x1a\n"' "$RUNNER_TEMP/axe/preflight.png"
-          xcrun simctl spawn "$UI_DEVICE" launchctl list | grep -F "UIKitApplication:${IOS_BUNDLE_ID}"
+          x86sim device create --model "$device_model" --ios "$DARWINKIT_IOS_BUILD" ci-device
+          x86sim --phone ci-device fidelity 1x
+          x86sim start ci-device > "$RUNNER_TEMP/x86sim-boot.log" 2>&1
+          x86sim --phone ci-device wait home 600
+          x86sim --phone ci-device install "$SHOWCASE_IOS_APP"
+          x86sim --phone ci-device launch "$IOS_BUNDLE_ID"
+          echo "UI_DEVICE=ci-device" >> "$GITHUB_ENV"
+          echo "UI_DEVICE_NAME=$device_model" >> "$GITHUB_ENV"
 
-      - name: Open the iOS live UI session
+      - name: Open the iOS live UI session via ui-test-actions (ios_x86sim)
         id: start
         if: inputs.mode == 'session'
         shell: bash
         env:
           UI_TEST_TOKEN_SHA256: ${{ inputs.ios_token_sha256 }}
           UI_TEST_TARGET: ios
+          UI_TEST_IOS_BACKEND: x86sim
           UI_TEST_DURATION: ${{ inputs.duration_minutes }}
           UI_TEST_STARTUP_TIMEOUT: '300'
           UI_TEST_DEVICE: ${{ env.UI_DEVICE }}
           UI_TEST_APP_IDS: ${{ env.IOS_BUNDLE_ID }}
           UI_TEST_TRANSPORT: auto
           UI_TEST_TRANSPORT_FALLBACK: none
-          UI_TEST_IOS_AXE: ${{ env.AXE_READY == '1' && env.AXE_BINARY || '' }}
-          UI_TEST_IOS_XCTEST_RUN: ${{ env.UI_TEST_IOS_XCTEST_RUN }}
           PYTHONUNBUFFERED: '1'
         run: |
-          echo "XCTest run env: ${UI_TEST_IOS_XCTEST_RUN:-unset}"
+          export UI_TEST_IOS_X86SIM="$(command -v x86sim)"
           UI_TEST_APP_INSTALLS="{\"$IOS_BUNDLE_ID\":\"$SHOWCASE_IOS_APP\"}"
           export UI_TEST_APP_INSTALLS
           echo "UI_TEST_APP_INSTALLS=$UI_TEST_APP_INSTALLS" >> "$GITHUB_ENV"
-          export UI_TEST_LAUNCH
-          UI_TEST_LAUNCH=$(cat <<'EOF'
-          xcrun simctl terminate "$UI_DEVICE" "$IOS_BUNDLE_ID" || true
-          xcrun simctl install "$UI_DEVICE" "$SHOWCASE_IOS_APP"
-          xcrun simctl launch "$UI_DEVICE" "$IOS_BUNDLE_ID"
-          EOF
-          )
-          export UI_TEST_READY
-          UI_TEST_READY='xcrun simctl spawn "$UI_DEVICE" launchctl list | grep -Fq "UIKitApplication:${IOS_BUNDLE_ID}"'
-          cd "$RUNNER_TEMP/ui-test-actions"
-          "$RUNNER_TEMP/uivenv/bin/python" lifecycle.py start
+          export UI_TEST_LAUNCH="x86sim --phone ci-device launch \"$IOS_BUNDLE_ID\""
+          export UI_TEST_READY="x86sim --phone ci-device ps | grep -Fq \"$IOS_BUNDLE_ID\""
+          cd .uita
+          python3 lifecycle.py start
 
       - name: Publish the iOS connection artifact
         id: publish
@@ -508,14 +427,24 @@ jobs:
         if: always() && steps.start.outcome == 'success'
         shell: bash
         env:
-          UI_TEST_ACTION_PATH: ${{ runner.temp }}/ui-test-actions
+          UI_TEST_ACTION_PATH: ${{ github.workspace }}/.uita
           UI_TEST_DURATION: ${{ inputs.duration_minutes }}
           UI_TEST_CONNECTION_FILE: ${{ steps.start.outputs.file }}
           UI_TEST_JOB_STATUS: ${{ job.status }}
           UI_TEST_PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
           PYTHONUNBUFFERED: '1'
         run: |
-          "$RUNNER_TEMP/uivenv/bin/python" "$UI_TEST_ACTION_PATH/lifecycle.py" hold
+          python3 "$UI_TEST_ACTION_PATH/lifecycle.py" hold
+
+      - name: Scrub temporary Apple simulator inputs
+        if: always()
+        shell: bash
+        run: |
+          x86sim stop ci-device 2>/dev/null || true
+          rm -rf /mnt/x86sim/data/applesim /mnt/x86sim/xcode-sdk || true
+          if [[ "${X86SIM_RESTORE_USERNS:-}" == "1" ]]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1 || true
+          fi
 
       - name: Retain simulator diagnostics on failure
         if: failure()
@@ -523,7 +452,6 @@ jobs:
         with:
           name: showcase-ios-failure-${{ github.run_attempt }}
           path: |
-            ${{ runner.temp }}/axe/preflight.json
-            ${{ runner.temp }}/axe/preflight.png
+            ${{ runner.temp }}/x86sim-boot.log
           if-no-files-found: ignore
           retention-days: 7
