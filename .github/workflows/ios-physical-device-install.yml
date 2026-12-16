@@ -1,0 +1,274 @@
+name: Install Physical iOS Debug (Tailscale)
+
+on:
+  workflow_dispatch:
+    inputs:
+      launch_after_install:
+        description: Launch NativeCmpKit Debug on iPhone after install
+        type: boolean
+        required: false
+        default: true
+
+concurrency:
+  group: nativecmpkit-ios-physical-device-install
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug-ipa:
+    name: Build & Sign NativeCmpKit Debug IPA (macOS)
+    runs-on: macos-26
+    environment: physical-devices
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+          verify-signature: true
+          overwrite-settings: false
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
+
+      - name: Stage Apple Development certificate and provisioning profile
+        env:
+          IOS_SIGNING_CERT_P12_BASE64: ${{ secrets.IOS_SIGNING_CERT_P12_BASE64 }}
+          IOS_SIGNING_CERT_PASSWORD: ${{ secrets.IOS_SIGNING_CERT_PASSWORD }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'io.github.apdelrahman1911.nativecmpkit.sample.debug' }}
+          IOS_DEVELOPMENT_TEAM: ${{ vars.IOS_DEVELOPMENT_TEAM || '7CGZ2343AA' }}
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/nck-ios-signing"
+          mkdir -p "$work"
+          kc="$work/nck-dev.keychain-db"
+          kc_pass="$(openssl rand -hex 24)"
+          printf '%s' "$kc_pass" > "$work/kc.pass"
+
+          python3 - "$work" <<'PY'
+          import base64, os, plistlib, subprocess, sys
+          from pathlib import Path
+
+          work = Path(sys.argv[1])
+          p12 = work / "dev.p12"
+          pw = work / "dev.pass"
+          prof = work / "dev.mobileprovision"
+
+          p12.write_bytes(base64.b64decode("".join(os.environ["IOS_SIGNING_CERT_P12_BASE64"].split()), validate=True))
+          pw.write_text(os.environ["IOS_SIGNING_CERT_PASSWORD"], encoding="utf-8")
+          prof.write_bytes(base64.b64decode("".join(os.environ["IOS_PROVISIONING_PROFILE_BASE64"].split()), validate=True))
+          for f in (p12, pw, prof):
+              os.chmod(f, 0o600)
+
+          cms = subprocess.run(["security", "cms", "-D", "-i", str(prof)], capture_output=True, check=True)
+          pl = plistlib.loads(cms.stdout)
+          uuid = pl["UUID"]
+          team = pl["TeamIdentifier"][0]
+          bundle_id = os.environ["IOS_BUNDLE_ID"].strip()
+          expected = f"{team}.{bundle_id}"
+          assert pl["Entitlements"].get("application-identifier") == expected, f"AppID mismatch: {pl['Entitlements'].get('application-identifier')}"
+          assert pl["Entitlements"].get("get-task-allow") is True, "Profile must grant get-task-allow=true"
+          (work / "profile_uuid.txt").write_text(uuid, encoding="utf-8")
+          (work / "team.txt").write_text(team, encoding="utf-8")
+          print(f"Verified profile {uuid} for {expected}")
+          PY
+
+          profile_uuid="$(cat "$work/profile_uuid.txt")"
+          team_id="$(cat "$work/team.txt")"
+          profiles_dir="$HOME/Library/MobileDevice/Provisioning Profiles"
+          mkdir -p "$profiles_dir"
+          cp "$work/dev.mobileprovision" "$profiles_dir/$profile_uuid.mobileprovision"
+
+          security create-keychain -p "$kc_pass" "$kc"
+          security set-keychain-settings -lut 21600 "$kc"
+          security unlock-keychain -p "$kc_pass" "$kc"
+          security import "$work/dev.p12" -P "$(cat "$work/dev.pass")" -A -t cert -f pkcs12 -k "$kc"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kc_pass" "$kc" >/dev/null
+
+          # Prepend temp keychain to search list without losing system/login keychains.
+          existing_kcs=()
+          while IFS= read -r line; do
+            clean="$(echo "$line" | sed -e 's/^[[:space:]]*"//' -e 's/"[[:space:]]*$//')"
+            [[ -n "$clean" ]] && existing_kcs+=("$clean")
+          done < <(security list-keychains -d user)
+          security list-keychains -d user -s "$kc" "${existing_kcs[@]}"
+          security find-identity -v -p codesigning "$kc"
+
+          {
+            echo "NCK_KEYCHAIN_PATH=$kc"
+            echo "NCK_PROFILE_UUID=$profile_uuid"
+            echo "NCK_TEAM_ID=$team_id"
+          } >> "$GITHUB_ENV"
+
+          rm -f "$work/dev.p12" "$work/dev.pass" "$work/kc.pass"
+
+      - name: Archive and export NativeCmpKit Debug IPA
+        env:
+          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'io.github.apdelrahman1911.nativecmpkit.sample.debug' }}
+        run: |
+          set -euo pipefail
+          # Set side-by-side Debug display name in runner workspace only (never committed).
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName NativeCmpKit Debug" sample/ios/NativeCmpKit/Info.plist
+
+          archive_path="$RUNNER_TEMP/NativeCmpKit-Debug.xcarchive"
+          export_dir="$RUNNER_TEMP/NativeCmpKit-Debug-Export"
+          export_plist="$RUNNER_TEMP/ExportOptions.plist"
+          rm -rf "$archive_path" "$export_dir"
+
+          python3 - "$export_plist" "$IOS_BUNDLE_ID" "$NCK_TEAM_ID" "$NCK_PROFILE_UUID" <<'PY'
+          import plistlib, sys
+          from pathlib import Path
+          out, bundle_id, team_id, profile_uuid = sys.argv[1:5]
+          opts = {
+              "method": "development",
+              "signingStyle": "manual",
+              "teamID": team_id,
+              "provisioningProfiles": {bundle_id: profile_uuid},
+              "compileBitcode": False,
+              "stripSwiftSymbols": False,
+          }
+          Path(out).write_bytes(plistlib.dumps(opts, fmt=plistlib.FMT_XML))
+          PY
+
+          xcodebuild \
+            -project sample/ios/NativeCmpKit.xcodeproj \
+            -scheme NativeCmpKit \
+            -configuration Debug \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$archive_path" \
+            PRODUCT_BUNDLE_IDENTIFIER="$IOS_BUNDLE_ID" \
+            DEVELOPMENT_TEAM="$NCK_TEAM_ID" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Development" \
+            PROVISIONING_PROFILE_SPECIFIER="$NCK_PROFILE_UUID" \
+            NCK_APNS_ENTITLEMENTS_FILE="NativeCmpKit/NativeCmpKit-Unentitled.entitlements" \
+            archive
+
+          xcodebuild \
+            -exportArchive \
+            -archivePath "$archive_path" \
+            -exportPath "$export_dir" \
+            -exportOptionsPlist "$export_plist"
+
+          ipa_file="$(find "$export_dir" -maxdepth 2 -name '*.ipa' | head -n 1)"
+          test -s "$ipa_file"
+          mv "$ipa_file" "$export_dir/NativeCmpKit-Debug.ipa"
+          echo "Exported signed IPA: $export_dir/NativeCmpKit-Debug.ipa"
+
+      - name: Upload signed NativeCmpKit Debug IPA
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: nativecmpkit-debug-ipa
+          path: ${{ runner.temp }}/NativeCmpKit-Debug-Export/NativeCmpKit-Debug.ipa
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Clean up temporary keychain and signing files
+        if: always()
+        run: |
+          if [[ -n "${NCK_KEYCHAIN_PATH:-}" && -f "$NCK_KEYCHAIN_PATH" ]]; then
+            security delete-keychain "$NCK_KEYCHAIN_PATH" || true
+          fi
+          if [[ -n "${NCK_PROFILE_UUID:-}" ]]; then
+            rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/${NCK_PROFILE_UUID}.mobileprovision"
+          fi
+          rm -rf -- "$RUNNER_TEMP/nck-ios-signing" "$RUNNER_TEMP/NativeCmpKit-Debug.xcarchive" "$RUNNER_TEMP/NativeCmpKit-Debug-Export" "$RUNNER_TEMP/ExportOptions.plist"
+
+  install-to-iphone:
+    name: Install NativeCmpKit Debug onto iPhone (Tailscale)
+    needs: build-debug-ipa
+    runs-on: ubuntu-24.04
+    environment: physical-devices
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out pinned ui-test-actions (v5.4.3)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: ui-test-actions/ui-test-actions
+          ref: dd95dbc3753afdef667c9d6ca12ef0b45ba66c88
+          path: .uita
+          persist-credentials: false
+
+      - name: Download signed NativeCmpKit Debug IPA
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: nativecmpkit-debug-ipa
+          path: ${{ runner.temp }}/ipa
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+
+      - name: Install pymobiledevice3
+        run: python3 -m pip install --no-cache-dir 'pymobiledevice3==11.69.1'
+
+      - name: Join Tailscale tailnet
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: ${{ vars.TS_TAGS }}
+
+      - name: Install NativeCmpKit Debug onto physical iPhone over Tailscale
+        env:
+          IOS_DEVICE_IP: ${{ vars.IOS_DEVICE_IP }}
+          UITA_IOS_PAIRING_BUNDLE: ${{ secrets.UITA_IOS_PAIRING_BUNDLE }}
+          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'io.github.apdelrahman1911.nativecmpkit.sample.debug' }}
+          IPA_PATH: ${{ runner.temp }}/ipa/NativeCmpKit-Debug.ipa
+          LAUNCH_AFTER_INSTALL: ${{ inputs.launch_after_install }}
+        run: |
+          set +x
+          set -euo pipefail
+          echo "::add-mask::$IOS_DEVICE_IP"
+          python3 -B - <<'PY'
+          import json, os, sys
+          sys.path.insert(0, os.path.abspath(".uita"))
+          from ios_physical_driver import RemotePhysicalIosDriver
+
+          bundle_id = os.environ["IOS_BUNDLE_ID"].strip()
+          ipa_path = os.environ["IPA_PATH"].strip()
+          launch = os.environ.get("LAUNCH_AFTER_INSTALL", "true").lower() == "true"
+
+          driver = RemotePhysicalIosDriver(
+              remote_host=os.environ["IOS_DEVICE_IP"].strip(),
+              pairing_bundle=os.environ["UITA_IOS_PAIRING_BUNDLE"].strip(),
+              backend_mode="native",
+              app_ids={bundle_id},
+              app_installs={bundle_id: ipa_path},
+              transport_label="tailscale",
+              wan_tuning=True,
+          )
+          try:
+              driver.start()
+              info = driver.execute("device.info", {})
+              print("Connected iPhone:", json.dumps({
+                  "model": info.get("model"),
+                  "os_version": info.get("os_version"),
+                  "device_id": info.get("device_id"),
+              }))
+              install_res = driver.execute("app.install", {"id": bundle_id})
+              print("Install result:", json.dumps(install_res))
+              if launch:
+                  launch_res = driver.execute("app.launch", {"id": bundle_id})
+                  print("Launch result:", json.dumps(launch_res))
+          finally:
+              driver.close()
+          PY

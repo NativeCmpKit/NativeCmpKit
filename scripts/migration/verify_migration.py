@@ -34,6 +34,7 @@ VERIFICATION_WORKFLOWS = DEPENDENCY_WORKFLOWS | {
     ".github/workflows/showcase-ui.yml", ".github/workflows/dependency-verification.yml",
     ".github/workflows/cross-browser-verify.yml",
     ".github/workflows/platform-acceptance-verify.yml",
+    ".github/workflows/ios-physical-device-install.yml",
 }
 REMOTE_ACTION = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*@[0-9a-f]{40}")
 WORKFLOW_USES_KEY = re.compile(r"""(?<![\w-])(?:uses|'uses'|"uses")[ \t]*:""")
