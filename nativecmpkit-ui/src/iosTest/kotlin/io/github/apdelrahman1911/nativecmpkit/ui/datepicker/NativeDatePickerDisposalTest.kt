@@ -121,10 +121,11 @@ class NativeDatePickerDisposalTest {
     @Test fun adaptiveDatePickerAndCompactDatePickerDisposeWhenLeavingComposition() = runApplicationUiTest {
         var showInline by mutableStateOf(true)
         var showCompact by mutableStateOf(true)
-        val state = AdaptiveDatePickerState(initialSelectedDateMillis = MAR_15_2026)
+        lateinit var state: AdaptiveDatePickerState
         lateinit var parent: UIViewController
         setContent {
             parent = LocalUIViewController.current
+            state = rememberAdaptiveDatePickerState(initialSelectedDateMillis = MAR_15_2026)
             if (showInline) {
                 AdaptiveDatePicker(state = state)
             }

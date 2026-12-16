@@ -263,7 +263,7 @@ def ios_lane(lane, udid):
         )
         image_darwin = execute(
             sys.executable, "-B", "scripts/ci/library_tests.py", "run", "--suite", "ios",
-            "--module", "nativecmpkit-ui", "--focus", "ios-native-image-memory-darwin-tools",
+            "--module", "nativecmpkit-ui", "--focus", "ios-native-image-allocation-profile-recovery",
             "--simulator", udid, "--timeout", "1800",
             "--output", "build/ci-verification/platform-acceptance-ios-image-darwin",
         )
