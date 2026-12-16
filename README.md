@@ -1,19 +1,81 @@
 # NativeCmpKit
 
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.nativecmpkit/nativecmpkit-core?label=Maven%20Central)](https://central.sonatype.com/namespace/io.github.nativecmpkit)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.4.20-7F52FF.svg)](https://kotlinlang.org)
+[![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-1.12.0-4285F4.svg)](https://www.jetbrains.com/compose-multiplatform/)
+
 An independent **Kotlin Multiplatform native component toolkit**, derived from
 [Calf](https://github.com/MohamedRejeb/Calf). Imported Git history, authorship,
 branches, tags and an extensive public GitHub metadata snapshot are preserved
 here; [unavailable records and archive boundaries](docs/migration/metadata-coverage.md)
 are documented explicitly.
 
-**Status: audited migration with platform verification in progress.** The existing
-[0.1.0-preview.1 release](https://github.com/NativeCmpKit/NativeCmpKit/releases/tag/v0.1.0-preview.1)
-belongs to the earlier Kira publication identity. This branch stages all 23
-NativeCmpKit candidates under `io.github.nativecmpkit`. Known defects
-and device-verification gaps are tracked in the [technical audit](docs/audit/README.md)
-and [roadmap](docs/roadmap/README.md). Imported Calf tags retain their original history.
-GitHub Actions uses a selected action allowlist, mandatory commit SHA pinning and
-read-only default workflow permissions. Publication and deployment remain gated.
+**Status: early preview (`0.1.0-alpha.1`) published on Maven Central under `io.github.nativecmpkit`.**
+All 23 multiplatform modules (`android`, `desktop`, `js`, `wasmJs`, `iosArm64`, `iosSimulatorArm64`)
+are published at version **`0.1.0-alpha.1`** from tag
+[`v0.1.0-alpha.1`](https://github.com/NativeCmpKit/NativeCmpKit/tree/v0.1.0-alpha.1)
+(the earlier [0.1.0-preview.1 release](https://github.com/NativeCmpKit/NativeCmpKit/releases/tag/v0.1.0-preview.1)
+belongs to the superseded Kira publication identity).
+This is an **early preview release** while platform hardening and physical-device verification
+continue; known defects and verification gaps remain tracked in the
+[technical audit](docs/audit/README.md) and [roadmap](docs/roadmap/README.md).
+Imported Calf tags retain their original history. GitHub Actions uses a selected action allowlist,
+mandatory commit SHA pinning and read-only default workflow permissions.
+
+## Installation
+
+Add `mavenCentral()` to your repositories and declare the NativeCmpKit modules you need in
+`commonMain.dependencies`:
+
+```kotlin
+repositories {
+    mavenCentral()
+    google()
+}
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            val nativeCmpKitVersion = "0.1.0-alpha.1"
+
+            implementation("io.github.nativecmpkit:nativecmpkit-ui:$nativeCmpKitVersion")
+            implementation("io.github.nativecmpkit:nativecmpkit-file-picker:$nativeCmpKitVersion")
+            implementation("io.github.nativecmpkit:nativecmpkit-file-picker-coil:$nativeCmpKitVersion")
+            implementation("io.github.nativecmpkit:nativecmpkit-camera-picker:$nativeCmpKitVersion")
+            implementation("io.github.nativecmpkit:nativecmpkit-share:$nativeCmpKitVersion")
+            implementation("io.github.nativecmpkit:nativecmpkit-webview:$nativeCmpKitVersion")
+            implementation("io.github.nativecmpkit:nativecmpkit-io:$nativeCmpKitVersion")
+            implementation("io.github.nativecmpkit:nativecmpkit-core:$nativeCmpKitVersion")
+            implementation("io.github.nativecmpkit:nativecmpkit-cupertino-icons:$nativeCmpKitVersion")
+            implementation("io.github.nativecmpkit:nativecmpkit-navigation:$nativeCmpKitVersion")
+            implementation("io.github.nativecmpkit:nativecmpkit-geo:$nativeCmpKitVersion")
+
+            // Umbrella permissions module (or pick individual nativecmpkit-permissions-* feature modules)
+            implementation("io.github.nativecmpkit:nativecmpkit-permissions:$nativeCmpKitVersion")
+        }
+    }
+}
+```
+
+Or with a Gradle version catalog (`gradle/libs.versions.toml`):
+
+```toml
+[versions]
+nativecmpkit = "0.1.0-alpha.1"
+
+[libraries]
+nativecmpkit-ui = { module = "io.github.nativecmpkit:nativecmpkit-ui", version.ref = "nativecmpkit" }
+nativecmpkit-file-picker = { module = "io.github.nativecmpkit:nativecmpkit-file-picker", version.ref = "nativecmpkit" }
+nativecmpkit-permissions = { module = "io.github.nativecmpkit:nativecmpkit-permissions", version.ref = "nativecmpkit" }
+nativecmpkit-webview = { module = "io.github.nativecmpkit:nativecmpkit-webview", version.ref = "nativecmpkit" }
+```
+
+> **Package imports:** Maven coordinates use group `io.github.nativecmpkit`, while Kotlin package
+> imports remain under `io.github.apdelrahman1911.nativecmpkit.*` for source compatibility.
+> See [installation](docs/installation.md) for desktop WebView JavaFX setup, iOS framework export
+> notes, and the full list of all 23 published modules in
+> [current-identity.json](docs/migration/current-identity.json).
 
 Current contained work: [verified iOS memory-safety and Coil lifecycle fix](docs/development/native-io-verification.md).
 **17 issues closed** as observed on2026-10-27, including [#4](https://github.com/NativeCmpKit/NativeCmpKit/issues/4)
@@ -39,9 +101,9 @@ native-UI or ABI certifications; see the [execution ledger](docs/testing/README.
 - Project and publication display name **NativeCmpKit**
 - Kotlin namespace `io.github.apdelrahman1911.nativecmpkit.*`
 - Gradle project paths `:nativecmpkit-*`
-- Maven group `io.github.nativecmpkit` with artifact IDs such as
+- Maven group `io.github.nativecmpkit` with 23 published modules such as
   `nativecmpkit-ui` and `nativecmpkit-file-picker`
-- Development version `0.1.0-SNAPSHOT` on this branch
+- Latest Maven Central early-preview release: **`0.1.0-alpha.1`** (branch development version: `0.1.0-SNAPSHOT`)
 
 See [installation](docs/installation.md) and the
 [current artifact map](docs/migration/current-identity.json).
