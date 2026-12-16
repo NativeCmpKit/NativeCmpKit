@@ -48,7 +48,7 @@ publishing {
 }
 
 mavenPublishing {
-    publishToMavenCentral(automaticRelease = false)
+    publishToMavenCentral(automaticRelease = true)
     // The root task guard permits unsigned artifacts ONLY in this exact, isolated
     // file repository mode; remote/Central tasks reject the mode outright.
     if (!localVerification) signAllPublications()
