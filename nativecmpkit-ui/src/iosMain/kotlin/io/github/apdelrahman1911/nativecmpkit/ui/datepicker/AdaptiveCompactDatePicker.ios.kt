@@ -5,6 +5,7 @@ import androidx.compose.material3.DatePickerColors
 import androidx.compose.material3.DatePickerFormatter
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -32,6 +33,10 @@ actual fun AdaptiveCompactDatePicker(
         presentation = IosDatePickerPresentation.Compact,
     )
 
+    DisposableEffect(datePickerManager) {
+        onDispose { datePickerManager.dispose() }
+    }
+
     SyncNativeDatePicker(
         state = state,
         manager = datePickerManager,
@@ -44,6 +49,7 @@ actual fun AdaptiveCompactDatePicker(
             factory = {
                 datePickerManager.view
             },
+            onRelease = { datePickerManager.dispose() },
             properties = UIKitInteropProperties(
                 interactionMode = UIKitInteropInteractionMode.NonCooperative,
             ),

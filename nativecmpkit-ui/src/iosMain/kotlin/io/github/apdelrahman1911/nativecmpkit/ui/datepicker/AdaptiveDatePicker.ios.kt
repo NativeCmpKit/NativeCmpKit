@@ -10,6 +10,7 @@ import androidx.compose.material3.DatePickerFormatter
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalAbsoluteTonalElevation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -45,6 +46,10 @@ actual fun AdaptiveDatePicker(
         },
     )
 
+    DisposableEffect(datePickerManager) {
+        onDispose { datePickerManager.dispose() }
+    }
+
     SyncNativeDatePicker(
         state = state,
         manager = datePickerManager,
@@ -60,6 +65,7 @@ actual fun AdaptiveDatePicker(
                 factory = {
                     datePickerManager.view
                 },
+                onRelease = { datePickerManager.dispose() },
                 properties = UIKitInteropProperties(
                     interactionMode = UIKitInteropInteractionMode.NonCooperative,
                 ),

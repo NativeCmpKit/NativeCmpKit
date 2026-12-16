@@ -38,4 +38,7 @@ internal interface IosDatePickerBackend {
     fun applyTheme(isDark: Boolean) {
         view.applyTheme(isDark)
     }
+
+    /** Detaches native UIKit delegates and target-actions idempotently. */
+    fun dispose()
 }

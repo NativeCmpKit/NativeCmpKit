@@ -54,9 +54,13 @@ class DatePickerManager internal constructor(
     isDaySelectable: (utcTimeMillis: Long) -> Boolean,
     resolveSelection: (pickedUtcTimeMillis: Long) -> Long?,
 ) {
+    private var disposed = false
+
     private val onNativeSelectionChanged: (Long?) -> Unit = { utcTimeMillis ->
-        remeasureCompactView()
-        onSelectionChanged(utcTimeMillis)
+        if (!disposed) {
+            remeasureCompactView()
+            onSelectionChanged(utcTimeMillis)
+        }
     }
 
     private val backend: IosDatePickerBackend =
@@ -103,6 +107,7 @@ class DatePickerManager internal constructor(
         dayContentColor: Color,
         selectedDayContainerColor: Color,
     ) {
+        if (disposed) return
         applyTheme(isDark = !isDark(dayContentColor))
         backend.applyColors(
             containerColor = containerColor.toUIColor(),
@@ -111,39 +116,52 @@ class DatePickerManager internal constructor(
     }
 
     internal fun applyTheme(isDark: Boolean) {
+        if (disposed) return
         backend.applyTheme(isDark)
     }
 
     internal fun applyLayoutDirection(direction: LayoutDirection) {
+        if (disposed) return
         backend.applyLayoutDirection(direction)
     }
 
     internal fun applyDateBounds(minDateMillis: Long?, maxDateMillis: Long?) {
+        if (disposed) return
         backend.applyDateBounds(minDateMillis, maxDateMillis)
         backend.updateSelectableDates()
     }
 
     internal fun updateSelectableDates() {
+        if (disposed) return
         backend.updateSelectableDates()
     }
 
     internal fun setSelectedDate(utcTimeMillis: Long?) {
+        if (disposed) return
         backend.setSelectedDate(utcTimeMillis)
         remeasureCompactView()
     }
 
     internal fun setDisplayedMonth(utcTimeMillis: Long) {
+        if (disposed) return
         backend.setDisplayedMonth(utcTimeMillis)
     }
 
     private fun remeasureCompactView() {
-        if (presentation != IosDatePickerPresentation.Compact) return
+        if (disposed || presentation != IosDatePickerPresentation.Compact) return
         backend.view.sizeToFit()
         viewSize = backend.view.currentSize()
     }
 
     internal fun setEnabled(enabled: Boolean) {
+        if (disposed) return
         backend.setEnabled(enabled)
+    }
+
+    internal fun dispose() {
+        if (disposed) return
+        disposed = true
+        backend.dispose()
     }
 }
 

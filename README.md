@@ -130,6 +130,8 @@ feature parity. Read the [source-evidenced platform matrix](docs/platforms/READM
 ```sh
 git clone https://github.com/NativeCmpKit/NativeCmpKit.git
 cd NativeCmpKit
+# All tracked paths on main/development are kept <=180 chars for out-of-the-box Windows cloning.
+# If checking out older pre-2026-12-16 historical tags on Windows, pass `-c core.longpaths=true`.
 # JDK 17, SDK package platforms;android-37.0, Rust and host dependencies.
 # Linux picker: cargo on PATH, pkg-config and libwayland-dev.
 ./gradlew :nativecmpkit-io:desktopTest :nativecmpkit-file-picker:desktopTest

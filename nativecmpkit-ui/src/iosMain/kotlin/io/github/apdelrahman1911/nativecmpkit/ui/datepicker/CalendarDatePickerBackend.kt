@@ -29,6 +29,7 @@ internal class CalendarDatePickerBackend(
 ) : IosDatePickerBackend {
 
     private val host = CalendarViewHost(timeZone, pickerLocale)
+    private var disposed = false
 
     private val selectionDelegate = object : NSObject(), UICalendarSelectionSingleDateDelegateProtocol {
         @ObjCSignatureOverride
@@ -36,6 +37,7 @@ internal class CalendarDatePickerBackend(
             selection: UICalendarSelectionSingleDate,
             didSelectDate: NSDateComponents?,
         ) {
+            if (disposed) return
             if (didSelectDate == null) {
                 onSelectionChanged(null)
             } else {
@@ -49,6 +51,7 @@ internal class CalendarDatePickerBackend(
             selection: UICalendarSelectionSingleDate,
             canSelectDate: NSDateComponents?,
         ): Boolean {
+            if (disposed) return false
             if (canSelectDate == null) return true
             val day = canSelectDate.toUtcDayMillisOrNull(host.calendarView.calendar) ?: return false
             return isDaySelectable(day)
@@ -71,6 +74,7 @@ internal class CalendarDatePickerBackend(
     }
 
     override fun setSelectedDate(utcTimeMillis: Long?) {
+        if (disposed) return
         val current = selection.selectedDate?.toUtcDayMillisOrNull(host.calendarView.calendar)
         if (current == utcTimeMillis) return
 
@@ -82,24 +86,36 @@ internal class CalendarDatePickerBackend(
     }
 
     override fun setDisplayedMonth(utcTimeMillis: Long) {
+        if (disposed) return
         host.showMonth(utcTimeMillis, animated = false)
     }
 
     override fun applyDateBounds(minDateMillis: Long?, maxDateMillis: Long?) {
+        if (disposed) return
         host.applyDateBounds(minDateMillis, maxDateMillis)
     }
 
     override fun updateSelectableDates() {
+        if (disposed) return
         selection.updateSelectableDates()
         host.refresh()
     }
 
     override fun setEnabled(enabled: Boolean) {
+        if (disposed) return
         host.setEnabled(enabled)
     }
 
     override fun applyColors(containerColor: UIColor, selectedDayContainerColor: UIColor) {
+        if (disposed) return
         host.calendarView.tintColor = selectedDayContainerColor
         host.calendarView.backgroundColor = containerColor
+    }
+
+    override fun dispose() {
+        if (disposed) return
+        disposed = true
+        host.dispose()
+        host.calendarView.selectionBehavior = null
     }
 }

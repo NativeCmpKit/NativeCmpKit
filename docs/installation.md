@@ -32,6 +32,8 @@ runtime or source-fetch dependency on the original repository.
 ```sh
 git clone https://github.com/NativeCmpKit/NativeCmpKit.git
 cd NativeCmpKit
+# All tracked paths on main/development are kept <=180 chars for Windows out-of-the-box clones.
+# Pass `-c core.longpaths=true` on Windows only if checking out older historical tags.
 ./gradlew :nativecmpkit-io:desktopTest :nativecmpkit-file-picker:desktopTest
 # These require an appropriate local graphical / Android / browser environment:
 ./gradlew :sample:desktop:run

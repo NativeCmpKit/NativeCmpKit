@@ -42,11 +42,14 @@ internal class UIDatePickerBackend(
     private val compactContainer: CompactDatePickerContainer?
     private var requestedEnabled = true
     private var emptyBounds = false
+    private var disposed = false
+    private val changeSelector = sel_registerName("onDateChanged:")
 
     private val valueChangedTarget = object : NSObject() {
         @Suppress("unused")
         @ObjCAction
         fun onDateChanged(sender: UIDatePicker) {
+            if (disposed) return
             val picked = sender.date.toUtcDayMillisOrNull(dayCalendar) ?: return
             val resolved = resolveSelection(picked)
             if (resolved != null && resolved != picked) {
@@ -69,7 +72,7 @@ internal class UIDatePickerBackend(
         datePicker.sizeToFit()
         datePicker.addTarget(
             target = valueChangedTarget,
-            action = sel_registerName("onDateChanged:"),
+            action = changeSelector,
             forControlEvents = UIControlEventValueChanged,
         )
         compactContainer = if (style == UIDatePickerStyle.UIDatePickerStyleCompact) {
@@ -78,6 +81,7 @@ internal class UIDatePickerBackend(
     }
 
     override fun setSelectedDate(utcTimeMillis: Long?) {
+        if (disposed) return
         // The wheels always show a date, so a cleared selection leaves them where they are.
         val target = utcTimeMillis ?: return
         if (datePicker.date.toUtcDayMillisOrNull(dayCalendar) == target) return
@@ -85,6 +89,7 @@ internal class UIDatePickerBackend(
     }
 
     override fun applyDateBounds(minDateMillis: Long?, maxDateMillis: Long?) {
+        if (disposed) return
         val bounds = DateBounds(minDateMillis, maxDateMillis).localBounds(timeZone)
         emptyBounds = bounds == null
         // Clear the old pair first: switching from a disjoint range must not temporarily
@@ -104,12 +109,14 @@ internal class UIDatePickerBackend(
     }
 
     override fun setEnabled(enabled: Boolean) {
+        if (disposed) return
         requestedEnabled = enabled
         datePicker.enabled = enabled && !emptyBounds
         compactContainer?.userInteractionEnabled = datePicker.enabled
     }
 
     override fun applyColors(containerColor: UIColor, selectedDayContainerColor: UIColor) {
+        if (disposed) return
         datePicker.tintColor = selectedDayContainerColor
         datePicker.backgroundColor = containerColor
         compactContainer?.apply {
@@ -119,6 +126,7 @@ internal class UIDatePickerBackend(
     }
 
     override fun applyLayoutDirection(direction: LayoutDirection) {
+        if (disposed) return
         // UIDatePicker does not reliably inherit its effective direction from
         // the compact background container. Configure the real input owner too.
         datePicker.applyLayoutDirection(direction)
@@ -126,7 +134,18 @@ internal class UIDatePickerBackend(
     }
 
     override fun applyTheme(isDark: Boolean) {
+        if (disposed) return
         datePicker.applyTheme(isDark)
         compactContainer?.applyTheme(isDark)
+    }
+
+    override fun dispose() {
+        if (disposed) return
+        disposed = true
+        datePicker.removeTarget(
+            target = valueChangedTarget,
+            action = changeSelector,
+            forControlEvents = UIControlEventValueChanged,
+        )
     }
 }

@@ -15,8 +15,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Devices can have the documents app disabled; picking must then fail without crashing. */
 @RunWith(RobolectricTestRunner::class)
@@ -95,7 +97,84 @@ class FilePickerLauncherTest {
         assertNull(error)
     }
 
-    private fun setContent(type: FilePickerFileType, withOnError: Boolean) {
+    @Test
+    fun singleAndMultipleDocumentPicksForwardInitialDirectoryExtra() {
+        val initialTree = DocumentsContract.buildTreeDocumentUri(
+            "com.android.externalstorage.documents",
+            "primary:Documents/Reports",
+        ).toString()
+        for (mode in listOf(FilePickerSelectionMode.Single, FilePickerSelectionMode.Multiple())) {
+            result = null
+            error = null
+            setContent(
+                type = FilePickerFileType.Pdf,
+                selectionMode = mode,
+                settings = FilePickerSettings(initialDirectory = initialTree),
+                withOnError = true,
+            )
+
+            composeRule.runOnIdle {
+                launcher.launch()
+                val intent = registry.lastIntent()
+                assertEquals(Intent.ACTION_OPEN_DOCUMENT, intent.action)
+                assertEquals(
+                    mode is FilePickerSelectionMode.Multiple,
+                    intent.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false),
+                )
+                @Suppress("DEPRECATION")
+                val actualInitialUri = intent.getParcelableExtra<Uri>(DocumentsContract.EXTRA_INITIAL_URI)
+                assertEquals(Uri.parse(initialTree), actualInitialUri)
+                registry.dispatchLast(Activity.RESULT_CANCELED, null)
+            }
+            composeRule.waitForIdle()
+            assertNull(error)
+        }
+    }
+
+    @Test
+    fun dotPrefixedAndCommonFallbackExtensionsResolveValidMimeTypes() {
+        setContent(
+            type = FilePickerFileType.Extension(listOf(".pdf", " .MD ", "yaml", "toml", "gpx")),
+            withOnError = true,
+        )
+
+        composeRule.runOnIdle {
+            launcher.launch()
+            val intent = registry.lastIntent()
+            assertEquals(Intent.ACTION_OPEN_DOCUMENT, intent.action)
+            val mimes = intent.getStringArrayExtra(Intent.EXTRA_MIME_TYPES)?.toList().orEmpty()
+            assertTrue(mimes.contains("application/pdf"), "Expected PDF MIME in $mimes")
+            assertTrue(mimes.contains("text/markdown"), "Expected Markdown MIME in $mimes")
+            assertTrue(mimes.contains("application/yaml"), "Expected YAML MIME in $mimes")
+            assertTrue(mimes.contains("application/toml"), "Expected TOML MIME in $mimes")
+            assertTrue(mimes.contains("application/gpx+xml"), "Expected GPX MIME in $mimes")
+            registry.dispatchLast(Activity.RESULT_CANCELED, null)
+        }
+        composeRule.waitForIdle()
+        assertNull(error)
+    }
+
+    @Test
+    fun unregisteredExtensionReportsErrorInsteadOfLaunchingEmptyMimeArray() {
+        setContent(
+            type = FilePickerFileType.Extension(listOf("xnativecmpkitunregisteredext")),
+            withOnError = true,
+        )
+
+        composeRule.runOnIdle { launcher.launch() }
+        composeRule.waitForIdle()
+
+        val reported = assertNotNull(error)
+        assertIs<IllegalArgumentException>(reported.cause)
+        assertNull(result)
+    }
+
+    private fun setContent(
+        type: FilePickerFileType,
+        withOnError: Boolean,
+        selectionMode: FilePickerSelectionMode = FilePickerSelectionMode.Single,
+        settings: FilePickerSettings = FilePickerSettings.Default,
+    ) {
         val owner = object : ActivityResultRegistryOwner {
             override val activityResultRegistry: ActivityResultRegistry = registry
         }
@@ -103,9 +182,20 @@ class FilePickerLauncherTest {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
                 val onResult: (List<KmpFile>) -> Unit = { files -> result = files }
                 launcher = if (withOnError) {
-                    rememberFilePickerLauncher(type = type, onError = { error = it }, onResult = onResult)
+                    rememberFilePickerLauncher(
+                        type = type,
+                        selectionMode = selectionMode,
+                        settings = settings,
+                        onError = { error = it },
+                        onResult = onResult,
+                    )
                 } else {
-                    rememberFilePickerLauncher(type = type, onResult = onResult)
+                    rememberFilePickerLauncher(
+                        type = type,
+                        selectionMode = selectionMode,
+                        settings = settings,
+                        onResult = onResult,
+                    )
                 }
             }
         }
