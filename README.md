@@ -11,7 +11,7 @@ branches, tags and an extensive public GitHub metadata snapshot are preserved
 here; [unavailable records and archive boundaries](docs/migration/metadata-coverage.md)
 are documented explicitly.
 
-**Status: early preview (`0.1.0-alpha.1`) targeting Maven Central under `io.github.nativra`.**
+**Status: early preview (`0.1.0-alpha.1`) published on Maven Central under `io.github.nativra`.**
 All 23 multiplatform modules (`android`, `desktop`, `js`, `wasmJs`, `iosArm64`, `iosSimulatorArm64`)
 are published under **`io.github.nativra:nativra-*`** at version **`0.1.0-alpha.1`** from tag
 [`v0.1.0-alpha.1`](https://github.com/Nativra/Nativra/tree/v0.1.0-alpha.1)

@@ -2,6 +2,16 @@
 
 [Namespace migration and upstream PR review](nativra-identity-migration.md)
 
+## Maven Central `0.1.0-alpha.1` live & Linux `darwinkit` `074decc24` KMP `x86sim` runs — 2026-12-17
+
+- **Maven Central (`io.github.nativra:nativra-*:0.1.0-alpha.1`):** Deployment `13778a5d-5ecb-4b21-8456-003ba6512ce1` (from tag `v0.1.0-alpha.1`, run `50095594748`) reached immutable published state (confirmed by Central Portal check run `50138371469` and direct `repo1.maven.org` probes: **23/23** root POMs and **161/161** target coordinate POMs returned `HTTP 200`, 10/10 artifact spot-checks returned `HTTP 200`, and `nativra-webview-0.1.0-alpha.1.module` preserves all 20 reciprocal `available-at` variants including `iosArm64` and `iosSimulatorArm64`).
+- **DarwinKit pin upgrade (`5ca8a6da1` -> `d8d6de620`):** Bumped `ios-linux/darwinkit` across all 13 workflows and `scripts/ci/darwinkit_linux_env.py` to merged `main` commit `074decc24015d109e3571be03e0dad5c3f5ed93e`, removed the temporary `UIUtilities.tbd` shim, wired `scripts/ci/darwinkit_x86sim_kmp_runner.py`, and matched `darwinkit` `native_tool.py` flags (`-Pkotlin.native.cacheKind=none`, `-Pkotlin.native.binary.enableDebugTransparentStepping=false`, `-Pkotlin.disableSwiftPMImport=true`, `-Pkotlin.native.jvmArgs=-Xmx4g`).
+- **Hosted Linux `ubuntu-24.04` `x86sim` KMP test runs at `d8d6de620` (609 executed tests, 602 passed):**
+  - `platform-acceptance-verify.yml` (`lane=macos-ios26-libraries`, run `50132642423`, job `154583845721`, artifact `17154248190`): linked 16/16 `iosSimulatorArm64` `debugTest` binaries and executed **363** real tests in `x86sim` (**359 passed, 4 failed, 0 skipped**; 13/16 modules 100% green).
+  - `phase2a-verify.yml` (`run_182=true`, run `50132632778`, job `154583819776`, artifact `17154757278`): linked `:nativra-ui:linkApplicationDebugTestIosSimulatorArm64` and `:nativra-ui:linkDebugTestIosSimulatorArm64` and executed **246** real tests in `x86sim` (**243 passed, 3 failed, 0 skipped**).
+- **Upstream tooling issues filed:** `ios-linux/darwinkit#63` (`repos.init.gradle` `extraProperties` default ignored by KGP 2.4.20 for `kotlin.disableSwiftPMImport`) and `ios-linux/darwinkit#65` (`x86sim spawn` runs as `uid 0` bypassing `0000` chmod checks, and `EKEventStore.authorizationStatusForEntityType` returns `2` instead of `0` for fresh spawned binaries).
+- **Issue closure audit:** 0 open issues closed from these Linux `x86sim` runs (all 38 open issues still have explicit remaining macOS/UIKit/Instruments/physical-device/accessibility acceptance criteria).
+
 ## TASK-40 dependency graphs and iOS 26 customization — 2026-12-03
 
 The patch starts from `3619f605917c9bf9df832edf58195bade0958c87`. Hosted run
