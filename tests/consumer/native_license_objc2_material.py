@@ -24,7 +24,7 @@ KIND = "adopted-public-objc2-material"
 SCOPE = "Exact fifteen original objc2 package grants and known public notices; not legal, SDK, native or release clearance"
 # The identity refresh rebinds only the four local Cargo files.
 INDEX_PATH = "objc2-reviewed/nativra-identity-manifest.json"
-REVIEWED_INDEX_SHA256 = "b8f4225c09019aaf25fe7cca4cee1a72e4831d0c97582bb280663ebc4b99d79d"
+REVIEWED_INDEX_SHA256 = "26509ce7ef5b1a3fdd50c98575b6b5398a71647f70fb4389c93062fbad1b4ab2"
 OBLIGATIONS = {"license_obligations_reviewed": False, "publisher_provenance_verified": False,
     "SDK_source_and_distribution": "unreviewed", "all_contributor_copyright_exhaustively_verified": False,
     "release_readiness_certified": False}
