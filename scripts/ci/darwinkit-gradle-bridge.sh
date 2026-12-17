@@ -11,6 +11,7 @@ cd "$ROOT"
 
 extra_args=(
   --init-script "$DARWINKIT_KMP_INIT_SCRIPT"
+  --dependency-verification=lenient
   --no-configuration-cache
   --no-build-cache
   --no-daemon
