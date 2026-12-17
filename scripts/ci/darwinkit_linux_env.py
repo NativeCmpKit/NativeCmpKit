@@ -22,14 +22,14 @@ import sys
 import tempfile
 import zipfile
 
-PINNED_DARWINKIT_VERSION = "v1.1.5"
-PINNED_DARWINKIT_SHA = "cfa7e602f811fa6ac20380a2e46a3b4559918b57"
-PINNED_APPIMAGE_NAME = "darwinkit-1.1.5-x86_64.AppImage"
+PINNED_DARWINKIT_VERSION = "v1.1.7"
+PINNED_DARWINKIT_SHA = "763de36e417044d7772af3b05e87e687e42c10cc"
+PINNED_APPIMAGE_NAME = "darwinkit-1.1.7-x86_64.AppImage"
 PINNED_APPIMAGE_URL = (
     f"https://github.com/ios-linux/darwinkit/releases/download/"
     f"{PINNED_DARWINKIT_VERSION}/{PINNED_APPIMAGE_NAME}"
 )
-PINNED_APPIMAGE_SHA256 = "92525b4e834e313207a1c8956f26417f2b78f45f18d309373e4edcb4624158d4"
+PINNED_APPIMAGE_SHA256 = "5d852cae923c10c1b5d7f16bf8ab30c601fa84cf661e64ae359f0314e9429f4f"
 PINNED_IOS_BUILD = "24B8117"
 PINNED_KOTLIN_VERSION = "2.4.20"
 DEFAULT_GHCR_SDK_REF = "ghcr.io/nativra/darwinkit-apple-sdk:xcode-26"
@@ -215,7 +215,27 @@ def cmd_pull_sdk(args: argparse.Namespace) -> int:
     return 0
 
 
+def _parse_targets(raw: str) -> list[str]:
+    supported = ("ios_arm64", "ios_simulator_arm64", "ios_x64")
+    if raw.strip() == "all_ios":
+        return list(supported)
+    targets: list[str] = []
+    for tok in raw.split(","):
+        name = tok.strip()
+        if not name:
+            continue
+        if name not in supported:
+            raise ValueError(f"Unsupported Apple KMP target {name!r}; expected one of {supported} or 'all_ios'")
+        if name not in targets:
+            targets.append(name)
+    if not targets:
+        raise ValueError("At least one Apple KMP target is required")
+    return targets
+
+
 def cmd_prepare_ios_kmp(args: argparse.Namespace) -> int:
+    targets = _parse_targets(args.target)
+    multi_target = len(targets) > 1
     require_ghcr_token(f"ios-kmp ({args.target})")
     darwinkit_root = args.darwinkit_root.resolve()
     kmp_dir = darwinkit_root / "integrations" / "kotlin-linux-apple"
@@ -228,16 +248,23 @@ def cmd_prepare_ios_kmp(args: argparse.Namespace) -> int:
         args.dest_root,
         keep_system_resources=args.keep_system_resources,
     )
-    sdkroot, swift_plat = _find_sdk(xcode_app, args.target)
+    iphoneos_sdkroot: Path | None = None
+    iphonesim_sdkroot: Path | None = None
+    if "ios_arm64" in targets:
+        iphoneos_sdkroot, _ = _find_sdk(xcode_app, "ios_arm64")
+    if any(t in targets for t in ("ios_simulator_arm64", "ios_x64")):
+        iphonesim_sdkroot, _ = _find_sdk(xcode_app, "ios_simulator_arm64")
+    primary_sdkroot, primary_swift_plat = _find_sdk(xcode_app, targets[0])
 
     runner_temp = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir()))
     if not shutil.which("xtool") and not os.environ.get("XTOOL_BIN"):
         extract_appimage(runner_temp / "darwinkit")
 
-    if args.target == "ios_arm64":
+    if "ios_arm64" in targets:
         _ensure_swap_for_ios_arm64()
 
-    work_dir = (runner_temp / f"xtool-kmp-{args.target}").resolve()
+    work_suffix = "-".join(targets)
+    work_dir = (runner_temp / f"xtool-kmp-{work_suffix}").resolve()
     if work_dir.exists():
         shutil.rmtree(work_dir)
     work_dir.mkdir(parents=True, exist_ok=True)
@@ -250,13 +277,25 @@ def cmd_prepare_ios_kmp(args: argparse.Namespace) -> int:
     env.update({
         "KOTLIN_VERSION": PINNED_KOTLIN_VERSION,
         "XTOOL_WORK": str(work_dir),
-        "XTOOL_KONAN_TARGET": args.target,
-        "SDKROOT": str(sdkroot),
-        "XTOOL_APPLE_SDKROOT": str(sdkroot),
         "LLVM_HOME": str(llvm_home),
         "KONAN_DATA_DIR": str(konan_data),
         "IOS_MIN": args.ios_min,
+        "XCODE_APP": str(xcode_app),
     })
+    if multi_target:
+        targets_csv = ",".join(targets)
+        env["XTOOL_KONAN_TARGETS"] = targets_csv
+        env.pop("XTOOL_KONAN_TARGET", None)
+        env.pop("SDKROOT", None)
+        env.pop("XTOOL_APPLE_SDKROOT", None)
+        if iphoneos_sdkroot:
+            env["IPHONEOS_SDKROOT"] = str(iphoneos_sdkroot)
+        if iphonesim_sdkroot:
+            env["IPHONESIMULATOR_SDKROOT"] = str(iphonesim_sdkroot)
+    else:
+        env["XTOOL_KONAN_TARGET"] = targets[0]
+        env["SDKROOT"] = str(primary_sdkroot)
+        env["XTOOL_APPLE_SDKROOT"] = str(primary_sdkroot)
 
     _run(["bash", str(kmp_dir / "scripts" / "build-fast.sh")], env=env, cwd=kmp_dir)
     _run(["bash", str(darwinkit_root / "qualification" / "scripts" / "setup" / "xtool-linker.sh"), str(tc_root / "darwin-toolset")], env=env)
@@ -269,17 +308,38 @@ def cmd_prepare_ios_kmp(args: argparse.Namespace) -> int:
     # Rewrite hardcoded /Applications/Xcode.app paths emitted by Swift-interop klibs
     # and add staged Swift runtime library directories (proven P2pkit pattern).
     ld_wrapper = apple_tc / "bin" / "ld"
-    ld_wrapper.write_text(
-        "#!/usr/bin/env bash\n"
-        "set -euo pipefail\n"
-        "args=()\n"
-        'for a in "$@"; do\n'
-        f'  a="${{a//\\/Applications\\/Xcode.app/{xcode_app}}}"\n'
-        '  args+=("$a")\n'
-        "done\n"
-        f'exec "{ld64_lld}" "${{args[@]}}" -L"{sdkroot}/usr/lib/swift" -L"{apple_tc}/lib/swift/{swift_plat}"\n',
-        encoding="utf-8",
-    )
+    if multi_target:
+        ios_sdk_str = str(iphoneos_sdkroot or primary_sdkroot)
+        sim_sdk_str = str(iphonesim_sdkroot or primary_sdkroot)
+        ld_wrapper.write_text(
+            "#!/usr/bin/env bash\n"
+            "set -euo pipefail\n"
+            "args=()\n"
+            'swift_plat="iphoneos"\n'
+            f'sdk="{ios_sdk_str}"\n'
+            'for a in "$@"; do\n'
+            f'  a="${{a//\\/Applications\\/Xcode.app/{xcode_app}}}"\n'
+            '  if [[ "$a" == *"iPhoneSimulator"* || "$a" == "ios-simulator" ]]; then\n'
+            '    swift_plat="iphonesimulator"\n'
+            f'    sdk="{sim_sdk_str}"\n'
+            '  fi\n'
+            '  args+=("$a")\n'
+            "done\n"
+            f'exec "{ld64_lld}" "${{args[@]}}" -L"$sdk/usr/lib/swift" -L"{apple_tc}/lib/swift/$swift_plat"\n',
+            encoding="utf-8",
+        )
+    else:
+        ld_wrapper.write_text(
+            "#!/usr/bin/env bash\n"
+            "set -euo pipefail\n"
+            "args=()\n"
+            'for a in "$@"; do\n'
+            f'  a="${{a//\\/Applications\\/Xcode.app/{xcode_app}}}"\n'
+            '  args+=("$a")\n'
+            "done\n"
+            f'exec "{ld64_lld}" "${{args[@]}}" -L"{primary_sdkroot}/usr/lib/swift" -L"{apple_tc}/lib/swift/{primary_swift_plat}"\n',
+            encoding="utf-8",
+        )
     ld_wrapper.chmod(0o755)
 
     env["APPLE_TOOLCHAIN"] = str(apple_tc)
@@ -287,27 +347,34 @@ def cmd_prepare_ios_kmp(args: argparse.Namespace) -> int:
 
     native_tool = (kmp_dir / "scripts" / "native-tool").resolve()
     init_script = (kmp_dir / "scripts" / "repos.init.gradle").resolve()
-    _append_github_file(
-        "GITHUB_ENV",
-        [
-            f"KOTLIN_VERSION={PINNED_KOTLIN_VERSION}",
-            f"XTOOL_WORK={work_dir}",
-            f"XTOOL_KONAN_TARGET={args.target}",
-            f"SDKROOT={sdkroot}",
-            f"XTOOL_APPLE_SDKROOT={sdkroot}",
-            f"APPLE_TOOLCHAIN={apple_tc}",
-            f"LD64_LLD={ld64_lld}",
-            f"LLVM_HOME={llvm_home}",
-            f"KONAN_DATA_DIR={konan_data}",
-            f"IOS_MIN={args.ios_min}",
-            f"XTOOL_NATIVE_TOOL={native_tool}",
-            f"DARWINKIT_KMP_INIT_SCRIPT={init_script}",
-            f"XCODE_APP={xcode_app}",
-            f"DARWINKIT_INPUTS_DIR={inputs_dir}",
-        ],
-    )
+    env_lines = [
+        f"KOTLIN_VERSION={PINNED_KOTLIN_VERSION}",
+        f"XTOOL_WORK={work_dir}",
+        f"APPLE_TOOLCHAIN={apple_tc}",
+        f"LD64_LLD={ld64_lld}",
+        f"LLVM_HOME={llvm_home}",
+        f"KONAN_DATA_DIR={konan_data}",
+        f"IOS_MIN={args.ios_min}",
+        f"XTOOL_NATIVE_TOOL={native_tool}",
+        f"DARWINKIT_KMP_INIT_SCRIPT={init_script}",
+        f"XCODE_APP={xcode_app}",
+        f"DARWINKIT_INPUTS_DIR={inputs_dir}",
+    ]
+    if multi_target:
+        env_lines.append(f"XTOOL_KONAN_TARGETS={','.join(targets)}")
+        if iphoneos_sdkroot:
+            env_lines.append(f"IPHONEOS_SDKROOT={iphoneos_sdkroot}")
+        if iphonesim_sdkroot:
+            env_lines.append(f"IPHONESIMULATOR_SDKROOT={iphonesim_sdkroot}")
+    else:
+        env_lines.extend([
+            f"XTOOL_KONAN_TARGET={targets[0]}",
+            f"SDKROOT={primary_sdkroot}",
+            f"XTOOL_APPLE_SDKROOT={primary_sdkroot}",
+        ])
+    _append_github_file("GITHUB_ENV", env_lines)
     _append_github_file("GITHUB_PATH", [str(apple_tc / "bin"), str(llvm_home / "bin")])
-    print(f"Prepared darwinkit Kotlin {PINNED_KOTLIN_VERSION} Linux-Apple KMP for {args.target} (SDKROOT={sdkroot})")
+    print(f"Prepared darwinkit Kotlin {PINNED_KOTLIN_VERSION} Linux-Apple KMP for {','.join(targets)}")
     return 0
 
 
@@ -508,7 +575,11 @@ def main(argv: list[str] | None = None) -> int:
 
     p_kmp = sub.add_parser("prepare-ios-kmp")
     p_kmp.add_argument("--darwinkit-root", type=Path, required=True)
-    p_kmp.add_argument("--target", required=True, choices=["ios_arm64", "ios_simulator_arm64"])
+    p_kmp.add_argument(
+        "--target",
+        required=True,
+        help="Single target (ios_arm64, ios_simulator_arm64, ios_x64), comma-separated list, or all_ios",
+    )
     p_kmp.add_argument("--ios-min", default="18.5")
     p_kmp.add_argument("--image-ref", default=DEFAULT_GHCR_SDK_REF)
     p_kmp.add_argument("--dest-root", type=Path, default=DEFAULT_DEST_ROOT)

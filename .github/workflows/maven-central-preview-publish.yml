@@ -166,7 +166,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: ios-linux/darwinkit
-          ref: cfa7e602f811fa6ac20380a2e46a3b4559918b57
+          ref: 763de36e417044d7772af3b05e87e687e42c10cc
           path: .darwinkit
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
@@ -265,7 +265,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: ios-linux/darwinkit
-          ref: cfa7e602f811fa6ac20380a2e46a3b4559918b57
+          ref: 763de36e417044d7772af3b05e87e687e42c10cc
           path: .darwinkit
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
@@ -291,7 +291,7 @@ jobs:
             --input install_x86sim=false \
             --input install_rcodesign=true \
             --input install_packaging_tools=false
-      - name: Pull strictly private GHCR Apple SDK and prepare Kotlin 2.4.20 Apple KMP overlay on Linux
+      - name: Pull strictly private GHCR Apple SDK and prepare Kotlin 2.4.20 multi-target Apple KMP overlay on Linux
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
@@ -300,7 +300,7 @@ jobs:
           sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/darwinkit
           /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py prepare-ios-kmp \
             --darwinkit-root .darwinkit \
-            --target ios_arm64
+            --target ios_arm64,ios_simulator_arm64
       - name: Install official Android SDK platform
         uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
         with:
@@ -351,31 +351,6 @@ jobs:
             extra_args+=("-Prelease.tag=${GITHUB_REF_NAME}" "-Prelease.revision=${GITHUB_SHA}")
           fi
           bash scripts/ci/darwinkit-gradle-bridge.sh stageVerificationPublications \
-            --max-workers=2 --console=plain \
-            -PnativraVerification=true \
-            -PnativraVerificationTargets=all \
-            -PnativraNativeMode=release \
-            -PnativraNativePrebuiltDir=build/native-prebuilt \
-            "-Pnativra.version=$PUBLISH_VERSION" \
-            "${extra_args[@]}"
-      - name: Stage nativra-webview iosSimulatorArm64 publication (darwinkit#60 dual-target pass)
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
-        run: |
-          set -euo pipefail
-          /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py prepare-ios-kmp \
-            --darwinkit-root .darwinkit \
-            --target ios_simulator_arm64
-      - name: Publish nativra-webview iosSimulatorArm64 into local verification repo
-        run: |
-          set -euo pipefail
-          extra_args=()
-          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
-            extra_args+=("-Prelease.tag=${GITHUB_REF_NAME}" "-Prelease.revision=${GITHUB_SHA}")
-          fi
-          bash scripts/ci/darwinkit-gradle-bridge.sh \
-            :nativra-webview:publishIosSimulatorArm64PublicationToNativraVerificationRepository \
             --max-workers=2 --console=plain \
             -PnativraVerification=true \
             -PnativraVerificationTargets=all \
@@ -439,7 +414,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: ios-linux/darwinkit
-          ref: cfa7e602f811fa6ac20380a2e46a3b4559918b57
+          ref: 763de36e417044d7772af3b05e87e687e42c10cc
           path: .darwinkit
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
@@ -465,7 +440,7 @@ jobs:
             --input install_x86sim=false \
             --input install_rcodesign=true \
             --input install_packaging_tools=false
-      - name: Pull strictly private GHCR Apple SDK and prepare Kotlin 2.4.20 Apple KMP overlay on Linux
+      - name: Pull strictly private GHCR Apple SDK and prepare Kotlin 2.4.20 multi-target Apple KMP overlay on Linux
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
@@ -474,7 +449,7 @@ jobs:
           sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/darwinkit
           /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py prepare-ios-kmp \
             --darwinkit-root .darwinkit \
-            --target ios_arm64
+            --target ios_arm64,ios_simulator_arm64
       - name: Install official Android SDK platform
         uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
         with:
@@ -525,31 +500,6 @@ jobs:
             extra_args+=("-Prelease.tag=${GITHUB_REF_NAME}" "-Prelease.revision=${GITHUB_SHA}")
           fi
           bash scripts/ci/darwinkit-gradle-bridge.sh stageVerificationPublications \
-            --max-workers=2 --console=plain \
-            -PnativraVerification=true \
-            -PnativraVerificationTargets=all \
-            -PnativraNativeMode=release \
-            -PnativraNativePrebuiltDir=build/native-prebuilt \
-            "-Pnativra.version=$PUBLISH_VERSION" \
-            "${extra_args[@]}"
-      - name: Stage nativra-webview iosSimulatorArm64 publication (darwinkit#60 dual-target pass)
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
-        run: |
-          set -euo pipefail
-          /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py prepare-ios-kmp \
-            --darwinkit-root .darwinkit \
-            --target ios_simulator_arm64
-      - name: Publish nativra-webview iosSimulatorArm64 into local verification repo
-        run: |
-          set -euo pipefail
-          extra_args=()
-          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
-            extra_args+=("-Prelease.tag=${GITHUB_REF_NAME}" "-Prelease.revision=${GITHUB_SHA}")
-          fi
-          bash scripts/ci/darwinkit-gradle-bridge.sh \
-            :nativra-webview:publishIosSimulatorArm64PublicationToNativraVerificationRepository \
             --max-workers=2 --console=plain \
             -PnativraVerification=true \
             -PnativraVerificationTargets=all \
