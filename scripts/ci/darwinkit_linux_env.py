@@ -257,7 +257,11 @@ def cmd_prepare_ios_kmp(args: argparse.Namespace) -> int:
     primary_sdkroot, primary_swift_plat = _find_sdk(xcode_app, targets[0])
 
     runner_temp = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir()))
-    if not shutil.which("xtool") and not os.environ.get("XTOOL_BIN"):
+    if (
+        not shutil.which("xtool")
+        and not os.environ.get("XTOOL_BIN")
+        and not (runner_temp / "darwinkit-tools" / "bin" / "xtool").is_file()
+    ):
         extract_appimage(runner_temp / "darwinkit")
 
     if "ios_arm64" in targets:
@@ -381,7 +385,12 @@ def cmd_prepare_ios_kmp(args: argparse.Namespace) -> int:
 def cmd_prepare_x86sim(args: argparse.Namespace) -> int:
     require_ghcr_token("x86sim")
     runner_temp = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir()))
-    x86sim = os.environ.get("X86SIM_BIN") or shutil.which("x86sim")
+    staged_x86sim = runner_temp / "darwinkit-tools" / "bin" / "x86sim"
+    x86sim = (
+        os.environ.get("X86SIM_BIN")
+        or shutil.which("x86sim")
+        or (str(staged_x86sim) if staged_x86sim.is_file() else None)
+    )
     if not x86sim or not Path(x86sim).exists():
         bin_dir = extract_appimage(runner_temp / "darwinkit")
         x86sim = str(bin_dir / "x86sim")
