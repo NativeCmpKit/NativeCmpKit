@@ -80,6 +80,7 @@ def gradle(*arguments, env=None):
                 "-Porg.gradle.java.installations.auto-download=false",
                 "-Pkotlin.compiler.execution.strategy=in-process",
                 "-Pkotlin.native.disableCompilerDaemon=true",
+                "-Pkotlin.disableSwiftPMImport=true",
                 f"-Pkotlin.native.home={Path(xtool_work) / 'kn'}",
             ]
             merged_env = dict(os.environ if env is None else env)
