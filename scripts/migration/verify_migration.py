@@ -40,6 +40,7 @@ VERIFICATION_WORKFLOWS = DEPENDENCY_WORKFLOWS | {
     ".github/workflows/phase2a-verify.yml",
     ".github/workflows/maven-central-preview-publish.yml",
     ".github/workflows/darwinkit-macos-jni-verify.yml",
+    ".github/workflows/mirror-private-ghcr-sdk.yml",
 }
 REMOTE_ACTION = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*@[0-9a-f]{40}")
 WORKFLOW_USES_KEY = re.compile(r"""(?<![\w-])(?:uses|'uses'|"uses")[ \t]*:""")

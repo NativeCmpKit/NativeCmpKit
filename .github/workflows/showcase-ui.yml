@@ -448,6 +448,7 @@ jobs:
       - name: Pull strictly private GHCR Apple SDK, prepare Kotlin 2.4.20 overlay and x86sim
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail

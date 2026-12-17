@@ -164,6 +164,7 @@ jobs:
       - name: Pull strictly private GHCR Apple SDK and prepare Kotlin 2.4.20 ios_simulator_arm64 overlay & x86sim
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
         run: |
           set -euo pipefail
           /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py prepare-ios-kmp \

@@ -77,6 +77,7 @@ jobs:
         if: startsWith(inputs.lane, 'macos-') || inputs.lane == 'macos15-pre26-ios'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
         run: |
           set -euo pipefail
           sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/darwinkit /mnt/x86sim /mnt/x86sim/data /mnt/x86sim/cache /mnt/x86sim/data/applesim

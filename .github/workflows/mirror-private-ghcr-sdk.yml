@@ -1,0 +1,103 @@
+name: Mirror private GHCR Apple SDK to Nativra
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_image:
+        description: Source private GHCR image reference
+        required: true
+        type: string
+        default: ghcr.io/nativecmpkit/darwinkit-apple-sdk:xcode-26
+      dest_image:
+        description: Destination private GHCR image reference under Nativra
+        required: true
+        type: string
+        default: ghcr.io/nativra/darwinkit-apple-sdk:xcode-26
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nativra-mirror-private-ghcr-sdk
+  cancel-in-progress: false
+
+jobs:
+  mirror-and-verify-private:
+    if: github.repository == 'Nativra/Nativra'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install skopeo for OCI-native GHCR mirroring
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends skopeo jq
+          skopeo --version
+      - name: Mirror Apple SDK OCI image to ghcr.io/nativra (strictly private)
+        shell: bash
+        env:
+          GHCR_MIRROR_PAT: ${{ secrets.GHCR_MIRROR_PAT }}
+          SOURCE_IMAGE: ${{ inputs.source_image }}
+          DEST_IMAGE: ${{ inputs.dest_image }}
+        run: |
+          set +x
+          set -euo pipefail
+          if [[ -z "${GHCR_MIRROR_PAT:-}" ]]; then
+            echo "::error::Missing GHCR_MIRROR_PAT repository secret (requires read:packages on NativeCmpKit and write:packages + read:packages on Nativra)."
+            exit 1
+          fi
+          case "$DEST_IMAGE" in
+            ghcr.io/nativra/*) ;;
+            *)
+              echo "::error::Destination image must be under ghcr.io/nativra/: $DEST_IMAGE"
+              exit 1
+              ;;
+          esac
+          auth_file="$(mktemp)"
+          trap 'rm -f "$auth_file"' EXIT
+          chmod 600 "$auth_file"
+          printf '%s' "$GHCR_MIRROR_PAT" | skopeo login ghcr.io --authfile "$auth_file" --username "$GITHUB_ACTOR" --password-stdin
+          skopeo copy --all \
+            --authfile "$auth_file" \
+            "docker://${SOURCE_IMAGE}" \
+            "docker://${DEST_IMAGE}"
+          echo "Mirrored ${SOURCE_IMAGE} -> ${DEST_IMAGE}"
+      - name: Verify destination package visibility is strictly private and denies anonymous pulls
+        shell: bash
+        env:
+          GHCR_MIRROR_PAT: ${{ secrets.GHCR_MIRROR_PAT }}
+          DEST_IMAGE: ${{ inputs.dest_image }}
+        run: |
+          set +x
+          set -euo pipefail
+          pkg_and_tag="${DEST_IMAGE#ghcr.io/nativra/}"
+          pkg_name="${pkg_and_tag%%:*}"
+          pkg_tag="${pkg_and_tag#*:}"
+          pkg_json="$(curl -fsSL \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GHCR_MIRROR_PAT}" \
+            "https://api.github.com/orgs/Nativra/packages/container/${pkg_name}")"
+          visibility="$(printf '%s' "$pkg_json" | jq -r '.visibility')"
+          echo "GitHub Packages API visibility for Nativra/${pkg_name}: ${visibility}"
+          if [[ "$visibility" != "private" ]]; then
+            echo "::error::CRITICAL PRIVACY VIOLATION: package visibility is '${visibility}', expected 'private'!"
+            exit 1
+          fi
+          anon_code="$(curl -sS -o /dev/null -w '%{http_code}' \
+            -H "Accept: application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json" \
+            "https://ghcr.io/v2/nativra/${pkg_name}/manifests/${pkg_tag}")"
+          echo "Anonymous GHCR manifest pull HTTP status: ${anon_code}"
+          if [[ "$anon_code" != "401" && "$anon_code" != "403" ]]; then
+            echo "::error::CRITICAL PRIVACY VIOLATION: anonymous pull returned HTTP ${anon_code}, expected 401/403!"
+            exit 1
+          fi
+          echo "Verified: ghcr.io/nativra/${pkg_name}:${pkg_tag} is strictly private and rejects anonymous pulls."
