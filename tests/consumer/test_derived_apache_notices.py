@@ -486,19 +486,30 @@ class DerivedApacheArtifactTest(unittest.TestCase):
                 self.assertEqual([module + ":derived-apache-sources-present"],
                     [row["name"] for row in result["checks"] if not row["passed"]])
 
-    def test_owning_runner_requires_exact_same_coordinate_companion(self):
+    def test_owning_runner_requires_exact_same_coordinate_notice_archive(self):
         for module in gate.DERIVED_APACHE_SOURCE_PATHS:
             with self.subTest(module=module):
                 verifier, directory, prefix = self.complete_metadata_fixture(module)
                 self.assertTrue(verifier.run()["success"])
+                # Removing -notices.zip alone still passes because -sources.jar carries notices.
                 companion = directory / (prefix + "-notices.zip")
                 companion.rename(directory / ("foreign-coordinate-" + self.VERSION + "-notices.zip"))
+                self.assertTrue(self.verifier(module).run()["success"])
+                # Removing -sources.jar as well leaves neither notice archive on this coordinate and fails closed.
+                (directory / (prefix + "-sources.jar")).unlink()
                 result = self.verifier(module).run()
-                self.assertEqual([module + ":companion-notices-present"],
-                    [row["name"] for row in result["checks"] if not row["passed"]])
+                failed = {row["name"] for row in result["checks"] if not row["passed"]}
+                self.assertIn(module + ":derived-apache-sources-present", failed)
+                self.assertIn(module + ":notice-archive-present", failed)
 
     def test_unrelated_core_source_archives_do_not_gain_nav_ui_source_rules(self):
-        result = self.inspect("nativecmpkit-core", "metadata", "sources", {"fixture.kt": b"// unchanged unrelated policy\n"})
+        verifier = self.verifier("nativecmpkit-core")
+        result = self.inspect(
+            "nativecmpkit-core",
+            "metadata",
+            "sources",
+            {**self.notices(verifier, "nativecmpkit-core"), "fixture.kt": b"// unchanged unrelated policy\n"},
+        )
         self.assert_passes(result)
         self.assertEqual([], [row for row in result.checks if ":derived-apache-" in row["name"]])
 

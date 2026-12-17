@@ -399,6 +399,23 @@ def _build_environment(*, allow_darwinkit_cross: bool = False, target_platform: 
     return env
 
 
+def _strip_release_binary(binary: Path, platform: str, *, env: dict[str, str]) -> None:
+    """Defense-in-depth debug symbol stripping while preserving exported JNI symbols."""
+    path_env = env.get("PATH")
+    if platform.startswith("linux-"):
+        tool = shutil.which("strip", path=path_env) or shutil.which("llvm-strip", path=path_env)
+        if tool:
+            subprocess.run([tool, "--strip-unneeded", str(binary)], env=env, check=True)
+    elif platform.startswith("macos-"):
+        tool = (
+            shutil.which("llvm-strip", path=path_env)
+            or shutil.which("llvm-strip-18", path=path_env)
+            or (shutil.which("strip", path=path_env) if host_platform.system().lower() == "darwin" else None)
+        )
+        if tool:
+            subprocess.run([tool, "-x", str(binary)], env=env, check=True)
+
+
 def build(root: Path, module: str, platform: str, destination: Path, cargo_target: Path, version: str, *,
           allow_darwinkit_cross: bool = False) -> dict:
     _safe_output(root, module, destination)
@@ -424,6 +441,7 @@ def build(root: Path, module: str, platform: str, destination: Path, cargo_targe
     subprocess.run([*prefix, "cargo", "build", "--locked", "--release", "--target", target,
                     "--target-dir", str(cargo_target)], cwd=root / module / "native", env=env, check=True)
     binary = cargo_target / target / "release" / native_filename(module, platform)
+    _strip_release_binary(binary, platform, env=env)
     validate_binary(binary, platform)
     if expected_source_files(root, module) != sources or git_provenance(root, module) != (revision, dirty):
         raise ValueError("Native build inputs/revision changed during compilation; rebuild stable inputs")

@@ -94,3 +94,12 @@ mavenPublishing {
 
 configureIndependentPublicationCoordinates()
 configurePublicationNotices()
+
+// Library JS KLIBs must not bundle duplicate 3.3 MiB copies of skiko.wasm/skiko.mjs
+// from org.jetbrains.compose's web runtime unpacker; consuming web apps supply Skiko once.
+// jsTestProcessResources is intentionally untouched so jsBrowserTest keeps its Skiko runtime.
+tasks.matching { it.name == "jsProcessResources" }.configureEach {
+    if (this is org.gradle.api.tasks.AbstractCopyTask) {
+        exclude("**/skiko.wasm", "**/skiko.mjs", "**/skikod8.mjs", "**/skiko.js", "**/skiko.wasm.map")
+    }
+}

@@ -401,7 +401,11 @@ class ArtifactVerifier:
         }
         for path in sorted((self.root / "licenses").rglob("*")):
             if path.is_file():
-                self.expected_notices[path.relative_to(self.root).as_posix()] = path.read_bytes()
+                relative = path.relative_to(self.root).as_posix()
+                # Historical research/correspondence JSON archives stay in Git; never bloat published JARs.
+                if relative.startswith("licenses/native-dependency-supplements/"):
+                    continue
+                self.expected_notices[relative] = path.read_bytes()
         # Snapshot owning source bytes once with notices, not once per archive.
         self.expected_derived_apache_sources = {
             module: {entry: (self.root / source).read_bytes() for entry, source
@@ -693,14 +697,17 @@ class ArtifactVerifier:
                         with zipfile.ZipFile(BytesIO(archive.read("classes.jar"))) as classes:
                             legacy.extend(legacy_archive_entries(classes, archive_names(classes)))
                 self.check(label + ":no-legacy-namespace", not legacy, json.dumps(legacy))
-                derived_sources = module in DERIVED_APACHE_SOURCE_PATHS and path.name == f"{coordinate}-{self.version}-sources.jar"
+                is_sources = path.name == f"{coordinate}-{self.version}-sources.jar"
+                derived_sources = module in DERIVED_APACHE_SOURCE_PATHS and is_sources
                 if companion:
                     self.notices(archive, names, label)
                     if module in NATIVE_MODULES:
                         self.native_notices(archive, names, NATIVE_MODULES[module], label)
-                elif primary or derived_sources:
+                elif primary or is_sources:
                     retained_module = "nativecmpkit-" + module.removeprefix("nativecmpkit-")
                     self.notices(archive, names, label, NOTICE_PREFIX + retained_module + "/")
+                    if target == "desktop" and primary and module in NATIVE_MODULES:
+                        self.native_notices(archive, names, NATIVE_MODULES[module], label)
                 if derived_sources:
                     self.derived_apache_sources(archive, names, module, target, label)
                 # KLIBs are not mutated to insert legal text; the verified same-coordinate ZIP accompanies them.
@@ -871,15 +878,64 @@ class ArtifactVerifier:
                 metadata = self.file(directory, prefix + ".module", coordinate + ":module-present")
                 if metadata:
                     self.metadata(metadata, coordinate, module, target)
+                sources_path = directory / (prefix + "-sources.jar")
+                companion_path = directory / (prefix + "-notices.zip")
                 if module in DERIVED_APACHE_SOURCE_PATHS:
                     sources = self.file(directory, prefix + "-sources.jar", coordinate + ":derived-apache-sources-present")
                     if sources:
                         self.archive(sources, coordinate, module, target)
-                notices = self.file(directory, prefix + "-notices.zip", coordinate + ":companion-notices-present")
-                if notices:
-                    self.archive(notices, coordinate, module, target, companion=True)
+                elif sources_path.is_file():
+                    self.record(sources_path)
+                    self.archive(sources_path, coordinate, module, target)
+                if companion_path.is_file():
+                    self.record(companion_path)
+                    self.archive(companion_path, coordinate, module, target, companion=True)
+                self.check(
+                    coordinate + ":notice-archive-present",
+                    sources_path.is_file() or companion_path.is_file(),
+                    "Same-coordinate -sources.jar (with embedded notices) or -notices.zip must accompany every publication",
+                )
+                javadoc = directory / (prefix + "-javadoc.jar")
+                if javadoc.is_file():
+                    self.record(javadoc)
         duplicates = {name: sorted(owners) for name, owners in self.class_owners.items() if len(owners) > 1}
         self.check("desktop-no-duplicate-classes", not duplicates, json.dumps(duplicates, sort_keys=True))
+        base_files = [
+            item for item in self.files.values()
+            if not item["path"].endswith((".asc", ".md5", ".sha1", ".sha256", ".sha512"))
+        ]
+        by_category: dict[str, dict[str, int]] = {}
+        for item in base_files:
+            name = item["path"].rsplit("/", 1)[-1]
+            if name.endswith("-javadoc.jar"):
+                cat = "javadoc.jar"
+            elif name.endswith("-sources.jar"):
+                cat = "sources.jar"
+            elif name.endswith("-notices.zip"):
+                cat = "notices.zip"
+            elif name.endswith(".klib"):
+                cat = ".klib"
+            elif name.endswith(".aar"):
+                cat = ".aar"
+            elif name.endswith(".jar"):
+                cat = ".jar"
+            elif name.endswith(".pom"):
+                cat = ".pom"
+            elif name.endswith(".module"):
+                cat = ".module"
+            else:
+                cat = "other"
+            bucket = by_category.setdefault(cat, {"files": 0, "bytes": 0})
+            bucket["files"] += 1
+            bucket["bytes"] += int(item["bytes"])
+        total_base_bytes = sum(int(item["bytes"]) for item in base_files)
+        bundle_metrics = {
+            "base_artifact_files": len(base_files),
+            "estimated_central_upload_files": len(base_files) * 4,
+            "total_base_bytes": total_base_bytes,
+            "total_base_mib": round(total_base_bytes / (1024 * 1024), 2),
+            "by_category": by_category,
+        }
         return {
             "schema_version": 1,
             "observed_utc": datetime.now(timezone.utc).isoformat(),
@@ -893,6 +949,7 @@ class ArtifactVerifier:
             "success": bool(self.checks) and all(check["passed"] for check in self.checks),
             "release_readiness_certified": False,
             "check_count": len(self.checks), "failed_check_count": sum(not check["passed"] for check in self.checks),
+            "bundle_metrics": bundle_metrics,
             "checks": self.checks, "artifact_files": sorted(self.files.values(), key=lambda item: item["path"]),
             "native_provenance_observed": self.native_receipts,
         }

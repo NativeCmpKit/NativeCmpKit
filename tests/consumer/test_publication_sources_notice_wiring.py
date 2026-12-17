@@ -22,26 +22,23 @@ class PublicationSourcesNoticeWiringTest(unittest.TestCase):
         source = self.source()
         self.assertRegex(source, r"(?m)^import org\.gradle\.jvm\.tasks\.Jar\s*$")
         self.assertNotRegex(source, r"(?m)^import org\.gradle\.api\.tasks\.bundling\.Jar\s*$")
-        self.assertRegex(source, r"(?m)^\s*tasks\.withType<Jar>\(\)\.configureEach\s*"
-            r'\{\s*from\(prepareEmbedded\)\s+'
-            r'if\s*\(name\.endsWith\("JavadocJar",\s*ignoreCase\s*=\s*true\)\)\s+'
-            r'from\(root\.file\("README\.md"\)\)\s*\}\s*$')
+        compact = re.sub(r"\s+", "", source)
+        self.assertIn('tasks.withType<Jar>().configureEach{if(name.endsWith("JavadocJar",ignoreCase=true)||archiveClassifier.orNull=="javadoc"){from(prepareJavadocStub)}else{from(prepareEmbedded)', compact)
+        self.assertIn('if(isNative&&name=="desktopJar"){from(nativeNotices)}', compact)
 
-    def test_complete_notice_layouts_and_compiler_archive_boundary_are_retained(self):
+    def test_slim_notice_layouts_exclude_research_supplements_and_retain_aar_boundary(self):
         source = self.source()
         compact = re.sub(r"\s+", "", source)
         self.assertIn('valrootNotices=listOf("LICENSE","NOTICE","THIRD_PARTY_NOTICES.md").map(root::file)', compact)
-        for prefix in ("META-INF/nativecmpkit", "META-INF/nativecmpkit/$moduleName"):
-            self.assertIn('from(rootNotices){into("' + prefix + '")}', compact)
-            self.assertIn('from(root.dir("licenses")){into("' + prefix + '/licenses")}', compact)
-        self.assertIn('from(prepareCanonical)', compact)
+        self.assertIn('from(rootNotices){into("META-INF/nativecmpkit/$moduleName")}', compact)
+        self.assertIn('exclude("native-dependency-supplements/**")', compact)
+        self.assertIn('into("META-INF/nativecmpkit/$moduleName/licenses")', compact)
         self.assertIn('tasks.withType<Zip>().matching{it.name.endsWith("Aar")}'
             '.configureEach{from(prepareEmbedded)}', compact)
+        self.assertNotIn('archiveClassifier.set("notices")', compact)
         self.assertCountEqual(["Jar", "Zip", "PublishToMavenRepository"],
             re.findall(r"tasks\.withType<([^>]+)>\(\)", source))
-        self.assertEqual(3, compact.count("duplicatesStrategy=DuplicatesStrategy.FAIL"))
-        self.assertIn("isPreserveFileTimestamps=false", compact)
-        self.assertIn("isReproducibleFileOrder=true", compact)
+        self.assertEqual(1, compact.count("duplicatesStrategy=DuplicatesStrategy.FAIL"))
 
 
 if __name__ == "__main__":
