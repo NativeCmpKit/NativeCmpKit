@@ -19,16 +19,16 @@ from ios_ui_application import (
 )
 
 
-MODULES = ("nativecmpkit-webview", "nativecmpkit-ui", "nativecmpkit-file-picker", "nativecmpkit-share", "nativecmpkit-camera-picker")
+MODULES = ("nativra-webview", "nativra-ui", "nativra-file-picker", "nativra-share", "nativra-camera-picker")
 HOSTS = ("native-webview-application", "native-ui-application", "native-picker-application", "native-share-application", "native-camera-application")
 OWNED_ROOT = Path("build/ci-verification")
 MAX_BYTES = 4 * 1024 * 1024
 TOKEN = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,90}\Z")
 FRAME = re.compile(r"\b([A-Za-z0-9_]+\.(?:kt|java)):(\d{1,5})\b")
-RESTORE_PHASE = re.compile(r"\bNATIVECMPKIT_WK_RESTORE:(?:(?:url|html|navigator|redirect|null):(?:initial|saved|remount)|wire:counters)\b")
+RESTORE_PHASE = re.compile(r"\bNATIVRA_WK_RESTORE:(?:(?:url|html|navigator|redirect|null):(?:initial|saved|remount)|wire:counters)\b")
 RESTORE_STAGES = ("url", "html-recovery", "navigator", "redirect", "final", "null-recovery")
 IPAD_ROTATION_PHASE = re.compile(
-    r"\bNATIVECMPKIT_IPAD_ROTATION:(" + "|".join(map(re.escape, IPAD_ROTATION_PHASES)) + r")(?![A-Za-z0-9_-])"
+    r"\bNATIVRA_IPAD_ROTATION:(" + "|".join(map(re.escape, IPAD_ROTATION_PHASES)) + r")(?![A-Za-z0-9_-])"
 )
 IPAD_ROTATION_FAILURE = re.compile(
     IPAD_ROTATION_PHASE.pattern + r" kind=(assertion|argument|state|other) readback="
@@ -36,10 +36,10 @@ IPAD_ROTATION_FAILURE = re.compile(
     r"orientation-unsettled|window-bounds-unsettled|parent-bounds-unsettled|ready)(?: code=(-?[0-9]{1,10}))?(?=\s|$)"
 )
 DEFAULT_ACTION_SHEET_PHASE = re.compile(
-    r"\bNATIVECMPKIT_DEFAULT_ACTION_SHEET:(" + "|".join(map(re.escape, (*DEFAULT_ACTION_SHEET_PHASES, "ipad-anchor"))) +
+    r"\bNATIVRA_DEFAULT_ACTION_SHEET:(" + "|".join(map(re.escape, (*DEFAULT_ACTION_SHEET_PHASES, "ipad-anchor"))) +
     r")(?![A-Za-z0-9_-])"
 )
-ANDROID_RESTORE_TITLE = re.compile(r"\bNATIVECMPKIT_ANDROID_RESTORE_TITLE:(blank-dom|different-dom|evaluation-failed)\b")
+ANDROID_RESTORE_TITLE = re.compile(r"\bNATIVRA_ANDROID_RESTORE_TITLE:(blank-dom|different-dom|evaluation-failed)\b")
 ANDROID_REMOTE_IO_FAILURE_MARKERS = {
     "held-open-admission": "genuine HTTP held pending-open admission",
     "awaiting-terminal-cleanup": "cancellation socket/native producer terminal",
@@ -233,15 +233,15 @@ def failure_rows(module, path, expected_digest=None):
         if failed is not None and TOKEN.fullmatch(name):
             failure_text = failed.get("message", "") + "\n" + (failed.text or "")
             diagnostics = {}
-            if module == "nativecmpkit-io":
+            if module == "nativra-io":
                 diagnostics["android_remote_io_failure_categories"] = [
                     key for key, marker in ANDROID_REMOTE_IO_FAILURE_MARKERS.items() if marker in failure_text
                 ]
-            if module == "nativecmpkit-camera-picker" and name == DISPOSAL_METHOD:
+            if module == "nativra-camera-picker" and name == DISPOSAL_METHOD:
                 diagnostics["camera_disposal_failure_categories"] = [
                     key for key, marker in CAMERA_DISPOSAL_FAILURE_MARKERS.items() if marker in failure_text
                 ]
-            if module == "nativecmpkit-ui" and name == POPOVER_GEOMETRY_METHODS[1]:
+            if module == "nativra-ui" and name == POPOVER_GEOMETRY_METHODS[1]:
                 diagnostics["ipad_rotation_phases"] = list(dict.fromkeys(IPAD_ROTATION_PHASE.findall(failure_text)))[:2]
                 diagnostics["ipad_geometry_request_refused"] = "Owned public OS geometry request failed:" in failure_text
                 details = IPAD_ROTATION_FAILURE.search(failure_text)
@@ -251,7 +251,7 @@ def failure_rows(module, path, expected_digest=None):
                     if readback == "refused" and code is not None:
                         diagnostics["ipad_geometry_request_refused"] = True
                         diagnostics["ipad_rotation_failure"]["code"] = int(code)
-            if module == "nativecmpkit-ui" and name == IOS_DEFAULT_ACTION_SHEET_METHOD:
+            if module == "nativra-ui" and name == IOS_DEFAULT_ACTION_SHEET_METHOD:
                 diagnostics["default_action_sheet_phases"] = list(dict.fromkeys(DEFAULT_ACTION_SHEET_PHASE.findall(failure_text)))[:2]
             yield {
                 "module": module, "case": name, "status": failed.tag,
@@ -310,10 +310,10 @@ def main():
     if args.android_ownership:
         output = Path("build/ci-identity/android-ownership-diagnostics.json")
         summary = {"assembly": android_assembly_summaries(),
-                   "junit_failures": android_receipt_failures("identity-android-remote-io", "nativecmpkit-io")}
+                   "junit_failures": android_receipt_failures("identity-android-remote-io", "nativra-io")}
     elif args.android_webview:
         output = Path("build/ci-identity/android-webview-diagnostics.json")
-        summary = {"junit_failures": android_receipt_failures("identity-android-webview-device", "nativecmpkit-webview")}
+        summary = {"junit_failures": android_receipt_failures("identity-android-webview-device", "nativra-webview")}
     else:
         output = Path("build/ci-identity/uikit-diagnostics.json")
         failures = []

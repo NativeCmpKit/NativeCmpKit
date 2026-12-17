@@ -17,13 +17,13 @@ from summarize_identity_uikit import (
 )
 import test_ios_ui_application as f
 
-BUNDLE = "io.github.apdelrahman1911.nativecmpkit.verification.ui.r" + "a" * 12 + ".t" + "b" * 32
-CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.utils.UIImageConversionTest"
+BUNDLE = "io.github.nativra.verification.ui.r" + "a" * 12 + ".t" + "b" * 32
+CLASS = "io.github.nativra.ui.utils.UIImageConversionTest"
 METHOD = "returnedImageOwnsItsPixelsAfterTemporaryArraysAndContextsAreCollected"
 
 
 def marker(phase, iteration=None, main=True):
-    return "NATIVECMPKIT_UIKIT_IMAGE_LIFETIME phase=" + phase + (" iteration=" + str(iteration) if iteration is not None else "") + " mainThread=" + str(main).lower()
+    return "NATIVRA_UIKIT_IMAGE_LIFETIME phase=" + phase + (" iteration=" + str(iteration) if iteration is not None else "") + " mainThread=" + str(main).lower()
 
 
 def markers():
@@ -43,14 +43,14 @@ def begun():
 class AssemblyDiagnosticsTests(unittest.TestCase):
     def test_ipad_rotation_retains_only_known_phases_from_its_failure(self):
         raw = b"""<testsuite><testcase name="nativeOSRotationRefreshesOwnedAnchorsAndRestoresTheOriginalOrientation[iosSimulatorArm64]">
-          <failure message="NATIVECMPKIT_IPAD_ROTATION:landscape-request">
+          <failure message="NATIVRA_IPAD_ROTATION:landscape-request">
             private diagnostic Owned public OS geometry request failed: code=42
-            NATIVECMPKIT_IPAD_ROTATION:landscape-anchor-foreign
-          </failure></testcase><testcase name="foreign"><failure message="NATIVECMPKIT_IPAD_ROTATION:cleanup"/></testcase></testsuite>"""
+            NATIVRA_IPAD_ROTATION:landscape-anchor-foreign
+          </failure></testcase><testcase name="foreign"><failure message="NATIVRA_IPAD_ROTATION:cleanup"/></testcase></testsuite>"""
         with tempfile.TemporaryDirectory() as output:
             path = Path(output) / "TEST-fixture.xml"
             path.write_bytes(raw)
-            rotation, foreign = failure_rows("nativecmpkit-ui", path, hashlib.sha256(raw).hexdigest())
+            rotation, foreign = failure_rows("nativra-ui", path, hashlib.sha256(raw).hexdigest())
             self.assertEqual(["landscape-request"], rotation["ipad_rotation_phases"])
             self.assertTrue(rotation["ipad_geometry_request_refused"])
             self.assertNotIn("ipad_rotation_phases", foreign)
@@ -61,10 +61,10 @@ class AssemblyDiagnosticsTests(unittest.TestCase):
             path = Path(output) / "TEST-fixture.xml"
             for observed, detail in (("orientation-unsettled", {}), ("refused code=101", {"code": 101})):
                 raw = ("<testsuite><testcase name='nativeOSRotationRefreshesOwnedAnchorsAndRestoresTheOriginalOrientation'>"
-                       "<failure message='NATIVECMPKIT_IPAD_ROTATION:landscape-request kind=state readback="
+                       "<failure message='NATIVRA_IPAD_ROTATION:landscape-request kind=state readback="
                        + observed + "'>unrelated details</failure></testcase></testsuite>").encode()
                 path.write_bytes(raw)
-                result, = failure_rows("nativecmpkit-ui", path, hashlib.sha256(raw).hexdigest())
+                result, = failure_rows("nativra-ui", path, hashlib.sha256(raw).hexdigest())
                 self.assertEqual({"phase": "landscape-request", "kind": "state", "readback": observed.split()[0], **detail},
                                  result["ipad_rotation_failure"])
                 self.assertNotIn("unrelated details", str(result))
@@ -76,16 +76,16 @@ class AssemblyDiagnosticsTests(unittest.TestCase):
 </failure></testcase></testsuite>"""
         with tempfile.TemporaryDirectory() as output:
             root = Path(output).resolve()
-            xml = root / "nativecmpkit-io/build/outputs/androidTest-results/connected/TEST-fixture.xml"
+            xml = root / "nativra-io/build/outputs/androidTest-results/connected/TEST-fixture.xml"
             xml.parent.mkdir(parents=True)
             xml.write_bytes(original)
             receipt = root / "build/ci-verification/identity-android-remote-io/library/receipt.json"
             receipt.parent.mkdir(parents=True)
             report = {"path": xml.relative_to(root).as_posix(), "sha256": hashlib.sha256(original).hexdigest()}
-            suite = {"task": ":nativecmpkit-io:connectedAndroidDeviceTest", "reports": [report]}
+            suite = {"task": ":nativra-io:connectedAndroidDeviceTest", "reports": [report]}
             with patch.object(Path, "cwd", return_value=root):
                 receipt.write_text(json.dumps({"modules": [suite]}))
-                rows = android_receipt_failures("identity-android-remote-io", "nativecmpkit-io")
+                rows = android_receipt_failures("identity-android-remote-io", "nativra-io")
                 self.assertEqual(1, len(rows))
                 self.assertEqual(["awaiting-terminal-cleanup", "assertion"], rows[0]["android_remote_io_failure_categories"])
                 self.assertEqual([("AndroidIoRemoteDocumentsTest.kt", "123"), ("RemoteIoDocumentsProvider.java", "105")],
@@ -94,7 +94,7 @@ class AssemblyDiagnosticsTests(unittest.TestCase):
                 report["sha256"] = "0" * 64
                 receipt.write_text(json.dumps({"modules": [suite]}))
                 with self.assertRaisesRegex(ValueError, "differs from its recorded digest"):
-                    android_receipt_failures("identity-android-remote-io", "nativecmpkit-io")
+                    android_receipt_failures("identity-android-remote-io", "nativra-io")
 
     def test_localizes_kotlin_and_java_errors_without_paths_or_messages(self):
         original = b"""> Task :compileDebugJavaWithJavac FAILED
@@ -122,7 +122,7 @@ e: file:///private/build/AndroidCameraProviderTest.kt:41:73 private Kotlin messa
 class PartialProtocolTests(unittest.TestCase):
     def test_rotation_sample_is_selected_for_the_open_case_and_preserves_only_fixed_frames(self):
         protocol = a.NativeProtocol(bundle_id=BUNDLE)
-        executable = Path("/owned/NativeCmpkitLibraryTests.app") / a.APP_EXECUTABLE
+        executable = Path("/owned/NativraLibraryTests.app") / a.APP_EXECUTABLE
         suite, method = a.IPAD_ROTATION_CASE
         for frame in (f.ACTIVE, f.frame("testSuiteStarted", name=suite), f.frame("testStarted", name=method)):
             protocol.feed(frame)
@@ -151,7 +151,7 @@ class PartialProtocolTests(unittest.TestCase):
         protocol = a.NativeProtocol(bundle_id=BUNDLE)
         for frame in (f.ACTIVE, f.frame("testSuiteStarted", name=suite), f.frame("testStarted", name=method)):
             protocol.feed(frame)
-        executable = Path("/owned/NativeCmpkitLibraryTests.app") / a.APP_EXECUTABLE
+        executable = Path("/owned/NativraLibraryTests.app") / a.APP_EXECUTABLE
         protocol.feed(a.PRE26_OWNED_PROCESS_PREFIX + "bundle=foreign.bundle pid=123")
         self.assertEqual({"status": "owned-pid-not-observed"}, a.observe_pre26_stall(protocol, executable))
         protocol.feed(f.frame("testStdOut", name=method, out=a.PRE26_OWNED_PROCESS_PREFIX + f"bundle={BUNDLE} pid=123"))
@@ -224,7 +224,7 @@ class PartialProtocolTests(unittest.TestCase):
         protocol.feed(f.ACTIVE)
         protocol.feed(f.frame("testSuiteStarted", name=suite))
         protocol.feed(f.frame("testStarted", name=method))
-        protocol.feed("NATIVECMPKIT_ADAPTIVE_CONTROL_HOST branch=pre26 major=18")
+        protocol.feed("NATIVRA_ADAPTIVE_CONTROL_HOST branch=pre26 major=18")
         protocol.feed(prefix + "custom-data")
         protocol.feed(prefix + "compose-enter")
         protocol.feed(f.frame("testStdOut", name=method, out=prefix + "compose-body-entered"))
@@ -440,14 +440,14 @@ class ActualPythonPipeObservationTests(unittest.TestCase):
 class ImageLifetimeSourceGuardTests(unittest.TestCase):
     def test_instrumentation_preserves_real_conversion_bytes_native_releases_and_twenty_gc_calls(self):
         root = Path(__file__).resolve().parents[2]
-        source = (root / "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/UIImageConversionTest.kt").read_text()
+        source = (root / "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/utils/UIImageConversionTest.kt").read_text()
         body = source.split("@Test fun " + METHOD + "() = runNativeUiTest {", 1)[1].split("private fun compareVectorWithCompose", 1)[0]
         for statement in ["val bridge = CountingBridge()", "bridge.assertBalanced()", "val expected = image.drawRgba()",
                           "repeat(20)", "GC.collect()", "assertEquals(257uL, CGImageGetWidth(other.CGImage))",
                           "assertContentEquals(expected, image.drawRgba())"]: self.assertIn(statement, body)
         self.assertEqual(1, body.count("GC.collect()"))
         for phase in ["retained-ready", "before-conversion", "before-gc", "after-gc", "before-verify", "verified"]:
-            self.assertIn("NATIVECMPKIT_UIKIT_IMAGE_LIFETIME phase=" + phase, body)
+            self.assertIn("NATIVRA_UIKIT_IMAGE_LIFETIME phase=" + phase, body)
         self.assertEqual(6, body.count("mainThread=${NSThread.isMainThread}"))
         self.assertLess(body.index("phase=before-gc"), body.index("GC.collect()"))
         self.assertLess(body.index("GC.collect()"), body.index("phase=after-gc"))

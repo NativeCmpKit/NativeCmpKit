@@ -1,6 +1,6 @@
 # Android foreground location prerequisites — 2026-10-30
 
-Issue [#25/PERM-021](https://github.com/Apdelrahman1911/nativeCmpkit/issues/25)
+Issue [#25/PERM-021](https://github.com/Apdelrahman1911/nativra/issues/25)
 is now **verified and closed** after all original criteria were reviewed against
 actual results. This is an owning contract repair, not a new geo architecture or
 permission-prompt feature. The older observations below describe their own dates.

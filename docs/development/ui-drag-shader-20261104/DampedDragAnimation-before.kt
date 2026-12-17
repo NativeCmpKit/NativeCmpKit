@@ -13,14 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  *
- * Adapted from AndroidLiquidGlass for Calf and NativeCmpKit.
+ * Adapted from AndroidLiquidGlass for Calf and Nativra.
  * Comparison snapshot (not a claim of the originally copied revision):
  * https://github.com/Kyant0/AndroidLiquidGlass/blob/65ab177e90e5c1d8c62e70cf7755841982da65f6/app/src/commonMain/kotlin/com/kyant/backdrop/catalog/utils/DampedDragAnimation.kt
  * The exact originally copied revision is unknown; retained license text:
  * licenses/android-liquid-glass-Apache-2.0.txt.
  * Calf introduction/relocation: licenses/derived-apache-introduction-history.json.
  */
-// Modified for nativeCmpkit (2026-10-24): correctness, lifecycle, testing and build hardening.
+// Modified for nativra (2026-10-24): correctness, lifecycle, testing and build hardening.
 package com.mohamedrejeb.calf.ui.utils
 
 import androidx.compose.animation.core.Animatable

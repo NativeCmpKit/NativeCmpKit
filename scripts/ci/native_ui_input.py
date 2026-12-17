@@ -36,15 +36,15 @@ ROTATION_CASE = "nativeOSRotationRefreshesOwnedAnchorsAndRestoresTheOriginalOrie
 ROTATION_OPERATION = "device-orientation"
 ROTATION_ORIENTATIONS = ("landscape-right", "portrait")
 SOURCE = "scripts/ci/native_ui_input.py"
-SWIFT = "tests/native-ui-input/NativeCmpKitInputTests.swift"
-PROJECT = "tests/native-ui-input/NativeCmpKitInput.xcodeproj/project.pbxproj"
-SCHEME = "tests/native-ui-input/NativeCmpKitInput.xcodeproj/xcshareddata/xcschemes/NativeCmpKitInput.xcscheme"
-NATIVE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeXcuiInput.kt"
+SWIFT = "tests/native-ui-input/NativraInputTests.swift"
+PROJECT = "tests/native-ui-input/NativraInput.xcodeproj/project.pbxproj"
+SCHEME = "tests/native-ui-input/NativraInput.xcodeproj/xcshareddata/xcschemes/NativraInput.xcscheme"
+NATIVE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeXcuiInput.kt"
 MAX_BYTES = 8192
 MAX_OPERATIONS = 96
 TOKEN = re.compile(r"[0-9a-f]{32}\Z")
 UUID = re.compile(r"[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\Z")
-BUNDLE = re.compile(r"io\.github\.apdelrahman1911\.nativecmpkit\.verification\.ui\.r[0-9a-f]{12}\.t[0-9a-f]{32}\Z")
+BUNDLE = re.compile(r"io\.github\.nativra\.verification\.ui\.r[0-9a-f]{12}\.t[0-9a-f]{32}\Z")
 HASH = re.compile(r"[0-9a-f]{64}\Z")
 CLEANUP = ("owned_xcode_process_stopped", "owned_server_stopped",
            "owned_runner_absent", "owned_private_workspace_removed")
@@ -153,7 +153,7 @@ def prepare_xctestrun(document: dict, endpoint: str, token: str, bundle_id: str,
     if type(targets) is not list or len(targets) != 1 or type(targets[0]) is not dict:
         raise ValueError("One owned XCTest target required")
     target = targets[0]
-    if target.get("IsUITestBundle") is not True or target.get("BlueprintName") != "NativeCmpKitInputTests":
+    if target.get("IsUITestBundle") is not True or target.get("BlueprintName") != "NativraInputTests":
         raise ValueError("Only the independent native-input UI target is allowed")
     # Scheme test-action variables use EnvironmentVariables. Preserve Xcode's
     # separate TestingEnvironmentVariables (DYLD paths/placeholders) unchanged.
@@ -163,7 +163,7 @@ def prepare_xctestrun(document: dict, endpoint: str, token: str, bundle_id: str,
     if any(type(values) is not dict or any(type(key) is not str or type(value) is not str
             for key, value in values.items()) for values in (environment, testing)):
         raise ValueError("Ordinary string XCTest environment required")
-    if any(key.startswith("NATIVECMPKIT_INPUT_") for values in (environment, testing) for key in values):
+    if any(key.startswith("NATIVRA_INPUT_") for values in (environment, testing) for key in values):
         raise ValueError("Do not replace preexisting native input credentials")
     # The library app is already installed/launched by its original controller.
     # No app-under-test path may ask Xcode to replace/relaunch it implicitly.
@@ -171,19 +171,19 @@ def prepare_xctestrun(document: dict, endpoint: str, token: str, bundle_id: str,
         raise ValueError("XCTest must not own or launch a second target application")
     target["EnvironmentVariables"] = {
         **environment,
-        "NATIVECMPKIT_INPUT_URL": endpoint,
-        "NATIVECMPKIT_INPUT_AUTH": auth,
-        "NATIVECMPKIT_INPUT_SESSION": token,
-        "NATIVECMPKIT_INPUT_BUNDLE": bundle_id,
+        "NATIVRA_INPUT_URL": endpoint,
+        "NATIVRA_INPUT_AUTH": auth,
+        "NATIVRA_INPUT_SESSION": token,
+        "NATIVRA_INPUT_BUNDLE": bundle_id,
     }
-    target["OnlyTestIdentifiers"] = ["NativeCmpKitInputTests/testDeliverOnlyOwnedLibraryNativeInput"]
+    target["OnlyTestIdentifiers"] = ["NativraInputTests/testDeliverOnlyOwnedLibraryNativeInput"]
     return document
 
 
 def owned_runner_id(bundle_id: str, token: str) -> bool:
     """Only exact product-derived runner IDs, never a generic/foreign runner."""
     return type(token) is str and bool(TOKEN.fullmatch(token)) and type(bundle_id) is str and bundle_id in {
-        "io.github.apdelrahman1911.nativecmpkit.verification.input." + token + suffix
+        "io.github.nativra.verification.input." + token + suffix
         for suffix in (".xctrunner", "-Runner")
     }
 
@@ -223,7 +223,7 @@ def foreground_refusal_observations(raw: bytes, auth: str, session_token: str) -
         if auth in line or session_token in line:
             continue
         match = re.fullmatch(
-            r"NATIVECMPKIT_XCTEST_FOREGROUND_REFUSAL sequence=([1-9][0-9]?) "
+            r"NATIVRA_XCTEST_FOREGROUND_REFUSAL sequence=([1-9][0-9]?) "
             r"initial=([0-4]) final=([0-4]) waited=(true|false) observed=(true|false)", line)
         if match and int(match[1]) <= MAX_OPERATIONS:
             result.append(dict(sequence=int(match[1]), initial_state=int(match[2]), final_state=int(match[3]),
@@ -378,7 +378,7 @@ class InputDriver:
         if (not container.is_absolute() or container.is_symlink() or not container.is_dir() or
                 container.resolve().parent != base.resolve() or not UUID.fullmatch(container.name)):
             raise ValueError("Unknown or foreign selected-app data container")
-        self.directory = container.resolve() / "Documents/NativeCmpKitInput" / self.token
+        self.directory = container.resolve() / "Documents/NativraInput" / self.token
         self.directory.mkdir(parents=True, exist_ok=False)
         self.directory_identity = (self.directory.stat().st_dev, self.directory.stat().st_ino)
         self._input_directory()
@@ -391,8 +391,8 @@ class InputDriver:
         derived = self.scratch / "derived"
         log_path = self.scratch / "xcodebuild.log"
         self.log = log_path.open("xb")
-        command = ["/usr/bin/xcodebuild", "build-for-testing", "-project", str(project_root / "NativeCmpKitInput.xcodeproj"),
-                   "-scheme", "NativeCmpKitInput", "-destination", "id=" + self.device, "-derivedDataPath", str(derived),
+        command = ["/usr/bin/xcodebuild", "build-for-testing", "-project", str(project_root / "NativraInput.xcodeproj"),
+                   "-scheme", "NativraInput", "-destination", "id=" + self.device, "-derivedDataPath", str(derived),
                    "-parallel-testing-enabled", "NO", "-jobs", "1", "CODE_SIGN_IDENTITY=-", "CODE_SIGNING_REQUIRED=NO"]
         started = time.monotonic()
         self.receipt["phase"] = "build-for-testing"
@@ -415,7 +415,7 @@ class InputDriver:
         self.xctestrun = files[0]
         self.xctestrun.write_bytes(plistlib.dumps(configuration, sort_keys=True))
         self.receipt["phase"] = "runner-identity"
-        runners = list((derived / "Build/Products").glob("*-iphonesimulator/NativeCmpKitInputTests-Runner.app"))
+        runners = list((derived / "Build/Products").glob("*-iphonesimulator/NativraInputTests-Runner.app"))
         if len(runners) != 1 or runners[0].is_symlink():
             raise ValueError("One owned UI-test runner application required")
         self.runner_app = runners[0]
@@ -441,7 +441,7 @@ class InputDriver:
         self._await_runner_readiness()
         self.receipt["phase"] = "native-input"
         environment = os.environ.copy()
-        environment["SIMCTL_CHILD_NATIVECMPKIT_NATIVE_INPUT_TOKEN"] = self.token
+        environment["SIMCTL_CHILD_NATIVRA_NATIVE_INPUT_TOKEN"] = self.token
         return environment
 
     def _await_runner_readiness(self):
@@ -595,22 +595,22 @@ class InputDriver:
         for line in raw.decode("utf-8", errors="replace").splitlines():
             if len(startup) >= 24: break
             if self.auth in line or self.token in line: continue
-            match = re.fullmatch(r"NATIVECMPKIT_XCTEST_STARTUP (setup-enter|setup-configured|setup-refused|ready-enter|ready-acknowledged|finished)", line)
+            match = re.fullmatch(r"NATIVRA_XCTEST_STARTUP (setup-enter|setup-configured|setup-refused|ready-enter|ready-acknowledged|finished)", line)
             if match: startup.append({"phase": match[1]}); continue
-            match = re.fullmatch(r"NATIVECMPKIT_XCTEST_TRANSPORT domain=(NSURLErrorDomain|NSCocoaErrorDomain|NSPOSIXErrorDomain|other) code=(-?[0-9]{1,10})", line)
+            match = re.fullmatch(r"NATIVRA_XCTEST_TRANSPORT domain=(NSURLErrorDomain|NSCocoaErrorDomain|NSPOSIXErrorDomain|other) code=(-?[0-9]{1,10})", line)
             if match and -(2**31) <= int(match[2]) < 2**31:
                 startup.append({"phase": "transport", "domain": match[1], "code": int(match[2])})
         self.receipt["startup_diagnostics"] = startup
         self.receipt["swift_error_lines"] = sorted({
             int(match[1]) for match in re.finditer(
-                rb"NativeCmpKitInputTests\.swift:([1-9][0-9]{0,4}):[0-9]{1,5}: error:", raw
+                rb"NativraInputTests\.swift:([1-9][0-9]{0,4}):[0-9]{1,5}: error:", raw
             )
         })[:24]
         diagnostics = []
         for line in raw.decode("utf-8", errors="replace").splitlines():
             if len(diagnostics) >= 24: break
             if self.auth in line: continue
-            if not (re.search(r"NativeCmpKitInputTests\.swift:[0-9]+:[0-9]+: (error|warning):", line) or
+            if not (re.search(r"NativraInputTests\.swift:[0-9]+:[0-9]+: (error|warning):", line) or
                     line.startswith("xcodebuild: error:")): continue
             message = re.split(r"\b(error|warning):", line, maxsplit=1)
             if len(message) == 3:
@@ -632,7 +632,7 @@ class InputDriver:
         container = Path(app.stdout.decode("utf-8", errors="strict").strip())
         base = Path.home() / "Library/Developer/CoreSimulator/Devices" / self.device / "data/Containers/Bundle/Application"
         if (not container.is_absolute() or container.is_symlink() or not container.is_dir() or
-                container.name != "NativeCmpKitInputTests-Runner.app" or not UUID.fullmatch(container.parent.name) or
+                container.name != "NativraInputTests-Runner.app" or not UUID.fullmatch(container.parent.name) or
                 container.resolve().parent.parent != base.resolve()):
             raise ValueError("Unknown or foreign installed runner container")
         info = plistlib.loads(read_ordinary(container / "Info.plist", 256 * 1024))

@@ -3,8 +3,8 @@
 The Python clients drive an already running Android emulator or iOS Simulator
 session using the same [ui-test-actions v4.4.2](https://github.com/ui-test-actions/ui-test-actions/releases/tag/v4.4.2)
 commit as its server, `8d1fdc28f271bcc12778255d803723ab76a0c033`. Both apps use
-`io.github.apdelrahman1911.nativecmpkit.sample`. The shared Xcode scheme and
-framework are named `NativeCmpKit`.
+`io.github.nativra.sample`. The shared Xcode scheme and
+framework are named `Nativra`.
 
 Use a session configured by the runner operator for this sample build. The
 existing `build-native-libs.yml` automation profiles run standalone journeys with

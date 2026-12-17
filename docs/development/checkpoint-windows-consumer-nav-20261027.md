@@ -1,4 +1,4 @@
-# NativeCmpKit: Windows, packaged notices and navigation follow-up
+# Nativra: Windows, packaged notices and navigation follow-up
 
 Contained **single-agent** development on `development/preview-hardening`;
 `main` stays at `94d2492e99d5cbc060409d94d9f88febd06222d5`. Actions are enabled,
@@ -28,7 +28,7 @@ No author text/license is trimmed and no MkDocs warning policy is weakened.
 
 ## Full authored Windows desktop suite
 
-[Run 40568592687](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40568592687)
+[Run 40568592687](https://github.com/Apdelrahman1911/nativra/actions/runs/40568592687)
 at immutable `c9ffacde892cfecd3d2784b22dbad7731490c6fc`, attempt 1, succeeds.
 [Independent review](evidence/github-actions/40568592687/lead-independent-review.json)
 accepts **437 executed / 437 passed**, 79 fresh XML reports, zero failures/errors
@@ -52,7 +52,7 @@ for this run.** The small owning capture repair below needs new immutable CI.
 
 ## Fresh independent Core/IO packaged consumer
 
-[Run 40568564791](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40568564791)
+[Run 40568564791](https://github.com/Apdelrahman1911/nativra/actions/runs/40568564791)
 at the same immutable revision/attempt succeeds. The
 [independent review](evidence/github-actions/40568564791/lead-independent-review-with-catalog.json)
 accepts **7 / 7 actual consumer methods, two fresh XML**, four locally staged

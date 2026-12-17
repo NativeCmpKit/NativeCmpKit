@@ -8,9 +8,9 @@ import subprocess
 import time
 
 
-APP = "io.github.apdelrahman1911.nativecmpkit.consumer.wkwebview"
-PASS = "NATIVECMPKIT_PACKAGED_WKWEBVIEW_PASS"
-FAIL = "NATIVECMPKIT_PACKAGED_WKWEBVIEW_FAIL"
+APP = "io.github.nativra.consumer.wkwebview"
+PASS = "NATIVRA_PACKAGED_WKWEBVIEW_PASS"
+FAIL = "NATIVRA_PACKAGED_WKWEBVIEW_FAIL"
 
 
 def verify(simulator, output):

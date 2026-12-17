@@ -61,29 +61,29 @@ are outside this run's coverage.
 ```sh
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ANDROID_HOME=/opt/android-sdk \
   vps-build run --profile normal --label task47-icons-export -- \
-  ./gradlew :nativecmpkit-cupertino-icons:desktopTest \
-  :nativecmpkit-cupertino-icons:testAndroidHostTest :sample:common:desktopTest \
+  ./gradlew :nativra-cupertino-icons:desktopTest \
+  :nativra-cupertino-icons:testAndroidHostTest :sample:common:desktopTest \
   --max-workers=2 --no-configuration-cache
 
 PATH="/root/.cargo/bin:$PATH" JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
   ANDROID_HOME=/opt/android-sdk \
   vps-build run --profile normal --memory-gib 5 --label task47-icons-export -- \
-  ./gradlew :nativecmpkit-cupertino-icons:desktopTest \
-  :nativecmpkit-cupertino-icons:testAndroidHostTest :sample:common:desktopTest \
+  ./gradlew :nativra-cupertino-icons:desktopTest \
+  :nativra-cupertino-icons:testAndroidHostTest :sample:common:desktopTest \
   --max-workers=2 --no-configuration-cache --continue --console=plain
 
 PATH="/root/.cargo/bin:$PATH" JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
   ANDROID_HOME=/opt/android-sdk \
   vps-build run --profile normal --memory-gib 5 --label task47-icons-export -- \
-  ./gradlew :nativecmpkit-cupertino-icons:desktopTest \
-  :nativecmpkit-cupertino-icons:testAndroidHostTest :sample:common:desktopTest \
+  ./gradlew :nativra-cupertino-icons:desktopTest \
+  :nativra-cupertino-icons:testAndroidHostTest :sample:common:desktopTest \
   --max-workers=2 --no-configuration-cache --continue --console=plain --offline
 
 PATH="/root/.cargo/bin:$PATH" JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
   ANDROID_HOME=/opt/android-sdk \
   vps-build run --profile normal --memory-gib 5 --label task47-icons-export -- \
-  ./gradlew :nativecmpkit-cupertino-icons:desktopTest --rerun \
-  :nativecmpkit-cupertino-icons:testAndroidHostTest :sample:common:desktopTest \
+  ./gradlew :nativra-cupertino-icons:desktopTest --rerun \
+  :nativra-cupertino-icons:testAndroidHostTest :sample:common:desktopTest \
   --max-workers=2 --no-configuration-cache --continue --console=plain --offline
 ```
 
@@ -112,8 +112,8 @@ Gradle did not start. The same command then ran under gate receipt
 
 | Final task | Executed | Passed | Failures | Errors | Skipped |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `:nativecmpkit-cupertino-icons:desktopTest` | 6 | 6 | 0 | 0 | 0 |
-| `:nativecmpkit-cupertino-icons:testAndroidHostTest` (`NO-SOURCE`) | 0 | 0 | 0 | 0 | 0 |
+| `:nativra-cupertino-icons:desktopTest` | 6 | 6 | 0 | 0 | 0 |
+| `:nativra-cupertino-icons:testAndroidHostTest` (`NO-SOURCE`) | 0 | 0 | 0 | 0 | 0 |
 | `:sample:common:desktopTest` | 44 | 44 | 0 | 0 | 0 |
 
 The counts come from the final JUnit XML. Gradle logs and XML were

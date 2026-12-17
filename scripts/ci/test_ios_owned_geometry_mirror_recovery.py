@@ -48,7 +48,7 @@ class OwnedGeometryMirrorRecoveryControls(unittest.TestCase):
         paths |= set(json.loads(geometry.SPEC_PATH.read_bytes())["added_inputs"])
         for document in documents[1:]:
             paths |= set(document["bindings"]) | set(document["added_inputs"])
-        with tempfile.TemporaryDirectory(prefix="nativecmpkit-mirror587-") as directory:
+        with tempfile.TemporaryDirectory(prefix="nativra-mirror587-") as directory:
             root = Path(directory)
             for name in paths:
                 target = root / name; target.parent.mkdir(parents=True, exist_ok=True)

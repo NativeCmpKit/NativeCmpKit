@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 import apple_image_profile as p
 import test_apple_image_profile as fixtures
 
-NAMESPACE = "io.github.apdelrahman1911.nativecmpkit.ui.utils"
+NAMESPACE = "io.github.nativra.ui.utils"
 CONVERSION = "kfun:" + NAMESPACE + ".ImageBitmap.toUIImage(){}"
 WORKLOAD = ("kfun:" + NAMESPACE + ".UIImageMemoryDiagnosticsTest#"
             "actualLibraryConversionsRemainBoundedDuringOwnedAllocationProfile(){}")

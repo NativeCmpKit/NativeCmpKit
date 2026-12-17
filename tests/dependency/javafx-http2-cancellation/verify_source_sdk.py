@@ -38,7 +38,7 @@ WINDOWS_PREFLIGHT_HASHES = (
     "clang_cl_dll_sha256", "clang_cl_second_sha256", "msvc_deterministic_compat_sha256",
 )
 WINDOWS_PREFLIGHT_FIELDS = {*WINDOWS_PREFLIGHT_HASHES, "clang_cl_identical", "clang_version", "flags"}
-CONSUMER_VERSION = "21.0.13.1-nativecmpkit-verification.1"
+CONSUMER_VERSION = "21.0.13.1-nativra-verification.1"
 CONSUMER_MODULES = ("base", "graphics", "controls", "media", "web", "swing")
 CLASSIFIERS = {
     ("linux", "x64"): ("linux", "linux"), ("linux", "arm64"): ("linux", "linux-aarch64"),
@@ -314,7 +314,7 @@ def run_probe(sdk, classes, output, evidence_name, class_name, *options, java_op
     if platform.system() == "Linux":
         command = ["timeout", "--kill-after=5s", "120s", "xvfb-run", "-a", *command]
     if benchmark:
-        container = f"nativecmpkit-openjfx-{evidence_name}-{os.getpid()}"
+        container = f"nativra-openjfx-{evidence_name}-{os.getpid()}"
         docker = ["docker", "run", "--rm", "--pull", "never", "--name", container,
                   "--network", "none", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
                   "--read-only", "--tmpfs", "/tmp:exec,mode=1777", "--shm-size", "256m",
@@ -354,12 +354,12 @@ def verify_http2(module_path, classes, output, lock):
     with TemporaryDirectory(prefix="http2-fixture-", dir=output) as scratch:
         directory = Path(scratch)
         key, certificate, trust = (directory / name for name in ("key.pem", "cert.pem", "trust.p12"))
-        probe_password = "nativecmpkit-fixture"
+        probe_password = "nativra-fixture"
         subprocess.run(["openssl", "req", "-x509", "-nodes", "-newkey", "rsa:2048", "-sha256",
                         "-subj", "/CN=127.0.0.1", "-addext", "subjectAltName=IP:127.0.0.1", "-days", "1",
                         "-keyout", str(key), "-out", str(certificate)], check=True, timeout=30, stderr=subprocess.DEVNULL)
         subprocess.run(["keytool", "-importcert", "-noprompt", "-storetype", "PKCS12", "-storepass", probe_password,
-                        "-keystore", str(trust), "-file", str(certificate), "-alias", "nativecmpkit-loopback"],
+                        "-keystore", str(trust), "-file", str(certificate), "-alias", "nativra-loopback"],
                        check=True, timeout=30, stderr=subprocess.DEVNULL)
         environment = {**os.environ, "PYTHONPATH": os.pathsep.join(wheels), "PYTHONNOUSERSITE": "1"}
         arguments = [sys.executable, "-B", str(HERE / "http2_peer.py"), str(directory), str(certificate), str(key)]

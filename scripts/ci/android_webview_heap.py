@@ -17,9 +17,9 @@ import subprocess
 import threading
 import urllib.request
 
-PACKAGE = "io.github.apdelrahman1911.nativecmpkit.nativecmpkitwebview.test"
-MARKER = "cache/nativecmpkit-owned-webview-heap/unmounted-media.complete.json"
-DUMP = "cache/nativecmpkit-owned-webview-heap/unmounted-media.hprof"
+PACKAGE = "io.github.nativra.nativrawebview.test"
+MARKER = "cache/nativra-owned-webview-heap/unmounted-media.complete.json"
+DUMP = "cache/nativra-owned-webview-heap/unmounted-media.hprof"
 PARSER_URL = "https://repo.maven.apache.org/maven2/org/graalvm/visualvm/modules/org-graalvm-visualvm-lib-jfluid-heap/2.2/org-graalvm-visualvm-lib-jfluid-heap-2.2.jar"
 PARSER_SHA256 = "f34e6c97d3d5ff6fe5a6e206f2e6983ef8c8d23af6afd520bac9540d85a33dae"
 PARSER_BYTES = 339684
@@ -62,7 +62,7 @@ def reviewed_analysis(raw: bytes) -> dict:
     identity = re.compile(r"[A-Za-z0-9_$/.;<>\[\]-]{1,512}\Z")
     for target in value["targets"]:
         if (not isinstance(target, dict) or set(target) != {"target_class", "nearest_path", "root_reached", "weak_reference_edge", "root_kinds"} or
-                target["target_class"] not in {"android.webkit.WebView", "io.github.apdelrahman1911.nativecmpkit.ui.web.WebViewLifetimeActivity"} or
+                target["target_class"] not in {"android.webkit.WebView", "io.github.nativra.ui.web.WebViewLifetimeActivity"} or
                 type(target["root_reached"]) is not bool or type(target["weak_reference_edge"]) is not bool or
                 not isinstance(target["root_kinds"], list) or len(target["root_kinds"]) > 32 or
                 not all(isinstance(kind, str) and re.fullmatch(r"[A-Za-z _-]{1,64}", kind) for kind in target["root_kinds"]) or
@@ -81,7 +81,7 @@ class OwnedHeap:
     def __init__(self, root: Path, output: Path, home: Path, serial: str, process, name: str, read_name):
         self.root, self.output, self.home = root.resolve(), output, home
         self.serial, self.process, self.name, self.read_name = serial, process, name, read_name
-        if serial != "emulator-5588" or not re.fullmatch(r"nativecmpkit-api35-[0-9a-f]{12}", name):
+        if serial != "emulator-5588" or not re.fullmatch(r"nativra-api35-[0-9a-f]{12}", name):
             raise ValueError("Only the exact controller slot and freshly owned AVD name are permitted")
         self.stop = threading.Event()
         self.thread = None
@@ -152,7 +152,7 @@ class OwnedHeap:
 
     def start(self) -> "OwnedHeap":
         self.owned()
-        self.thread = threading.Thread(target=self.capture, name="nativecmpkit-owned-heap-monitor", daemon=False)
+        self.thread = threading.Thread(target=self.capture, name="nativra-owned-heap-monitor", daemon=False)
         self.thread.start()
         return self
 

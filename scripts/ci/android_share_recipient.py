@@ -13,7 +13,7 @@ import subprocess
 from android_geo_probe import installed_path, metadata_apk
 import library_tests as lt
 
-PACKAGE = "io.github.apdelrahman1911.nativecmpkit.verification.sharerecipient"
+PACKAGE = "io.github.nativra.verification.sharerecipient"
 FIXTURE = "tests/consumer/android-share-recipient"
 
 
@@ -113,7 +113,7 @@ class OwnedShareRecipient:
 
 class OwnedShareDocuments(OwnedShareRecipient):
     """Exact third-UID fixture; reuses byte-identity ownership, never recipient read results."""
-    PACKAGE = "io.github.apdelrahman1911.nativecmpkit.verification.sharedocuments"
+    PACKAGE = "io.github.nativra.verification.sharedocuments"
     FIXTURE = "tests/consumer/android-share-documents"
     OUTPUT = "share-documents"
 

@@ -13,23 +13,23 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.20"
 }
 
-val candidateGroup = "io.github.nativecmpkit"
-val candidateVersion = providers.gradleProperty("nativecmpkitVersion").orNull
-    ?: error("Pass the exact staged -PnativecmpkitVersion")
+val candidateGroup = "io.github.nativra"
+val candidateVersion = providers.gradleProperty("nativraVersion").orNull
+    ?: error("Pass the exact staged -PnativraVersion")
 require(Regex("[0-9]+\\.[0-9]+\\.[0-9]+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?").matches(candidateVersion)
     && !candidateVersion.endsWith("-SNAPSHOT")) {
-    "nativecmpkitVersion must be an exact non-SNAPSHOT candidate version"
+    "nativraVersion must be an exact non-SNAPSHOT candidate version"
 }
 // Fixed WebView-only scope independent of the full 23-root and Core/IO consumers.
-val candidateRoots = listOf("nativecmpkit-webview")
-val metadataMode = providers.gradleProperty("nativecmpkitMetadataMode").get()
+val candidateRoots = listOf("nativra-webview")
+val metadataMode = providers.gradleProperty("nativraMetadataMode").get()
 require(metadataMode in setOf("module", "pom"))
 val allowedCandidates = candidateRoots.flatMap { listOf(it, "$it-desktop") }.toSet()
 // The JVM plugin supplies a `java` DSL accessor; do not resolve packages through it.
-val candidateRepository = File(providers.gradleProperty("nativecmpkitRepository").get())
+val candidateRepository = File(providers.gradleProperty("nativraRepository").get())
 require(candidateRepository.isAbsolute && candidateRepository.isDirectory)
-val javafxVerification = providers.gradleProperty("nativecmpkitJavaFxVerificationRepository").isPresent
-val javafxVersion = if (javafxVerification) "21.0.13.1-nativecmpkit-verification.1" else "21.0.13"
+val javafxVerification = providers.gradleProperty("nativraJavaFxVerificationRepository").isPresent
+val javafxVersion = if (javafxVerification) "21.0.13.1-nativra-verification.1" else "21.0.13"
 
 kotlin {
     jvmToolchain(17)
@@ -101,9 +101,9 @@ fun bindCandidateArtifact(id: ModuleComponentIdentifier, resolved: File): Map<St
     val rootUrl = if (id.module == root) null else "../../$root/$candidateVersion/$root-$candidateVersion.module"
     check(component["url"] == rootUrl) { "Module metadata redirects outside the exact candidate root: $id" }
     val canonicalName = "${id.module}-$candidateVersion.${resolved.extension}"
-    // These explicit roots/target suffixes map to the retained public NativeCmpKit Gradle project names.
+    // These explicit roots/target suffixes map to the retained public Nativra Gradle project names.
     // Never accept an arbitrary filename, another group/module, sources or a URL/path alias.
-    val retainedName = "nativecmpkit-${id.module.removePrefix("nativecmpkit-")}-$candidateVersion.${resolved.extension}"
+    val retainedName = "nativra-${id.module.removePrefix("nativra-")}-$candidateVersion.${resolved.extension}"
     val variants = metadata["variants"] as? List<*> ?: error("Missing metadata variants: $id")
     check(variants.size in 1..128)
     val primaryBindings = variants.mapNotNull { entry ->
@@ -174,7 +174,7 @@ val verifyCandidateResolution = tasks.register("verifyCandidateResolution") {
         val result = mapOf("schema_version" to 2, "scope" to "PARTIAL WebView desktop Maven consumer",
             "candidate_group" to candidateGroup, "candidate_version" to candidateVersion,
             "publication_roots_requested" to candidateRoots,
-            "metadata_mode" to providers.gradleProperty("nativecmpkitMetadataMode").get(),
+            "metadata_mode" to providers.gradleProperty("nativraMetadataMode").get(),
             "candidate_variants_resolved" to candidateVariants.sorted(),
             "complete_23_root_KMP_matrix_requested" to false, "release_readiness_certified" to false,
             "resolved_artifacts" to rows)
@@ -203,7 +203,7 @@ tasks.withType<Test>().configureEach {
         "PublishedWebViewConsumerTest"
     }
     filter {
-        includeTestsMatching("io.github.apdelrahman1911.nativecmpkit.consumer.$testClass")
+        includeTestsMatching("io.github.nativra.consumer.$testClass")
         isFailOnNoMatchingTests = true
     }
     // Retain fresh, task-specific reports from the staged classpath.
@@ -234,11 +234,11 @@ tasks.withType<Test>().configureEach {
             val expectedName = binding.getValue("resolved_file_name") as String
             val staged = candidateRepository.resolve(binding.getValue("staged_file") as String)
             check(staged.isFile && artifactSha256(staged) == artifactSha256(artifact.file))
-            val suffix = root.removePrefix("nativecmpkit-")
-            systemProperty("nativecmpkit.expected.$suffix.name", expectedName)
-            systemProperty("nativecmpkit.expected.$suffix.sha256", artifactSha256(staged))
+            val suffix = root.removePrefix("nativra-")
+            systemProperty("nativra.expected.$suffix.name", expectedName)
+            systemProperty("nativra.expected.$suffix.sha256", artifactSha256(staged))
         }
-        println("NATIVECMPKIT_WEBVIEW_CONSUMER_TEST task=$path gradle=${gradle.gradleVersion} java=${JavaVersion.current().majorVersion} mode=${providers.gradleProperty("nativecmpkitMetadataMode").get()}")
+        println("NATIVRA_WEBVIEW_CONSUMER_TEST task=$path gradle=${gradle.gradleVersion} java=${JavaVersion.current().majorVersion} mode=${providers.gradleProperty("nativraMetadataMode").get()}")
     }
     testLogging { events("passed", "skipped", "failed") }
 }

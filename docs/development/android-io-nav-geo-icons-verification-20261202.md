@@ -39,17 +39,17 @@ floors before starting Gradle.
 ```sh
 python3 -B scripts/development/verify_namespace.py
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ANDROID_HOME=/opt/android-sdk \
-  vps-build run --profile normal --memory-gib 5 --label nativecmpkit-task11-io-nav-geo -- \
+  vps-build run --profile normal --memory-gib 5 --label nativra-task11-io-nav-geo -- \
   bash -c 'test "$(df -B1 --output=avail . | tail -1)" -ge 8589934592 && test "$(awk '\''/^MemAvailable:/ {print $2}'\'' /proc/meminfo)" -ge 6291456 || exit 75; exec xvfb-run -a "$@"' task11 \
   ./gradlew --continue --no-build-cache --console=plain --max-workers=1 --no-configuration-cache \
   '-Dorg.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8' \
-  :nativecmpkit-file-picker:testAndroidHostTest --rerun \
-  :nativecmpkit-io:testAndroidHostTest --rerun \
-  :nativecmpkit-cupertino-icons:desktopTest --rerun \
-  :nativecmpkit-navigation:desktopTest --rerun \
-  :nativecmpkit-navigation:testAndroidHostTest --rerun \
-  :nativecmpkit-geo:desktopTest --rerun \
-  :nativecmpkit-geo:testAndroidHostTest --rerun
+  :nativra-file-picker:testAndroidHostTest --rerun \
+  :nativra-io:testAndroidHostTest --rerun \
+  :nativra-cupertino-icons:desktopTest --rerun \
+  :nativra-navigation:desktopTest --rerun \
+  :nativra-navigation:testAndroidHostTest --rerun \
+  :nativra-geo:desktopTest --rerun \
+  :nativra-geo:testAndroidHostTest --rerun
 ```
 
 The namespace audit exited `0` with 1,879 active files and 0 findings. The
@@ -69,13 +69,13 @@ test cases.
 
 | Task | XML suites | Tests | Failures | Errors | Skipped |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `:nativecmpkit-file-picker:testAndroidHostTest` | 14 | 70 | 0 | 0 | 0 |
-| `:nativecmpkit-io:testAndroidHostTest` | 8 | 28 | 0 | 0 | 0 |
-| `:nativecmpkit-cupertino-icons:desktopTest` | 1 | 4 | 0 | 0 | 0 |
-| `:nativecmpkit-navigation:desktopTest` | 7 | 59 | 0 | 0 | 0 |
-| `:nativecmpkit-navigation:testAndroidHostTest` | 4 | 38 | 0 | 0 | 0 |
-| `:nativecmpkit-geo:desktopTest` | 4 | 39 | 0 | 0 | 0 |
-| `:nativecmpkit-geo:testAndroidHostTest` | 6 | 93 | 0 | 0 | 0 |
+| `:nativra-file-picker:testAndroidHostTest` | 14 | 70 | 0 | 0 | 0 |
+| `:nativra-io:testAndroidHostTest` | 8 | 28 | 0 | 0 | 0 |
+| `:nativra-cupertino-icons:desktopTest` | 1 | 4 | 0 | 0 | 0 |
+| `:nativra-navigation:desktopTest` | 7 | 59 | 0 | 0 | 0 |
+| `:nativra-navigation:testAndroidHostTest` | 4 | 38 | 0 | 0 | 0 |
+| `:nativra-geo:desktopTest` | 4 | 39 | 0 | 0 | 0 |
+| `:nativra-geo:testAndroidHostTest` | 6 | 93 | 0 | 0 | 0 |
 | **Total** | **44** | **331** | **0** | **0** | **0** |
 
 The file-picker count includes 14 Android selection-limit cases across API 28

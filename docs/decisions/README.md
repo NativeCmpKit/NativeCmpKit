@@ -7,7 +7,7 @@
 - [0005 — Authorized verification Actions; publishing remains gated](0005-verification-actions-policy.md)
 - [0006 — Owned genuine UIKit application for library tests](0006-owned-uikit-test-application.md)
 - [0007 — Owned proven detached Gradle fixture processes](0007-owned-gradle-fixture-processes.md)
-- [0008 — NativeCmpKit display identity and retained compatible public names](0008-library-display-name.md)
+- [0008 — Nativra display identity and retained compatible public names](0008-library-display-name.md)
 - [0009 — Independent fallback coordinates at metadata generation](0009-publication-coordinate-normalization.md)
 - [0010 — Detachable Android WebView ownership outside Compose caches](0010-detachable-android-webview-owner.md)
 - [0011 — Independent supported-tool Apple memory diagnostics; strict failure retained](0011-independent-apple-memory-diagnostics.md)
@@ -16,6 +16,6 @@
 
 Future architectural changes should add a decision with context, alternatives,
 platform consequences, migration/compatibility strategy, risks and required tests.
-An upstream proposal or PR discussion is not an accepted nativeCmpkit design merely
+An upstream proposal or PR discussion is not an accepted nativra design merely
 because it was archived. Do not start major rewrites until audit findings and
 release dependencies are understood.

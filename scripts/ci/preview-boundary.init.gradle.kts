@@ -24,7 +24,7 @@ gradle.projectsEvaluated {
             check(publishers.map { it.path }.toSet() == expected.keys) {
                 "Actual Maven publication projects differ from the explicit independent identity map"
             }
-            val excluded = listOf("nativecmpkit-maps", "nativecmpkit-media", "nativecmpkit-notifications")
+            val excluded = listOf("nativra-maps", "nativra-media", "nativra-notifications")
                 .map { rootProject.file(it).canonicalFile }
             val records = publishers.sortedBy { it.path }.map { project ->
                 val kotlin = checkNotNull(project.extensions.findByName("kotlin"))
@@ -49,9 +49,9 @@ gradle.projectsEvaluated {
                             "artifact" to publication.artifactId, "version" to publication.version)
                     })
             }
-            check(rootProject.findProject(":nativecmpkit-maps") != null)
-            check(rootProject.findProject(":nativecmpkit-media") == null && rootProject.findProject(":nativecmpkit-notifications") == null)
-            check(rootProject.findProject(":nativecmpkit-maps")?.extensions?.findByType(PublishingExtension::class.java) == null)
+            check(rootProject.findProject(":nativra-maps") != null)
+            check(rootProject.findProject(":nativra-media") == null && rootProject.findProject(":nativra-notifications") == null)
+            check(rootProject.findProject(":nativra-maps")?.extensions?.findByType(PublishingExtension::class.java) == null)
             val output = rootProject.layout.buildDirectory.file("ci-verification/preview-boundary-model.json").get().asFile
             output.parentFile.mkdirs()
             output.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(mapOf(
@@ -61,7 +61,7 @@ gradle.projectsEvaluated {
                 "experimental_source_reuse_rejected" to true,
                 "scope" to "Actual configured Gradle publication/source-set model only; no built/published packages, native execution, full ABI/consumer or release certification",
             ))) + "\n")
-            logger.lifecycle("NATIVECMPKIT_PREVIEW_BOUNDARY publishers=${records.size} prototypeApisExcluded=true noPublication=true")
+            logger.lifecycle("NATIVRA_PREVIEW_BOUNDARY publishers=${records.size} prototypeApisExcluded=true noPublication=true")
         }
     }
 }

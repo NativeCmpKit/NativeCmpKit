@@ -18,7 +18,7 @@ import test_ios_ui_application as frames
 import test_apple_image_profile as profile_fixtures
 import test_ios_application_receipts as receipt_fixtures
 
-BUNDLE = 'io.github.apdelrahman1911.nativecmpkit.verification.ui.r' + 'a' * 12 + '.t' + 'b' * 32
+BUNDLE = 'io.github.nativra.verification.ui.r' + 'a' * 12 + '.t' + 'b' * 32
 PID = 12345
 
 
@@ -60,10 +60,10 @@ class ImageProfileReadinessTests(unittest.TestCase):
         protocol.feed(frames.ACTIVE)
         protocol.feed(frames.frame('testSuiteStarted', name=app.IMAGE_PROFILE_CASE[0]))
         protocol.feed(frames.frame('testStarted', name=app.IMAGE_PROFILE_CASE[1]))
-        protocol.feed('NATIVECMPKIT_IMAGE_PROFILE phase=ready process_id=12345')
+        protocol.feed('NATIVRA_IMAGE_PROFILE phase=ready process_id=12345')
         self.assertEqual([PID], requests, 'The actual native ready PID must not await simctl console buffering')
         self.assertIsNone(protocol.observed_launch_pid)
-        protocol.feed('NATIVECMPKIT_IMAGE_PROFILE phase=complete rounds=23')
+        protocol.feed('NATIVRA_IMAGE_PROFILE phase=complete rounds=23')
         protocol.feed(frames.frame('testFinished', name=app.IMAGE_PROFILE_CASE[1]))
         protocol.feed(frames.frame('testSuiteFinished', name=app.IMAGE_PROFILE_CASE[0]))
         protocol.feed(frames.COMPLETE)
@@ -72,24 +72,24 @@ class ImageProfileReadinessTests(unittest.TestCase):
         self.assertEqual(PID, protocol.finish(0)['observed_launch_pid'])
 
     def test_missing_foreign_malformed_or_duplicate_native_pid_cannot_start_or_complete_the_attempt(self):
-        for marker in ('NATIVECMPKIT_IMAGE_PROFILE phase=ready',
-                       'NATIVECMPKIT_IMAGE_PROFILE phase=ready process_id=0',
-                       'NATIVECMPKIT_IMAGE_PROFILE phase=ready process_id=2147483648',
-                       'NATIVECMPKIT_IMAGE_PROFILE phase=ready process_id=true',
-                       'NATIVECMPKIT_IMAGE_PROFILE phase=ready process_id=12345 rounds=1'):
+        for marker in ('NATIVRA_IMAGE_PROFILE phase=ready',
+                       'NATIVRA_IMAGE_PROFILE phase=ready process_id=0',
+                       'NATIVRA_IMAGE_PROFILE phase=ready process_id=2147483648',
+                       'NATIVRA_IMAGE_PROFILE phase=ready process_id=true',
+                       'NATIVRA_IMAGE_PROFILE phase=ready process_id=12345 rounds=1'):
             with self.subTest(marker=marker), self.assertRaises(ValueError): self.protocol().feed(marker)
         protocol = self.protocol(); protocol.feed(BUNDLE + ': 54321')
-        with self.assertRaises(ValueError): protocol.feed('NATIVECMPKIT_IMAGE_PROFILE phase=ready process_id=12345')
-        protocol = self.protocol(); protocol.feed('NATIVECMPKIT_IMAGE_PROFILE phase=ready process_id=12345')
+        with self.assertRaises(ValueError): protocol.feed('NATIVRA_IMAGE_PROFILE phase=ready process_id=12345')
+        protocol = self.protocol(); protocol.feed('NATIVRA_IMAGE_PROFILE phase=ready process_id=12345')
         with self.assertRaises(ValueError): protocol.feed(BUNDLE + ': 54321')
-        with self.assertRaises(ValueError): protocol.feed('NATIVECMPKIT_IMAGE_PROFILE phase=ready process_id=12345')
+        with self.assertRaises(ValueError): protocol.feed('NATIVRA_IMAGE_PROFILE phase=ready process_id=12345')
 
     def test_failed_or_closed_case_and_late_header_never_start_a_postmortem_profile(self):
         protocol = self.protocol()
         requests = []
         protocol.image_profile_request = requests.append
         protocol.feed(frames.frame('testFailed', name=app.IMAGE_PROFILE_CASE[1], message='Controlled failed workload'))
-        with self.assertRaises(ValueError): protocol.feed('NATIVECMPKIT_IMAGE_PROFILE phase=ready process_id=12345')
+        with self.assertRaises(ValueError): protocol.feed('NATIVRA_IMAGE_PROFILE phase=ready process_id=12345')
         protocol.feed(frames.frame('testFinished', name=app.IMAGE_PROFILE_CASE[1]))
         protocol.feed(frames.frame('testSuiteFinished', name=app.IMAGE_PROFILE_CASE[0]))
         protocol.feed(frames.COMPLETE)
@@ -104,8 +104,8 @@ class ImageProfileReadinessTests(unittest.TestCase):
         protocol.image_profile_poll = driver.poll
         lines = [frames.ACTIVE, frames.frame('testSuiteStarted', name=app.IMAGE_PROFILE_CASE[0]),
                  frames.frame('testStarted', name=app.IMAGE_PROFILE_CASE[1]),
-                 'NATIVECMPKIT_IMAGE_PROFILE phase=ready process_id=12345',
-                 'NATIVECMPKIT_IMAGE_PROFILE phase=complete rounds=23',
+                 'NATIVRA_IMAGE_PROFILE phase=ready process_id=12345',
+                 'NATIVRA_IMAGE_PROFILE phase=complete rounds=23',
                  frames.frame('testFinished', name=app.IMAGE_PROFILE_CASE[1]),
                  frames.frame('testSuiteFinished', name=app.IMAGE_PROFILE_CASE[0]), frames.COMPLETE,
                  profile_fixtures.BUNDLE + ': 12345']
@@ -196,15 +196,15 @@ for line in json.loads(sys.argv[3]): print(line,flush=True)
 
     def test_one_failed_profile_workload_has_an_exact_explicit_darwin_recovery_not_accepted_stress_replay(self):
         row, = matrix.matrix('ios-image-profile-recovery')['include']
-        self.assertEqual(('ios-iphone', 'nativecmpkit-ui', lt.IOS_IMAGE_PROFILE_RECOVERY_FOCUS),
+        self.assertEqual(('ios-iphone', 'nativra-ui', lt.IOS_IMAGE_PROFILE_RECOVERY_FOCUS),
                          tuple(row[k] for k in ('slot', 'test-modules', 'test-focus')))
-        plan = lt.plan(lt.ROOT, 'ios', only_modules=('nativecmpkit-ui',), focus=lt.IOS_IMAGE_PROFILE_RECOVERY_FOCUS)
+        plan = lt.plan(lt.ROOT, 'ios', only_modules=('nativra-ui',), focus=lt.IOS_IMAGE_PROFILE_RECOVERY_FOCUS)
         self.assertFalse(plan['complete_suite_requested'])
         command = lt.gradle_command('ios', plan, frames.DEVICE)
         self.assertEqual(1, command.count('--tests'))
         self.assertEqual(app.IMAGE_PROFILE_CASE[0] + '.' + app.IMAGE_PROFILE_CASE[1], command[-1])
-        self.assertIn('-PnativecmpkitImageMemoryDiagnostics=darwin-tools', command)
-        self.assertNotIn('-PnativecmpkitImageMemoryDiagnostics=true', command)
+        self.assertIn('-PnativraImageMemoryDiagnostics=darwin-tools', command)
+        self.assertNotIn('-PnativraImageMemoryDiagnostics=true', command)
         args = sorted(app.TEST_ARGUMENTS) + ['--ktest_gradle_filter=' + command[-1]]
         self.assertEqual(lt.IOS_IMAGE_PROFILE_RECOVERY_FOCUS, app.application_test_focus(args, 'darwin-tools'))
         with self.assertRaises(ValueError): app.application_test_focus(args)
@@ -216,7 +216,7 @@ for line in json.loads(sys.argv[3]): print(line,flush=True)
         fixture = receipt_fixtures.IosApplicationReceipts('test_exact_app_protocol_xml_runtime_binary_and_cleanup_are_required')
         self.addCleanup(fixture.doCleanups); fixture.setUp()
         fixture.write(lt.IOS_IMAGE_MEMORY_SOURCE, (lt.ROOT / lt.IOS_IMAGE_MEMORY_SOURCE).read_bytes())
-        fixture.plan = lt.plan(fixture.root, 'ios', only_modules=('nativecmpkit-ui',), focus=lt.IOS_IMAGE_PROFILE_RECOVERY_FOCUS)
+        fixture.plan = lt.plan(fixture.root, 'ios', only_modules=('nativra-ui',), focus=lt.IOS_IMAGE_PROFILE_RECOVERY_FOCUS)
         cases = [{'classname': app.IMAGE_PROFILE_CASE[0], 'name': app.IMAGE_PROFILE_CASE[1], 'status': 'passed'}]
         fixture.document.update(explicit_test_focus=lt.IOS_IMAGE_PROFILE_RECOVERY_FOCUS, image_diagnostics_mode='darwin-tools',
                                 strict_runtime_assertions_attested=False)
@@ -241,7 +241,7 @@ for line in json.loads(sys.argv[3]): print(line,flush=True)
         source = (lt.ROOT / lt.IOS_IMAGE_MEMORY_SOURCE).read_text()
         for symbol in ('platform.posix.getpid()', 'platform.posix.O_EXCL', 'platform.posix.write(', 'platform.posix.close(',
                        'platform.posix.fflush(platform.posix.stdout)', 'import kotlinx.cinterop.usePinned',
-                       'import kotlinx.cinterop.addressOf', 'NATIVECMPKIT_IMAGE_PROFILE_READY',
+                       'import kotlinx.cinterop.addressOf', 'NATIVRA_IMAGE_PROFILE_READY',
                        '210.seconds', 'rounds < 4096', 'rounds > 0', 'GC.collect()', 'assertSrgb(image)'):
             self.assertIn(symbol, source)
         original = migrated_kotlin_identity(original_kotlin_source(

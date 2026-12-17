@@ -14,7 +14,7 @@ const { performance } = require('node:perf_hooks');
 const BINDING_SHA256 = '0ecc52de878065b884d6797e5ea50a581a5cd3642a653c38f075974a7a050a84';
 const OLD_FIXTURE_SHA256 = '347953a8c9596091c3923a37f564b51a7cd7f6488169718222ffe7c6c99e53c8';
 const NEW_FIXTURE_SHA256 = 'e2f95d99ff2dd89fa95bd4de8fbedf9f3b60748284fed87ae6fe2ab3d2278a89';
-const CLASS = 'io.github.apdelrahman1911.nativecmpkit.share.WebClipboardEnvironmentAcceptanceTest';
+const CLASS = 'io.github.nativra.share.WebClipboardEnvironmentAcceptanceTest';
 const METHODS = Object.freeze([
   'secureContextWithAbsentClipboardApiReportsUnavailableWithoutPlatformCalls',
   'genuinelyInsecureHttpContextHasNoClipboardApiAndReportsUnavailable',
@@ -22,7 +22,7 @@ const METHODS = Object.freeze([
   'directTrustedGesturePreservesActivationAndCompletesOneActualOwnedTextWrite'
 ]);
 const CHOSEN = METHODS[1]; // Observe one exact selector choice plus all four genuine declarations, no bodies.
-const ORIGIN = 'https://nativecmpkit-new-emitted-registration.invalid';
+const ORIGIN = 'https://nativra-new-emitted-registration.invalid';
 const FRAMEWORK_NAMES = Object.freeze(['Mocha', 'mocha', 'before', 'after', 'beforeEach', 'afterEach', 'run',
   'describe', 'context', 'xdescribe', 'xcontext', 'it', 'specify', 'xit', 'xspecify']);
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -160,10 +160,10 @@ function cut(source, start, end) {
         // Any genuine clipboard scenario entry (nativeMode first) is a hard safety failure.
         // Also refuse accepted/foreign harness operations; the original selector excludes them.
         for (const key of Object.keys(jsCode)) {
-          if (/^io\.github\.apdelrahman1911\.nativecmpkit\.share\.native(?:Mode|Value|SecureContext|Activation|ApiAvailable|MaskApi|ObserveWrites|Permission|Arm|Cleanup)$/.test(key) ||
-              /^io\.github\.apdelrahman1911\.nativecmpkit\.share\.js(?:IsClipboardSupported|CopyToClipboard)$/.test(key)) {
+          if (/^io\.github\.nativra\.share\.native(?:Mode|Value|SecureContext|Activation|ApiAvailable|MaskApi|ObserveWrites|Permission|Arm|Cleanup)$/.test(key) ||
+              /^io\.github\.nativra\.share\.js(?:IsClipboardSupported|CopyToClipboard)$/.test(key)) {
             Object.defineProperty(jsCode, key, { ...Object.getOwnPropertyDescriptor(jsCode, key), value: guardInterop });
-          } else if (/^io\.github\.apdelrahman1911\.nativecmpkit\.share\.(?:install|field|file)$/.test(key)) {
+          } else if (/^io\.github\.nativra\.share\.(?:install|field|file)$/.test(key)) {
             Object.defineProperty(jsCode, key, { ...Object.getOwnPropertyDescriptor(jsCode, key), value: guardOtherTestInterop });
           }
         }
@@ -201,7 +201,7 @@ function cut(source, start, end) {
     [ORIGIN + '/absolute' + binding.webpack_dir + '/' + binding.skiko_asset, 'skiko_wasm']
   ]);
   const document = {
-    baseURI: ORIGIN + '/nativecmpkit-clipboard-fixture/child?new-only=1', currentScript: null,
+    baseURI: ORIGIN + '/nativra-clipboard-fixture/child?new-only=1', currentScript: null,
     createElement(name) { assert.equal(name, 'script'); return { tagName: 'SCRIPT' }; },
     getElementsByTagName(name) { assert.equal(name, 'script'); return []; },
     head: { appendChild(script) {
@@ -264,15 +264,15 @@ function cut(source, start, end) {
   falseDetectorSentinel = vm.runInContext('new Error("NEW_ONLY_FALSE_DETECTOR_BEFORE_UNMANAGED_FALLBACK")', context);
   const bootstrap = vm.runInContext('(' + cut(source, '  function childBootstrap(', '  const isWasmPackage =') + ')', context);
   bootstrap('a'.repeat(30), 'insecure', CHOSEN, ORIGIN, CLASS); // Exact original selector, not a synthetic adapter.
-  nativeHarness = context.__nativecmpkitClipboardNative;
+  nativeHarness = context.__nativraClipboardNative;
   transformerDescriptor = Object.getOwnPropertyDescriptor(context.kotlinTest, 'adapterTransformer');
   assert.ok(transformerDescriptor && typeof transformerDescriptor.value === 'function');
-  const originalBoot = context.__nativecmpkitClipboardBoot;
+  const originalBoot = context.__nativraClipboardBoot;
   const originalRestore = nativeHarness.restore;
   assert.equal(typeof originalBoot, 'function');
   // Explicit safety instrumentation stops before the original boot; stored selected callback remains untouched.
   const safetyBoot = async () => { state.safetyBootCalls++; throw safetySentinel; };
-  context.__nativecmpkitClipboardBoot = safetyBoot;
+  context.__nativraClipboardBoot = safetyBoot;
   const wasmBootstrap = vm.runInContext('(' + cut(source, '  function wasmChildBootstrap(', '  const reply =') + ')', context);
   wasmBootstrap(selectedScripts);
   if (cell === 'red') {
@@ -328,7 +328,7 @@ function cut(source, start, end) {
     assert.equal('__karma__' in context, false);
     assert.equal('wasmSelectionDiagnostic' in nativeHarness, false);
     assert.equal(nativeHarness.restore, originalRestore);
-    assert.equal(context.__nativecmpkitClipboardBoot, safetyBoot);
+    assert.equal(context.__nativraClipboardBoot, safetyBoot);
     assert.equal([...listeners.values()].reduce((sum, values) => sum + values.size, 0), 0);
     state.frameworkRestored = true;
   }

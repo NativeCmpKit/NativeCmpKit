@@ -1,8 +1,8 @@
-// Modified for nativeCmpkit migration (2026-10-24); no publication is authorized by this change.
+// Modified for nativra migration (2026-10-24); no publication is authorized by this change.
 import org.gradle.api.publish.maven.tasks.PublishToMavenRepository
 import org.gradle.api.publish.maven.tasks.PublishToMavenLocal
 import java.io.File
-import io.github.apdelrahman1911.nativecmpkit.buildlogic.PublicationVersionPolicy
+import io.github.nativra.buildlogic.PublicationVersionPolicy
 import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsEnvSpec
 import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsPlugin
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnLockMismatchReport
@@ -31,7 +31,7 @@ plugins {
 // JS and Wasm have separate KGP environments and lock stores. These exact
 // versions retain the project's reviewed Node24/Yarn pins; registry checksums
 // are a TOFU bootstrap, not an independently reviewed supply-chain trust root.
-fun BaseYarnRootEnvSpec.freezeNativeCmpkitDependencies() {
+fun BaseYarnRootEnvSpec.freezeNativraDependencies() {
     version.set("1.22.22")
     ignoreScripts.set(true)
     yarnLockMismatchReport.set(YarnLockMismatchReport.FAIL)
@@ -50,54 +50,54 @@ allprojects {
     }
 }
 plugins.withType<YarnPlugin> {
-    extensions.configure<YarnRootEnvSpec> { freezeNativeCmpkitDependencies() }
+    extensions.configure<YarnRootEnvSpec> { freezeNativraDependencies() }
 }
 plugins.withType<WasmYarnPlugin> {
-    extensions.configure<WasmYarnRootEnvSpec> { freezeNativeCmpkitDependencies() }
+    extensions.configure<WasmYarnRootEnvSpec> { freezeNativraDependencies() }
 }
 
-val nativeCmpkitVersion = providers.gradleProperty("nativeCmpkit.version")
-    .orElse("${libs.versions.nativecmpkit.get()}-SNAPSHOT")
-PublicationVersionPolicy.validate(nativeCmpkitVersion.get())
+val nativraVersion = providers.gradleProperty("nativra.version")
+    .orElse("${libs.versions.nativra.get()}-SNAPSHOT")
+PublicationVersionPolicy.validate(nativraVersion.get())
 
-val verificationMode = providers.gradleProperty("nativecmpkitVerification").orElse("false")
-require(verificationMode.get() in setOf("true", "false")) { "nativecmpkitVerification must be true or false" }
+val verificationMode = providers.gradleProperty("nativraVerification").orElse("false")
+require(verificationMode.get() in setOf("true", "false")) { "nativraVerification must be true or false" }
 val verificationRepository = layout.buildDirectory.dir("verification-repo")
-val verificationTargets = providers.gradleProperty("nativecmpkitVerificationTargets").orElse("desktop")
+val verificationTargets = providers.gradleProperty("nativraVerificationTargets").orElse("desktop")
 require(verificationTargets.get() in setOf("desktop", "all")) { "Verification targets must be desktop or all" }
 val stageVerificationPublications = tasks.register("stageVerificationPublications") {
     group = "verification"
     description = "Stage isolated candidate Maven publications only under build/verification-repo; never contact a remote repository."
     doFirst {
-        check(verificationMode.get() == "true") { "Local staging requires -PnativecmpkitVerification=true" }
+        check(verificationMode.get() == "true") { "Local staging requires -PnativraVerification=true" }
     }
 }
 
 allprojects {
-    group = "io.github.nativecmpkit"
-    version = nativeCmpkitVersion.get()
+    group = "io.github.nativra"
+    version = nativraVersion.get()
 
     // A deliberate local opt-in is a safety interlock, not owner authorization.
     // Publishing still requires an explicit owner request and verified credentials/namespace.
-    val allowPublishing = providers.gradleProperty("nativeCmpkit.allowPublishing")
+    val allowPublishing = providers.gradleProperty("nativra.allowPublishing")
     tasks.withType<PublishToMavenRepository>().configureEach {
         doFirst {
             val destination = repository.url
-            val exactVerificationRepository = repository.name == "NativecmpkitVerification" &&
+            val exactVerificationRepository = repository.name == "NativraVerification" &&
                 destination.scheme == "file" && destination.authority.isNullOrEmpty() &&
                 File(destination).canonicalFile == verificationRepository.get().asFile.canonicalFile
             if (exactVerificationRepository) {
                 check(verificationMode.get() == "true") {
-                    "Isolated local staging requires -PnativecmpkitVerification=true."
+                    "Isolated local staging requires -PnativraVerification=true."
                 }
             } else {
                 check(verificationMode.get() != "true") {
                     "Local verification mode forbids ALL remote/arbitrary-repository publication, even with an allowPublishing flag."
                 }
                 check(allowPublishing.orNull == "true") {
-                    "Publishing is disabled. Obtain owner authorization before using -PnativeCmpkit.allowPublishing=true."
+                    "Publishing is disabled. Obtain owner authorization before using -Pnativra.allowPublishing=true."
                 }
-                check(providers.gradleProperty("nativecmpkitNativeMode").orNull == "release") {
+                check(providers.gradleProperty("nativraNativeMode").orNull == "release") {
                     "Remote publication requires explicit full-matrix native release mode and its verification gates."
                 }
             }
@@ -131,7 +131,7 @@ gradle.projectsEvaluated {
     stageVerificationPublications.configure {
         dependsOn(subprojects.flatMap { subproject ->
             subproject.tasks.withType<PublishToMavenRepository>().filter {
-                it.repository.name == "NativecmpkitVerification" && it.publication.name in selected
+                it.repository.name == "NativraVerification" && it.publication.name in selected
             }
         })
     }

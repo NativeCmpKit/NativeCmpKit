@@ -16,10 +16,10 @@ import subprocess
 
 import camera_ios_ownership_native_focus as focus
 
-BUNDLE = re.compile(r"io\.github\.apdelrahman1911\.nativecmpkit\.verification\.ui\.r([0-9a-f]{12})\.t([0-9a-f]{32})\Z")
+BUNDLE = re.compile(r"io\.github\.nativra\.verification\.ui\.r([0-9a-f]{12})\.t([0-9a-f]{32})\Z")
 UUID = re.compile(r"[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\Z")
 DIGEST = re.compile(r"[0-9a-f]{64}\Z")
-PHOTO_MARKER = re.compile(r"NATIVECMPKIT_CAMERA_PHOTOS phase=readback mainThread=true service=photos access=read-write "
+PHOTO_MARKER = re.compile(r"NATIVRA_CAMERA_PHOTOS phase=readback mainThread=true service=photos access=read-write "
     r"status=(authorized|limited|not-determined|denied|restricted|unknown) source=([0-9a-f]{12}) "
     r"nonce=([0-9a-f]{32}) pid=([1-9][0-9]{0,9})\Z")
 PRIVACY_INFORMATION = {
@@ -77,7 +77,7 @@ def protocol_adapter(base_protocol, *, bundle_id: str, source_revision: str, ses
                 }
                 if marker[1] != "authorized":
                     raise ValueError("Actual native Photos status refuses the controlled fallback setup")
-            elif line.startswith("NATIVECMPKIT_CAMERA_"):
+            elif line.startswith("NATIVRA_CAMERA_"):
                 # Includes the original Camera UIApplicationMain-return failure.
                 raise ValueError("Unknown or failing Camera application lifecycle/readback marker")
             if self.camera_photo_observation is not None and self.observed_launch_pid is not None and \

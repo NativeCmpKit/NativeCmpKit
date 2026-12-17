@@ -1,7 +1,7 @@
 # JavaFX HTTP2Loader cancellation regression
 
 This finite, genuine JavaFX test investigates the dependency beneath #64. It is
-not a NativeCmpKit public-Stop, packaged-consumer or release acceptance substitute.
+not a Nativra public-Stop, packaged-consumer or release acceptance substitute.
 Ordinary Gradle builds use the official runtime. Use the separate
 [opt-in corresponding-source Maven fallback](#opt-in-corresponding-source-maven-fallback)
 to select the patched distribution. See [licensing and source provenance](NOTICE.md).
@@ -66,7 +66,7 @@ for complete native-source/legal/security/consumer/API-ABI and adoption gates.
 now qualify **4/4 Windows dependency scenarios**, process0/6.813s on
 Temurin17.0.20.1+1. Eleven source/JAR and ten reported compiled-class hashes
 match exact Git/pins/independently retained Linux bytes. No actual binary or
-independent after-map is uploaded. This is **zero NativeCmpKit library methods**;
+independent after-map is uploaded. This is **zero Nativra library methods**;
 the patch remains nonactivated. Both accepted Linux and Windows populations must
 be reused, not replayed. The earlier missing-Windows wording below is historical.
 
@@ -78,7 +78,7 @@ constant-pool index normalization only `fwkCancel` changed, and all four generat
 inner classes remained identical. The missing AT-SPI bus warning is retained.
 
 That result is dependency-level Linux evidence, not a retrospective explanation
-of the unobserved loader instance in the failed Windows NativeCmpKit run.
+of the unobserved loader instance in the failed Windows Nativra run.
 Reuse it; do not rerun unchanged accepted Linux cases. The manual read-only
 workflow selects missing Windows cases independently, without full Gradle
 rebuilds or replay of the accepted iOS/browser/library populations.

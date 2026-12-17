@@ -19,7 +19,7 @@ inference was added by this metadata refresh.
 
 ## Android's produced XML was missed by the old collector
 
-Failed run [40434024680](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40434024680)
+Failed run [40434024680](https://github.com/Apdelrahman1911/nativra/actions/runs/40434024680)
 at immutable `569b1e16e2e6feb0dfa75721cd6422fc0c6b453c` compiles instrumentation
 APKs, runs the connected command and cleanly tears down its owned Enforcing
 API35/x86_64 emulator. The [independent review](evidence/github-actions/40434024680/lead-independent-review.json)

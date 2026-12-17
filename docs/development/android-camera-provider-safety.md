@@ -12,8 +12,8 @@ observations below retain their historical status, not the current disposition.
 [#13 real restoration](android-camera-restoration.md) and separate native,
 hardware, consumer/API-ABI/security/release requirements remain open.
 
-Related original findings: [#78/NATIVE-022](https://github.com/Apdelrahman1911/nativeCmpkit/issues/78),
-[#13/NATIVE-019](https://github.com/Apdelrahman1911/nativeCmpkit/issues/13) and
+Related original findings: [#78/NATIVE-022](https://github.com/Apdelrahman1911/nativra/issues/78),
+[#13/NATIVE-019](https://github.com/Apdelrahman1911/nativra/issues/13) and
 NATIVE-024. **No closure or native pass is inferred from this preparation.**
 
 ## Actual request and owning recovery
@@ -48,7 +48,7 @@ the old two native passes cannot certify these changed inputs. #78 stays open.
 ## Owning repair and actual regressions
 
 `CameraPickerLauncher.android.kt` created its output in private
-`cacheDir/nativecmpkit-camera/` but bypassed FileProvider on API23. Another UID
+`cacheDir/nativra-camera/` but bypassed FileProvider on API23. Another UID
 cannot read/write that filesystem path; a provider option was silently ignored
 and missing/wrong setup was allowed to launch without a configuration result.
 Three new real-source/Robolectric API23 regressions failed before the fix:

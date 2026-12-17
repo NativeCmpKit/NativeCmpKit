@@ -1,7 +1,7 @@
-<!-- Modified for NativeCmpKit migration (2026-10-24): independent coordinates / project references; inherited APIs retained. -->
+<!-- Modified for Nativra migration (2026-10-24): independent coordinates / project references; inherited APIs retained. -->
 # Navigation Bar
 
-> **NativeCmpKit migration:** this inherited API guide is being maintained in the independent repository. New coordinates are **unpublished**; see [installation](../installation.md) and the source audit. Platform behavior and historical version claims are not all verified.
+> **Nativra migration:** this inherited API guide is being maintained in the independent repository. New coordinates are **unpublished**; see [installation](../installation.md) and the source audit. Platform behavior and historical version claims are not all verified.
 
 `AdaptiveNavigationBar` is an adaptive navigation bar that uses UIKit's `UITabBar` on iOS and Material3's `NavigationBar` on other platforms (Android, Desktop, Web).
 
@@ -14,7 +14,7 @@ On iOS, the native UITabBar is created using the `iosItems`, `iosSelectedIndex`,
 ## Usage
 
 ```kotlin
-@OptIn(ExperimentalNativeCmpKitUiApi::class)
+@OptIn(ExperimentalNativraUiApi::class)
 @Composable
 fun MyNavigationBar() {
     var selectedIndex by remember { mutableIntStateOf(0) }
@@ -94,4 +94,4 @@ UIKitUITabBarItem(
 ```
 
 !!! tip
-    Use type-safe `SFSymbol` constants from `nativecmpkit-ui` instead of raw strings. See [SF Symbols & Cupertino Icons](../sf-symbols.md) for details.
+    Use type-safe `SFSymbol` constants from `nativra-ui` instead of raw strings. See [SF Symbols & Cupertino Icons](../sf-symbols.md) for details.

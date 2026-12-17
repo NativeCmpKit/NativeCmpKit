@@ -1,4 +1,4 @@
-// Modified for nativeCmpkit (2026-10-24): correctness, lifecycle, testing and build hardening.
+// Modified for nativra (2026-10-24): correctness, lifecycle, testing and build hardening.
 package com.mohamedrejeb.calf.ui.button
 
 import androidx.compose.foundation.clickable

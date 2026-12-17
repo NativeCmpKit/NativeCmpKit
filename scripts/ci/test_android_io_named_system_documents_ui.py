@@ -15,7 +15,7 @@ from android_io_named_button_rendering import (
 
 class NamedSystemIoUiSelectorControls(unittest.TestCase):
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix="nativecmpkit-io55-ui-source-")
+        temporary = tempfile.TemporaryDirectory(prefix="nativra-io55-ui-source-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         original = Path(__file__).resolve().parents[2]

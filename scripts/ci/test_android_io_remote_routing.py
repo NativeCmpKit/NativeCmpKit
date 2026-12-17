@@ -23,8 +23,8 @@ import unittest
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
-TREE = Path(os.environ.get("NATIVECMPKIT_IO_REMOTE_ROUTING_TREE",
-            os.environ.get("NATIVECMPKIT_IO_REMOTE_TREE", Path(__file__).resolve().parents[2]))).resolve()
+TREE = Path(os.environ.get("NATIVRA_IO_REMOTE_ROUTING_TREE",
+            os.environ.get("NATIVRA_IO_REMOTE_TREE", Path(__file__).resolve().parents[2]))).resolve()
 sys.path.insert(0, str(TREE / "scripts/ci"))
 import android_device_tests as controller
 import android_io_documents as old_io
@@ -57,7 +57,7 @@ class AndroidIoRemoteRoutingControls(unittest.TestCase):
         for module in (controller, remote, old_io, source_pins, lt, workflow_matrix):
             if Path(module.__file__).resolve().parents[2] != TREE:
                 raise AssertionError("Controls must read this exact selected source tree, not another worktree")
-        cls.plans = {focus: lt.plan(TREE, "android-device", only_modules=("nativecmpkit-io",), focus=focus)
+        cls.plans = {focus: lt.plan(TREE, "android-device", only_modules=("nativra-io",), focus=focus)
                      for focus in lt.ANDROID_IO_REMOTE_FOCUSES}
         cls.native = (TREE / lt.ANDROID_IO_REMOTE_SOURCE).read_text(encoding="utf-8")
         cls.source = cls.plans["android-io-controlled-remote"]["android_io_remote_documents"]["source_contract"]
@@ -105,7 +105,7 @@ class AndroidIoRemoteRoutingControls(unittest.TestCase):
         class FakeGuest:
             def __init__(self, root, output, name, environment):
                 self.output = output
-                self.receipt = {"schema": "nativecmpkit.camera-fresh-guest.v1", "errors": []}
+                self.receipt = {"schema": "nativra.camera-fresh-guest.v1", "errors": []}
                 events.append("owned-guest-owner-assigned")
             def create(self):
                 for name in ("avd", "android-user"):
@@ -190,7 +190,7 @@ class AndroidIoRemoteRoutingControls(unittest.TestCase):
                 stack.enter_context(patch.object(module, name, replacement))
             stack.enter_context(patch.dict(os.environ, {"ANDROID_HOME": str(root / "synthetic-sdk")}))
             result = controller._run(root, "build/ci-verification/synthetic-remote-orchestration",
-                                     only_modules=("nativecmpkit-io",), focus="android-io-controlled-remote", api_level=35)
+                                     only_modules=("nativra-io",), focus="android-io-controlled-remote", api_level=35)
             return deepcopy(result), list(events)
 
     def test_combined_class_and_exact_single_missing_only_routes_share_two_direct_enabled_methods(self):
@@ -211,8 +211,8 @@ class AndroidIoRemoteRoutingControls(unittest.TestCase):
                 command = lt.gradle_command("android-device", plan, root=TREE, android_serial=controller.SERIAL,
                     android_io_remote_documents_receipt=self.prepared())
                 self.assertIn("-Pandroid.testInstrumentationRunnerArguments.class=" + expected_filter, command)
-                self.assertNotIn("-Pandroid.testInstrumentationRunnerArguments.nativecmpkitOwnedIoDocuments=true", command)
-                self.assertEqual(1, command.count(":nativecmpkit-io:connectedAndroidDeviceTest"))
+                self.assertNotIn("-Pandroid.testInstrumentationRunnerArguments.nativraOwnedIoDocuments=true", command)
+                self.assertEqual(1, command.count(":nativra-io:connectedAndroidDeviceTest"))
                 self.assertNotIn(",", expected_filter)
         self.assertEqual(2, len(remote.METHODS))
 
@@ -234,7 +234,7 @@ class AndroidIoRemoteRoutingControls(unittest.TestCase):
             "typealias": self.native.replace("@RunWith(AndroidJUnit4::class)",
                             "typealias OtherTest = org.junit.Test\n@RunWith(AndroidJUnit4::class)", 1),
             "foreign-runner": self.native.replace("androidx.test.ext.junit.runners.AndroidJUnit4", "foreign.AndroidJUnit4", 1),
-            "foreign-package": self.native.replace("package io.github.apdelrahman1911.nativecmpkit.io", "package foreign.io", 1),
+            "foreign-package": self.native.replace("package io.github.nativra.io", "package foreign.io", 1),
             "ambiguous-braces": self.native.rstrip()[:-1],
             "unterminated-comment": self.native + "\n/* @Test",
         }
@@ -249,32 +249,32 @@ class AndroidIoRemoteRoutingControls(unittest.TestCase):
             with self.subTest(kind=type(bad).__name__), self.assertRaises(ValueError):
                 remote.validate_direct_native_population(bad)
 
-    def test_exact_api35_nativecmpkit_io_only_native_and_cli_routes_refuse_wrong_type_or_expansion(self):
+    def test_exact_api35_nativra_io_only_native_and_cli_routes_refuse_wrong_type_or_expansion(self):
         for focus in lt.ANDROID_IO_REMOTE_FOCUSES:
-            controller.validate_api_selection(35, ("nativecmpkit-io",), focus)
+            controller.validate_api_selection(35, ("nativra-io",), focus)
             for api in (True, "35", 35.0, None, 23, 33, 34, 36):
                 with self.subTest(focus=focus, api_type=type(api).__name__), self.assertRaises(ValueError):
-                    controller.validate_api_selection(api, ("nativecmpkit-io",), focus)
-            for modules in (None, ["nativecmpkit-io"], ("nativecmpkit-share",), ("nativecmpkit-io", "nativecmpkit-share"), ("nativecmpkit-io", "nativecmpkit-io")):
+                    controller.validate_api_selection(api, ("nativra-io",), focus)
+            for modules in (None, ["nativra-io"], ("nativra-share",), ("nativra-io", "nativra-share"), ("nativra-io", "nativra-io")):
                 self.assertFalse(lt.allowed_test_focus("android-device", modules, focus))
                 with self.assertRaises(ValueError):
                     controller.validate_api_selection(35, modules, focus)
             for suite in ("desktop", "android-host", "ios", "js", "wasm"):
-                self.assertFalse(lt.allowed_test_focus(suite, ("nativecmpkit-io",), focus))
+                self.assertFalse(lt.allowed_test_focus(suite, ("nativra-io",), focus))
         camera_refusal = "Enabled API35-only callback requires exact finite Camera selection"
         io_refusal = "Unfiltered Android discovery"
-        for module_request, refusal in ((("nativecmpkit-io",), io_refusal), (None, camera_refusal)):
+        for module_request, refusal in ((("nativra-io",), io_refusal), (None, camera_refusal)):
             with self.subTest(unfiltered_modules=module_request), self.assertRaisesRegex(ValueError, refusal):
                 lt.plan(TREE, "android-device", only_modules=module_request)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             # Neither deleting the enabled class nor declaring a synthetic minimum
-            # can transform a full/default or nativecmpkit-io-unfiltered request into admission.
+            # can transform a full/default or nativra-io-unfiltered request into admission.
             with patch.object(lt, "projects", side_effect=AssertionError("Domain refusal must precede source discovery")), \
                  patch.object(controller, "require_host", side_effect=AssertionError("Full refusal must precede host")):
-                for modules in (None, (), ("nativecmpkit-io",), ("nativecmpkit-io", "nativecmpkit-share")):
+                for modules in (None, (), ("nativra-io",), ("nativra-io", "nativra-share")):
                     with self.subTest(no_tree_modules=modules), self.assertRaisesRegex(ValueError, io_refusal):
-                        lt.plan(root, "android-device", minimum_modules=("nativecmpkit-fixture",), only_modules=modules)
+                        lt.plan(root, "android-device", minimum_modules=("nativra-fixture",), only_modules=modules)
                     for owning_run in (controller.run, controller._run):
                         refusal = io_refusal if modules else camera_refusal
                         with self.subTest(controller=owning_run.__name__, modules=modules), self.assertRaisesRegex(ValueError, refusal):
@@ -282,11 +282,11 @@ class AndroidIoRemoteRoutingControls(unittest.TestCase):
             self.assertFalse((root / "build").exists(), "Full refusal must precede outputs and locks")
             for api in (True, "35", 34):
                 with self.subTest(direct_remote_api_type=type(api).__name__), self.assertRaisesRegex(ValueError, "exact integer API35"):
-                    controller._run(root, "build/ci-verification/direct-remote-refused", only_modules=("nativecmpkit-io",),
+                    controller._run(root, "build/ci-verification/direct-remote-refused", only_modules=("nativra-io",),
                                      focus="android-io-controlled-remote", api_level=api)
             self.assertFalse((root / "build").exists(), "Direct remote API refusal must also precede output")
         for name, value in (("verification_api_level", True), ("test_filter", remote.CLASS + "#" + remote.METHODS[0] + "," + remote.CLASS + "#" + remote.METHODS[1]),
-                            ("test_filter_argument", "annotation"), ("required_original_xml", True), ("task", ":nativecmpkit-io:connectedCheck"),
+                            ("test_filter_argument", "annotation"), ("required_original_xml", True), ("task", ":nativra-io:connectedCheck"),
                             ("required_testcases", list(remote.identities("android-io-controlled-remote")) + [{"classname": remote.CLASS, "name": "foreign"}])):
             bad = deepcopy(self.plans["android-io-controlled-remote"])
             bad["expected"][0][name] = value
@@ -321,7 +321,7 @@ class AndroidIoRemoteRoutingControls(unittest.TestCase):
         for bad in (raw + b"\n", raw.replace(b"android:exported=\"false\"", b"android:exported=\"true\"", 1)):
             with self.assertRaises(ValueError):
                 old_io.normalize_remote_reporter_source(bad)
-        self.assertEqual(old_io.PACKAGE, "io.github.apdelrahman1911.nativecmpkit.verification.iodocuments")
+        self.assertEqual(old_io.PACKAGE, "io.github.nativra.verification.iodocuments")
         self.assertNotIn(remote.PACKAGE, old_io.SOURCE_FILES)
         with self.assertRaises(ValueError):
             old_io.metadata_apk(TREE, fixture=remote.FIXTURE, package=remote.PACKAGE)
@@ -357,9 +357,9 @@ class AndroidIoRemoteRoutingControls(unittest.TestCase):
         self.assertFalse(result["remote_io_documents"]["native_or_consumer_success_inferred"])
         assembly = lt.gradle_command("android-device", self.plans["android-io-controlled-remote"],
                                     root=TREE, android_serial=controller.SERIAL, for_assembly=True)
-        self.assertIn(":nativecmpkit-io:assembleAndroidDeviceTest", assembly)
-        self.assertNotIn(":nativecmpkit-io:connectedAndroidDeviceTest", assembly)
-        self.assertNotIn("-Pandroid.testInstrumentationRunnerArguments.nativecmpkitOwnedRemoteIoDocuments=true", assembly)
+        self.assertIn(":nativra-io:assembleAndroidDeviceTest", assembly)
+        self.assertNotIn(":nativra-io:connectedAndroidDeviceTest", assembly)
+        self.assertNotIn("-Pandroid.testInstrumentationRunnerArguments.nativraOwnedRemoteIoDocuments=true", assembly)
         with self.assertRaises(ValueError):
             lt.gradle_command("android-device", self.plans["android-io-controlled-remote"], root=TREE,
                 android_serial=controller.SERIAL, for_assembly=True, android_io_remote_documents_receipt=self.prepared())
@@ -406,7 +406,7 @@ class AndroidIoRemoteRoutingControls(unittest.TestCase):
         with self.assertRaises(ValueError):
             lt.gradle_command("android-device", plan, root=TREE, android_serial=controller.SERIAL,
                               android_io_documents_receipt=self.prepared())
-        unrelated = lt.plan(TREE, "android-device", only_modules=("nativecmpkit-io",), focus=lt.ANDROID_IO_OVERSIZE_FOCUS)
+        unrelated = lt.plan(TREE, "android-device", only_modules=("nativra-io",), focus=lt.ANDROID_IO_OVERSIZE_FOCUS)
         self.assertFalse(lt.android_io_remote_documents_required(unrelated))
         with self.assertRaises(ValueError):
             lt.gradle_command("android-device", unrelated, root=TREE, android_serial=controller.SERIAL,
@@ -417,7 +417,7 @@ class AndroidIoRemoteRoutingControls(unittest.TestCase):
             self.assertEqual(self.source, remote.source_contract(root))
             path = root / "scripts/ci/android_device_tests.py"
             path.write_bytes(path.read_bytes() + b"\n# uncertified controller drift\n")
-            with self.assertRaisesRegex(ValueError, "The reviewed NativeCmpKit remote IO inputs changed"):
+            with self.assertRaisesRegex(ValueError, "The reviewed Nativra remote IO inputs changed"):
                 lt.gradle_command("android-device", plan, root=root, android_serial=controller.SERIAL,
                                   android_io_remote_documents_receipt=self.prepared())
         run = function_source("scripts/ci/library_tests.py", "run")
@@ -466,9 +466,9 @@ class AndroidIoRemoteRoutingControls(unittest.TestCase):
     def test_finite_workflow_one_api35_row_permissions_and_sdk_recipe_do_not_mutate_old_profiles(self):
         profiles = set(lt.ANDROID_IO_REMOTE_FOCUSES)
         for focus in profiles:
-            expected = dict(workflow_matrix.SLOTS[-1], **{"test-modules": "nativecmpkit-io", "test-focus": focus})
+            expected = dict(workflow_matrix.SLOTS[-1], **{"test-modules": "nativra-io", "test-focus": focus})
             self.assertEqual(("android-device-api35",), workflow_matrix.PROFILES[focus])
-            self.assertEqual("nativecmpkit-io", workflow_matrix.MODULE_SUBSETS[focus])
+            self.assertEqual("nativra-io", workflow_matrix.MODULE_SUBSETS[focus])
             self.assertEqual({"include": [expected]}, workflow_matrix.matrix(focus))
         self.assertEqual(11, len(workflow_matrix.matrix("all")["include"]))
         workflow = (TREE / ".github/workflows/gradle.yml").read_bytes()

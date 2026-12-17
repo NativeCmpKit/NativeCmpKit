@@ -57,7 +57,7 @@ class KeyWaitPostFailureControls(unittest.TestCase):
                   "key": "false", "can_key": "true", "miniaturized": "false",
                   "app_key": "absent", "loop_main": "true", "mode": "absent"}
         fields.update(changes)
-        return ("NATIVECMPKIT_APPKIT_KEY_WAIT_POST_FAILURE version=1 " +
+        return ("NATIVRA_APPKIT_KEY_WAIT_POST_FAILURE version=1 " +
                 " ".join(name + "=" + value for name, value in fields.items()) + "\n").encode()
 
     def snapshot(self, payload=None, **kwargs):

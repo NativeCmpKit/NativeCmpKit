@@ -4,10 +4,10 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 android {
-    namespace = "io.github.apdelrahman1911.nativecmpkit.verification.storageprobe"
+    namespace = "io.github.nativra.verification.storageprobe"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
     defaultConfig {
-        applicationId = "io.github.apdelrahman1911.nativecmpkit.verification.storageprobe"
+        applicationId = "io.github.nativra.verification.storageprobe"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = 35
         versionCode = 1
@@ -31,7 +31,7 @@ android {
     }
 }
 dependencies {
-    implementation("verification.nativecmpkit:unpublished-permissions-core")
+    implementation("verification.nativra:unpublished-permissions-core")
     implementation(libs.activity.compose)
     implementation(libs.compose.ui)
 }

@@ -9,9 +9,9 @@ from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-HELPER = ROOT / "tests/consumer/android-storage-probe/src/main/kotlin/io/github/apdelrahman1911/nativecmpkit/verification/storageprobe"
+HELPER = ROOT / "tests/consumer/android-storage-probe/src/main/kotlin/io/github/nativra/verification/storageprobe"
 LOOKUP = "checkNotNull(AppOpsManager.permissionToOp(Manifest.permission.MANAGE_EXTERNAL_STORAGE))"
-OPT_IN = "@file:OptIn(io.github.apdelrahman1911.nativecmpkit.permissions.ExperimentalPermissionsApi::class)"
+OPT_IN = "@file:OptIn(io.github.nativra.permissions.ExperimentalPermissionsApi::class)"
 
 
 def require(condition, reason):
@@ -122,10 +122,10 @@ class StorageSdkSurfaceGuards(unittest.TestCase):
                 control_opt_in_and_cleanup(mutant)
 
 
-CORE = ROOT / 'nativecmpkit-permissions/core/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions'
+CORE = ROOT / 'nativra-permissions/core/src/androidDeviceTest/kotlin/io/github/nativra/permissions'
 ASSERTION_RECIPES = {'AndroidPermissionDemoDeviceTest.kt': ['for (name in OwnedPermissionDemo.FORBIDDEN) assertNotContains(declared, "android.permission.$name")', 'for (name in OwnedPermissionDemo.FORBIDDEN) assertFalse("android.permission.$name" in declared,\n            "Forbidden permission android.permission.$name is declared: $declared")'], 'OwnedPermissionDemo.kt': ['for (permission in FORBIDDEN) assertNotContains(declarations, "android.permission.$permission")', 'for (permission in FORBIDDEN) assertFalse("android.permission.$permission" in declarations,\n            "Forbidden permission android.permission.$permission is declared: $declarations")']}
-ROOT_VALUES = 'val values = mapOf(Root.COLUMN_ROOT_ID to "storage-root", Root.COLUMN_DOCUMENT_ID to "root",\n                Root.COLUMN_TITLE to "NativeCmpKit storage test", Root.COLUMN_FLAGS to 0,\n                Root.COLUMN_MIME_TYPES to "application/octet-stream")'
-DOCUMENT_VALUES = 'val values = mapOf(Document.COLUMN_DOCUMENT_ID to id,\n            Document.COLUMN_DISPLAY_NAME to if (isRoot) "NativeCmpKit storage test" else id,\n            Document.COLUMN_MIME_TYPE to if (isRoot) Document.MIME_TYPE_DIR else "application/octet-stream",\n            Document.COLUMN_FLAGS to 0, Document.COLUMN_SIZE to (file?.length() ?: 0),\n            Document.COLUMN_LAST_MODIFIED to (file?.lastModified() ?: 0))'
+ROOT_VALUES = 'val values = mapOf(Root.COLUMN_ROOT_ID to "storage-root", Root.COLUMN_DOCUMENT_ID to "root",\n                Root.COLUMN_TITLE to "Nativra storage test", Root.COLUMN_FLAGS to 0,\n                Root.COLUMN_MIME_TYPES to "application/octet-stream")'
+DOCUMENT_VALUES = 'val values = mapOf(Document.COLUMN_DOCUMENT_ID to id,\n            Document.COLUMN_DISPLAY_NAME to if (isRoot) "Nativra storage test" else id,\n            Document.COLUMN_MIME_TYPE to if (isRoot) Document.MIME_TYPE_DIR else "application/octet-stream",\n            Document.COLUMN_FLAGS to 0, Document.COLUMN_SIZE to (file?.length() ?: 0),\n            Document.COLUMN_LAST_MODIFIED to (file?.lastModified() ?: 0))'
 ROOT_COLUMNS = 'val columns = projection ?: arrayOf(Root.COLUMN_ROOT_ID, Root.COLUMN_DOCUMENT_ID,\n            Root.COLUMN_TITLE, Root.COLUMN_FLAGS, Root.COLUMN_MIME_TYPES)'
 DOCUMENT_COLUMNS = 'val columns = projection ?: arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,\n            Document.COLUMN_MIME_TYPE, Document.COLUMN_FLAGS, Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED)'
 

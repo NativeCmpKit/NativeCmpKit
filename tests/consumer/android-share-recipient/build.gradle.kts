@@ -1,10 +1,10 @@
 plugins { alias(libs.plugins.androidApplication) }
 
 android {
-    namespace = "io.github.apdelrahman1911.nativecmpkit.verification.sharerecipient"
+    namespace = "io.github.nativra.verification.sharerecipient"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
     defaultConfig {
-        applicationId = "io.github.apdelrahman1911.nativecmpkit.verification.sharerecipient"
+        applicationId = "io.github.nativra.verification.sharerecipient"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.compileSdk.get().toInt()
         versionCode = 1

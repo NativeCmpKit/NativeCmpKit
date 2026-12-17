@@ -29,7 +29,7 @@ class NativeVectorScreenTests(unittest.TestCase):
         self.assertEqual("ios-ipad", row["slot"])
         self.assertEqual("ipad", row["simulator-kind"])
         self.assertEqual("iphone", row["serial-simulator-kind"])
-        self.assertEqual("nativecmpkit-ui", row["test-modules"])
+        self.assertEqual("nativra-ui", row["test-modules"])
         self.assertEqual(tests.IOS_VECTOR_RENDERING_FOCUS, row["test-focus"])
         self.assertEqual(row["test-focus"], row["serial-test-focus"])
         self.assertEqual(2, len(matrix.preflight_plans("ios-vector-native-screen-pair")["slots"]))
@@ -71,17 +71,17 @@ class NativeVectorScreenTests(unittest.TestCase):
         name = tests.IOS_VECTOR_THEME_METHODS[0]
         def protocol():
             p = app.NativeProtocol()
-            p.feed("NATIVECMPKIT_UIKIT_ACTIVE mainWorker=1 ownedWorker=2")
+            p.feed("NATIVRA_UIKIT_ACTIVE mainWorker=1 ownedWorker=2")
             p.feed(f"##teamcity[testSuiteStarted name='{classname}']")
             p.feed(f"##teamcity[testStarted name='{name}']")
             return p
         with self.assertRaises(ValueError): protocol().feed(f"##teamcity[testFinished name='{name}']")
         for density in (2.0, 3.0):
             p = protocol()
-            p.feed(f"NATIVECMPKIT_VECTOR_SCALE density={density} nativeScreen={density} view={density} layer={density}")
+            p.feed(f"NATIVRA_VECTOR_SCALE density={density} nativeScreen={density} view={density} layer={density}")
             p.feed(f"##teamcity[testFinished name='{name}']")
             p.feed(f"##teamcity[testSuiteFinished name='{classname}']")
-            p.feed("NATIVECMPKIT_UIKIT_COMPLETED runnerExit=0 workerTerminated=true")
+            p.feed("NATIVRA_UIKIT_COMPLETED runnerExit=0 workerTerminated=true")
             result = p.finish(0)
             self.assertEqual(1, result["counts"]["passed"])
             self.assertTrue(result["completion"]["worker_terminated"])

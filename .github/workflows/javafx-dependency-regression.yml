@@ -1,5 +1,5 @@
 # Verification only. The dependency patch is not activated in library builds.
-name: NativeCmpKit JavaFX cancellation regression
+name: Nativra JavaFX cancellation regression
 
 on:
   # Historical development registration trigger retained. Native jobs are now
@@ -29,7 +29,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nativecmpkit-javafx-dependency-${{ github.ref }}-${{ inputs.platform || 'windows' }}
+  group: nativra-javafx-dependency-${{ github.ref }}-${{ inputs.platform || 'windows' }}
   cancel-in-progress: false
 
 jobs:

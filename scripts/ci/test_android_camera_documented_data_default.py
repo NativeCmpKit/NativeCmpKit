@@ -68,7 +68,7 @@ class GuestFixture:
         environment = {"ANDROID_SERIAL": camera.SERIAL, "ANDROID_AVD_HOME": str(self.output / "avd"),
                        "ANDROID_EMULATOR_HOME": str(self.output / "avd"),
                        "ANDROID_USER_HOME": str(self.output / "android-user")}
-        self.guest = camera.OwnedFreshGuest(self.root, self.output, "nativecmpkit-api35-012345abcdef", environment,
+        self.guest = camera.OwnedFreshGuest(self.root, self.output, "nativra-api35-012345abcdef", environment,
                                           child_probe=lambda child: type(child) is ModeledChild and child.running)
         self.guest.create()
         self.directory = self.output / "avd" / (self.guest.name + ".avd")
@@ -110,7 +110,7 @@ class DocumentedDataDefaultTests(unittest.TestCase):
 
     def assert_prelaunch_disposed(self, fixture):
         receipt = fixture.dispose()
-        self.assertEqual(receipt["schema"], "nativecmpkit.camera-fresh-guest.v1")
+        self.assertEqual(receipt["schema"], "nativra.camera-fresh-guest.v1")
         self.assertEqual(receipt["disposal_status"], "passed")
         self.assertEqual(receipt["errors"], [])
         self.assertIs(receipt["roots_absent"], True)

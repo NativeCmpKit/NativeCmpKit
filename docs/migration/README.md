@@ -1,6 +1,6 @@
 # Migration and independent recovery
 
-**Destination:** [Apdelrahman1911/nativeCmpkit](https://github.com/Apdelrahman1911/nativeCmpkit)
+**Destination:** [Apdelrahman1911/nativra](https://github.com/Apdelrahman1911/nativra)
 — an independent GitHub repository, not a fork relationship.
 **Source:** MohamedRejeb/Calf. **Baseline:**
 `af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6`. Migration began 2026-10-24 UTC.
@@ -33,7 +33,7 @@ GitHub pull requests. No source branch/tag was deleted, rebased or force-pushed.
 | Migration identity/modifications | [identity.json](identity.json), [modification record](MODIFICATIONS.md), [ADR](../decisions/0001-independent-identity.md) | Coordinate/resource/configuration checks and additive commits |
 | Original open-item decisions | [17 dispositions](upstream-actionable-decisions.json) | Baseline source + preserved authors, IDs, dates and references |
 | New actionable work | [Issue plan](../audit/issue-plan.json), [issue map](issue-map.json), [roadmap](../roadmap/README.md) | Stable deduplicated markers; [read-only remote verification](issues-verification.json) |
-| Operational Pages follow-up | [Issue #171](https://github.com/Apdelrahman1911/nativeCmpkit/issues/171), [creation/readback receipt](pages-followup-issue.json) | Separate from baseline findings and managed audit/history issues; unpublishing remains unverified |
+| Operational Pages follow-up | [Issue #171](https://github.com/Apdelrahman1911/nativra/issues/171), [creation/readback receipt](pages-followup-issue.json) | Separate from baseline findings and managed audit/history issues; unpublishing remains unverified |
 
 The metadata inventory exposed **1,354 unique commit-semantic OIDs**, including
 old force-push heads and deployment commits not advertised as current branches.
@@ -80,7 +80,7 @@ functional bug was silently marked fixed. Remote numbers, new author/timestamps
 and original references are retained in `issue-map.json`. The verifier also checks
 labels and lifecycle against that receipt without mutating the issues.
 
-One separate **Medium operational issue**, [#171](https://github.com/Apdelrahman1911/nativeCmpkit/issues/171),
+One separate **Medium operational issue**, [#171](https://github.com/Apdelrahman1911/nativra/issues/171),
 tracks the Pages cleanup described below and is assigned to the owner. This brings
 the observed destination total to **171 issues: 168 open, three closed**. Its unique
 operational marker is outside the audit synchronizer's namespace; the managed
@@ -91,7 +91,7 @@ IDs, timestamps and exact body separately.
 
 ## Offline restoration, without the original repository
 
-Run from an existing nativeCmpkit checkout. These commands create a **new empty
+Run from an existing nativra checkout. These commands create a **new empty
 recovery directory**; never substitute your working repository for that path.
 
 ```sh
@@ -99,13 +99,13 @@ sha256sum -c docs/migration/git/upstream.bundle.sha256
 sha256sum -c docs/migration/git/referenced-commits.bundle.sha256
 (cd docs/migration/upstream-metadata && sha256sum -c SHA256SUMS)
 
-git init --bare /tmp/nativecmpkit-upstream-recovery.git
-git --git-dir=/tmp/nativecmpkit-upstream-recovery.git fetch \
+git init --bare /tmp/nativra-upstream-recovery.git
+git --git-dir=/tmp/nativra-upstream-recovery.git fetch \
   "$PWD/docs/migration/git/upstream.bundle" 'refs/*:refs/*'
-git --git-dir=/tmp/nativecmpkit-upstream-recovery.git fetch \
+git --git-dir=/tmp/nativra-upstream-recovery.git fetch \
   "$PWD/docs/migration/git/referenced-commits.bundle" 'refs/*:refs/*'
-git --git-dir=/tmp/nativecmpkit-upstream-recovery.git fsck --full --no-dangling
-git --git-dir=/tmp/nativecmpkit-upstream-recovery.git show \
+git --git-dir=/tmp/nativra-upstream-recovery.git fsck --full --no-dangling
+git --git-dir=/tmp/nativra-upstream-recovery.git show \
   af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6:README.md
 ```
 
@@ -119,8 +119,8 @@ requires the Calf repository to remain available**. Upstream URLs are provenance
 
 ## Identity and compatibility
 
-- Project/repository: **nativeCmpkit**.
-- Group: `io.github.apdelrahman1911.nativecmpkit`; 21 `nativecmpkit-*` prospective
+- Project/repository: **nativra**.
+- Group: `io.github.nativra`; 21 `nativra-*` prospective
   artifacts; development version `0.1.0-SNAPSHOT`, unpublished.
 - Retained intentionally: `com.mohamedrejeb.calf.*`, `calf-*` Gradle paths, opt-in
   annotation names, Android namespaces, generated Cupertino resource package,
@@ -155,7 +155,7 @@ Pages deployment from the imported `gh-pages` ref. Legacy publishing has been
 switched off, but REST deletion was rejected and existing deployment unpublishing
 is not verified. See the [incident and containment record](pages-incident.md).
 The owner's previously requested **Unpublish site** action is tracked in
-[issue #171](https://github.com/Apdelrahman1911/nativeCmpkit/issues/171); no completed
+[issue #171](https://github.com/Apdelrahman1911/nativra/issues/171); no completed
 action is assumed from the creation of that issue.
 This is not a zero-deployment migration, and Git/archive integrity checks do not
 certify that the site has been unpublished.
@@ -168,7 +168,7 @@ python3 scripts/audit/validate_audit.py
 
 # Read-only destination checks, including final disabled-Actions policy.
 python3 scripts/migration/verify_migration.py --remote \
-  --output /tmp/nativecmpkit-migration-verification.json
+  --output /tmp/nativra-migration-verification.json
 
 # Safe default: generate local drafts only.
 python3 scripts/migration/sync_github_issues.py

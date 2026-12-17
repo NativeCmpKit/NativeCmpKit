@@ -1,16 +1,16 @@
 ---
 render_macros: true
 ---
-<!-- Modified for NativeCmpKit migration (2026-10-24): independent coordinates / project references; inherited APIs retained. -->
+<!-- Modified for Nativra migration (2026-10-24): independent coordinates / project references; inherited APIs retained. -->
 # Permissions
 
-> **NativeCmpKit migration:** new coordinates are **unpublished**. See [installation](installation.md) and the [source audit](audit/README.md). Historical NativeCmpKit version claims are preserved, not certified as NativeCmpKit releases.
+> **Nativra migration:** new coordinates are **unpublished**. See [installation](installation.md) and the [source audit](audit/README.md). Historical Nativra version claims are preserved, not certified as Nativra releases.
 
-NativeCmpKit Permissions provides a Compose Multiplatform API for requesting and observing runtime permissions on Android and iOS.
+Nativra Permissions provides a Compose Multiplatform API for requesting and observing runtime permissions on Android and iOS.
 
 ## Why Modular Permissions?
 
-NativeCmpKit Permissions is split into **individual modules per permission type** instead of shipping as a single monolithic library. This architecture offers several important benefits:
+Nativra Permissions is split into **individual modules per permission type** instead of shipping as a single monolithic library. This architecture offers several important benefits:
 
 ### iOS App Store Compliance
 
@@ -32,27 +32,27 @@ Add only the permission modules your app actually needs to your module `build.gr
 
 ```kotlin
 // Core (required — provides the base API)
-implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-core:{{ nativecmpkit_version }}")
+implementation("io.github.nativra:nativra-permissions-core:{{ nativra_version }}")
 
 // Add only the permissions you need:
-implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-camera:{{ nativecmpkit_version }}")
-implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-microphone:{{ nativecmpkit_version }}")
-implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-gallery:{{ nativecmpkit_version }}")
-implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-location:{{ nativecmpkit_version }}")
-implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-background-location:{{ nativecmpkit_version }}")
-implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-bluetooth:{{ nativecmpkit_version }}")
-implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-contacts:{{ nativecmpkit_version }}")
-implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-calendar:{{ nativecmpkit_version }}")
-implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-notifications:{{ nativecmpkit_version }}")
-implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-wifi:{{ nativecmpkit_version }}")
+implementation("io.github.nativra:nativra-permissions-camera:{{ nativra_version }}")
+implementation("io.github.nativra:nativra-permissions-microphone:{{ nativra_version }}")
+implementation("io.github.nativra:nativra-permissions-gallery:{{ nativra_version }}")
+implementation("io.github.nativra:nativra-permissions-location:{{ nativra_version }}")
+implementation("io.github.nativra:nativra-permissions-background-location:{{ nativra_version }}")
+implementation("io.github.nativra:nativra-permissions-bluetooth:{{ nativra_version }}")
+implementation("io.github.nativra:nativra-permissions-contacts:{{ nativra_version }}")
+implementation("io.github.nativra:nativra-permissions-calendar:{{ nativra_version }}")
+implementation("io.github.nativra:nativra-permissions-notifications:{{ nativra_version }}")
+implementation("io.github.nativra:nativra-permissions-wifi:{{ nativra_version }}")
 ```
 
 For example, if your app only needs camera and location permissions:
 
 ```kotlin
-implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-core:{{ nativecmpkit_version }}")
-implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-camera:{{ nativecmpkit_version }}")
-implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-location:{{ nativecmpkit_version }}")
+implementation("io.github.nativra:nativra-permissions-core:{{ nativra_version }}")
+implementation("io.github.nativra:nativra-permissions-camera:{{ nativra_version }}")
+implementation("io.github.nativra:nativra-permissions-location:{{ nativra_version }}")
 ```
 
 ### Option 2: Umbrella Module
@@ -60,7 +60,7 @@ implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions-
 If you want all permissions at once (not recommended for iOS App Store submissions):
 
 ```kotlin
-implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions:{{ nativecmpkit_version }}")
+implementation("io.github.nativra:nativra-permissions:{{ nativra_version }}")
 ```
 
 !!! warning
@@ -71,22 +71,22 @@ implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions:
 The permissions library is organized as follows:
 
 ```
-nativecmpkit-permissions/
+nativra-permissions/
 ├── build.gradle.kts          ← umbrella module (includes all)
-├── core/                     ← nativecmpkit-permissions-core (base API + permissions that don't require adding keys to `Info.plist`)
-├── camera/                   ← nativecmpkit-permissions-camera
-├── microphone/               ← nativecmpkit-permissions-microphone
-├── gallery/                  ← nativecmpkit-permissions-gallery
-├── location/                 ← nativecmpkit-permissions-location
-├── background-location/      ← nativecmpkit-permissions-background-location
-├── bluetooth/                ← nativecmpkit-permissions-bluetooth
-├── contacts/                 ← nativecmpkit-permissions-contacts
-├── calendar/                 ← nativecmpkit-permissions-calendar
-├── notifications/            ← nativecmpkit-permissions-notifications
-└── wifi/                     ← nativecmpkit-permissions-wifi
+├── core/                     ← nativra-permissions-core (base API + permissions that don't require adding keys to `Info.plist`)
+├── camera/                   ← nativra-permissions-camera
+├── microphone/               ← nativra-permissions-microphone
+├── gallery/                  ← nativra-permissions-gallery
+├── location/                 ← nativra-permissions-location
+├── background-location/      ← nativra-permissions-background-location
+├── bluetooth/                ← nativra-permissions-bluetooth
+├── contacts/                 ← nativra-permissions-contacts
+├── calendar/                 ← nativra-permissions-calendar
+├── notifications/            ← nativra-permissions-notifications
+└── wifi/                     ← nativra-permissions-wifi
 ```
 
-Each module depends on `nativecmpkit-permissions-core`, which provides the shared API (`Permission`, `PermissionState`, `rememberPermissionState`, etc.). The platform-specific permission handling is implemented in each individual module.
+Each module depends on `nativra-permissions-core`, which provides the shared API (`Permission`, `PermissionState`, `rememberPermissionState`, etc.). The platform-specific permission handling is implemented in each individual module.
 
 Permissions that don't require adding a reason in the iOS `Info.plist` (because they are always granted on iOS) are included directly in the **core** module. This includes storage permissions (`ReadStorage`, `WriteStorage`), `ReadAudio`, and `Call`.
 
@@ -143,7 +143,7 @@ if (multiplePermissionsState.allPermissionsGranted) {
 ## Request results, scope and unsupported targets
 
 `PermissionStatus` intentionally still has only `Granted` and `Denied`, preserving
-existing exhaustive `when` expressions. Import `io.github.apdelrahman1911.nativecmpkit.permissions.details`
+existing exhaustive `when` expressions. Import `io.github.nativra.permissions.details`
 and inspect `state.details` when you need `availability`, `access`, `requestability`,
 `lastRequest`, or the narrower native `capability`.
 
@@ -193,7 +193,7 @@ test limitations. New tests do not imply physical-device permission flows passed
 
 ### Core Permissions
 
-The following permissions are included in the **core** module (`nativecmpkit-permissions-core`) because they are always granted on iOS and don't require an `Info.plist` entry.
+The following permissions are included in the **core** module (`nativra-permissions-core`) because they are always granted on iOS and don't require an `Info.plist` entry.
 
 #### Storage Permissions
 
@@ -275,7 +275,7 @@ There is no corresponding runtime gate in this helper (`NotRequired`). iOS sandb
 
 ### Gallery Permissions
 
-**Module:** `nativecmpkit-permissions-gallery`
+**Module:** `nativra-permissions-gallery`
 
 To request gallery permissions, use `Permission.Gallery`, `Permission.ReadImage`, or `Permission.ReadVideo`.
 
@@ -350,7 +350,7 @@ The string value is the message that will be displayed to the user when the perm
 
 ### Location Permissions
 
-**Module:** `nativecmpkit-permissions-location`
+**Module:** `nativra-permissions-location`
 
 To request the location permission, use `Permission.FineLocation` or `Permission.CoarseLocation`.
 
@@ -388,12 +388,12 @@ The string value is the message that will be displayed to the user when the perm
 
 ### Background Location Permission
 
-**Module:** `nativecmpkit-permissions-background-location`
+**Module:** `nativra-permissions-background-location`
 
 To request the background location permission, use `Permission.BackgroundLocation`.
 
 !!! note
-    This is a separate module from `nativecmpkit-permissions-location` to avoid requiring `NSLocationAlwaysAndWhenInUseUsageDescription` in your iOS `Info.plist` when you only need foreground location.
+    This is a separate module from `nativra-permissions-location` to avoid requiring `NSLocationAlwaysAndWhenInUseUsageDescription` in your iOS `Info.plist` when you only need foreground location.
 
 #### Android
 
@@ -441,7 +441,7 @@ You also need to enable the **Location updates** background mode in your Xcode p
 
 ### Notification Permissions
 
-**Module:** `nativecmpkit-permissions-notifications`
+**Module:** `nativra-permissions-notifications`
 
 #### Post Notifications Permission
 
@@ -449,7 +449,7 @@ To request the post notifications permission, use `Permission.Notification`.
 
 ##### Android
 
-The `android.permission.POST_NOTIFICATIONS` permission is automatically included via manifest merger when you add the `nativecmpkit-permissions-notifications` dependency. No manual manifest entry is needed.
+The `android.permission.POST_NOTIFICATIONS` permission is automatically included via manifest merger when you add the `nativra-permissions-notifications` dependency. No manual manifest entry is needed.
 
 This runtime permission applies to Android API 33 and up. On older versions the helper is `NotRequired`; app/channel settings can still disable notifications.
 
@@ -469,7 +469,7 @@ No `Info.plist` entry is required.
 
 ### Camera Permission
 
-**Module:** `nativecmpkit-permissions-camera`
+**Module:** `nativra-permissions-camera`
 
 To request the camera permission, use `Permission.Camera`.
 
@@ -494,7 +494,7 @@ The string value is the message that will be displayed to the user when the perm
 
 ### Record Audio Permission
 
-**Module:** `nativecmpkit-permissions-microphone`
+**Module:** `nativra-permissions-microphone`
 
 To request the record audio permission, use `Permission.RecordAudio`.
 
@@ -519,7 +519,7 @@ The string value is the message that will be displayed to the user when the perm
 
 ### Bluetooth Permissions
 
-**Module:** `nativecmpkit-permissions-bluetooth`
+**Module:** `nativra-permissions-bluetooth`
 
 To request bluetooth permissions, use `Permission.BluetoothLe`, `Permission.BluetoothScan`, `Permission.BluetoothConnect`, or `Permission.BluetoothAdvertise`.
 
@@ -551,7 +551,7 @@ The string value is the message that will be displayed to the user when the perm
 
 ### Contacts Permissions
 
-**Module:** `nativecmpkit-permissions-contacts`
+**Module:** `nativra-permissions-contacts`
 
 To request contacts permissions, use `Permission.ReadContacts` or `Permission.WriteContacts`.
 
@@ -579,7 +579,7 @@ The string value is the message that will be displayed to the user when the perm
 
 ### Calendar Permissions
 
-**Module:** `nativecmpkit-permissions-calendar`
+**Module:** `nativra-permissions-calendar`
 
 To request calendar permissions, use `Permission.ReadCalendar` or `Permission.WriteCalendar`.
 
@@ -630,7 +630,7 @@ See [library-level EventKit verification and remaining native coverage](testing/
 
 ### Wi-Fi Permissions
 
-**Module:** `nativecmpkit-permissions-wifi`
+**Module:** `nativra-permissions-wifi`
 
 To request Wi-Fi permissions, use `Permission.WifiAccessState`, `Permission.WifiChangeState`, or `Permission.WifiNearbyDevices`.
 

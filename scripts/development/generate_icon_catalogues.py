@@ -20,9 +20,9 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 INPUTS = Path("tools/icon-catalogues")
-CUPERTINO = Path("nativecmpkit-cupertino-icons/src/commonMain/kotlin/io/github/apdelrahman1911/nativecmpkit/cupertino/icons/CupertinoIcons.kt")
-SAMPLE = Path("sample/common/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit.sample/screens/CupertinoIconsCatalogData.kt")
-SF = Path("nativecmpkit-ui/src/commonMain/kotlin/io/github/apdelrahman1911/nativecmpkit/sf/symbols/SFSymbol.kt")
+CUPERTINO = Path("nativra-cupertino-icons/src/commonMain/kotlin/io/github/nativra/cupertino/icons/CupertinoIcons.kt")
+SAMPLE = Path("sample/common/src/commonMain/kotlin/io.github.nativra.sample/screens/CupertinoIconsCatalogData.kt")
+SF = Path("nativra-ui/src/commonMain/kotlin/io/github/nativra/sf/symbols/SFSymbol.kt")
 IDENTIFIER = re.compile(r"(?:[A-Za-z_]\w*|`[A-Za-z_]\w*`)", re.ASCII)
 SYSTEM_NAME = re.compile(r"[a-zA-Z0-9_.]+")
 IOS_VERSION = re.compile(r"(?:0|[1-9][0-9]{0,8})\.(?:0|[1-9][0-9]{0,8})")
@@ -42,7 +42,7 @@ HOST_COMMANDS = {
 SF_METADATA_FIELDS = ("introduced_ios", "aliases", "deprecated_aliases", "fallback_name")
 # Preserve the reviewed historical notice; regeneration must not replace its date.
 MODIFICATION_NOTICE = (
-    "// Modified for nativeCmpkit (2026-10-24): correctness, lifecycle, testing and build hardening.\n"
+    "// Modified for nativra (2026-10-24): correctness, lifecycle, testing and build hardening.\n"
 )
 
 
@@ -529,7 +529,7 @@ def render_sf_metadata(symbols: list[dict]) -> str:
 def render(cupertino: list[dict], symbols: list[dict]) -> dict[Path, str]:
     icons = '''@file:Suppress("unused", "MemberVisibilityCanBePrivate")
 
-package io.github.apdelrahman1911.nativecmpkit.cupertino.icons
+package io.github.nativra.cupertino.icons
 
 /**
  * Codepoints for the bundled MIT-licensed Flutter CupertinoIcons font (not Apple SF Symbols).
@@ -543,9 +543,9 @@ object CupertinoIcons {
     icons += "}\n"
     sample = '''@file:Suppress("unused")
 
-package io.github.apdelrahman1911.nativecmpkit.sample.screens
+package io.github.nativra.sample.screens
 
-import io.github.apdelrahman1911.nativecmpkit.cupertino.icons.CupertinoIcons
+import io.github.nativra.cupertino.icons.CupertinoIcons
 
 internal data class IconEntry(
     val name: String,
@@ -567,7 +567,7 @@ internal val AllCupertinoIcons: List<IconEntry> = listOf(
     sample += ")\n"
     sf = '''@file:Suppress("unused", "MemberVisibilityCanBePrivate")
 
-package io.github.apdelrahman1911.nativecmpkit.sf.symbols
+package io.github.nativra.sf.symbols
 
 /**
  * System names for UIImage.systemImageNamed. Use [metadata] for the recorded minimum

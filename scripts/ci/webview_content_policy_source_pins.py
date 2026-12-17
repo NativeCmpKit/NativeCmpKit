@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Exact NativeCmpKit routing inputs and preserved predecessor manifests."""
+"""Exact Nativra routing inputs and preserved predecessor manifests."""
 
 CONTRACT_INPUT_SHA256 = {
     "scripts/ci/webview_content_policy_native_focus.py": "b888f42d0e179bbee0a91ae15bb9cd9cd90ca13767ac564997b24f1ce3dacf38",

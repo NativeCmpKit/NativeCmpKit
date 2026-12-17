@@ -1,24 +1,24 @@
 version: 2
-product: NativeCmpKit
-bundleID: io.github.apdelrahman1911.nativecmpkit.sample
+product: Nativra
+bundleID: io.github.nativra.sample
 host:
-  moduleName: NativeCmpKitHost
+  moduleName: NativraHost
   deploymentTarget: "18.5"
   marketingVersion: "1.0.0"
   buildVersion: "1"
   swiftLanguageMode: "5"
   sources:
-    - sample/ios/NativeCmpKit/NativeCmpKitApp.swift
-    - sample/ios/NativeCmpKit/ContentView.swift
+    - sample/ios/Nativra/NativraApp.swift
+    - sample/ios/Nativra/ContentView.swift
   debugSwiftDefines: ["DEBUG"]
   emitDSYM: false
-  infoPath: sample/ios/NativeCmpKit/Info.plist
+  infoPath: sample/ios/Nativra/Info.plist
   infoOverrides:
     CFBundleDevelopmentRegion: en
-    CFBundleDisplayName: NativeCmpKit
-    CFBundleExecutable: NativeCmpKit
-    CFBundleIdentifier: io.github.apdelrahman1911.nativecmpkit.sample
-    CFBundleName: NativeCmpKit
+    CFBundleDisplayName: Nativra
+    CFBundleExecutable: Nativra
+    CFBundleIdentifier: io.github.nativra.sample
+    CFBundleName: Nativra
     CFBundlePackageType: APPL
     CFBundleShortVersionString: "1.0.0"
     CFBundleVersion: "1"
@@ -27,9 +27,9 @@ host:
       UIApplicationSupportsMultipleScenes: false
     NCKPhysicalApnsVariant: Debug
   assetCatalogs:
-    - sample/ios/NativeCmpKit/Assets.xcassets
+    - sample/ios/Nativra/Assets.xcassets
   appIcon: AppIcon
-  entitlementsPath: sample/ios/NativeCmpKit/NativeCmpKit-Unentitled.entitlements
+  entitlementsPath: sample/ios/Nativra/Nativra-Unentitled.entitlements
   linkedFrameworks:
     - UIKit
     - SwiftUI
@@ -63,9 +63,9 @@ frameworks:
     wrapper: scripts/ci/darwinkit-gradle-bridge.sh
     root: "."
     module: ":sample:common"
-    name: NativeCmpKit
+    name: Nativra
     linkage: static
-    bundleID: io.github.apdelrahman1911.nativecmpkit.framework
+    bundleID: io.github.nativra.framework
     preLinkTasks:
       - ":sample:common:compileKotlin{GradleTarget}"
     preLinkGradleArgs:

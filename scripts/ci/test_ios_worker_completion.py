@@ -24,7 +24,7 @@ import workflow_matrix as workflow
 from test_ios_ui_application import ACTIVE, COMPLETE, frame
 
 ROOT = Path(__file__).resolve().parents[2]
-HOST = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiApplicationHost.kt"
+HOST = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiApplicationHost.kt"
 COMPILER = "scripts/ci/ios_modal_completion_compile.init.gradle.kts"
 DEVICE = "11111111-2222-3333-4444-555555555555"
 FIXTURE = "scripts/ci/test_android_external337_fixture_recovery.py"
@@ -44,7 +44,7 @@ def finished_frames(failed=False):
 
 
 def observations(exit_code=0):
-    return ["NATIVECMPKIT_WORKER_LIFECYCLE phase=" + phase + " runnerExit=" + str(exit_code) +
+    return ["NATIVRA_WORKER_LIFECYCLE phase=" + phase + " runnerExit=" + str(exit_code) +
             " mainThread=" + str(main_thread).lower()
             for phase, main_thread in application.WORKER_LIFECYCLE_STEPS]
 
@@ -59,7 +59,7 @@ def protocol(lines):
 class WorkerCompletionControls(unittest.TestCase):
     def test_source_observes_future_return_consumption_and_original_cleanup_without_changing_cases(self):
         source = (ROOT / HOST).read_text(encoding="utf-8")
-        phases = re.findall(r'NATIVECMPKIT_WORKER_LIFECYCLE phase=([a-z-]+)', source)
+        phases = re.findall(r'NATIVRA_WORKER_LIFECYCLE phase=([a-z-]+)', source)
         self.assertEqual([phase for phase, _ in application.WORKER_LIFECYCLE_STEPS], phases)
         dispatch = source.split("internal fun <T> onApplicationMain", 1)[1].split("\n}", 1)[0]
         self.assertEqual("921655fdbc50a3ab933305f4b7b8c5512f8dae62ff0abf2bb60a6fcd8d6b5301",
@@ -76,14 +76,14 @@ class WorkerCompletionControls(unittest.TestCase):
             self.assertLess(source.index(before), source.index(after))
         tail = source.split("phase=main-leases-releasing", 1)[1]
         self.assertLess(tail.index("releaseMainLeases()"), tail.index("phase=main-leases-released"))
-        self.assertLess(tail.index("phase=main-leases-released"), tail.index("NATIVECMPKIT_UIKIT_COMPLETED"))
+        self.assertLess(tail.index("phase=main-leases-released"), tail.index("NATIVRA_UIKIT_COMPLETED"))
         for marker in ("NSTimer.scheduledTimerWithTimeInterval(0.05, repeats = true)",
                        "systemUptime - startedAt > 1800.0", "exitProcess(runnerExit)",
-                       "NATIVECMPKIT_UIKIT_TIMEOUT workerTerminationVerified=false"):
+                       "NATIVRA_UIKIT_TIMEOUT workerTerminationVerified=false"):
             self.assertIn(marker, source)
         for relative in (library.IOS_MODAL_LIFECYCLE_SOURCE, library.IOS_WORKER_OWNERSHIP_SOURCE,
                          library.IOS_SHEET_REPEAT_SOURCE, library.IOS_MODAL_XCUI_SOURCE):
-            self.assertNotIn("NATIVECMPKIT_WORKER_LIFECYCLE", (ROOT / relative).read_text())
+            self.assertNotIn("NATIVRA_WORKER_LIFECYCLE", (ROOT / relative).read_text())
 
     def test_three_green_finished_cases_and_all_observations_still_require_worker_completion(self):
         result = protocol(finished_frames() + observations())
@@ -164,7 +164,7 @@ class WorkerCompletionControls(unittest.TestCase):
 
     def test_one_five_case_plan_and_five_source_compiler_exclude_accepted_and_xctest_methods(self):
         focus = library.IOS_MODAL_COMPLETION_FOCUS
-        plan = library.plan(ROOT, "ios", only_modules=("nativecmpkit-ui",), focus=focus)
+        plan = library.plan(ROOT, "ios", only_modules=("nativra-ui",), focus=focus)
         required = library.ui_application_focus_identities(focus)
         self.assertEqual(5, len(required))
         self.assertEqual(required, plan["expected"][0]["required_testcases"])
@@ -172,16 +172,16 @@ class WorkerCompletionControls(unittest.TestCase):
                          library.ui_application_focus_identities(library.IOS_SHEET_REPEAT_FOCUS), required)
         command = library.gradle_command("ios", plan, DEVICE)
         self.assertEqual(1, command.count(COMPILER))
-        self.assertEqual([":nativecmpkit-ui:iosSimulatorArm64ApplicationTest"] + [arg
+        self.assertEqual([":nativra-ui:iosSimulatorArm64ApplicationTest"] + [arg
             for identity in library.ui_application_focus_filter(focus).split(",") for arg in ("--tests", identity)],
-            command[command.index(":nativecmpkit-ui:iosSimulatorArm64ApplicationTest"):])
+            command[command.index(":nativra-ui:iosSimulatorArm64ApplicationTest"):])
         compiler = (ROOT / COMPILER).read_text()
-        paths = re.findall(r'"(nativecmpkit-ui/src/iosTest/[^"\n]+\.kt)"', compiler)
+        paths = re.findall(r'"(nativra-ui/src/iosTest/[^"\n]+\.kt)"', compiler)
         self.assertEqual([library.IOS_MODAL_LIFECYCLE_SOURCE, library.IOS_WORKER_OWNERSHIP_SOURCE,
                           HOST, HOST.replace("NativeUiApplicationHost", "NativeObjectIdentity"),
                           library.IOS_SHEET_REPEAT_SOURCE], paths)
         for marker in ("common.setFrom(emptyList<Any>())", '"native_tests_executed" to 0',
-                       '"production_source_sets_changed" to false', 'NATIVECMPKIT_UI_FOCUSED_COMPILE sources=5'):
+                       '"production_source_sets_changed" to false', 'NATIVRA_UI_FOCUSED_COMPILE sources=5'):
             self.assertIn(marker, compiler)
         self.assertNotIn(library.IOS_MODAL_XCUI_SOURCE, compiler)
         forbidden = {*library.IOS_MODAL_OWNERSHIP_METHODS, *library.IOS_MODAL_XCUI_METHODS,
@@ -191,10 +191,10 @@ class WorkerCompletionControls(unittest.TestCase):
     def test_compiler_accepts_only_compile_or_the_exact_ordered_five_case_request(self):
         source = (ROOT / COMPILER).read_text()
         permitted = source.split("    val permittedTasks = setOf(\n", 1)[1].split("    check(gradle.startParameter", 1)[0]
-        self.assertEqual([':nativecmpkit-ui:compileTestKotlinIosSimulatorArm64'], re.findall(r'listOf\("([^"]+)"\)', permitted))
+        self.assertEqual([':nativra-ui:compileTestKotlinIosSimulatorArm64'], re.findall(r'listOf\("([^"]+)"\)', permitted))
         self.assertEqual(1, permitted.count("applicationRequest,"))
         request = source.split("    val applicationRequest = ", 1)[1].split("    val permittedTasks", 1)[0]
-        identities = re.findall(r'"(io\.github\.apdelrahman1911\.nativecmpkit\.[^"\n]+)"', request)
+        identities = re.findall(r'"(io\.github\.nativra\.[^"\n]+)"', request)
         self.assertEqual(library.ui_application_focus_filter(library.IOS_MODAL_COMPLETION_FOCUS).split(","), identities)
         self.assertNotIn("*", request)
         self.assertIn('flatMap { identity -> listOf("--tests", identity) }', request)
@@ -204,7 +204,7 @@ class WorkerCompletionControls(unittest.TestCase):
         profile = "ios-modal-completion-cancellation"
         original = copy.deepcopy(workflow.matrix("ios-sheet-cancellation-repeat"))
         expected = {"include": [{"slot": "ios-iphone", "suite": "ios", "runner": "macos-26", "arch": "arm64",
-                    "python": "python3", "simulator-kind": "iphone", "test-modules": "nativecmpkit-ui",
+                    "python": "python3", "simulator-kind": "iphone", "test-modules": "nativra-ui",
                     "test-focus": library.IOS_MODAL_COMPLETION_FOCUS}]}
         self.assertEqual(expected, workflow.matrix(profile))
         changed = workflow.matrix(profile); changed["include"][0]["test-focus"] = "foreign"
@@ -213,13 +213,13 @@ class WorkerCompletionControls(unittest.TestCase):
         for slots in (("ios-ipad",), ("desktop-macos-arm64",), ("ios-iphone", "ios-ipad")):
             with patch.dict(workflow.PROFILES, {profile: slots}), self.assertRaises(ValueError):
                 workflow.matrix(profile)
-        with patch.dict(workflow.MODULE_SUBSETS, {profile: "nativecmpkit-share"}), self.assertRaises(ValueError):
+        with patch.dict(workflow.MODULE_SUBSETS, {profile: "nativra-share"}), self.assertRaises(ValueError):
             workflow.matrix(profile)
         source = (ROOT / ".github/workflows/gradle.yml").read_text()
         self.assertIn(profile, source)
         self.assertIn("permissions:\n  contents: read\n", source)
         self.assertIn("persist-credentials: false", source)
-        for suite, modules in (("desktop", ("nativecmpkit-ui",)), ("ios", ("nativecmpkit-share",)), ("ios", None)):
+        for suite, modules in (("desktop", ("nativra-ui",)), ("ios", ("nativra-share",)), ("ios", None)):
             self.assertFalse(library.allowed_test_focus(suite, modules, library.IOS_MODAL_COMPLETION_FOCUS))
 
     def test_exact_additive_history_preserves_all_old_pins_without_recursive_readmission(self):

@@ -13,9 +13,9 @@ import traceback
 import unittest
 from unittest.mock import patch
 
-TREE = Path(os.environ.get("NATIVECMPKIT_CAMERA_MUTABLE_PATH_SOURCE_ROOT",
+TREE = Path(os.environ.get("NATIVRA_CAMERA_MUTABLE_PATH_SOURCE_ROOT",
                            Path(__file__).resolve().parents[2])).resolve()
-PRIVATE = Path(os.environ.get("NATIVECMPKIT_CAMERA_MUTABLE_PATH_MODEL_TMP",
+PRIVATE = Path(os.environ.get("NATIVRA_CAMERA_MUTABLE_PATH_MODEL_TMP",
                               tempfile.gettempdir())).resolve()
 HELPER = TREE / "scripts/ci/android_camera_developer_prerequisite.py"
 REQUIRE = next(node for node in ast.parse(HELPER.read_text(encoding="utf-8")).body
@@ -52,7 +52,7 @@ class GuestFixture:
                        "ANDROID_AVD_HOME": str(self.output / "avd"),
                        "ANDROID_EMULATOR_HOME": str(self.output / "avd"),
                        "ANDROID_USER_HOME": str(self.output / "android-user")}
-        self.guest = camera.OwnedFreshGuest(self.root, self.output, "nativecmpkit-api35-012345abcdef",
+        self.guest = camera.OwnedFreshGuest(self.root, self.output, "nativra-api35-012345abcdef",
                                           environment, child_probe=forbidden)
         self.guest.create()
         self.directory = self.output / "avd" / (self.guest.name + ".avd")

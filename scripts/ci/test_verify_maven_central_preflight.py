@@ -32,13 +32,13 @@ class _FakeResponse:
 
 class MavenCentralPreflightTest(unittest.TestCase):
     def test_validate_coordinates_accepts_current_repo_group_and_alpha_version(self):
-        preflight.validate_coordinates("io.github.nativecmpkit", "nativecmpkit-core", "0.1.0-alpha.1")
+        preflight.validate_coordinates("io.github.nativra", "nativra-core", "0.1.0-alpha.1")
 
     def test_validate_coordinates_rejects_snapshot_and_mismatched_group(self):
         with self.assertRaisesRegex(preflight.PreflightError, "non-SNAPSHOT"):
-            preflight.validate_coordinates("io.github.nativecmpkit", "nativecmpkit-core", "0.1.0-SNAPSHOT")
+            preflight.validate_coordinates("io.github.nativra", "nativra-core", "0.1.0-SNAPSHOT")
         with self.assertRaisesRegex(preflight.PreflightError, "does not declare"):
-            preflight.validate_coordinates("io.github.apdelrahman1911.nativecmpkit", "nativecmpkit-core", "0.1.0-alpha.1")
+            preflight.validate_coordinates("io.github.wrongorg", "nativra-core", "0.1.0-alpha.1")
 
     def test_verify_central_portal_success_uses_bearer_base64_and_unpublished_state(self):
         seen = {}
@@ -50,8 +50,8 @@ class MavenCentralPreflightTest(unittest.TestCase):
             return _FakeResponse(200, '{"published": false}')
 
         receipt = preflight.verify_central_portal(
-            namespace="io.github.nativecmpkit",
-            artifact="nativecmpkit-core",
+            namespace="io.github.nativra",
+            artifact="nativra-core",
             version="0.1.0-alpha.1",
             username="tok-user",
             password="tok-secret-value",
@@ -60,8 +60,8 @@ class MavenCentralPreflightTest(unittest.TestCase):
         expected_auth = "Bearer " + base64.b64encode(b"tok-user:tok-secret-value").decode("ascii")
         self.assertEqual(seen["auth"], expected_auth)
         self.assertEqual(seen["method"], "GET")
-        self.assertIn("namespace=io.github.nativecmpkit", seen["url"])
-        self.assertIn("name=nativecmpkit-core", seen["url"])
+        self.assertIn("namespace=io.github.nativra", seen["url"])
+        self.assertIn("name=nativra-core", seen["url"])
         self.assertIn("version=0.1.0-alpha.1", seen["url"])
         self.assertTrue(receipt["credentials_valid"])
         self.assertTrue(receipt["namespace_authorized"])
@@ -74,8 +74,8 @@ class MavenCentralPreflightTest(unittest.TestCase):
 
         with self.assertRaises(preflight.PreflightError) as ctx:
             preflight.verify_central_portal(
-                namespace="io.github.nativecmpkit",
-                artifact="nativecmpkit-core",
+                namespace="io.github.nativra",
+                artifact="nativra-core",
                 version="0.1.0-alpha.1",
                 username="bad-user",
                 password="super-secret-password",
@@ -90,15 +90,15 @@ class MavenCentralPreflightTest(unittest.TestCase):
 
         with self.assertRaises(preflight.PreflightError) as ctx:
             preflight.verify_central_portal(
-                namespace="io.github.nativecmpkit",
-                artifact="nativecmpkit-core",
+                namespace="io.github.nativra",
+                artifact="nativra-core",
                 version="0.1.0-alpha.1",
                 username="good-user",
                 password="secret-password",
                 opener=fake_opener,
             )
         self.assertIn("HTTP 403", str(ctx.exception))
-        self.assertIn("io.github.nativecmpkit", str(ctx.exception))
+        self.assertIn("io.github.nativra", str(ctx.exception))
         self.assertNotIn("secret-password", str(ctx.exception))
 
     def test_verify_central_portal_rejects_already_published_version(self):
@@ -107,8 +107,8 @@ class MavenCentralPreflightTest(unittest.TestCase):
 
         with self.assertRaisesRegex(preflight.PreflightError, "already published"):
             preflight.verify_central_portal(
-                namespace="io.github.nativecmpkit",
-                artifact="nativecmpkit-core",
+                namespace="io.github.nativra",
+                artifact="nativra-core",
                 version="0.1.0-alpha.1",
                 username="user",
                 password="pw",
@@ -118,16 +118,16 @@ class MavenCentralPreflightTest(unittest.TestCase):
     def test_verify_central_portal_rejects_missing_credentials_and_network_errors(self):
         with self.assertRaisesRegex(preflight.PreflightError, "CENTRAL_USERNAME"):
             preflight.verify_central_portal(
-                namespace="io.github.nativecmpkit",
-                artifact="nativecmpkit-core",
+                namespace="io.github.nativra",
+                artifact="nativra-core",
                 version="0.1.0-alpha.1",
                 username="",
                 password="pw",
             )
         with self.assertRaisesRegex(preflight.PreflightError, "Could not reach"):
             preflight.verify_central_portal(
-                namespace="io.github.nativecmpkit",
-                artifact="nativecmpkit-core",
+                namespace="io.github.nativra",
+                artifact="nativra-core",
                 version="0.1.0-alpha.1",
                 username="user",
                 password="pw",
@@ -153,13 +153,13 @@ class MavenCentralPreflightTest(unittest.TestCase):
                 preflight.os.environ["CENTRAL_USERNAME"] = "u"
                 preflight.os.environ["CENTRAL_PASSWORD"] = "p"
                 rc = preflight.main([
-                    "--namespace", "io.github.nativecmpkit",
+                    "--namespace", "io.github.nativra",
                     "--version", "0.1.0-alpha.1",
                     "--output", str(out),
                 ])
                 self.assertEqual(rc, 0)
                 data = json.loads(out.read_text(encoding="utf-8"))
-                self.assertEqual(data["namespace"], "io.github.nativecmpkit")
+                self.assertEqual(data["namespace"], "io.github.nativra")
                 self.assertEqual(data["version"], "0.1.0-alpha.1")
                 self.assertTrue(data["namespace_authorized"])
             finally:

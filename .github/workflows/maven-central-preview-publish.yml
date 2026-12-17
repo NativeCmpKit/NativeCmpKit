@@ -7,7 +7,7 @@ on:
         description: Non-SNAPSHOT preview version to publish to Maven Central via Sonatype Central Portal
         required: true
         type: string
-        default: '0.1.0-alpha.3'
+        default: '0.1.0-alpha.1'
       dry_run:
         description: Run secret-free preflight, 5-host native build, full staging, artifact verification, and footprint report without uploading to Sonatype
         required: true
@@ -35,7 +35,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nativecmpkit-maven-central-preview-publish
+  group: nativra-maven-central-preview-publish
   cancel-in-progress: false
 
 env:
@@ -44,13 +44,13 @@ env:
   GIT_CONFIG_VALUE_0: 'false'
   GIT_CONFIG_KEY_1: core.longpaths
   GIT_CONFIG_VALUE_1: 'true'
-  MAVEN_NAMESPACE: io.github.nativecmpkit
+  MAVEN_NAMESPACE: io.github.nativra
   PUBLISH_VERSION: ${{ inputs.version }}
   PUBLISH_WAVE: ${{ inputs.publish_wave || 'all' }}
 
 jobs:
   preflight:
-    if: github.repository == 'NativeCmpKit/NativeCmpKit' && (inputs.dry_run != true || inputs.diagnose_quota == true)
+    if: github.repository == 'Nativra/Nativra' && (inputs.dry_run != true || inputs.diagnose_quota == true)
     runs-on: ubuntu-24.04
     environment: maven-central
     timeout-minutes: 10
@@ -100,7 +100,7 @@ jobs:
           retention-days: 7
 
   dry-run-preflight:
-    if: github.repository == 'NativeCmpKit/NativeCmpKit' && inputs.dry_run == true && inputs.diagnose_quota != true
+    if: github.repository == 'Nativra/Nativra' && inputs.dry_run == true && inputs.diagnose_quota != true
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -126,7 +126,7 @@ jobs:
     needs: [preflight, dry-run-preflight]
     if: >-
       always() &&
-      github.repository == 'NativeCmpKit/NativeCmpKit' &&
+      github.repository == 'Nativra/Nativra' &&
       inputs.diagnose_quota != true &&
       ((inputs.dry_run == true && needs.dry-run-preflight.result == 'success') ||
        (inputs.dry_run != true && needs.preflight.result == 'success'))
@@ -219,7 +219,7 @@ jobs:
           if [[ "${{ matrix.darwinkit }}" == "true" ]]; then
             extra_args+=(--allow-darwinkit-cross)
           fi
-          for module in nativecmpkit-file-picker nativecmpkit-share; do
+          for module in nativra-file-picker nativra-share; do
             python scripts/native/artifacts.py \
               --root "$PWD" \
               --module "$module" \
@@ -242,7 +242,7 @@ jobs:
     needs: [dry-run-preflight, build-native-matrix]
     if: >-
       always() &&
-      github.repository == 'NativeCmpKit/NativeCmpKit' &&
+      github.repository == 'Nativra/Nativra' &&
       inputs.dry_run == true &&
       inputs.diagnose_quota != true &&
       needs.dry-run-preflight.result == 'success' &&
@@ -330,7 +330,7 @@ jobs:
       - name: Collect checksum-verified native dependency notices
         run: |
           set -euo pipefail
-          for module in nativecmpkit-file-picker nativecmpkit-share; do
+          for module in nativra-file-picker nativra-share; do
             cargo fetch --locked --manifest-path "$module/native/Cargo.toml"
           done
           shopt -s nullglob
@@ -351,13 +351,13 @@ jobs:
           fi
           bash scripts/ci/darwinkit-gradle-bridge.sh stageVerificationPublications \
             --max-workers=2 --console=plain \
-            -PnativecmpkitVerification=true \
-            -PnativecmpkitVerificationTargets=all \
-            -PnativecmpkitNativeMode=release \
-            -PnativecmpkitNativePrebuiltDir=build/native-prebuilt \
-            "-PnativeCmpkit.version=$PUBLISH_VERSION" \
+            -PnativraVerification=true \
+            -PnativraVerificationTargets=all \
+            -PnativraNativeMode=release \
+            -PnativraNativePrebuiltDir=build/native-prebuilt \
+            "-Pnativra.version=$PUBLISH_VERSION" \
             "${extra_args[@]}"
-      - name: Stage nativecmpkit-webview iosSimulatorArm64 publication (darwinkit#60 dual-target pass)
+      - name: Stage nativra-webview iosSimulatorArm64 publication (darwinkit#60 dual-target pass)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -365,7 +365,7 @@ jobs:
           /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py prepare-ios-kmp \
             --darwinkit-root .darwinkit \
             --target ios_simulator_arm64
-      - name: Publish nativecmpkit-webview iosSimulatorArm64 into local verification repo
+      - name: Publish nativra-webview iosSimulatorArm64 into local verification repo
         run: |
           set -euo pipefail
           extra_args=()
@@ -373,13 +373,13 @@ jobs:
             extra_args+=("-Prelease.tag=${GITHUB_REF_NAME}" "-Prelease.revision=${GITHUB_SHA}")
           fi
           bash scripts/ci/darwinkit-gradle-bridge.sh \
-            :nativecmpkit-webview:publishIosSimulatorArm64PublicationToNativecmpkitVerificationRepository \
+            :nativra-webview:publishIosSimulatorArm64PublicationToNativraVerificationRepository \
             --max-workers=2 --console=plain \
-            -PnativecmpkitVerification=true \
-            -PnativecmpkitVerificationTargets=all \
-            -PnativecmpkitNativeMode=release \
-            -PnativecmpkitNativePrebuiltDir=build/native-prebuilt \
-            "-PnativeCmpkit.version=$PUBLISH_VERSION" \
+            -PnativraVerification=true \
+            -PnativraVerificationTargets=all \
+            -PnativraNativeMode=release \
+            -PnativraNativePrebuiltDir=build/native-prebuilt \
+            "-Pnativra.version=$PUBLISH_VERSION" \
             "${extra_args[@]}"
       - name: Verify staged artifacts, POMs, Gradle metadata, slim notices, all five native binaries, and wave footprint
         run: |
@@ -413,7 +413,7 @@ jobs:
     needs: [preflight, build-native-matrix]
     if: >-
       always() &&
-      github.repository == 'NativeCmpKit/NativeCmpKit' &&
+      github.repository == 'Nativra/Nativra' &&
       inputs.dry_run != true &&
       inputs.diagnose_quota != true &&
       needs.preflight.result == 'success' &&
@@ -502,7 +502,7 @@ jobs:
       - name: Collect checksum-verified native dependency notices
         run: |
           set -euo pipefail
-          for module in nativecmpkit-file-picker nativecmpkit-share; do
+          for module in nativra-file-picker nativra-share; do
             cargo fetch --locked --manifest-path "$module/native/Cargo.toml"
           done
           shopt -s nullglob
@@ -523,13 +523,13 @@ jobs:
           fi
           bash scripts/ci/darwinkit-gradle-bridge.sh stageVerificationPublications \
             --max-workers=2 --console=plain \
-            -PnativecmpkitVerification=true \
-            -PnativecmpkitVerificationTargets=all \
-            -PnativecmpkitNativeMode=release \
-            -PnativecmpkitNativePrebuiltDir=build/native-prebuilt \
-            "-PnativeCmpkit.version=$PUBLISH_VERSION" \
+            -PnativraVerification=true \
+            -PnativraVerificationTargets=all \
+            -PnativraNativeMode=release \
+            -PnativraNativePrebuiltDir=build/native-prebuilt \
+            "-Pnativra.version=$PUBLISH_VERSION" \
             "${extra_args[@]}"
-      - name: Stage nativecmpkit-webview iosSimulatorArm64 publication (darwinkit#60 dual-target pass)
+      - name: Stage nativra-webview iosSimulatorArm64 publication (darwinkit#60 dual-target pass)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -537,7 +537,7 @@ jobs:
           /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py prepare-ios-kmp \
             --darwinkit-root .darwinkit \
             --target ios_simulator_arm64
-      - name: Publish nativecmpkit-webview iosSimulatorArm64 into local verification repo
+      - name: Publish nativra-webview iosSimulatorArm64 into local verification repo
         run: |
           set -euo pipefail
           extra_args=()
@@ -545,13 +545,13 @@ jobs:
             extra_args+=("-Prelease.tag=${GITHUB_REF_NAME}" "-Prelease.revision=${GITHUB_SHA}")
           fi
           bash scripts/ci/darwinkit-gradle-bridge.sh \
-            :nativecmpkit-webview:publishIosSimulatorArm64PublicationToNativecmpkitVerificationRepository \
+            :nativra-webview:publishIosSimulatorArm64PublicationToNativraVerificationRepository \
             --max-workers=2 --console=plain \
-            -PnativecmpkitVerification=true \
-            -PnativecmpkitVerificationTargets=all \
-            -PnativecmpkitNativeMode=release \
-            -PnativecmpkitNativePrebuiltDir=build/native-prebuilt \
-            "-PnativeCmpkit.version=$PUBLISH_VERSION" \
+            -PnativraVerification=true \
+            -PnativraVerificationTargets=all \
+            -PnativraNativeMode=release \
+            -PnativraNativePrebuiltDir=build/native-prebuilt \
+            "-Pnativra.version=$PUBLISH_VERSION" \
             "${extra_args[@]}"
       - name: Verify staged artifacts, POMs, Gradle metadata, notices, all five native binaries, and wave footprint
         run: |
@@ -618,8 +618,8 @@ jobs:
             -Pkotlin.compiler.execution.strategy=in-process \
             -Pkotlin.native.disableCompilerDaemon=true \
             "-Pkotlin.native.home=$XTOOL_WORK/kn" \
-            -PnativeCmpkit.allowPublishing=true \
-            -PnativecmpkitNativeMode=release \
-            -PnativecmpkitNativePrebuiltDir=build/native-prebuilt \
-            "-PnativeCmpkit.version=$PUBLISH_VERSION" \
+            -Pnativra.allowPublishing=true \
+            -PnativraNativeMode=release \
+            -PnativraNativePrebuiltDir=build/native-prebuilt \
+            "-Pnativra.version=$PUBLISH_VERSION" \
             "${extra_args[@]}"

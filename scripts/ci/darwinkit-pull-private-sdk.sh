@@ -8,7 +8,7 @@ umask 077
 ORAS_VERSION="1.4.0"
 ORAS_LINUX_AMD64_SHA256="d8e1dce2fd8ce996f1d901845b688eb0cf505a6082897606f053825bb47935d1"
 
-IMAGE_REF="${1:-ghcr.io/nativecmpkit/darwinkit-apple-sdk:xcode-26}"
+IMAGE_REF="${1:-ghcr.io/nativra/darwinkit-apple-sdk:xcode-26}"
 DEST_ROOT="${2:-/mnt/darwinkit}"
 KEEP_SYSTEM_RESOURCES="${KEEP_SYSTEM_RESOURCES:-true}"
 

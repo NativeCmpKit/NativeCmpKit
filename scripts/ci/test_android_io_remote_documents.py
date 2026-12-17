@@ -17,7 +17,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-TREE = Path(os.environ.get("NATIVECMPKIT_IO_REMOTE_TREE", Path(__file__).resolve().parents[2])).resolve()
+TREE = Path(os.environ.get("NATIVRA_IO_REMOTE_TREE", Path(__file__).resolve().parents[2])).resolve()
 sys.path.insert(0, str(TREE / "scripts/ci"))
 import android_io_remote_documents as remote
 
@@ -354,7 +354,7 @@ class ControlledRemoteSourceControls(unittest.TestCase):
         self.assertNotIn(remote.PACKAGE, old)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for pair in (("tests/consumer/android-io-documents", "io.github.apdelrahman1911.nativecmpkit.verification.iodocuments"),
+            for pair in (("tests/consumer/android-io-documents", "io.github.nativra.verification.iodocuments"),
                          (remote.FIXTURE, "foreign.package")):
                 with self.subTest(foreign_pair=pair[0]):
                     with self.assertRaisesRegex(ValueError, "Only the reviewed NEW remote fixture/package pair"):

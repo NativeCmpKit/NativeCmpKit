@@ -244,8 +244,8 @@ def sbom(expected, repository=None):
             dependencies.append({"ref": ref, "dependsOn": ["native:" + row[0] for row in COMPONENTS if row[2] == module]})
     for name, version, module, notice, license_id, scope in COMPONENTS:
         component = {"type": "library", "bom-ref": "native:" + name, "name": name,
-                     "properties": [{"name": "nativecmpkit:inventory-status", "value": scope},
-                                    {"name": "nativecmpkit:advisory-review", "value": "pending platform reachability and current CVE triage; not a clean bill of health"}]}
+                     "properties": [{"name": "nativra:inventory-status", "value": scope},
+                                    {"name": "nativra:advisory-review", "value": "pending platform reachability and current CVE triage; not a clean bill of health"}]}
         if version:
             component["version"] = version
         if name == "WebKit":
@@ -269,7 +269,7 @@ def sbom(expected, repository=None):
                                 digest = hashlib.file_digest(stream, "sha256").hexdigest()
                             components.append({"type": "file", "bom-ref": ref, "name": entry.filename,
                                 "hashes": [{"alg": "SHA-256", "content": digest}],
-                                "properties": [{"name": "nativecmpkit:classifier", "value": host}]})
+                                "properties": [{"name": "nativra:classifier", "value": host}]})
                             dependency["dependsOn"].append(ref)
     return {"bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
             "metadata": {"component": {"type": "framework", "bom-ref": root, "group": fx.GROUP, "name": "openjfx", "version": fx.VERSION}},
@@ -280,20 +280,20 @@ def sbom(expected, repository=None):
 def provenance(expected, source_artifact=None):
     lock = json.loads(LOCK.read_text())
     receipts = [{"classifier": host, "run": run, "attempt": 1, "job": job, "artifact": artifact,
-                 "url": f"https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/{run}/artifacts/{artifact}",
+                 "url": f"https://github.com/Nativra/Nativra/actions/runs/{run}/artifacts/{artifact}",
                  "sha256": digest} for host, (run, job, artifact, digest) in RECEIPTS.items()]
     return {"_type": "https://in-toto.io/Statement/v1", "subject": [{"name": name, "digest": {"sha256": digest}} for name, digest in sorted(expected.items())],
             "predicateType": "https://slsa.dev/provenance/v1", "predicate": {
-                "buildDefinition": {"buildType": "https://github.com/NativeCmpKit/NativeCmpKit/openjfx-receipt-assembly/v1",
+                "buildDefinition": {"buildType": "https://github.com/Nativra/Nativra/openjfx-receipt-assembly/v1",
                     "externalParameters": {"coordinates": fx.GROUP + ":javafx-*:" + fx.VERSION, "classifiers": list(HOSTS)},
                     "internalParameters": {"publication": "DEFERRED", "signed": False, "slsaLevel": "not claimed", "binaryReproducibility": "not established"},
                     "resolvedDependencies": [{"uri": lock["repository"], "digest": {"gitCommit": lock["revision"], "gitTree": lock["tree"]}},
                         {"uri": "source-sdk-lock.json", "digest": {"sha256": sha256(LOCK)}},
                         *[{"uri": name, "digest": {"sha256": digest}} for name, digest in patch_pins().items()],
                         *[{"uri": row["url"], "digest": {"sha256": row["sha256"]}} for row in lock["materials"]]]},
-                "runDetails": {"builder": {"id": "https://github.com/NativeCmpKit/NativeCmpKit/private-distribution-packager"},
+                "runDetails": {"builder": {"id": "https://github.com/Nativra/Nativra/private-distribution-packager"},
                     "metadata": {"invocationId": "receipt-assembly-not-a-build-attestation"}, "byproducts": []}},
-            "nativecmpkitEvidence": {"historicalReceipts": receipts, "sourceArchive": source_artifact,
+            "nativraEvidence": {"historicalReceipts": receipts, "sourceArchive": source_artifact,
                 "trust": "Unsigned assembly statement tying reviewed pins to historical receipts; does not authenticate the hosted builder"}}
 
 

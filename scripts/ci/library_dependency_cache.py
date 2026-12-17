@@ -19,7 +19,7 @@ import dependency_cache_inputs as d
 import library_tests as lt
 
 ROOT = Path(__file__).resolve().parents[2]
-GROUP = "io.github.apdelrahman1911.nativecmpkit"
+GROUP = "io.github.nativra"
 MAX_CACHE_ROOT_ENTRIES = 256
 MAX_OBSERVATION_BYTES = 8 * 1024**2
 

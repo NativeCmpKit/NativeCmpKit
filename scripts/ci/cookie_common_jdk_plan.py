@@ -10,19 +10,19 @@ from cookie_common_jdk_current_inputs import CURRENT_INPUTS
 import cookie_common_jdk_source_projection as history
 
 FOCUS = "common-jdk4"
-MODULE = "nativecmpkit-webview"
-TASK = ":nativecmpkit-webview:desktopTest"
-NATIVE_EXCLUSION = "--ktest_negative_gradle_filter=io.github.apdelrahman1911.nativecmpkit.ui.web.IosCookieWireAcceptanceTest.*"
+MODULE = "nativra-webview"
+TASK = ":nativra-webview:desktopTest"
+NATIVE_EXCLUSION = "--ktest_negative_gradle_filter=io.github.nativra.ui.web.IosCookieWireAcceptanceTest.*"
 PARKED = (
-    "io.github.apdelrahman1911.nativecmpkit.ui.web.DesktopCookieWireAcceptanceTest",
-    "io.github.apdelrahman1911.nativecmpkit.ui.web.IosCookieWireAcceptanceTest",
-    "io.github.apdelrahman1911.nativecmpkit.ui.web.BrowserCookieWireAcceptanceTest",
+    "io.github.nativra.ui.web.DesktopCookieWireAcceptanceTest",
+    "io.github.nativra.ui.web.IosCookieWireAcceptanceTest",
+    "io.github.nativra.ui.web.BrowserCookieWireAcceptanceTest",
 )
 GROUPS = (
-    ("io.github.apdelrahman1911.nativecmpkit.ui.web.CookieHeaderMultiplicityTest", (
+    ("io.github.nativra.ui.web.CookieHeaderMultiplicityTest", (
         "requestCookieParsingRetainsDuplicateNamesAndEqualValues",
         "nestedPathAndDomainScopeStillApplyToDuplicateCookieIdentities")),
-    ("io.github.apdelrahman1911.nativecmpkit.ui.web.DesktopCookieRequestParityTest", (
+    ("io.github.nativra.ui.web.DesktopCookieRequestParityTest", (
         "realJdkRequestHeadersAndLibraryResultsKeepDuplicateNamesAcrossPathAndDomainScopes",
         "anOwnedJdkHandlerSelectingOneEqualValueOccurrenceDoesNotInventTwoResults")),
 )
@@ -53,7 +53,7 @@ def validate_native_exclusion_owner(module: str, arguments: list[str]) -> None:
 
 def plan(root: Path, focus: str = FOCUS, module: str = MODULE) -> dict:
     if type(focus) is not str or focus != FOCUS or type(module) is not str or module != MODULE:
-        raise ValueError("Only exact common/JDK4 nativecmpkit-webview source plan is allowed")
+        raise ValueError("Only exact common/JDK4 nativra-webview source plan is allowed")
     if CURRENT_INPUTS.keys() != history.fixture_inputs():
         raise ValueError("The common/JDK4 source inventory differs from the reviewed inputs")
     hashes = {}
@@ -64,7 +64,7 @@ def plan(root: Path, focus: str = FOCUS, module: str = MODULE) -> dict:
         hashes[path] = digest
     command = ["./gradlew", "--console=plain", "--no-parallel", "--max-workers=1",
                "--init-script", "scripts/ci/fresh-tests.init.gradle.kts",
-               "-PnativecmpkitCookieCommonJdkFocus=" + FOCUS, TASK]
+               "-PnativraCookieCommonJdkFocus=" + FOCUS, TASK]
     for selector in SELECTORS:
         command.extend(["--tests", selector])
     return {"schema_version": 1, "kind": "source-qualified-common-jdk4-plan-only", "focus": FOCUS,

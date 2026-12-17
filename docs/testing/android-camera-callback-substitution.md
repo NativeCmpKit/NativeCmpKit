@@ -4,11 +4,11 @@
 
 - Profile and focus: `android-camera-callback-substitution`.
 - Slot: `android-device-api35`; Linux x64, enforcing booted stock API35 x86_64 owned emulator.
-- Library: `nativecmpkit-camera-picker`; task `:nativecmpkit-camera-picker:connectedAndroidDeviceTest`.
+- Library: `nativra-camera-picker`; task `:nativra-camera-picker:connectedAndroidDeviceTest`.
 - Exact ATE selector:
-  `io.github.apdelrahman1911.nativecmpkit.camerapicker.AndroidCameraCallbackSubstitutionTest#nativeActiveCaptureDeliversOnceToLatestCallbackWithoutReplacingOwner`.
+  `io.github.nativra.camerapicker.AndroidCameraCallbackSubstitutionTest#nativeActiveCaptureDeliversOnceToLatestCallbackWithoutReplacingOwner`.
 - Required original evidence: exactly one fresh one-method XML under
-  `nativecmpkit-camera-picker/build/outputs/androidTest-results/connected/androidMain`, one fresh actual connected-task marker, zero Gradle/native failure or skip, exact own-Git input before/after maps and native runtime agreement. The declared AGP intermediate is not the actual XML producer.
+  `nativra-camera-picker/build/outputs/androidTest-results/connected/androidMain`, one fresh actual connected-task marker, zero Gradle/native failure or skip, exact own-Git input before/after maps and native runtime agreement. The declared AGP intermediate is not the actual XML producer.
 
 ## What the method must actually establish
 
@@ -27,13 +27,13 @@ Because the new enabled method is API35-only and native-opt-in, unrestricted Cam
 For library source-only fixture discovery, an explicitly supplied nonempty, unique minimum may qualify only after the rejecting literal include/rename/build parser proves every minimum module is declared and no Camera module is declared. This is not a path-exists bypass: declared Camera with a deleted class/build, malformed declarations, unknown minima and implicit/default minima still refuse before source traversal or host work. The actual device/API controller has no fixture exception, and other finite IO request-domain refusals are unchanged; an unrelated composed fixture must use its own explicit module subset.
 
 Only the exact callback route emits Gradle property
-`nativecmpkitCameraCallbackSubstitution=android-camera-callback-substitution`, correlating the actual connected-task effective selector with the explicit delayed/callback opt-in, `nativecmpkitOwnedCameraReceiver=true` and `timeout_msec=120000`. Existing serial/`ANDROID_SERIAL` equality and no-cache/fresh task requirements remain mandatory. This property does not inject a native callback, grant or result.
+`nativraCameraCallbackSubstitution=android-camera-callback-substitution`, correlating the actual connected-task effective selector with the explicit delayed/callback opt-in, `nativraOwnedCameraReceiver=true` and `timeout_msec=120000`. Existing serial/`ANDROID_SERIAL` equality and no-cache/fresh task requirements remain mandatory. This property does not inject a native callback, grant or result.
 
 Read-only plan, once the lead's current-source composition is qualified:
 
 ```sh
 python3 -B scripts/ci/android_device_tests.py plan \
-  --api-level 35 --module nativecmpkit-camera-picker \
+  --api-level 35 --module nativra-camera-picker \
   --focus android-camera-callback-substitution --output build/ci-plan
 ```
 

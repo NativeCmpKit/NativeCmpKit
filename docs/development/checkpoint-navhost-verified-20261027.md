@@ -1,4 +1,4 @@
-# NativeCmpKit: immutable NAV-006 acceptance and complete SDK context
+# Nativra: immutable NAV-006 acceptance and complete SDK context
 
 Single-agent contained development; verification remains read-only, Actions
 enabled/all allowed/no required SHA pinning. Preserve `main` and imported history.
@@ -6,7 +6,7 @@ enabled/all allowed/no required SHA pinning. Preserve `main` and imported histor
 
 ## Actual immutable navigation and SDK verification
 
-[Run 40576835737](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40576835737)
+[Run 40576835737](https://github.com/Apdelrahman1911/nativra/actions/runs/40576835737)
 at exact `6ada26d3c47096ad0750a111c7e807b03230d844`, attempt 1, passes **55 / 55
 actual desktop methods, seven fresh XML**, zero errors/failures/skips. The
 [independent review](evidence/github-actions/40576835737/lead-independent-review.json)

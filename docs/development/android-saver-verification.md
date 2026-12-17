@@ -8,9 +8,9 @@ retain original criteria/body/title/labels and every prior expanded remaining it
 
 ## Required tests and accepted execution
 
-- [Host40414284598](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40414284598),
+- [Host40414284598](https://github.com/Apdelrahman1911/nativra/actions/runs/40414284598),
   immutable6eb7c66: **35/35 picker host methods**, eight XML, host job exit0.
-- [Android40436756084](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40436756084),
+- [Android40436756084](https://github.com/Apdelrahman1911/nativra/actions/runs/40436756084),
   immutableab213b40: **8/8 actual FileSaverActivityDeviceTest methods**, real
   ActivityResult/recreation/provider descriptors, API35/x86_64, SELinux Enforcing.
 

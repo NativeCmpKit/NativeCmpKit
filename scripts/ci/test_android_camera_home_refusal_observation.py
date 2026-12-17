@@ -156,7 +156,7 @@ class CameraHomeRefusalObservationControls(unittest.TestCase):
         with patch.object(observation, "home_refusal", side_effect=AssertionError("legacy route must not change")) as observe:
             facts = route.recents_refusal(legacy)
         observe.assert_not_called()
-        self.assertEqual("nativecmpkit.camera-recents-refusal.v1", facts["schema"])
+        self.assertEqual("nativra.camera-recents-refusal.v1", facts["schema"])
 
     def test_observation_has_no_parser_process_io_or_mutation_calls_and_retains_admission_source(self):
         source = (ROOT / "scripts/ci/android_camera_home_refusal_observation.py").read_bytes()

@@ -6,14 +6,14 @@ import subprocess
 from copy import deepcopy
 import unittest
 
-ROOT = Path(os.environ.get("NATIVECMPKIT_CAMERA_UI_ROOT", Path(__file__).resolve().parents[2]))
+ROOT = Path(os.environ.get("NATIVRA_CAMERA_UI_ROOT", Path(__file__).resolve().parents[2]))
 PACKAGE = "com.android.settings"
 COMPONENT = PACKAGE + "/.Settings$DevelopmentSettingsActivity"
 ACTION = "android.settings.APPLICATION_DEVELOPMENT_SETTINGS"
-HELPER = "nativecmpkit-camera-picker/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/camerapicker/OwnedAlwaysFinish.kt"
-UI = "nativecmpkit-camera-picker/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/camerapicker/OwnedDeveloperSettingsUi.kt"
+HELPER = "nativra-camera-picker/src/androidDeviceTest/kotlin/io/github/nativra/camerapicker/OwnedAlwaysFinish.kt"
+UI = "nativra-camera-picker/src/androidDeviceTest/kotlin/io/github/nativra/camerapicker/OwnedDeveloperSettingsUi.kt"
 NONCE = "a" * 32
-MARKER = "nativecmpkit-settings-" + NONCE
+MARKER = "nativra-settings-" + NONCE
 HEADER = "ACTIVITY MANAGER RECENT TASKS (dumpsys activity recents)"
 
 
@@ -218,7 +218,7 @@ class CameraSettingsUiSourceTests(unittest.TestCase):
         text = source()
         for token in ('"com.android.settings.Settings\\$DevelopmentSettingsActivity"', '"com.android.settings.development.DevelopmentSettingsDashboardFragment"', "applicationInfo.uid == 1000", "ApplicationInfo.FLAG_SYSTEM", 'checkSignatures("android", SETTINGS_PACKAGE)', "ActivityInfo.LAUNCH_MULTIPLE", "info.enabled", "info.exported", "info.permission == null", "getComponentEnabledSetting(component)", "getApplicationEnabledSetting(SETTINGS_PACKAGE)"):
             self.assertIn(token, text)
-        manifest = (ROOT / "nativecmpkit-camera-picker/src/androidDeviceTest/AndroidManifest.xml").read_text()
+        manifest = (ROOT / "nativra-camera-picker/src/androidDeviceTest/AndroidManifest.xml").read_text()
         self.assertEqual(1, manifest.count('<package android:name="com.android.settings" />'))
 
     def test_native_shell_task_permissions_are_observed_not_adopted_or_granted(self):
@@ -390,7 +390,7 @@ class CameraSettingsUiSelectionAndCleanupModelTests(unittest.TestCase):
         encoded = encoded.replace("${FORMAT}", "%s\\n").replace(" ", "${IFS}")
         output = subprocess.run(("sh -c " + encoded + ";echo${IFS}" + MARKER + "-$?").split(), capture_output=True, text=True, check=True)
         self.assertEqual([uri, MARKER + "-0"], output.stdout.splitlines())
-        output = subprocess.run(("sh -c nativecmpkit-no-such-modeled-command;echo${IFS}" + MARKER + "-$?").split(), capture_output=True, text=True, check=True)
+        output = subprocess.run(("sh -c nativra-no-such-modeled-command;echo${IFS}" + MARKER + "-$?").split(), capture_output=True, text=True, check=True)
         self.assertEqual([MARKER + "-127"], output.stdout.splitlines())
 
 

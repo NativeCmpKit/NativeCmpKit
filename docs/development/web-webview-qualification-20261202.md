@@ -18,25 +18,25 @@ export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
 run_task09() {
   local label=$1
   shift
-  vps-build run --profile normal --memory-gib 5 --label "nativecmpkit-task09-$label" -- \
+  vps-build run --profile normal --memory-gib 5 --label "nativra-task09-$label" -- \
     bash -c 'test "$(df -B1 --output=avail . | tail -1)" -ge 8589934592 && test "$(awk '\''/^MemAvailable:/ {print $2}'\'' /proc/meminfo)" -ge 6291456 && exec "$@"' task09 \
     "$@" '-Dorg.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8' \
     --max-workers=1 --no-configuration-cache
 }
 
-run_task09 android ./gradlew :nativecmpkit-webview:testAndroidHostTest
+run_task09 android ./gradlew :nativra-webview:testAndroidHostTest
 
 CHROME_BIN="$PWD/build/task09-evidence/chrome" run_task09 qualified xvfb-run -a ./gradlew \
-  :nativecmpkit-webview:desktopTest \
+  :nativra-webview:desktopTest \
   --tests '*DesktopWebViewStartupTest' --tests '*DesktopCookieManagerTest' \
   --tests '*DesktopCookieRequestParityTest' --tests '*CookieHeaderMultiplicityTest' \
   --tests '*WebViewContractsTest' --tests '*WebViewCleanupTest' \
   --tests '*DesktopWebViewRequestStateAcceptanceTest' \
   --tests '*DesktopWebViewContentPolicyAcceptanceTest' \
-  :nativecmpkit-file-picker:jsBrowserTest :nativecmpkit-file-picker:wasmJsBrowserTest \
-  :nativecmpkit-webview:jsBrowserTest :nativecmpkit-webview:wasmJsBrowserTest --continue
+  :nativra-file-picker:jsBrowserTest :nativra-file-picker:wasmJsBrowserTest \
+  :nativra-webview:jsBrowserTest :nativra-webview:wasmJsBrowserTest --continue
 
-run_task09 desktop-contracts xvfb-run -a ./gradlew :nativecmpkit-webview:desktopTest \
+run_task09 desktop-contracts xvfb-run -a ./gradlew :nativra-webview:desktopTest \
   --tests '*WebContentContractsTest' --tests '*CookieRulesTest' --tests '*JavaFxCookieIntegrationTest'
 ```
 

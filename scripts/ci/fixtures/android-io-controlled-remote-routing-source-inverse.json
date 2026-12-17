@@ -13,12 +13,12 @@
     "tests/consumer/android-io-remote-documents/gradle.properties": "9bdf5fc8f73662d4e80072838783cc65fdae29b6b1c6a53de5d4cf8e20c8d44f",
     "tests/consumer/android-io-remote-documents/settings.gradle.kts": "31ffb56210c51fc3d8344682b8183c76d55add20e09e5ffb4ea133229be9b981",
     "tests/consumer/android-io-remote-documents/src/main/AndroidManifest.xml": "b32fd120a12987616d7f641640d3779e832397c25396da298d1fc3bcc5ceb8f7",
-    "tests/consumer/android-io-remote-documents/src/main/java/io/github/apdelrahman1911/nativecmpkit/verification/ioremotedocuments/RemoteIoContract.java": "98bac439bc8e6ea1e6f8de5f4d8192ccc9707331c6e5973b93adcdaa5ed49244",
-    "tests/consumer/android-io-remote-documents/src/main/java/io/github/apdelrahman1911/nativecmpkit/verification/ioremotedocuments/RemoteIoControlService.java": "731549a3a8cba7647f3e665b0351ca6f804ac48c07c46d1a60545768b0bd7f44",
-    "tests/consumer/android-io-remote-documents/src/main/java/io/github/apdelrahman1911/nativecmpkit/verification/ioremotedocuments/RemoteIoDocumentsProvider.java": "41a32e36b8f785a9cba3793c253872e15131977d4276f091fa16b18e73a59c3e",
-    "tests/consumer/android-io-remote-documents/src/main/java/io/github/apdelrahman1911/nativecmpkit/verification/ioremotedocuments/RemoteIoHttpBackend.java": "58e2cb1091f16d81595b8065e23ab532a5f18378df5d48d18d50317014a58d89",
-    "tests/consumer/android-io-remote-documents/src/main/java/io/github/apdelrahman1911/nativecmpkit/verification/ioremotedocuments/RemoteIoHttpTransport.java": "d6f6af63da9c2a89bc8a71fa306ee089852402919c256ec7fd7419ea819b65cc",
-    "tests/consumer/android-io-remote-documents/src/main/java/io/github/apdelrahman1911/nativecmpkit/verification/ioremotedocuments/RemoteIoProviderWitnessService.java": "f6d2e7a107179f3e1992b3868ea6c73075459b9eeb74a59287194416ddb52593"
+    "tests/consumer/android-io-remote-documents/src/main/java/io/github/nativra/verification/ioremotedocuments/RemoteIoContract.java": "98bac439bc8e6ea1e6f8de5f4d8192ccc9707331c6e5973b93adcdaa5ed49244",
+    "tests/consumer/android-io-remote-documents/src/main/java/io/github/nativra/verification/ioremotedocuments/RemoteIoControlService.java": "731549a3a8cba7647f3e665b0351ca6f804ac48c07c46d1a60545768b0bd7f44",
+    "tests/consumer/android-io-remote-documents/src/main/java/io/github/nativra/verification/ioremotedocuments/RemoteIoDocumentsProvider.java": "41a32e36b8f785a9cba3793c253872e15131977d4276f091fa16b18e73a59c3e",
+    "tests/consumer/android-io-remote-documents/src/main/java/io/github/nativra/verification/ioremotedocuments/RemoteIoHttpBackend.java": "58e2cb1091f16d81595b8065e23ab532a5f18378df5d48d18d50317014a58d89",
+    "tests/consumer/android-io-remote-documents/src/main/java/io/github/nativra/verification/ioremotedocuments/RemoteIoHttpTransport.java": "d6f6af63da9c2a89bc8a71fa306ee089852402919c256ec7fd7419ea819b65cc",
+    "tests/consumer/android-io-remote-documents/src/main/java/io/github/nativra/verification/ioremotedocuments/RemoteIoProviderWitnessService.java": "f6d2e7a107179f3e1992b3868ea6c73075459b9eeb74a59287194416ddb52593"
   },
   "bindings": {
     ".github/workflows/gradle.yml": {
@@ -50,21 +50,21 @@
       "before_sha256": "397d45d9201637e6a696b3c4148376bb02fe5c4bb1070c541616bdcdaefeeb19",
       "fragments": [
         {
-          "after": "    <uses-permission android:name=\"io.github.apdelrahman1911.nativecmpkit.verification.ioremotedocuments.CONTROL_REMOTE_IO\" />\n    <queries>\n",
+          "after": "    <uses-permission android:name=\"io.github.nativra.verification.ioremotedocuments.CONTROL_REMOTE_IO\" />\n    <queries>\n",
           "after_fragment_sha256": "cc105302931b191e2ae337acf5e0820ce1d5a064f59d539dc3b9e23f87504779",
           "before": "    <queries>\n",
           "before_fragment_sha256": "3f48aebaa6dc8f122e652da4c2e376fdb69a45ff7fadbf35558d3577d2792a34",
           "obligation": "Exactly one accepted remote reporter addition; the four-input union restores the original397d reporter"
         },
         {
-          "after": "        <package android:name=\"io.github.apdelrahman1911.nativecmpkit.verification.ioremotedocuments\" />\n        <provider android:authorities=\"media;com.android.externalstorage.documents;com.android.providers.downloads.documents\" />\n",
+          "after": "        <package android:name=\"io.github.nativra.verification.ioremotedocuments\" />\n        <provider android:authorities=\"media;com.android.externalstorage.documents;com.android.providers.downloads.documents\" />\n",
           "after_fragment_sha256": "c9b0e48f22235a60985a7f11da9b0953d5e1ba8da73581b403816d83f2301e1f",
           "before": "        <provider android:authorities=\"media;com.android.externalstorage.documents;com.android.providers.downloads.documents\" />\n",
           "before_fragment_sha256": "5482afe52e2f95cda9020080e8537a7efeb51f293f08ca6e9f7a48fb6f5aaeb6",
           "obligation": "Exactly one accepted remote reporter addition; the four-input union restores the original397d reporter"
         },
         {
-          "after": "        <provider android:authorities=\"io.github.apdelrahman1911.nativecmpkit.verification.ioremotedocuments.documents\" />\n        <provider android:authorities=\"media;com.android.externalstorage.documents;com.android.providers.downloads.documents\" />\n",
+          "after": "        <provider android:authorities=\"io.github.nativra.verification.ioremotedocuments.documents\" />\n        <provider android:authorities=\"media;com.android.externalstorage.documents;com.android.providers.downloads.documents\" />\n",
           "after_fragment_sha256": "fd7a31eb2aa7b5da5ae2f671d474800b0012cb21dd72f4389fdf65252ef062fb",
           "before": "        <provider android:authorities=\"media;com.android.externalstorage.documents;com.android.providers.downloads.documents\" />\n",
           "before_fragment_sha256": "5482afe52e2f95cda9020080e8537a7efeb51f293f08ca6e9f7a48fb6f5aaeb6",
@@ -276,7 +276,7 @@
       "before_sha256": "bad64e2ef63f6c44effc8b0dc8c6c792684ab2346ec3666befe83a0e5e0e1136",
       "fragments": [
         {
-          "after": "SIGNER_REVISION = \"36.0.0\"\nMAX_HOST_BYTES = 1024**2\nANDROID = \"{http://schemas.android.com/apk/res/android}\"\n# Source-only extension of the reporter, never a new accepted helper/package pair.\n# The four complete fragments inverse to the exact previously accepted reporter.\nREMOTE_REPORTER_SHA256 = \"397d45d9201637e6a696b3c4148376bb02fe5c4bb1070c541616bdcdaefeeb19\"\nREMOTE_REPORTER_FRAGMENTS = (\n    b'    <uses-permission android:name=\"io.github.apdelrahman1911.nativecmpkit.verification.ioremotedocuments.CONTROL_REMOTE_IO\" />\\n',\n    b'        <package android:name=\"io.github.apdelrahman1911.nativecmpkit.verification.ioremotedocuments\" />\\n',\n    b'        <provider android:authorities=\"io.github.apdelrahman1911.nativecmpkit.verification.ioremotedocuments.documents\" />\\n',\n    b'        <activity android:name=\"com.mohamedrejeb.calf.io.AndroidIoRemoteTreeGrantActivity\" android:exported=\"false\"\\n'\n    b'            android:theme=\"@android:style/Theme.Material.Light.NoActionBar\" />\\n',\n)\n\n\ndef require(condition: bool, message: str) -> None:\n    if not condition:\n        raise ValueError(message)\n\n\ndef normalize_remote_reporter_source(payload: bytes) -> bytes:\n    \"\"\"Only the exact complete NEW remote source union precedes old constraints.\"\"\"\n    require(isinstance(payload, bytes) and 0 < len(payload) <= 65536, \"Bounded IO reporter source bytes required\")\n    if not any(fragment in payload for fragment in REMOTE_REPORTER_FRAGMENTS):\n        return payload  # Old source constraints, not this reader, admit/refuse it.\n    result = payload\n    for fragment in REMOTE_REPORTER_FRAGMENTS:\n        require(result.count(fragment) == 1, \"Only the complete exact remote reporter source union is permitted\")\n        result = result.replace(fragment, b\"\", 1)\n    require(hashlib.sha256(result).hexdigest() == REMOTE_REPORTER_SHA256,\n            \"Remote reporter inverse cannot replace or hide changed accepted reporter bytes\")\n    return result\n\n\ndef validate_manifest(payload: bytes, *, compiled: bool) -> dict:\n",
+          "after": "SIGNER_REVISION = \"36.0.0\"\nMAX_HOST_BYTES = 1024**2\nANDROID = \"{http://schemas.android.com/apk/res/android}\"\n# Source-only extension of the reporter, never a new accepted helper/package pair.\n# The four complete fragments inverse to the exact previously accepted reporter.\nREMOTE_REPORTER_SHA256 = \"397d45d9201637e6a696b3c4148376bb02fe5c4bb1070c541616bdcdaefeeb19\"\nREMOTE_REPORTER_FRAGMENTS = (\n    b'    <uses-permission android:name=\"io.github.nativra.verification.ioremotedocuments.CONTROL_REMOTE_IO\" />\\n',\n    b'        <package android:name=\"io.github.nativra.verification.ioremotedocuments\" />\\n',\n    b'        <provider android:authorities=\"io.github.nativra.verification.ioremotedocuments.documents\" />\\n',\n    b'        <activity android:name=\"com.mohamedrejeb.calf.io.AndroidIoRemoteTreeGrantActivity\" android:exported=\"false\"\\n'\n    b'            android:theme=\"@android:style/Theme.Material.Light.NoActionBar\" />\\n',\n)\n\n\ndef require(condition: bool, message: str) -> None:\n    if not condition:\n        raise ValueError(message)\n\n\ndef normalize_remote_reporter_source(payload: bytes) -> bytes:\n    \"\"\"Only the exact complete NEW remote source union precedes old constraints.\"\"\"\n    require(isinstance(payload, bytes) and 0 < len(payload) <= 65536, \"Bounded IO reporter source bytes required\")\n    if not any(fragment in payload for fragment in REMOTE_REPORTER_FRAGMENTS):\n        return payload  # Old source constraints, not this reader, admit/refuse it.\n    result = payload\n    for fragment in REMOTE_REPORTER_FRAGMENTS:\n        require(result.count(fragment) == 1, \"Only the complete exact remote reporter source union is permitted\")\n        result = result.replace(fragment, b\"\", 1)\n    require(hashlib.sha256(result).hexdigest() == REMOTE_REPORTER_SHA256,\n            \"Remote reporter inverse cannot replace or hide changed accepted reporter bytes\")\n    return result\n\n\ndef validate_manifest(payload: bytes, *, compiled: bool) -> dict:\n",
           "after_fragment_sha256": "efc81312c63a7254d46b6f1c9fd9d00223e9fb328349f3d17c3097cc59724b03",
           "before": "SIGNER_REVISION = \"36.0.0\"\nMAX_HOST_BYTES = 1024**2\nANDROID = \"{http://schemas.android.com/apk/res/android}\"\n\n\ndef require(condition: bool, message: str) -> None:\n    if not condition:\n        raise ValueError(message)\n\n\ndef validate_manifest(payload: bytes, *, compiled: bool) -> dict:\n",
           "before_fragment_sha256": "397d2c3cf05f95771e7cf90163256772cee0fcdca7406ba19f163e05354676d3",
@@ -404,7 +404,7 @@
           "obligation": "Exact current source and separate prepared lease revalidated before native command; assembly has no lease"
         },
         {
-          "after": "        if remote_required and not for_assembly:\n            # Preparation identity only; neither this argument nor a source receipt proves native success.\n            command.append(\"-Pandroid.testInstrumentationRunnerArguments.nativecmpkitOwnedRemoteIoDocuments=true\")\n        if permission_required and not for_assembly:\n",
+          "after": "        if remote_required and not for_assembly:\n            # Preparation identity only; neither this argument nor a source receipt proves native success.\n            command.append(\"-Pandroid.testInstrumentationRunnerArguments.nativraOwnedRemoteIoDocuments=true\")\n        if permission_required and not for_assembly:\n",
           "after_fragment_sha256": "e014328e1df731bc1471066ef0246c6b33cd5b1d67db956f66b03070953b1638",
           "before": "        if permission_required and not for_assembly:\n",
           "before_fragment_sha256": "6556b807cf49b1e8a388d8518def561dced44bedac17675488d81ff1d094b2d7",

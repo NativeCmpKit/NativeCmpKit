@@ -57,7 +57,7 @@ tasks.register('resolved') {
     # Repository is supplied as a property, never baked-in developer paths.
     dependencies = ''.join(f'<dependency><groupId>{fx.GROUP}</groupId><artifactId>javafx-{m}</artifactId><version>{fx.VERSION}</version><classifier>{classifier}</classifier></dependency>' for m in fx.CONSUMER_MODULES)
     (output / "pom.xml").write_text(f'''<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion>
-<groupId>nativecmpkit.verification</groupId><artifactId>openjfx-consumer</artifactId><version>1</version>
+<groupId>nativra.verification</groupId><artifactId>openjfx-consumer</artifactId><version>1</version>
 <properties><maven.compiler.release>17</maven.compiler.release></properties>
 <repositories><repository><id>adopted-openjfx</id><url>${{javafxRepository}}</url></repository></repositories>
 <dependencies>{dependencies}</dependencies><build><plugins><plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.14.1</version></plugin></plugins></build></project>\n''')

@@ -9,8 +9,8 @@ import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-PACKAGE = "io.github.apdelrahman1911.nativecmpkit.ui.web."
-PREFIX = "nativecmpkit-webview/src/{set}/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/"
+PACKAGE = "io.github.nativra.ui.web."
+PREFIX = "nativra-webview/src/{set}/kotlin/io/github/nativra/ui/web/"
 CORE_METHODS = (
     "savedRemainingStatesRemountWithoutBlankTitleOrFalseHistory",
     "documentedGetReplayAndNonSaveablePostOneTimeOptOutAreObserved",
@@ -26,27 +26,27 @@ CLASSES = {
     "DesktopWebViewContentPolicyAcceptanceTest": ("desktopTest", OTHER_METHODS),
     "BrowserWebViewContentPolicyAcceptanceTest": ("webTest", OTHER_METHODS),
 }
-ANDROID_SOURCE = "nativecmpkit-webview/src/androidMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/WebView.android.kt"
+ANDROID_SOURCE = "nativra-webview/src/androidMain/kotlin/io/github/nativra/ui/web/WebView.android.kt"
 # The d968257f preimage with only its Kotlin namespace migrated.
 ANDROID_PREIMAGE_SHA256 = "130c46efe44e30a7f88b4c8d3b7a03f92169ee646a63f6468405db3ae82551e1"
 ANDROID_PREIMAGE = "                this.pageTitle = it[pageTitleKey] as String?\n                this.lastLoadedUrl = it[lastLoadedUrlKey] as String?\n"
 ANDROID_POSTIMAGE = "                // Native history is not a displayed document. Actual native callbacks\n                // repopulate metadata; never paint an old title/URL over a new blank view.\n"
 # Exact source inputs including the reviewed WebView updates merged in d54fc2505.
 UNCHANGED_INPUTS = {
-    "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebViewContracts.kt": "99b747dd5d14f3fdb0b03f86bfdaaf881a1827fcec95c19f79cc946fb61f6896",
-    "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.kt": "deb6624a24e3ebf2c21bb02b9c96565eb70b1f5d3ee5ff166d49c527680b9d86",
+    "nativra-webview/src/commonMain/kotlin/io.github.nativra/ui/web/WebViewContracts.kt": "99b747dd5d14f3fdb0b03f86bfdaaf881a1827fcec95c19f79cc946fb61f6896",
+    "nativra-webview/src/commonMain/kotlin/io.github.nativra/ui/web/WebView.kt": "deb6624a24e3ebf2c21bb02b9c96565eb70b1f5d3ee5ff166d49c527680b9d86",
     # Reviewed iOS media-capture delegate ownership and caller forwarding.
-    "nativecmpkit-webview/src/iosMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.ios.kt": "41008d63db04f9374ba7bd8903799e415b8d5ea7bb5d328981d6a569be967f28",
+    "nativra-webview/src/iosMain/kotlin/io.github.nativra/ui/web/WebView.ios.kt": "41008d63db04f9374ba7bd8903799e415b8d5ea7bb5d328981d6a569be967f28",
     # The reviewed 9c41ee7a8 JavaFX startup change precedes these navigation checks.
-    "nativecmpkit-webview/src/desktopMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.desktop.kt": "df58271e9f1dd28cd54f2df265bcf7b866fdc8d26add981db4e5b62572645545",
-    "nativecmpkit-webview/src/webMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.web.kt": "4d91c93c31e96f3fa8a2d4f4701eefeab214a441e22ffcb9618105278689ff82",
+    "nativra-webview/src/desktopMain/kotlin/io.github.nativra/ui/web/WebView.desktop.kt": "df58271e9f1dd28cd54f2df265bcf7b866fdc8d26add981db4e5b62572645545",
+    "nativra-webview/src/webMain/kotlin/io.github.nativra/ui/web/WebView.web.kt": "4d91c93c31e96f3fa8a2d4f4701eefeab214a441e22ffcb9618105278689ff82",
     "scripts/ci/ios_webview_request_fixture.py": "caa5842043e012622d8ab05ffdfc61e4382238c5760a3b18db81639908dd4649",
     # Reviewed opt-in JavaFX fallback wiring in cae1fa80e.
-    "nativecmpkit-webview/build.gradle.kts": "85c04271c2365500ea3ea601a7199646f9764c8878c0895cfbdba9c4a9eac371",
-    "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/internal/NativeWebViewApplicationHost.kt": "4177b7ed6f2d0040ffe72545eea6f7a02ff002bc22cbba46026d937bceb06d50",
-    "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/internal/NativeWebViewApplicationHostTest.kt": "24bdf9d5b96aaf13597e08f25be408d60b76311d3c30ad1726129e3205adc8c1",
-    "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/internal/NativeObjectIdentity.kt": "cc9b988cc03586fa535bfa8f3be66e0581252611fdfb6db12fa2606b48d09ee6",
-    "nativecmpkit-webview/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/AndroidWebViewLifetimeDeviceTest.kt": "8b6d5b4f49d534391d5ba92cbd836bc26562caa034d040a4604884d79967de7b",
+    "nativra-webview/build.gradle.kts": "85c04271c2365500ea3ea601a7199646f9764c8878c0895cfbdba9c4a9eac371",
+    "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/internal/NativeWebViewApplicationHost.kt": "4177b7ed6f2d0040ffe72545eea6f7a02ff002bc22cbba46026d937bceb06d50",
+    "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/internal/NativeWebViewApplicationHostTest.kt": "24bdf9d5b96aaf13597e08f25be408d60b76311d3c30ad1726129e3205adc8c1",
+    "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/internal/NativeObjectIdentity.kt": "cc9b988cc03586fa535bfa8f3be66e0581252611fdfb6db12fa2606b48d09ee6",
+    "nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/AndroidWebViewLifetimeDeviceTest.kt": "8b6d5b4f49d534391d5ba92cbd836bc26562caa034d040a4604884d79967de7b",
 }
 
 
@@ -55,12 +55,12 @@ def source(klass):
 
 
 def proposal():
-    return json.loads((ROOT / "docs/testing/nativecmpkit-webview-content-policy-focuses.json").read_text())
+    return json.loads((ROOT / "docs/testing/nativra-webview-content-policy-focuses.json").read_text())
 
 
 class WebViewContentPolicySourceTest(unittest.TestCase):
     def test_android_saver_restoration_does_not_paint_saved_metadata_before_native_document(self):
-        path = ROOT / "nativecmpkit-webview/src/androidMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/WebView.android.kt"
+        path = ROOT / "nativra-webview/src/androidMain/kotlin/io/github/nativra/ui/web/WebView.android.kt"
         source = path.read_text()
         saver = source.split("actual val WebStateSaver: Saver<WebViewState, Any> = run {", 1)[1]
         restore = saver.split("restore = {", 1)[1]
@@ -86,16 +86,16 @@ class WebViewContentPolicyNewSourceTest(unittest.TestCase):
 
     def test_proposal_has_exact_five_single_host_tasks_and_no_all_host_alias(self):
         expected = (
-            ("webview-content-policy-linux", "desktop-linux-x64", "desktop", ":nativecmpkit-webview:desktopTest", "DesktopWebViewContentPolicyAcceptanceTest"),
-            ("webview-content-policy-android", "android-device-api35", "android-device", ":nativecmpkit-webview:connectedAndroidDeviceTest", "AndroidWebViewContentPolicyAcceptanceTest"),
-            ("webview-content-policy-js", "browser-js", "js", ":nativecmpkit-webview:jsBrowserTest", "BrowserWebViewContentPolicyAcceptanceTest"),
-            ("webview-content-policy-wasm", "browser-wasm", "wasm", ":nativecmpkit-webview:wasmJsBrowserTest", "BrowserWebViewContentPolicyAcceptanceTest"),
-            ("ios-webview-content-policy", "ios-iphone", "ios", ":nativecmpkit-webview:iosSimulatorArm64ApplicationTest", "IosWebViewContentPolicyAcceptanceTest"),
+            ("webview-content-policy-linux", "desktop-linux-x64", "desktop", ":nativra-webview:desktopTest", "DesktopWebViewContentPolicyAcceptanceTest"),
+            ("webview-content-policy-android", "android-device-api35", "android-device", ":nativra-webview:connectedAndroidDeviceTest", "AndroidWebViewContentPolicyAcceptanceTest"),
+            ("webview-content-policy-js", "browser-js", "js", ":nativra-webview:jsBrowserTest", "BrowserWebViewContentPolicyAcceptanceTest"),
+            ("webview-content-policy-wasm", "browser-wasm", "wasm", ":nativra-webview:wasmJsBrowserTest", "BrowserWebViewContentPolicyAcceptanceTest"),
+            ("ios-webview-content-policy", "ios-iphone", "ios", ":nativra-webview:iosSimulatorArm64ApplicationTest", "IosWebViewContentPolicyAcceptanceTest"),
         )
         plan = proposal()
         self.assertEqual("finite-source-proposal-not-runner-registration", plan["kind"])
         self.assertEqual([66, 73], plan["issues"])
-        self.assertEqual("nativecmpkit-webview", plan["module"])
+        self.assertEqual("nativra-webview", plan["module"])
         self.assertEqual(len(expected), len(plan["profiles"]))
         for row, (focus, slot, suite, task, klass) in zip(plan["profiles"], expected, strict=True):
             self.assertEqual((focus, focus, slot, suite, task, PACKAGE + klass),
@@ -260,7 +260,7 @@ class WebViewContentPolicyNewSourceTest(unittest.TestCase):
         text = source("BrowserWebViewContentPolicyAcceptanceTest")
         self.assertIn("state.iframe == null && state.owner == null && native?.isConnected != true", text)
         self.assertIn("BrowserSandboxPolicy.Trusted", text)
-        middleware = (ROOT / "nativecmpkit-webview/karma.config.d/nativecmpkit-content-policy-fixture.js").read_text()
+        middleware = (ROOT / "nativra-webview/karma.config.d/nativra-content-policy-fixture.js").read_text()
         for value in ("Object.prototype.hasOwnProperty.call", "!owns(stages, method)", "!owns(session.rows, action)",
                       "owns(session.rows, extra)", "session.pending.size >= 16", "++session.connections > 512", "counts.get + counts.post >= 12",
                       "lease.response.destroy()", "Promise.all(pending.map(lease => lease.closed))", ", 2000)",

@@ -44,7 +44,7 @@ def model_signature():
     inputs = {path: {"mode": "100644", "sha256": reuse.digest(content.encode())} for path, content in {
         reuse.WORKFLOW: WORKFLOW_SOURCE, "scripts/ci/offline_tooling_reuse.py": "modeled committed owner",
         "scripts/ci/test_offline_tooling_reuse.py": "modeled new controls", "gradle/libs.versions.toml": "exact declarations",
-        "nativecmpkit-share/native/Cargo.lock": "exact lock", "docs/testing/offline-tooling-reuse.md": "modeled docs",
+        "nativra-share/native/Cargo.lock": "exact lock", "docs/testing/offline-tooling-reuse.md": "modeled docs",
     }.items()}
     result = {"schema": reuse.SCHEMA, "source": {"revision": "a" * 40, "tree": "b" * 40, "inputs": inputs},
               "workflow": {"path": reuse.WORKFLOW, "tooling_actions": reuse.tooling_actions(WORKFLOW_SOURCE)},
@@ -147,7 +147,7 @@ class OfflineToolingReuseControls(unittest.TestCase):
                 if category == "source":
                     current["source"]["revision"] = "c" * 40
                 elif category == "dependency":
-                    current["source"]["inputs"]["nativecmpkit-share/native/Cargo.lock"]["sha256"] = "1" * 64
+                    current["source"]["inputs"]["nativra-share/native/Cargo.lock"]["sha256"] = "1" * 64
                 elif category == "workflow":
                     current["source"]["inputs"][reuse.WORKFLOW]["sha256"] = "2" * 64
                 elif category == "action":
@@ -308,12 +308,12 @@ class OfflineToolingReuseControls(unittest.TestCase):
 
     def test_scope_environment_uses_fresh_home_tmp_without_credentials_or_source_overrides(self):
         parent = {"PATH": "/modeled/bin", "HOME": "/modeled/home", "GH_TOKEN": "synthetic-not-a-credential",
-                  "PYTHONPATH": "/foreign/source", "NATIVECMPKIT_CAMERA_UI_ROOT": "/foreign/source"}
+                  "PYTHONPATH": "/foreign/source", "NATIVRA_CAMERA_UI_ROOT": "/foreign/source"}
         with patch.dict(os.environ, parent, clear=True):
             env = reuse.scope_environment(Path("/fresh/home"), Path("/fresh/tmp"))
         self.assertEqual("/fresh/home", env["HOME"]); self.assertEqual("/fresh/tmp", env["TMPDIR"])
         self.assertEqual("/modeled/bin", env["PATH"]); self.assertEqual("1", env["PYTHONNOUSERSITE"])
-        self.assertFalse({"GH_TOKEN", "PYTHONPATH", "NATIVECMPKIT_CAMERA_UI_ROOT"} & set(env))
+        self.assertFalse({"GH_TOKEN", "PYTHONPATH", "NATIVRA_CAMERA_UI_ROOT"} & set(env))
         self.assertEqual(os.devnull, env["GIT_CONFIG_GLOBAL"])
 
     def test_named_actions_need_observed_resolution_for_reuse_not_mandatory_execution_pinning(self):
@@ -399,7 +399,7 @@ class OfflineToolingReuseControls(unittest.TestCase):
                         if (directory, pattern) == ("scripts/ci", "test_*.py")
                         else ["python3", "-B", "-m", "unittest", "discover", "-s", directory, "-p", pattern, "-v"])
             self.assertEqual(expected, reuse.scope_command(directory, pattern))
-        with self.assertRaises(ValueError): reuse.scope_command("nativecmpkit-ui", "native*.py")
+        with self.assertRaises(ValueError): reuse.scope_command("nativra-ui", "native*.py")
 
     def test_runner_retains_first_failure_stops_and_never_seals_drift_as_success(self):
         red = reuse.scope_summary(reuse.SCOPES[1], 1, b"Ran 1 test in 0.1s\nFAILED (errors=1)\n")

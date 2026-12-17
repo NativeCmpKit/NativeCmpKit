@@ -61,7 +61,7 @@ class AndroidCameraCallbackSourceRoutingTests(unittest.TestCase):
         native = (callback.ROOT / callback.SOURCE).read_text()
         self.assertEqual([callback.METHOD], re.findall(r"@Test\s+fun\s+(\w+)\s*\(", native))
         self.assertNotRegex(native, r"@(Ignore|Disabled|IgnoredTest)\b|\b(?:assumeTrue|assumeFalse|Assume)\b")
-        restoration = (callback.ROOT / "nativecmpkit-camera-picker/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/camerapicker/AndroidCameraRestorationTest.kt").read_text()
+        restoration = (callback.ROOT / "nativra-camera-picker/src/androidDeviceTest/kotlin/io/github/nativra/camerapicker/AndroidCameraRestorationTest.kt").read_text()
         helpers = [
             ("    private fun assertDelayedControl(", "\n    private fun clientTaskSnapshots", restoration),
             ("    private fun clientTaskSnapshots()", "\n    private fun tasks(nonce:", restoration),
@@ -74,7 +74,7 @@ class AndroidCameraCallbackSourceRoutingTests(unittest.TestCase):
         for start, end, owner in helpers:
             fragment = owner[owner.index(start):owner.index(end, owner.index(start))].strip()
             self.assertEqual(1, native.count(fragment))
-        for token in ("assertEquals(35, Build.VERSION.SDK_INT)", 'getString("nativecmpkitOwnedCameraReceiver")',
+        for token in ("assertEquals(35, Build.VERSION.SDK_INT)", 'getString("nativraOwnedCameraReceiver")',
                       "activity.resultCallback = callbackA", "activity.resultCallback = callbackB", "for (tick in 2..5)",
                       "awaitAppliedCallback(activity, callbackB, 2)", "assertSame(publicOwner, activity.launcher)",
                       "Intent.FLAG_ACTIVITY_REORDER_TO_FRONT", "currentScenario.onActivity { assertSame(activity, it)",
@@ -121,9 +121,9 @@ class AndroidCameraCallbackSourceRoutingTests(unittest.TestCase):
             self.assertEqual(callback.TASK, command[-1]); self.assertNotIn("--tests", command)
             self.assertEqual(1, command.count("-P" + callback.GRADLE_PROPERTY + "=" + callback.FOCUS))
             for token in ("-Pandroid.testInstrumentationRunnerArguments.class=" + callback.CLASS + "#" + callback.METHOD,
-                          "-Pandroid.testInstrumentationRunnerArguments.nativecmpkitOwnedCameraReceiver=true",
+                          "-Pandroid.testInstrumentationRunnerArguments.nativraOwnedCameraReceiver=true",
                           "-Pandroid.testInstrumentationRunnerArguments.timeout_msec=120000",
-                          "-PnativecmpkitAndroidDeviceSerial=emulator-5588"):
+                          "-PnativraAndroidDeviceSerial=emulator-5588"):
                 self.assertEqual(1, command.count(token))
             self.assertFalse(any("," in token or "notAnnotation=" in token or "annotation=" in token
                                  for token in command if token.startswith("-Pandroid.testInstrumentationRunnerArguments.")))
@@ -173,8 +173,8 @@ class AndroidCameraCallbackSourceRoutingTests(unittest.TestCase):
             root = Path(directory)
             invalid = [(35, None, None), (35, (callback.MODULE,), None), (23, (callback.MODULE,), callback.FOCUS),
                        (34, (callback.MODULE,), callback.FOCUS), (True, (callback.MODULE,), callback.FOCUS),
-                       (35, None, callback.FOCUS), (35, (callback.MODULE, "nativecmpkit-io"), callback.FOCUS),
-                       (35, ("nativecmpkit-io",), callback.FOCUS)]
+                       (35, None, callback.FOCUS), (35, (callback.MODULE, "nativra-io"), callback.FOCUS),
+                       (35, ("nativra-io",), callback.FOCUS)]
             for api, modules, focus in invalid:
                 with patch.object(device, "require_host") as host, patch.object(device, "_run") as native:
                     with self.assertRaises(ValueError):
@@ -187,7 +187,7 @@ class AndroidCameraCallbackSourceRoutingTests(unittest.TestCase):
             self.assertFalse((root / "build").exists())
         device.validate_api_selection(23, (callback.MODULE,), library.ANDROID_CAMERA_PROVIDER_FOCUS)
         device.validate_api_selection(35, (callback.MODULE,), library.ANDROID_CAMERA_DONT_KEEP_FOCUS)
-        device.validate_api_selection(35, ("nativecmpkit-io",), None)
+        device.validate_api_selection(35, ("nativra-io",), None)
         plan = self.plan()
         changed = deepcopy(plan); changed["explicit_test_focus"] = library.ANDROID_CAMERA_PROVIDER_FOCUS
         with self.assertRaises(ValueError): library.validate_test_focus(changed)
@@ -197,7 +197,7 @@ class AndroidCameraCallbackSourceRoutingTests(unittest.TestCase):
         with self.assertRaises(ValueError): library.validate_test_focus(changed)
         init = (callback.ROOT / "scripts/ci/fresh-tests.init.gradle.kts").read_text()
         for token in ('check((callbackFocus != null) == callbackSelected)', 'requestedSelectors == mapOf("class" to callbackSelector)',
-                      'runnerArguments["nativecmpkitOwnedCameraReceiver"] == "true"',
+                      'runnerArguments["nativraOwnedCameraReceiver"] == "true"',
                       'providers.environmentVariable("ANDROID_SERIAL").orNull == identifier', 'outputs.upToDateWhen { false }'):
             self.assertIn(token, init)
         library_job = (callback.ROOT / ".github/workflows/gradle.yml").read_text().split("  library-tests:\n", 1)[1]
@@ -221,74 +221,74 @@ class AndroidCameraCallbackSourceRoutingTests(unittest.TestCase):
                 return path
             def includes(*modules):
                 write("settings.gradle.kts", "include(\n" + "".join('    ":' + module + '",\n' for module in modules) + ")\n")
-            includes("nativecmpkit-fixture", "nativecmpkit-empty")
-            write("nativecmpkit-fixture/build.gradle.kts", "// synthetic build declaration\n")
-            write("nativecmpkit-empty/build.gradle.kts", "// synthetic uncovered declaration\n")
-            write("nativecmpkit-fixture/src/commonTest/kotlin/Common.kt", "// synthetic common input, not native evidence\n")
-            host_source = write("nativecmpkit-fixture/src/androidDeviceTest/kotlin/Device.kt", "// synthetic authored device-host input, not execution\n")
+            includes("nativra-fixture", "nativra-empty")
+            write("nativra-fixture/build.gradle.kts", "// synthetic build declaration\n")
+            write("nativra-empty/build.gradle.kts", "// synthetic uncovered declaration\n")
+            write("nativra-fixture/src/commonTest/kotlin/Common.kt", "// synthetic common input, not native evidence\n")
+            host_source = write("nativra-fixture/src/androidDeviceTest/kotlin/Device.kt", "// synthetic authored device-host input, not execution\n")
             # The inert typed Camera declaration rule still admits only the complete
             # non-Camera scope. Public unfiltered planning independently refuses IO.
             self.assertIsNone(callback.validate_discovery(
                 "android-device", None, None, library.ANDROID_CAMERA_FOCUSES,
-                declared_modules=("nativecmpkit-fixture", "nativecmpkit-empty"), minimum_modules=("nativecmpkit-fixture",)))
+                declared_modules=("nativra-fixture", "nativra-empty"), minimum_modules=("nativra-fixture",)))
             with patch.object(library, "projects") as declarations, patch.object(library, "source_files") as sources:
                 with self.assertRaisesRegex(ValueError, "^Unfiltered Android discovery requires a qualified remote IO fixture route; full aggregate is blocked$"):
-                    library.plan(root, "android-device", minimum_modules=("nativecmpkit-fixture",))
+                    library.plan(root, "android-device", minimum_modules=("nativra-fixture",))
                 declarations.assert_not_called(); sources.assert_not_called()
             with patch.object(library, "projects", wraps=library.projects) as declarations:
-                source_plan = library.plan(root, "android-device", minimum_modules=("nativecmpkit-fixture",),
-                                           only_modules=("nativecmpkit-fixture",))
+                source_plan = library.plan(root, "android-device", minimum_modules=("nativra-fixture",),
+                                           only_modules=("nativra-fixture",))
                 declarations.assert_called_once_with(root)
-            self.assertEqual(["nativecmpkit-fixture"], [item["module"] for item in source_plan["expected"]])
+            self.assertEqual(["nativra-fixture"], [item["module"] for item in source_plan["expected"]])
             self.assertEqual(["commonTest", "androidDeviceTest"], source_plan["expected"][0]["test_source_sets"])
             self.assertEqual([], source_plan["uncovered"])  # Explicit subset cannot claim an unrequested uncovered module.
             self.assertFalse(source_plan["complete_suite_requested"])
-            self.assertEqual(["nativecmpkit-fixture"], source_plan["explicit_module_subset"])
-            self.assertEqual({"nativecmpkit-empty", "nativecmpkit-fixture"}, set(library.projects(root)))
-            self.assertFalse((root / "nativecmpkit-empty/src/androidDeviceTest").exists())
+            self.assertEqual(["nativra-fixture"], source_plan["explicit_module_subset"])
+            self.assertEqual({"nativra-empty", "nativra-fixture"}, set(library.projects(root)))
+            self.assertFalse((root / "nativra-empty/src/androidDeviceTest").exists())
             self.assertNotIn(callback.SOURCE, source_plan["expected"][0]["test_source_files"])
             self.assertFalse((root / "build").exists())
             host_source.unlink()
             with self.assertRaisesRegex(ValueError, "Selected modules do not have android-device library test sources"):
-                library.plan(root, "android-device", minimum_modules=("nativecmpkit-fixture",), only_modules=("nativecmpkit-fixture",))
+                library.plan(root, "android-device", minimum_modules=("nativra-fixture",), only_modules=("nativra-fixture",))
             host_source.write_text("// restored synthetic device input\n")
-            for minimum in (None, (), ("nativecmpkit-missing",), ("nativecmpkit-fixture", "nativecmpkit-fixture"),
-                            (callback.MODULE,), ["nativecmpkit-fixture"]):
+            for minimum in (None, (), ("nativra-missing",), ("nativra-fixture", "nativra-fixture"),
+                            (callback.MODULE,), ["nativra-fixture"]):
                 with self.subTest(minimum=minimum), patch.object(library, "source_files") as sources:
                     with self.assertRaises(ValueError):
                         callback.validate_discovery("android-device", None, None, library.ANDROID_CAMERA_FOCUSES,
-                                                    declared_modules=("nativecmpkit-fixture", "nativecmpkit-empty"), minimum_modules=minimum)
+                                                    declared_modules=("nativra-fixture", "nativra-empty"), minimum_modules=minimum)
                     with self.assertRaises(ValueError): library.plan(root, "android-device", minimum_modules=minimum)
                     sources.assert_not_called()
-            for declared in (None, (), ["nativecmpkit-fixture"], ("nativecmpkit-fixture", "nativecmpkit-fixture"), ("nativecmpkit-fixture", object())):
+            for declared in (None, (), ["nativra-fixture"], ("nativra-fixture", "nativra-fixture"), ("nativra-fixture", object())):
                 with self.assertRaises(ValueError):
                     callback.validate_discovery("android-device", None, None, library.ANDROID_CAMERA_FOCUSES,
-                                                declared_modules=declared, minimum_modules=("nativecmpkit-fixture",))
-            includes("nativecmpkit-fixture", "nativecmpkit-empty", callback.MODULE)
+                                                declared_modules=declared, minimum_modules=("nativra-fixture",))
+            includes("nativra-fixture", "nativra-empty", callback.MODULE)
             camera_build = write(callback.MODULE + "/build.gradle.kts", "// synthetic declared Camera with no callback class\n")
             self.assertFalse((root / callback.SOURCE).exists())
             with patch.object(library, "source_files") as sources:
-                with self.assertRaises(ValueError): library.plan(root, "android-device", minimum_modules=("nativecmpkit-fixture",))
+                with self.assertRaises(ValueError): library.plan(root, "android-device", minimum_modules=("nativra-fixture",))
                 sources.assert_not_called()
-            subset = library.plan(root, "android-device", only_modules=("nativecmpkit-fixture",))
+            subset = library.plan(root, "android-device", only_modules=("nativra-fixture",))
             self.assertFalse(subset["complete_suite_requested"])
-            self.assertEqual(["nativecmpkit-fixture"], subset["explicit_module_subset"])
-            self.assertEqual(["nativecmpkit-fixture"], [item["module"] for item in subset["expected"]])
+            self.assertEqual(["nativra-fixture"], subset["explicit_module_subset"])
+            self.assertEqual(["nativra-fixture"], [item["module"] for item in subset["expected"]])
             camera_build.unlink()
             with patch.object(library, "source_files") as sources:
                 with self.assertRaisesRegex(ValueError, "Included library build file is missing"):
-                    library.plan(root, "android-device", minimum_modules=("nativecmpkit-fixture",), only_modules=("nativecmpkit-fixture",))
+                    library.plan(root, "android-device", minimum_modules=("nativra-fixture",), only_modules=("nativra-fixture",))
                 sources.assert_not_called()
-            includes("nativecmpkit-fixture", "nativecmpkit-empty")  # Deleting Camera declaration never admits the actual/default minimum.
+            includes("nativra-fixture", "nativra-empty")  # Deleting Camera declaration never admits the actual/default minimum.
             with patch.object(library, "source_files") as sources:
                 with self.assertRaises(ValueError): library.plan(root, "android-device")
                 sources.assert_not_called()
             for settings in ('include(\n    libraryProjects.map { it.name }\n)\n',
-                             'include(\n    ":nativecmpkit-fixture",\n    ":nativecmpkit-fixture",\n)\n'):
+                             'include(\n    ":nativra-fixture",\n    ":nativra-fixture",\n)\n'):
                 write("settings.gradle.kts", settings)
                 with patch.object(library, "source_files") as sources:
                     with self.assertRaises(ValueError):
-                        library.plan(root, "android-device", minimum_modules=("nativecmpkit-fixture",), only_modules=("nativecmpkit-fixture",))
+                        library.plan(root, "android-device", minimum_modules=("nativra-fixture",), only_modules=("nativra-fixture",))
                     sources.assert_not_called()
             for api in (23, 35):
                 with self.assertRaises(ValueError): device.validate_api_selection(api, None, None)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print the read-only NativeCmpKit publication plan for an exact release tag."""
+"""Print the read-only Nativra publication plan for an exact release tag."""
 import argparse
 import json
 from pathlib import Path
@@ -8,10 +8,10 @@ import subprocess
 
 from verify_migration import DESTINATION, ROOT
 
-MAVEN_GROUP = "io.github.nativecmpkit"
+MAVEN_GROUP = "io.github.nativra"
 PUBLICATION_ROOT_COUNT = 23
 TAG_REF = re.compile(r"refs/tags/v((?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?)")
-PROJECT_NAME = re.compile(r"nativecmpkit-[a-z]+(?:-[a-z0-9]+)*")
+PROJECT_NAME = re.compile(r"nativra-[a-z]+(?:-[a-z0-9]+)*")
 INCLUDED_PROJECT_ENTRY = re.compile(r'"(:[a-z][a-z0-9-]*(?::[a-z][a-z0-9-]*)*)"')
 
 
@@ -30,7 +30,7 @@ def included_project_paths(settings):
 def publication_roots(root):
     manifest = json.loads((root / "docs/migration/current-identity.json").read_text(encoding="utf-8"))
     if manifest["github_repository"] != DESTINATION or manifest["maven_group"] != MAVEN_GROUP:
-        raise ValueError("The manifest must target the NativeCmpKit repository and Maven group")
+        raise ValueError("The manifest must target the Nativra repository and Maven group")
     names = set()
     paths = set()
     settings = (root / "settings.gradle.kts").read_text(encoding="utf-8")
@@ -50,19 +50,19 @@ def publication_roots(root):
                 module["new_group"] != MAVEN_GROUP or module["gradle_project"] != project or
                 project.rsplit(":", 1)[-1] != name or
                 name in names or source in paths):
-            raise ValueError("Invalid or duplicate NativeCmpKit publication root")
+            raise ValueError("Invalid or duplicate Nativra publication root")
         if original_project not in included:
             raise ValueError(f"Publication root is missing from Gradle settings: {original_project}")
         names.add(name)
         paths.add(source)
-    build_files = {file for project in root.glob("nativecmpkit-*") if project.is_dir()
+    build_files = {file for project in root.glob("nativra-*") if project.is_dir()
                    for pattern in ("build.gradle.kts", "*/build.gradle.kts") for file in project.glob(pattern)}
     configured = {file.parent.relative_to(root) for file in build_files
                   if 'id("module.publication")' in file.read_text(encoding="utf-8")}
     if not configured or configured != paths:
         raise ValueError("The identity manifest and configured publication roots differ")
     if len(names) != PUBLICATION_ROOT_COUNT:
-        raise ValueError(f"Expected {PUBLICATION_ROOT_COUNT} NativeCmpKit publication roots, found {len(names)}")
+        raise ValueError(f"Expected {PUBLICATION_ROOT_COUNT} Nativra publication roots, found {len(names)}")
     return [f"{MAVEN_GROUP}:{name}" for name in sorted(names)]
 
 

@@ -36,7 +36,7 @@ Preserve the prior failing iPhone run and existing native assertions.
 
 ## Actual Worker execution, strict plist failure and owning manifest repair
 
-[Run40468870504](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40468870504)
+[Run40468870504](https://github.com/Apdelrahman1911/nativra/actions/runs/40468870504)
 at immutable `b5a4508a8d28f9937c456db2895b4ae09c4a9343` passes tooling, then
 fails Gradle1/1755.81s on macOS26/Arm64/iOS26.5 simulator. [Independent review](evidence/github-actions/40468870504/lead-independent-review.json)
 reconstructs all712 inputs from Git, verifies the94111-byte artifact digest,
@@ -183,7 +183,7 @@ binary/plist readback and exact owned stop/uninstall/absence/local cleanup pass.
 Those are setup/ownership observations, **zero library/native testcase passes**.
 
 The real job console reports:
-`init is not implemented in NativecmpkitUIKitLibraryTestDelegate`.
+`init is not implemented in NativraUIKitLibraryTestDelegate`.
 `UIApplicationMain` allocates/initializes the named exported class through
 Objective-C. An ordinary Kotlin primary constructor does not override/export
 the inherited Objective-C `init`. No active-application/Worker/TeamCity frames or
@@ -234,7 +234,7 @@ automatically resolve the prior16 failures.
 The [preserved probe and independent review](evidence/native-entry-contract-20261027/lead-independent-review.json)
 actually compile/run Linux Kotlin/Native2.4.20, not mocks or an Apple linker:
 
-- Explicit `-entry nativecmpkit.probe.customMain` works with `-tr`, `-trn` and
+- Explicit `-entry nativra.probe.customMain` works with `-tr`, `-trn` and
   `-trw`. All three produce the same1,902,800-byte executable with SHA256
   `23dd42c2f565a5a29e5d004e7004db21bb7689a6d08a9b34bdff834901911662`.
 - The actual generated suite registers on main and an owned Worker. Each mode

@@ -1,4 +1,4 @@
-name: NativeCmpKit tag preflight
+name: Nativra tag preflight
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   preflight:
-    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.ref_type == 'tag'
+    if: github.repository == 'Nativra/Nativra' && github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -16,7 +16,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check the tag revision and NativeCmpKit publication roots
+      - name: Check the tag revision and Nativra publication roots
         run: |
           git merge-base --is-ancestor HEAD refs/remotes/origin/main
           python3 -B scripts/migration/plan_tag_release.py --ref "$GITHUB_REF"

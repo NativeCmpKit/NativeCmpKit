@@ -1,5 +1,5 @@
 # Private verification of retained five-host OpenJFX rebuild artifacts; never publishes or signs.
-name: NativeCmpKit OpenJFX distribution verification
+name: Nativra OpenJFX distribution verification
 
 on:
   workflow_dispatch:
@@ -26,12 +26,12 @@ permissions:
   actions: read
 
 concurrency:
-  group: nativecmpkit-openjfx-distribution-verify-${{ inputs.mode }}-${{ inputs.platform }}
+  group: nativra-openjfx-distribution-verify-${{ inputs.mode }}-${{ inputs.platform }}
   cancel-in-progress: false
 
 jobs:
   verify-host:
-    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-host'
+    if: github.repository == 'Nativra/Nativra' && github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-host'
     runs-on: ${{ fromJSON('{"distribution-linux-x64":"ubuntu-24.04","distribution-linux-arm64":"ubuntu-22.04-arm","distribution-macos-x64":"ubuntu-24.04","distribution-macos-arm64":"ubuntu-24.04","distribution-windows-x64":"windows-2022"}')[inputs.platform] }}
     timeout-minutes: 60
     defaults:
@@ -167,7 +167,7 @@ jobs:
             build/openjfx-distribution/probe/*.json
 
   combine-and-bundle:
-    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch' && inputs.mode == 'combine-and-bundle'
+    if: github.repository == 'Nativra/Nativra' && github.event_name == 'workflow_dispatch' && inputs.mode == 'combine-and-bundle'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:

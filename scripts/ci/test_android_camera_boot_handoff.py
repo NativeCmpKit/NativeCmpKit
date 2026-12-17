@@ -19,7 +19,7 @@ import camera_boot_handoff_source_projection as history
 
 ROOT = Path(__file__).resolve().parents[2]
 BOOT = "a0000000-0000-0000-0000-000000000001"
-NAME = "nativecmpkit-api35-abcdef123456"
+NAME = "nativra-api35-abcdef123456"
 EMPTY = (camera.ACTIVITIES_HEADER + "\nDisplay #0 (activities from top to bottom):\n  (nothing)\n").encode()
 
 
@@ -277,7 +277,7 @@ class CameraBootHandoffControls(unittest.TestCase):
     def test_epoch_avd_shell_runtime_user_and_selinux_drift_never_accept(self):
         bad = {
             ("shell", "cat", "/proc/sys/kernel/random/boot_id"): (BOOT[:-1]+"2\n").encode(),
-            ("emu", "avd", "name"): b"nativecmpkit-api35-000000000000\nOK\n",
+            ("emu", "avd", "name"): b"nativra-api35-000000000000\nOK\n",
             ("shell", "id", "-u"): b"0\n",
             ("shell", "getprop", "ro.build.version.sdk"): b"34\n",
             ("shell", "getprop", "ro.product.cpu.abi"): b"arm64-v8a\n",

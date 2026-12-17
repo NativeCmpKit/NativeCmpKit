@@ -156,7 +156,7 @@ preflight fixtures, not an uninstrumented ordinary Gradle build.
 ### Ordinary versus explicit bootstrap/update
 
 - Default is ordinary. A proposed strict property such as
-  `nativecmpkit.yarnMode=ordinary|bootstrap` is a **design name only**, not a
+  `nativra.yarnMode=ordinary|bootstrap` is a **design name only**, not a
   supported current CLI. Reject unknown values.
 - Reject any real graph containing a Yarn upgrade task in ordinary mode **before
   task execution**. Do not use only `startParameter.taskNames`: abbreviations

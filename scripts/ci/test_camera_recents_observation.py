@@ -220,7 +220,7 @@ class CameraRecentsSourceControls(unittest.TestCase):
         self.assertIn('except BaseException:\n                pass  # Optional returned-query facts', controller)
 
     def test_manifest_changes_and_nonordinary_sources_refuse(self):
-        with tempfile.TemporaryDirectory(prefix="nativecmpkit-recents-manifest-") as directory:
+        with tempfile.TemporaryDirectory(prefix="nativra-recents-manifest-") as directory:
             root = Path(directory)
             changed = root / "changed.json"
             changed.write_bytes(self.spec_bytes + b"\n")

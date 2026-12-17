@@ -8,7 +8,7 @@ import io
 import json
 import re
 
-SCHEMA = "nativecmpkit-offline-failure-inventory-v1"
+SCHEMA = "nativra-offline-failure-inventory-v1"
 PREFIX = "[offline-failure-inventory] "
 MAX_INPUT_BYTES = 16 * 1024**2
 MAX_LINES = 200000

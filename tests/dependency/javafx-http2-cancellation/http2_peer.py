@@ -73,14 +73,14 @@ def serve(directory, certificate, key):
                     else:
                         if reset is None:
                             raise ValueError("Recovery preceded the real stream reset")
-                        send_document(http, event.stream_id, "NativeCmpKitH2Recovery")
+                        send_document(http, event.stream_id, "NativraH2Recovery")
                         recovered = True
                 elif isinstance(event, StreamReset):
                     if (reset is not None or len(streams) != 2 or not event.remote_reset or
                             event.stream_id != streams["/cancel"] or event.error_code != ErrorCodes.CANCEL):
                         raise ValueError("Expected a single peer CANCEL reset for the held stream only")
                     reset = event.stream_id
-                    send_document(http, streams["/survive"], "NativeCmpKitH2Survived")
+                    send_document(http, streams["/survive"], "NativraH2Survived")
             wire.sendall(http.data_to_send())
     raise TimeoutError("The real HTTP/2 stream reset or recovery did not finish before the deadline")
 

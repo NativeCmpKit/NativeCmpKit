@@ -56,11 +56,11 @@ class AppleAppinfoShapeTests(unittest.TestCase):
         self.calls = []
 
     def make_context(self, token):
-        bundle = "io.github.apdelrahman1911.nativecmpkit.verification.ui.r" + REVISION[:12] + ".t" + token
+        bundle = "io.github.nativra.verification.ui.r" + REVISION[:12] + ".t" + token
         output = self.root / "build/ci-verification/synthetic-ios/native-ui-application" / token
         output.mkdir(parents=True)
-        installed = self.root / "synthetic-installed" / token / "NativeCmpkitLibraryTests.app"
-        local = output / "NativeCmpkitLibraryTests.app"
+        installed = self.root / "synthetic-installed" / token / "NativraLibraryTests.app"
+        local = output / "NativraLibraryTests.app"
         body = b"Synthetic signed executable; no native binary"
         info = plistlib.dumps(application.app_information(bundle, "15.0.0"), sort_keys=True)
         for directory in (installed, local):

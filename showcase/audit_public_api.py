@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract a reviewable public-declaration inventory from NativeCmpKit sources."""
+"""Extract a reviewable public-declaration inventory from Nativra sources."""
 
 from __future__ import annotations
 
@@ -29,9 +29,9 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=ROOT / "showcase/public-api.json")
     args = parser.parse_args()
     settings = (ROOT / "settings.gradle.kts").read_text(encoding="utf-8")
-    modules = set(re.findall(r'^\s*":(nativecmpkit-[\w-]+)"', settings, re.M))
+    modules = set(re.findall(r'^\s*":(nativra-[\w-]+)"', settings, re.M))
     entries = []
-    for path in sorted(ROOT.glob("nativecmpkit-*/src/**/*.kt")):
+    for path in sorted(ROOT.glob("nativra-*/src/**/*.kt")):
         if path.relative_to(ROOT).parts[0] not in modules:
             continue
         if not source_set(path).endswith("Main"):

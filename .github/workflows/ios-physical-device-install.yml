@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       launch_after_install:
-        description: Launch NativeCmpKit Debug on iPhone after install
+        description: Launch Nativra Debug on iPhone after install
         type: boolean
         required: false
         default: true
 
 concurrency:
-  group: nativecmpkit-ios-physical-device-install
+  group: nativra-ios-physical-device-install
   cancel-in-progress: false
 
 permissions:
@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   build-debug-ipa:
-    name: Build & Sign NativeCmpKit Debug IPA (ubuntu-24.04 + darwinkit v1.1.5)
+    name: Build & Sign Nativra Debug IPA (ubuntu-24.04 + darwinkit v1.1.5)
     runs-on: ubuntu-24.04
     environment: physical-devices
     timeout-minutes: 120
@@ -92,12 +92,12 @@ jobs:
             --input xcode_app="$XCODE_APP" \
             --input ios_deployment_target=18.5
 
-      - name: Build and sign NativeCmpKit Debug IPA on Linux (xtool + rcodesign)
+      - name: Build and sign Nativra Debug IPA on Linux (xtool + rcodesign)
         env:
           IOS_SIGNING_CERT_P12_BASE64: ${{ secrets.IOS_SIGNING_CERT_P12_BASE64 }}
           IOS_SIGNING_CERT_PASSWORD: ${{ secrets.IOS_SIGNING_CERT_PASSWORD }}
           IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
-          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'io.github.apdelrahman1911.nativecmpkit.sample.debug' }}
+          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'io.github.nativra.sample.debug' }}
         run: |
           set +x
           set -euo pipefail
@@ -105,24 +105,24 @@ jobs:
             --xtool-yml xtool.yml \
             --sdk-root "$IPHONEOS_SDKROOT" \
             --bundle-id "$IOS_BUNDLE_ID" \
-            --display-name "NativeCmpKit Debug"
-          rm -rf xtool/NativeCmpKit.app
+            --display-name "Nativra Debug"
+          rm -rf xtool/Nativra.app
           TERM=dumb xtool dev build --configuration debug --triple arm64-apple-ios </dev/null
-          app_bundle="$PWD/xtool/NativeCmpKit.app"
+          app_bundle="$PWD/xtool/Nativra.app"
           test -d "$app_bundle"
-          export_dir="$RUNNER_TEMP/NativeCmpKit-Debug-Export"
+          export_dir="$RUNNER_TEMP/Nativra-Debug-Export"
           mkdir -p "$export_dir"
           /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py sign-ipa \
             --app "$app_bundle" \
             --bundle-id "$IOS_BUNDLE_ID" \
-            --output "$export_dir/NativeCmpKit-Debug.ipa"
-          test -s "$export_dir/NativeCmpKit-Debug.ipa"
+            --output "$export_dir/Nativra-Debug.ipa"
+          test -s "$export_dir/Nativra-Debug.ipa"
 
-      - name: Upload signed NativeCmpKit Debug IPA
+      - name: Upload signed Nativra Debug IPA
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: nativecmpkit-debug-ipa
-          path: ${{ runner.temp }}/NativeCmpKit-Debug-Export/NativeCmpKit-Debug.ipa
+          name: nativra-debug-ipa
+          path: ${{ runner.temp }}/Nativra-Debug-Export/Nativra-Debug.ipa
           retention-days: 1
           if-no-files-found: error
 
@@ -133,10 +133,10 @@ jobs:
             sudo swapoff "$NCK_LINUX_SWAPFILE" || true
             sudo rm -f "$NCK_LINUX_SWAPFILE" || true
           fi
-          rm -rf -- /mnt/darwinkit "$RUNNER_TEMP/NativeCmpKit-Debug-Export" xtool || true
+          rm -rf -- /mnt/darwinkit "$RUNNER_TEMP/Nativra-Debug-Export" xtool || true
 
   install-to-iphone:
-    name: Install NativeCmpKit Debug onto iPhone (Tailscale)
+    name: Install Nativra Debug onto iPhone (Tailscale)
     needs: build-debug-ipa
     runs-on: ubuntu-24.04
     environment: physical-devices
@@ -155,10 +155,10 @@ jobs:
           path: .uita
           persist-credentials: false
 
-      - name: Download signed NativeCmpKit Debug IPA
+      - name: Download signed Nativra Debug IPA
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: nativecmpkit-debug-ipa
+          name: nativra-debug-ipa
           path: ${{ runner.temp }}/ipa
 
       - name: Set up Python 3.12
@@ -176,12 +176,12 @@ jobs:
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: ${{ vars.TS_TAGS }}
 
-      - name: Install NativeCmpKit Debug onto physical iPhone over Tailscale
+      - name: Install Nativra Debug onto physical iPhone over Tailscale
         env:
           IOS_DEVICE_IP: ${{ vars.IOS_DEVICE_IP }}
           UITA_IOS_PAIRING_BUNDLE: ${{ secrets.UITA_IOS_PAIRING_BUNDLE }}
-          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'io.github.apdelrahman1911.nativecmpkit.sample.debug' }}
-          IPA_PATH: ${{ runner.temp }}/ipa/NativeCmpKit-Debug.ipa
+          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'io.github.nativra.sample.debug' }}
+          IPA_PATH: ${{ runner.temp }}/ipa/Nativra-Debug.ipa
           LAUNCH_AFTER_INSTALL: ${{ inputs.launch_after_install }}
         run: |
           set +x

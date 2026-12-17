@@ -229,7 +229,7 @@ class PagesResolutionTests(unittest.TestCase):
         for name in names:
             (self.root / name).write_text("{}\n")
         self.receipt = {
-            "repository": "Apdelrahman1911/nativeCmpkit", "verified": True,
+            "repository": "Apdelrahman1911/nativra", "verified": True,
             "owner_reported_unpublish_complete": True,
             "checks": dict.fromkeys(["correct_independent_repository", "pages_endpoint_accessible",
                 "no_current_pages_build", "legacy_publishing_disabled", "published_routes_return_404",

@@ -1,0 +1,120 @@
+{
+  "schema": "nativra-webview-content-policy-focus-proposal-v1",
+  "proposal_base": "788c4a8eaa8052e1ab90f608b876802610af974c",
+  "kind": "finite-source-proposal-not-runner-registration",
+  "issues": [
+    66,
+    73
+  ],
+  "module": "nativra-webview",
+  "authored_classes": 4,
+  "authored_methods": 14,
+  "target_executions": 17,
+  "compiler_executions_by_this_patch": 0,
+  "native_executions_by_this_patch": 0,
+  "profiles": [
+    {
+      "profile": "webview-content-policy-linux",
+      "focus": "webview-content-policy-linux",
+      "slot": "desktop-linux-x64",
+      "suite": "desktop",
+      "task": ":nativra-webview:desktopTest",
+      "classname": "io.github.nativra.ui.web.DesktopWebViewContentPolicyAcceptanceTest",
+      "source": "nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopWebViewContentPolicyAcceptanceTest.kt",
+      "methods": [
+        "savedRemainingStatesRemountWithoutBlankTitleOrFalseHistory",
+        "documentedGetReplayAndNonSaveablePostOneTimeOptOutAreObserved",
+        "unsupportedHeadersAndBaseUrlRefuseBeforeNetworkForBothEntryPoints"
+      ],
+      "helpers": [
+        "nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopContentPolicyWindow.kt",
+        "nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/OwnedWebViewContentPolicyHttpFixture.kt"
+      ],
+      "required_native_cases": 3
+    },
+    {
+      "profile": "webview-content-policy-android",
+      "focus": "webview-content-policy-android",
+      "slot": "android-device-api35",
+      "suite": "android-device",
+      "task": ":nativra-webview:connectedAndroidDeviceTest",
+      "classname": "io.github.nativra.ui.web.AndroidWebViewContentPolicyAcceptanceTest",
+      "source": "nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/AndroidWebViewContentPolicyAcceptanceTest.kt",
+      "methods": [
+        "savedRemainingStatesRemountWithoutBlankTitleOrFalseHistory",
+        "documentedGetReplayAndNonSaveablePostOneTimeOptOutAreObserved",
+        "initialHeadersRedirectsAndSubresourcesMatchStateAndNavigatorPolicy",
+        "relativeResourcesPreserveSupportedUnicodeEncoding"
+      ],
+      "helpers": [
+        "nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/OwnedWebViewContentPolicyHttpFixture.kt",
+        "nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/AndroidWebViewLifetimeDeviceTest.kt"
+      ],
+      "required_native_cases": 4
+    },
+    {
+      "profile": "webview-content-policy-js",
+      "focus": "webview-content-policy-js",
+      "slot": "browser-js",
+      "suite": "js",
+      "task": ":nativra-webview:jsBrowserTest",
+      "classname": "io.github.nativra.ui.web.BrowserWebViewContentPolicyAcceptanceTest",
+      "source": "nativra-webview/src/webTest/kotlin/io/github/nativra/ui/web/BrowserWebViewContentPolicyAcceptanceTest.kt",
+      "methods": [
+        "savedRemainingStatesRemountWithoutBlankTitleOrFalseHistory",
+        "documentedGetReplayAndNonSaveablePostOneTimeOptOutAreObserved",
+        "unsupportedHeadersAndBaseUrlRefuseBeforeNetworkForBothEntryPoints"
+      ],
+      "helpers": [
+        "nativra-webview/src/webTest/kotlin/io/github/nativra/ui/web/BrowserContentPolicyFixture.kt",
+        "nativra-webview/karma.config.d/nativra-content-policy-fixture.js"
+      ],
+      "required_native_cases": 3
+    },
+    {
+      "profile": "webview-content-policy-wasm",
+      "focus": "webview-content-policy-wasm",
+      "slot": "browser-wasm",
+      "suite": "wasm",
+      "task": ":nativra-webview:wasmJsBrowserTest",
+      "classname": "io.github.nativra.ui.web.BrowserWebViewContentPolicyAcceptanceTest",
+      "source": "nativra-webview/src/webTest/kotlin/io/github/nativra/ui/web/BrowserWebViewContentPolicyAcceptanceTest.kt",
+      "methods": [
+        "savedRemainingStatesRemountWithoutBlankTitleOrFalseHistory",
+        "documentedGetReplayAndNonSaveablePostOneTimeOptOutAreObserved",
+        "unsupportedHeadersAndBaseUrlRefuseBeforeNetworkForBothEntryPoints"
+      ],
+      "helpers": [
+        "nativra-webview/src/webTest/kotlin/io/github/nativra/ui/web/BrowserContentPolicyFixture.kt",
+        "nativra-webview/karma.config.d/nativra-content-policy-fixture.js"
+      ],
+      "required_native_cases": 3
+    },
+    {
+      "profile": "ios-webview-content-policy",
+      "focus": "ios-webview-content-policy",
+      "slot": "ios-iphone",
+      "suite": "ios",
+      "task": ":nativra-webview:iosSimulatorArm64ApplicationTest",
+      "classname": "io.github.nativra.ui.web.IosWebViewContentPolicyAcceptanceTest",
+      "source": "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosWebViewContentPolicyAcceptanceTest.kt",
+      "methods": [
+        "savedRemainingStatesRemountWithoutBlankTitleOrFalseHistory",
+        "documentedGetReplayAndNonSaveablePostOneTimeOptOutAreObserved",
+        "initialHeadersRedirectsAndSubresourcesMatchStateAndNavigatorPolicy",
+        "relativeResourcesPreserveSupportedUnicodeEncoding"
+      ],
+      "helpers": [
+        "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosContentPolicyFixture.kt",
+        "scripts/ci/webview_content_policy_fixture.py",
+        "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/internal/NativeWebViewApplicationHost.kt",
+        "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/internal/NativeObjectIdentity.kt"
+      ],
+      "required_native_cases": 4
+    }
+  ],
+  "excluded_existing_native_methods": "Every existing accepted WebView/application/request/DNS method is compiled normally but not part of this missing-criteria proposal.",
+  "important_affected_existing_saver_seam": "io.github.nativra.ui.web.AndroidWebViewLifetimeDeviceTest.retainedStateReleasesRepeatedRealActivitiesAndViewsAndRestoresSerializedNativeState",
+  "affected_existing_native_selection": "Lead decision after source review; reuse historical observations honestly and do not call them a fresh result at the changed saver.",
+  "capacity": "Lead alone dispatches; no all-host alias. Maximum two combined hosted-heavy reservations including queued/reserved; local heavy compilation remains serial with at least 8 GiB free."
+}

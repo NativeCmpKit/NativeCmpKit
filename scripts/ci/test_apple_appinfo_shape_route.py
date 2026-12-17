@@ -88,7 +88,7 @@ class AppleAppinfoShapeRouteTests(unittest.TestCase):
     def harness(self, *, root=None, install_exit=0, uninstall_exit=0, observe=None):
         root = root or self.root
         state = {"installed": False, "calls": [], "query_contexts": [], "local": None}
-        container = root / "synthetic-installed" / "NativeCmpkitLibraryTests.app"
+        container = root / "synthetic-installed" / "NativraLibraryTests.app"
         def control(argv, timeout=60):
             argv = list(argv)
             state["calls"].append(argv)
@@ -125,8 +125,8 @@ class AppleAppinfoShapeRouteTests(unittest.TestCase):
                 context.signed_hash, context.plist_hash), True)
             return observe(context) if observe else observation()
         with patch.object(lt, "ROOT", root), \
-                patch.dict(os.environ, {"NATIVECMPKIT_UIKIT_SIMULATOR": DEVICE,
-                    "NATIVECMPKIT_UIKIT_RESULT_ROOT": route.OUTPUT + "/native-ui-application"}), \
+                patch.dict(os.environ, {"NATIVRA_UIKIT_SIMULATOR": DEVICE,
+                    "NATIVRA_UIKIT_RESULT_ROOT": route.OUTPUT + "/native-ui-application"}), \
                 patch.object(application.platform, "system", return_value="Darwin"), \
                 patch.object(application.platform, "machine", return_value="arm64"), \
                 patch.object(application.runtime, "capture", side_effect=lambda **kwargs: copy.deepcopy(self.runtime)), \
@@ -150,7 +150,7 @@ class AppleAppinfoShapeRouteTests(unittest.TestCase):
         cases = ((route.BINARY, list(application.TEST_ARGUMENTS), None, True),
                  (route.BINARY, ["--ktest_gradle_filter=foreign"], None, True),
                  (route.BINARY, [], "darwin-tools", True),
-                 (route.BINARY.replace("nativecmpkit-ui", "nativecmpkit-webview"), [], None, True),
+                 (route.BINARY.replace("nativra-ui", "nativra-webview"), [], None, True),
                  (route.BINARY, [], None, 1), (route.BINARY, [], None, False))
         with self.harness() as state:
             for binary, arguments, image, mode in cases:
@@ -166,7 +166,7 @@ class AppleAppinfoShapeRouteTests(unittest.TestCase):
         self.assertEqual(1, len(state["query_contexts"]))
         context = state["query_contexts"][0]
         self.assertEqual(["/usr/bin/xcrun", "simctl", "install", DEVICE,
-            str(context.output / "NativeCmpkitLibraryTests.app")], context.install.args)
+            str(context.output / "NativraLibraryTests.app")], context.install.args)
         self.assertEqual(context.output.name, context.token)
         self.assertIn(REVISION[:12], context.bundle)
         self.assertIs(document["transport_passed"], False)
@@ -333,7 +333,7 @@ class AppleAppinfoShapeRouteTests(unittest.TestCase):
                                 "no-source-link": " NO-SOURCE"}
                     content = marker + suffixes.get(failure, "") + "\n"
                     if failure == "missing-link":
-                        content = "NATIVECMPKIT_TEST_RUNTIME task=" + route.LINK_TASK + " gradle=synthetic\n"
+                        content = "NATIVRA_TEST_RUNTIME task=" + route.LINK_TASK + " gradle=synthetic\n"
                     elif failure == "duplicate-link":
                         content += marker + "\n"
                     log.write_text(content)

@@ -138,7 +138,7 @@ that an adb command completed or that any task belongs to this owned guest.
     }
     from android_camera_recents_observation import tail_structure
     return {
-        "schema": "nativecmpkit.camera-home-baseline-refusal.v1",
+        "schema": "nativra.camera-home-baseline-refusal.v1",
         "require_call_origin": origin, "guard": guard,
         "payload_bytes": len(payload), "payload_sha256": hashlib.sha256(payload).hexdigest(),
         "row_count": len(rows), "task_row_count": len(task_rows),

@@ -12,7 +12,7 @@ observation times, not the completed observations below.
 
 ## Actual UIKit delegate crash
 
-[Run40480810709](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40480810709)
+[Run40480810709](https://github.com/Apdelrahman1911/nativra/actions/runs/40480810709)
 at immutable `c5e14c9596760fca3a2493063b295161ce5e9d36` passes tooling but fails
 the genuine iPhone26.5 application suite. [Independent review](evidence/github-actions/40480810709/lead-independent-review.json)
 reconstructs **715 selected inputs** from Git, matches both original input maps,
@@ -82,7 +82,7 @@ and broader action/disposal/presenter contention still need their own tests.
 
 ## Actual Core/IO staging and consumer DSL failure
 
-[Run40486697786](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40486697786)
+[Run40486697786](https://github.com/Apdelrahman1911/nativra/actions/runs/40486697786)
 at immutable `d2b47840e352e0e04c3ae5c19d8b81b04fd967ab` passes tooling,
 then fails the partial independent consumer job. [Independent review](evidence/github-actions/40486697786/lead-independent-review.json)
 reconstructs **737 inputs**, matches before/after, checks all six independently
@@ -125,12 +125,12 @@ It is not the fresh-cache consumer run below or a full21-root DSL certificate.
 
 ### Actual Gradle contract, not a production identity rewrite
 
-A real Gradle9.7.1 file-Maven probe retrieves canonical nativeCmpkit bytes but
+A real Gradle9.7.1 file-Maven probe retrieves canonical nativra bytes but
 resolves/caches them under the GMM `files.name`:
 
 ```text
 files.name = calf-core-desktop-0.1.0-preview.1.jar
-files.url  = nativecmpkit-core-desktop-0.1.0-preview.1.jar
+files.url  = nativra-core-desktop-0.1.0-preview.1.jar
 ```
 
 The resolved and staged Core JAR share SHA256
@@ -149,7 +149,7 @@ framework/JNI names, coordinates, authorship and license remain unchanged.
 Both `tests/consumer/{build.gradle.kts,io-desktop/build.gradle.kts}` now share an
 identical `bindCandidateArtifact` body. It requires a known publication root/
 target suffix, exact version/group, actual primary metadata-declared filename,
-canonical nativeCmpkit URL, exact root metadata/back-pointer, and staged/
+canonical nativra URL, exact root metadata/back-pointer, and staged/
 resolved size+SHA256 identity. Only the explicit native/retained label for that
 coordinate is eligible. Arbitrary labels, sources, traversal, other groups,
 project/class-directory substitution or fallback are not accepted. Full-matrix

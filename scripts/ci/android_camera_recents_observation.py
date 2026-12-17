@@ -121,7 +121,7 @@ def tail_structure(rows: list[str]) -> dict:
     if len(header_ids) == len(dump_ids) == 1 and header_ids[0] is not None and dump_ids[0] is not None:
         ids_match = header_ids[0] == dump_ids[0]
     return {
-        "available": True, "schema": "nativecmpkit.camera-recents-tail-shapes.v1",
+        "available": True, "schema": "nativra.camera-recents-tail-shapes.v1",
         "tail_rows_observed": len(rows), "known_row_role_counts": roles, "unknown_rows": unknown,
         "task_type_rows": task_types, "identity_rows": roles["identity"], "identity_matches": identity_matches,
         "fixed_component_rows": component_rows, "empty_activities_rows": empty_activities,
@@ -193,7 +193,7 @@ def recents_refusal(error: BaseException) -> dict | None:
             if all(matches.values()):
                 return None  # Refusal/locals disagreement must not invent facts.
             return {
-                "schema": "nativecmpkit.camera-recents-refusal.v1",
+                "schema": "nativra.camera-recents-refusal.v1",
                 "require_call_origin": dict(origin),
                 "payload_bytes": len(payload),
                 "payload_sha256": hashlib.sha256(payload).hexdigest(),

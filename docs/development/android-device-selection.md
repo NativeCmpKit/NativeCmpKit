@@ -6,7 +6,7 @@ image and SELinux Enforcing requirement are unchanged.
 
 ## Second hosted failure: report guards pass, zero tests execute
 
-Run [40425272170](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40425272170)
+Run [40425272170](https://github.com/Apdelrahman1911/nativra/actions/runs/40425272170)
 at immutable `9d0d920603d2b56943cdc04aa72faae768ef23d5` compiled the three
 library instrumentation APKs, booted its owned emulator and shut it down cleanly
 with exit0. All three connected tasks emitted one fresh execution marker and
@@ -60,7 +60,7 @@ Do not count these as eight distinct requirements or as dependency authenticity.
   `ANDROID_SERIAL`. A conflicting inherited selector fails **before** report
   quarantine, output creation or process launch. No environment dump is stored.
 - `gradle_command` carries the same serial in the internal marker property
-  `nativecmpkitAndroidDeviceSerial`, not AGP's serial option. Connected execution
+  `nativraAndroidDeviceSerial`, not AGP's serial option. Connected execution
   is sequential and now requests `--stacktrace` for owning failure diagnostics.
 - `scripts/ci/fresh-tests.init.gradle.kts` does not call `setSerialOption`.
   Before the task body it checks the environment equals the validated marker,
@@ -80,7 +80,7 @@ hashes and is not a held-snapshot or release-candidate certification.
 
 ## Third immutable run: selection works, underlying test failure not yet known
 
-Run [40430738675](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40430738675)
+Run [40430738675](https://github.com/Apdelrahman1911/nativra/actions/runs/40430738675)
 at `fa27c39fc307b51354d98e0a54a7f6e64e60c4fc` completed with failure. Tooling and
 APK assembly passed (assembly402.14s); the connected command failed after135.05s.
 All three task markers, the child-only selector and empty AGP selector-property
@@ -117,7 +117,7 @@ deployment is authorized by this repair.
 
 ## Fourth immutable run: actual producer XML differs from the declared getter
 
-Run [40434024680](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40434024680)
+Run [40434024680](https://github.com/Apdelrahman1911/nativra/actions/runs/40434024680)
 at `569b1e16e2e6feb0dfa75721cd6422fc0c6b453c` remains **failed**. APK assembly
 passed in335.11s; connected execution exited1 after133.05s. All704 committed
 selected inputs match before/after. API35/x86_64 boot/security identity and

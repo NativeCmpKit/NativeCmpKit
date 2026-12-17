@@ -33,15 +33,15 @@ class ModuleTestInventoryTest(unittest.TestCase):
                 reports = summary["reports"]
                 reports.remove(next(r for r in reports if r["task"] == task))
                 summary["report_files"] -= 1
-                self.assertIn(f"{lane}: nativecmpkit-camera-picker missing JUnit reports",
+                self.assertIn(f"{lane}: nativra-camera-picker missing JUnit reports",
                               gate.check_inventory(summary, gate.CONTRACT))
 
     def test_skips_and_empty_suites_each_fail_while_other_modules_pass(self):
         self.summary["reports"][0]["skipped"] = 1
         self.summary["reports"][1]["tests"] = 0
         self.assertEqual([
-            "desktop: nativecmpkit-camera-picker executed 0, requires 1",
-            "desktop: nativecmpkit-file-picker executed 0, requires 1",
+            "desktop: nativra-camera-picker executed 0, requires 1",
+            "desktop: nativra-file-picker executed 0, requires 1",
         ], gate.check_inventory(self.summary, ["desktop"]))
 
     def test_test_failures_and_errors_are_rejected(self):
@@ -56,7 +56,7 @@ class ModuleTestInventoryTest(unittest.TestCase):
         self.summary["report_files"] += 1
         with self.assertRaisesRegex(ValueError, "duplicate"):
             gate.check_inventory(self.summary, ["desktop"])
-        extra["module"] = "nativecmpkit-io"
+        extra["module"] = "nativra-io"
         with self.assertRaisesRegex(ValueError, "invalid"):
             gate.check_inventory(self.summary, ["desktop"])
 

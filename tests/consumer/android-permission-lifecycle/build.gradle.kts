@@ -5,7 +5,7 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
 }
 android {
-    namespace = "io.github.apdelrahman1911.nativecmpkit.verification.permissionlifecycle"
+    namespace = "io.github.nativra.verification.permissionlifecycle"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
     defaultConfig {
         applicationId = namespace
@@ -21,11 +21,11 @@ android {
     }
 }
 dependencies {
-    implementation("verification.nativecmpkit:unpublished-permission-core")
-    implementation("verification.nativecmpkit:unpublished-permission-location")
-    implementation("verification.nativecmpkit:unpublished-permission-background-location")
-    implementation("verification.nativecmpkit:unpublished-permission-camera")
-    implementation("verification.nativecmpkit:unpublished-permission-notifications")
+    implementation("verification.nativra:unpublished-permission-core")
+    implementation("verification.nativra:unpublished-permission-location")
+    implementation("verification.nativra:unpublished-permission-background-location")
+    implementation("verification.nativra:unpublished-permission-camera")
+    implementation("verification.nativra:unpublished-permission-notifications")
     implementation(libs.activity.compose)
     implementation(libs.compose.foundation)
 }

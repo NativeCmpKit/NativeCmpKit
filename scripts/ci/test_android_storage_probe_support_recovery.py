@@ -22,7 +22,7 @@ EXTENSIONS = '<uses-library xmlns:android="http://schemas.android.com/apk/res/an
 SIDECAR = '<uses-library xmlns:android="http://schemas.android.com/apk/res/android" android:name="androidx.window.sidecar" android:required="false" />'
 STARTUP = '''<provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:name="androidx.startup.InitializationProvider"
-    android:authorities="io.github.apdelrahman1911.nativecmpkit.verification.storageprobe.androidx-startup"
+    android:authorities="io.github.nativra.verification.storageprobe.androidx-startup"
     android:exported="false">
     <meta-data android:name="androidx.emoji2.text.EmojiCompatInitializer" android:value="androidx.startup" />
     <meta-data android:name="androidx.lifecycle.ProcessLifecycleInitializer" android:value="androidx.startup" />

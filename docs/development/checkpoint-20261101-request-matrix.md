@@ -137,8 +137,8 @@ plus same-method capacity recovery. Only four new methods per target are needed,
 serial one hosted-heavy slot; accepted C1/C2 stay unselected. #82 open/ZERO new
 browser native. iOS C3 remains in progress; all release/security gates stay.
 
-Repository: `Apdelrahman1911/nativeCmpkit`; additive branch:
-`development/preview-hardening`. Library display name: **NativeCmpKit**.
+Repository: `Apdelrahman1911/nativra`; additive branch:
+`development/preview-hardening`. Library display name: **Nativra**.
 This checkpoint records reviewed preparation, not a release or all-platform pass.
 
 ## Current accepted subsets and next finite native verification

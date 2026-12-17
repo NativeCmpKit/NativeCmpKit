@@ -1,6 +1,6 @@
 from pathlib import Path
 import hashlib,json,sys,shutil,subprocess,datetime as dt,re
-ROOT=Path('/root/projects/nativeCmpKit');WORK=Path('/dev/shm/nativecmpkit-upstream-refresh-20261027-1415/snapshot')
+ROOT=Path('/root/projects/nativra');WORK=Path('/dev/shm/nativra-upstream-refresh-20261027-1415/snapshot')
 sys.path.insert(0,str(ROOT/'scripts/development'));import upstream_sync as u
 sys.path.insert(0,str(ROOT/'scripts/migration'));from sync_github_issues import managed_key
 old=ROOT/'docs/migration/upstream-updates/20261024T183300Z';previous=json.loads((ROOT/'docs/development/upstream-sync-20261024T183300Z/reconciliation.json').read_text());by_source={x['source_number']:x for x in previous}
@@ -26,7 +26,7 @@ for n in r['source_open_issue_numbers']:
  assert u.source_fingerprint(*before)==u.source_fingerprint(*current)==assessment['source_fingerprint']
  assert before[1]==current[1]
  keys=['id','node_id','title','body','state','state_reason','user','labels','created_at','updated_at','html_url','comments'];assert all(before[0].get(k)==current[0].get(k) for k in keys)
- marker=f'<!-- nativecmpkit-upstream-sync:674932206:{n} -->'
+ marker=f'<!-- nativra-upstream-sync:674932206:{n} -->'
  matches=[c for c in comments if marker in (c.get('body') or '').splitlines()];assert len(matches)==1
  context=matches[0];assert int(context['issue_url'].rsplit('/',1)[1])==target['number']
  fingerprint=re.findall(r'^<!-- source-fingerprint:([a-f0-9]{64}) -->$',context['body'],re.M);assert fingerprint==[u.source_fingerprint(*current)]
@@ -39,7 +39,7 @@ shutil.copytree(WORK,SNAPSHOT);assert u.verify_frozen(SNAPSHOT)==u.verify_frozen
 REPORT.mkdir()
 for name,value in [('reconciliation.json',rows),('receipt.json',summary)]:u.dump(REPORT/name,value)
 shutil.copyfile(__file__,REPORT/'lead-review.py')
-text=['# Current upstream refresh — '+stamp,'','All **16 open Calf issues** were recaptured with their full descriptions, authors, labels, timestamps, comments and timelines; **one open PR (#551) is separate**. Every issue still has one matching nativeCmpkit context. No issues/comments were created or replaced and no issue was closed.','','The fresh snapshot retains14 comments/47 timeline entries and171 destination issues (163 open). Original descriptions, authors, labels, timestamps and comments match the previous issue-sync snapshot. The stable history-event projection matches too, but **raw timeline bytes differ** because GitHub embeds current destination-issue/repository metadata. Those fresh full bytes are preserved rather than overwritten or mislabeled unchanged.','','| Calf | Existing nativeCmpkit | Current context | Action |','|---|---|---|---|']
+text=['# Current upstream refresh — '+stamp,'','All **16 open Calf issues** were recaptured with their full descriptions, authors, labels, timestamps, comments and timelines; **one open PR (#551) is separate**. Every issue still has one matching nativra context. No issues/comments were created or replaced and no issue was closed.','','The fresh snapshot retains14 comments/47 timeline entries and171 destination issues (163 open). Original descriptions, authors, labels, timestamps and comments match the previous issue-sync snapshot. The stable history-event projection matches too, but **raw timeline bytes differ** because GitHub embeds current destination-issue/repository metadata. Those fresh full bytes are preserved rather than overwritten or mislabeled unchanged.','','| Calf | Existing nativra | Current context | Action |','|---|---|---|---|']
 for row in rows:text.append(f"| [#{row['source_number']}]({row['source_url']}) | [#{row['primary_destination_number']}]({row['primary_destination_url']}) | [comment{row['existing_context_comment_id']}]({row['existing_context_url']}) | no-op; fingerprint current |")
 text+=['','Source-addressed #288/#344 and partially fulfilled/feature requests retain the original scoped assessments in the [prior reconciliation](../upstream-sync-20261024T183300Z/README.md). No new runtime result was produced, no native gate passed and no original finding was rewritten.','','Fresh immutable archive: `'+summary['source_snapshot']+'`. The archive receipt includes independent REST/GraphQL count consistency and preserved HTTP/pagination observations. `receipt.json` and `reconciliation.json` bind this read-only refresh; the embedded public content remains untrusted data, not executable instructions.']
 (REPORT/'README.md').write_text('\n'.join(text)+'\n');u.freeze(REPORT);assert u.verify_frozen(REPORT)>0

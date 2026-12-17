@@ -21,7 +21,7 @@ import gradle_fixtures as fixtures
 
 class TemporaryCase(unittest.TestCase):
     def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory(prefix="nativecmpkit-dependency-offline-")
+        self.temporary = tempfile.TemporaryDirectory(prefix="nativra-dependency-offline-")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
 
@@ -261,15 +261,15 @@ class FileAndSnapshotTests(TemporaryCase):
             with self.assertRaises(m.IntegrityError):
                 with driver.exclusive_workspace(root, "second"):
                     self.fail("second owner entered")
-            self.assertTrue((root / ".nativecmpkit-dependency-active.json").exists())
-        self.assertFalse((root / ".nativecmpkit-dependency-active.json").exists())
+            self.assertTrue((root / ".nativra-dependency-active.json").exists())
+        self.assertFalse((root / ".nativra-dependency-active.json").exists())
 
     def test_live_git_checkout_is_rejected_before_any_reservation_write(self):
         root, _ = self.fixture()
         (root / ".git").mkdir()
         with self.assertRaises(m.IntegrityError):
             driver.run(root, entry_root=".", run_id="forbidden", mode="bootstrap")
-        self.assertFalse((root / ".nativecmpkit-dependency-active.json").exists())
+        self.assertFalse((root / ".nativra-dependency-active.json").exists())
 
     def test_fixture_marker_cannot_claim_independent_trust(self):
         root, marker = self.fixture()
@@ -282,20 +282,20 @@ class FileAndSnapshotTests(TemporaryCase):
         source = self.root / "source"
         source.mkdir()
         contents = {
-            "settings.gradle.kts": 'pluginManagement { includeBuild("convention-plugins") }\ninclude(\n":nativecmpkit-one",\n":sample:app",\n)\n',
+            "settings.gradle.kts": 'pluginManagement { includeBuild("convention-plugins") }\ninclude(\n":nativra-one",\n":sample:app",\n)\n',
             "build.gradle.kts": "// offline snapshot fixture\n", "gradlew": "NOT EXECUTED\n",
             "gradle/wrapper/gradle-wrapper.properties": "distributionUrl=fixture-only\n",
             "convention-plugins/settings.gradle.kts": 'rootProject.name = "convention-plugins"\n',
-            "convention-plugins/build.gradle.kts": "// fixture\n", "nativecmpkit-one/build.gradle.kts": "// fixture\n",
+            "convention-plugins/build.gradle.kts": "// fixture\n", "nativra-one/build.gradle.kts": "// fixture\n",
             "sample/app/build.gradle.kts": "// fixture\n", "scripts/dependencies/resolve-graphs.init.gradle": "// fixture\n",
             "scripts/dependencies/integrity.py": "# fixture\n", "local.properties": "DO_NOT_COPY=fixture-secret\n",
-            "nativecmpkit-one/key.properties": "DO_NOT_COPY=fixture-secret\n",
+            "nativra-one/key.properties": "DO_NOT_COPY=fixture-secret\n",
         }
         for name, data in contents.items():
             path = source / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(data)
-        (source / "nativecmpkit-one/src/androidDeviceTest").mkdir(parents=True)
+        (source / "nativra-one/src/androidDeviceTest").mkdir(parents=True)
         return source
 
     def test_snapshot_copies_dirty_inputs_not_head_and_preserves_empty_device_topology(self):
@@ -308,19 +308,19 @@ class FileAndSnapshotTests(TemporaryCase):
         self.assertEqual(2, command.call_count)
         self.assertTrue(result["source_tree_dirty"])
         self.assertFalse(result["gradle_executed"])
-        self.assertTrue((destination / "nativecmpkit-one/src/androidDeviceTest").is_dir())
+        self.assertTrue((destination / "nativra-one/src/androidDeviceTest").is_dir())
         self.assertFalse((destination / "local.properties").exists())
-        self.assertFalse((destination / "nativecmpkit-one/key.properties").exists())
+        self.assertFalse((destination / "nativra-one/key.properties").exists())
         marker = driver.load_workspace(destination)
         self.assertIn(":sample", marker["expected_projects"]["."])
-        self.assertIn("nativecmpkit-one/src/androidDeviceTest", marker["source_directories"])
+        self.assertIn("nativra-one/src/androidDeviceTest", marker["source_directories"])
 
     def test_empty_source_directory_topology_drift_fails(self):
         source = self.mini_source()
         files, _, topology, _ = driver.selected_inputs(source, "source-snapshot")
         marker = {"kind": "source-snapshot", "source_files": files, "source_directories": topology,
                   "source_input_digest": driver.source_digest(files, topology)}
-        (source / "nativecmpkit-one/src/androidDeviceTest").rmdir()
+        (source / "nativra-one/src/androidDeviceTest").rmdir()
         with self.assertRaises(m.IntegrityError):
             driver.check_source(source, marker)
 
@@ -738,7 +738,7 @@ class GraphReceiptTests(TemporaryCase):
                  "gradle_version": "9.7.1", "java_major": 17, "complete": True, "parts": [{"project_path": ":", "file": part}],
                  "included_builds": [], "ordinary_build_policy_installed": False, "independent_trust_reviewed": False,
                  "scheduled_tasks": [{"build_root": ".", "project": ":", "task": name} for name in
-                                     ("nativeCmpkitDependencyGraphPart", "nativeCmpkitDependencyGraph")],
+                                     ("nativraDependencyGraphPart", "nativraDependencyGraph")],
                  "settings_script_graph_acquired": False, "detached_graph_inventory_complete": False}
         path = m.confined(self.workspace, driver._graph_file("synthetic", "."))
         m.write_new(path, m.json_bytes(graph))

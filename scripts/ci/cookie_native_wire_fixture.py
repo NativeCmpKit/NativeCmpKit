@@ -30,29 +30,29 @@ TOKEN = re.compile(r"[0-9a-f]{32}\Z")
 PID = re.compile(r"[1-9][0-9]{0,9}\Z")
 UUID = re.compile(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\Z")
 SELECTORS = {
-    "desktop": "io.github.apdelrahman1911.nativecmpkit.ui.web.DesktopCookieWireAcceptanceTest.realJavaFxScopedCookieHeadersKeepNativeMultiplicityAcrossHttpAndTrustedHttps",
-    "ios": "io.github.apdelrahman1911.nativecmpkit.ui.web.IosCookieWireAcceptanceTest.realWkScopedCookieHeadersKeepNativeMultiplicityAcrossHttpAndTrustedHttps",
+    "desktop": "io.github.nativra.ui.web.DesktopCookieWireAcceptanceTest.realJavaFxScopedCookieHeadersKeepNativeMultiplicityAcrossHttpAndTrustedHttps",
+    "ios": "io.github.nativra.ui.web.IosCookieWireAcceptanceTest.realWkScopedCookieHeadersKeepNativeMultiplicityAcrossHttpAndTrustedHttps",
 }
 COMMON_SOURCES = (
     "scripts/ci/cookie_native_wire_fixture.py",
     "scripts/ci/cookie_wire_material.py",
     "scripts/ci/fixtures/cookie-wire-v1.json",
-    "nativecmpkit-webview/src/commonTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/CookieWireContract.kt",
-    "nativecmpkit-webview/src/commonTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/NativeCookieWireScenario.kt",
-    "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/CookieRules.kt",
-    "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/Cookie.kt",
+    "nativra-webview/src/commonTest/kotlin/io/github/nativra/ui/web/CookieWireContract.kt",
+    "nativra-webview/src/commonTest/kotlin/io/github/nativra/ui/web/NativeCookieWireScenario.kt",
+    "nativra-webview/src/commonMain/kotlin/io.github.nativra/ui/web/CookieRules.kt",
+    "nativra-webview/src/commonMain/kotlin/io.github.nativra/ui/web/Cookie.kt",
     "gradle/libs.versions.toml",
 )
 PLATFORM_SOURCES = {
     "desktop": (
-        "nativecmpkit-webview/src/desktopMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/CookieManager.desktop.kt",
-        "nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/DesktopCookieWireAcceptanceTest.kt",
-        "nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/DesktopCookieWireFixture.kt",
+        "nativra-webview/src/desktopMain/kotlin/io.github.nativra/ui/web/CookieManager.desktop.kt",
+        "nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopCookieWireAcceptanceTest.kt",
+        "nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopCookieWireFixture.kt",
     ),
     "ios": (
-        "nativecmpkit-webview/src/iosMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/CookieManager.ios.kt",
-        "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosCookieWireAcceptanceTest.kt",
-        "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosCookieWireFixture.kt",
+        "nativra-webview/src/iosMain/kotlin/io.github.nativra/ui/web/CookieManager.ios.kt",
+        "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosCookieWireAcceptanceTest.kt",
+        "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosCookieWireFixture.kt",
     ),
 }
 
@@ -82,7 +82,7 @@ def observed_vector(spec: dict, token: str, raw: str) -> list[int]:
     if len(header_bytes) > 8192:
         raise FixtureRefusal("Unreviewed owned cookie header domain")
     counts = [0] * len(spec["groups"])
-    own = f"nativecmpkit_{token}_"
+    own = f"nativra_{token}_"
     for part in raw.split(";"):
         name, equal, value = part.strip().partition("=")
         if not equal or not name.startswith(own):
@@ -98,10 +98,10 @@ def observed_vector(spec: dict, token: str, raw: str) -> list[int]:
 
 
 def set_cookie(spec: dict, token: str, root_host: str, item: dict, remove: bool = False) -> str:
-    if not TOKEN.fullmatch(token) or root_host != f"r{token}.nativecmpkit.test":
+    if not TOKEN.fullmatch(token) or root_host != f"r{token}.nativra.test":
         raise FixtureRefusal("Unowned native cookie definition")
     name, value = spec["groups"][item["group"]]
-    header = f"nativecmpkit_{token}_{name}={'' if remove else value}; Path={spec['namespace']}{token}/{item['path']}"
+    header = f"nativra_{token}_{name}={'' if remove else value}; Path={spec['namespace']}{token}/{item['path']}"
     if item.get("domain"):
         header += f"; Domain=.{root_host}"
     if remove or item.get("past"):
@@ -128,7 +128,7 @@ def http_response(body: str, cookies: tuple[str, ...] = (), html: bool = False, 
 def native_page(spec: dict, token: str, stage: str, number: int, vector: list[int]) -> str:
     """Only numeric wire/actual document-cookie observations leave the native document."""
     groups = json.dumps(spec["groups"], separators=(",", ":"))
-    prefix = json.dumps(f"nativecmpkit_{token}_")
+    prefix = json.dumps(f"nativra_{token}_")
     script = ("(function(){var groups=" + groups + ",prefix=" + prefix + ",counts=groups.map(function(){return 0;});"
               "var refused=false;document.cookie.split(';').forEach(function(part){var text=part.trim(),at=text.indexOf('=');"
               "if(at<=0||text.slice(0,at).indexOf(prefix)!==0)return;var suffix=text.slice(prefix.length,at),value=text.slice(at+1);"
@@ -152,7 +152,7 @@ class CookieWireProtocol:
                 0 < http_port <= 65535 and 0 < https_port <= 65535 and http_port != https_port):
             raise FixtureRefusal("Missing exact owned native cookie endpoints")
         self.spec, self.token, self.clock = spec, token, clock
-        self.root_host = f"r{token}.nativecmpkit.test"
+        self.root_host = f"r{token}.nativra.test"
         self.ports = (http_port, https_port)
         self.prefix = f"{spec['namespace']}{token}/"
         self.bound = False
@@ -250,7 +250,7 @@ class OwnedCookieNativeWireFixture:
         material_paths = (certificate, private_key, trust_anchor)
         if (any(not path.is_absolute() or path.is_relative_to(self.root) for path in material_paths) or
                 len({path.parent for path in material_paths}) != 1 or
-                not private_key.parent.name.startswith(f"nativecmpkit-cookie-wire-{token}-") or
+                not private_key.parent.name.startswith(f"nativra-cookie-wire-{token}-") or
                 [path.name for path in material_paths] != ["server.pem", "server.key", "ca.pem"]):
             raise FixtureRefusal("Native cookie material must remain in one exact uncommitted ephemeral directory")
         self.certificate, self.private_key, self.trust_anchor = certificate, private_key, trust_anchor
@@ -299,7 +299,7 @@ class OwnedCookieNativeWireFixture:
 
     @property
     def hosts(self) -> tuple[str, str]:
-        root = f"r{self.token}.nativecmpkit.test"
+        root = f"r{self.token}.nativra.test"
         return root, f"sub.{root}"
 
     @property
@@ -315,7 +315,7 @@ class OwnedCookieNativeWireFixture:
         binding = {"platform": platform, "selector": SELECTORS[platform], "binary_sha256": digest(binary), "inputs": inputs}
         if platform == "ios":
             if (plist is None or simulator_id is None or not UUID.fullmatch(simulator_id) or bundle_id is None or
-                    not re.fullmatch(r"io\.github\.apdelrahman1911\.nativecmpkit\.verification\.ui\.r[0-9a-f]{12}\.t[0-9a-f]{32}", bundle_id)):
+                    not re.fullmatch(r"io\.github\.nativra\.verification\.ui\.r[0-9a-f]{12}\.t[0-9a-f]{32}", bundle_id)):
                 raise FixtureRefusal("Missing actual owned cookie application/simulator identity")
             plist_hash = digest(plist, 16384)
             document = plistlib.loads(plist.read_bytes())
@@ -333,13 +333,13 @@ class OwnedCookieNativeWireFixture:
             raise FixtureRefusal("Native cookie handoff requires a fresh bound original invocation")
         self._environment_issued = True
         self.protocol.bound = True
-        result = {"NATIVECMPKIT_COOKIE_WIRE_TOKEN": self.token, "NATIVECMPKIT_COOKIE_WIRE_HOST": self.hosts[0],
-                  "NATIVECMPKIT_COOKIE_WIRE_HTTP_PORT": str(self.protocol.ports[0]),
-                  "NATIVECMPKIT_COOKIE_WIRE_HTTPS_PORT": str(self.protocol.ports[1]),
-                  "NATIVECMPKIT_COOKIE_WIRE_SELECTOR": self._binding["selector"]}
+        result = {"NATIVRA_COOKIE_WIRE_TOKEN": self.token, "NATIVRA_COOKIE_WIRE_HOST": self.hosts[0],
+                  "NATIVRA_COOKIE_WIRE_HTTP_PORT": str(self.protocol.ports[0]),
+                  "NATIVRA_COOKIE_WIRE_HTTPS_PORT": str(self.protocol.ports[1]),
+                  "NATIVRA_COOKIE_WIRE_SELECTOR": self._binding["selector"]}
         if self._binding["platform"] == "desktop":
-            result.update({"NATIVECMPKIT_COOKIE_WIRE_CA": str(self.trust_anchor),
-                           "NATIVECMPKIT_COOKIE_WIRE_CA_SHA256": self.material_hashes["trust_anchor_sha256"]})
+            result.update({"NATIVRA_COOKIE_WIRE_CA": str(self.trust_anchor),
+                           "NATIVRA_COOKIE_WIRE_CA_SHA256": self.material_hashes["trust_anchor_sha256"]})
         return result  # Private process-local handoff, never an evidence/log/notification record.
 
     def _accept(self, listener: socket.socket, secure: bool, tls: ssl.SSLContext) -> None:

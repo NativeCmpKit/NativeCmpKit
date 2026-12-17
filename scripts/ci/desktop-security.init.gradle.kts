@@ -7,13 +7,13 @@ import org.gradle.api.tasks.testing.TestListener
 import org.gradle.api.tasks.testing.TestResult
 
 gradle.settingsEvaluated {
-    if (rootProject.name == "NativeCmpKit") {
-        val securityClass = "io.github.apdelrahman1911.nativecmpkit.ui.web.DesktopWebViewTlsRenderingAcceptanceTest"
+    if (rootProject.name == "Nativra") {
+        val securityClass = "io.github.nativra.ui.web.DesktopWebViewTlsRenderingAcceptanceTest"
         val securitySelector = "$securityClass.trustedHttpsPaintsTwoAuthoredDocumentsAndUntrustedCertificateFailsBeforeHttpOnTheSameOwner"
-        val cookieSelector = "io.github.apdelrahman1911.nativecmpkit.ui.web.JavaFxCookieIntegrationTest.realNativeLoginSurvivesLibraryCookieReadsAndHttpOnlyNeverLeaksIntoDocumentCookie"
-        val policySelector = "io.github.apdelrahman1911.nativecmpkit.ui.web.DesktopWebViewIdentityAcceptanceTest.actualFxTypedValuesOffMainAndThrowingOrDetachedCallbacksAreExactlyOnce"
-        val mediaSelector = "io.github.apdelrahman1911.nativecmpkit.ui.web.DesktopWebViewLifetimeTest.disposingARealWindowClosesItsSlowConnectionAndStopsTheLiveMediaDocument"
-        val securityFocus = gradle.startParameter.projectProperties["nativecmpkitDesktopSecurityFocus"]
+        val cookieSelector = "io.github.nativra.ui.web.JavaFxCookieIntegrationTest.realNativeLoginSurvivesLibraryCookieReadsAndHttpOnlyNeverLeaksIntoDocumentCookie"
+        val policySelector = "io.github.nativra.ui.web.DesktopWebViewIdentityAcceptanceTest.actualFxTypedValuesOffMainAndThrowingOrDetachedCallbacksAreExactlyOnce"
+        val mediaSelector = "io.github.nativra.ui.web.DesktopWebViewLifetimeTest.disposingARealWindowClosesItsSlowConnectionAndStopsTheLiveMediaDocument"
+        val securityFocus = gradle.startParameter.projectProperties["nativraDesktopSecurityFocus"]
             ?: error("Security observation requires the exact explicit finite focus")
         val securitySelectors = when (securityFocus) {
             "tls-rendering" -> listOf(securitySelector)
@@ -27,14 +27,14 @@ gradle.settingsEvaluated {
         val workerName = Regex("Gradle Test Executor ([1-9][0-9]{0,8})")
 
         allprojects {
-            tasks.withType<Test>().matching { it.path == ":nativecmpkit-webview:desktopTest" }.configureEach {
+            tasks.withType<Test>().matching { it.path == ":nativra-webview:desktopTest" }.configureEach {
                 val selectedTask = this
                 doFirst {
                     check(maxParallelForks == 1 && forkEvery == 1L)
-                    check(systemProperties["nativecmpkit.desktop.security.worker"] == "one-selected-class")
+                    check(systemProperties["nativra.desktop.security.worker"] == "one-selected-class")
                     check(filter.includePatterns == securitySelectors.toSet() && filter.excludePatterns.isEmpty())
                     check(filter.isFailOnNoMatchingTests)
-                    logger.lifecycle("NATIVECMPKIT_DESKTOP_SECURITY_SETUP task=$path focus=$securityFocus forks=1 forkEvery=1 classes=${securityClasses.size}")
+                    logger.lifecycle("NATIVRA_DESKTOP_SECURITY_SETUP task=$path focus=$securityFocus forks=1 forkEvery=1 classes=${securityClasses.size}")
                 }
                 addTestListener(object : TestListener {
                     private fun worker(descriptor: TestDescriptor): String {
@@ -51,20 +51,20 @@ gradle.settingsEvaluated {
                     override fun beforeSuite(suite: TestDescriptor) {
                         val match = workerName.matchEntire(suite.name) ?: return
                         check(suite.className == null)
-                        selectedTask.logger.lifecycle("NATIVECMPKIT_DESKTOP_SECURITY_WORKER phase=start worker=${match.groupValues[1]}")
+                        selectedTask.logger.lifecycle("NATIVRA_DESKTOP_SECURITY_WORKER phase=start worker=${match.groupValues[1]}")
                     }
                     override fun afterSuite(suite: TestDescriptor, result: TestResult) {
                         val match = workerName.matchEntire(suite.name) ?: return
                         check(suite.className == null)
-                        selectedTask.logger.lifecycle("NATIVECMPKIT_DESKTOP_SECURITY_WORKER phase=finish worker=${match.groupValues[1]} ${counts(result)}")
+                        selectedTask.logger.lifecycle("NATIVRA_DESKTOP_SECURITY_WORKER phase=finish worker=${match.groupValues[1]} ${counts(result)}")
                     }
                     override fun beforeTest(test: TestDescriptor) {
                         check(test.className in securityClasses)
-                        selectedTask.logger.lifecycle("NATIVECMPKIT_DESKTOP_SECURITY_CASE phase=start worker=${worker(test)} classname=${test.className}")
+                        selectedTask.logger.lifecycle("NATIVRA_DESKTOP_SECURITY_CASE phase=start worker=${worker(test)} classname=${test.className}")
                     }
                     override fun afterTest(test: TestDescriptor, result: TestResult) {
                         check(test.className in securityClasses)
-                        selectedTask.logger.lifecycle("NATIVECMPKIT_DESKTOP_SECURITY_CASE phase=finish worker=${worker(test)} classname=${test.className} ${counts(result)}")
+                        selectedTask.logger.lifecycle("NATIVRA_DESKTOP_SECURITY_CASE phase=finish worker=${worker(test)} classname=${test.className} ${counts(result)}")
                     }
                 })
             }

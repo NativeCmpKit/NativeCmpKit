@@ -23,7 +23,7 @@ def migrated_prior_webview_source(path):
         cwd=lt.ROOT, timeout=15,
     ).decode("utf-8")
     migrated, declarations = re.subn(
-        r"^package [\w.]+$", "package io.github.apdelrahman1911.nativecmpkit.ui.web.internal",
+        r"^package [\w.]+$", "package io.github.nativra.ui.web.internal",
         original, flags=re.MULTILINE,
     )
     if declarations != 1:
@@ -121,9 +121,9 @@ class WebViewFinalInteropReleaseTests(unittest.TestCase):
     def test_recovery_only_selects_the_failed_apple_remount_not_the_accepted_android_or_other_methods(self):
         profile = 'webview-identity-ios-remount-recovery'
         row, = wm.matrix(profile)['include']
-        self.assertEqual(('ios-iphone', 'ios', 'nativecmpkit-webview', lt.IOS_WEBVIEW_REMOUNT_RECOVERY_FOCUS),
+        self.assertEqual(('ios-iphone', 'ios', 'nativra-webview', lt.IOS_WEBVIEW_REMOUNT_RECOVERY_FOCUS),
                          (row['slot'], row['suite'], row['test-modules'], row['test-focus']))
-        plan = lt.plan(lt.ROOT, 'ios', only_modules=('nativecmpkit-webview',), focus=row['test-focus'])
+        plan = lt.plan(lt.ROOT, 'ios', only_modules=('nativra-webview',), focus=row['test-focus'])
         self.assertTrue(lt.validate_test_focus(plan))
         self.assertEqual(1, len(plan['expected'][0]['required_testcases']))
         self.assertEqual(lt.IOS_WEBVIEW_LIFECYCLE_METHODS[0] + '[iosSimulatorArm64]',

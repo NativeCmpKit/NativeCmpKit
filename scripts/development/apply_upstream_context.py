@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/migration"))
 from github_json import json_pages
 
-REPO = "NativeCmpKit/NativeCmpKit"
+REPO = "Nativra/Nativra"
 SOURCE = "MohamedRejeb/Calf"
 
 
@@ -60,7 +60,7 @@ def render(operation: dict, token: str, commit: str) -> str:
     if not isinstance(operation.get("issue_number"), int) or operation["issue_number"] <= 0:
         raise ValueError("Invalid destination issue number")
     marker = operation["dedupe_marker"]
-    expected = f"<!-- nativecmpkit-upstream-sync:674932206:{operation['source_number']} -->"
+    expected = f"<!-- nativra-upstream-sync:674932206:{operation['source_number']} -->"
     if marker != expected or operation["body"].count(marker) != 1:
         raise ValueError("Invalid stable source marker")
     if sha256(operation["body"]) != operation["body_sha256"]:
@@ -154,7 +154,7 @@ def main():
                     "comment_url": existing["html_url"] if existing else None, "readback_verified": bool(existing)}
             report["items"].append(item)
             save()
-            print(f"Calf#{item['source_number']} -> nativeCmpkit#{item['issue_number']}: {outcome}", flush=True)
+            print(f"Calf#{item['source_number']} -> nativra#{item['issue_number']}: {outcome}", flush=True)
         report["complete"] = True
         report["completed_at_utc"] = dt.datetime.now(dt.timezone.utc).isoformat()
         report["new_issues_created"] = 0

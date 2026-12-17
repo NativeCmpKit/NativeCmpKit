@@ -32,10 +32,10 @@ import time
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-REPOSITORY = "NativeCmpKit/NativeCmpKit"
+REPOSITORY = "Nativra/Nativra"
 BRANCH = "development/preview-hardening"
 WORKFLOW = ".github/workflows/gradle.yml"
-SCHEMA = "nativecmpkit-offline-tooling-reuse-v1"
+SCHEMA = "nativra-offline-tooling-reuse-v1"
 ARTIFACT_PREFIX = "offline-tooling-scopes-"
 SCOPES = tuple((directory, "test_*.py") for directory in (
     "scripts/audit", "scripts/migration", "scripts/development", "scripts/ci",
@@ -463,7 +463,7 @@ def emit_scope_event(scope, event, observation=None, *, phase="startup", summary
                 or phase not in {"startup", "retain-child", "wait-clock", "wait-output", "wait-guard", "wait-sleep", "cleanup", "post-cleanup-summary"}):
             return
         values = observation if type(observation) is dict else {}
-        record = {"schema": "nativecmpkit-offline-scope-observation-v1", "diagnostic_only": True,
+        record = {"schema": "nativra-offline-scope-observation-v1", "diagnostic_only": True,
                   "event": event, "phase": phase, "directory": scope[0], "pattern": scope[1],
                   "original_child_group_disposal_completed": phase == "post-cleanup-summary",
                   "elapsed_excludes_startup_and_cleanup": True,
@@ -507,7 +507,7 @@ def emit_scope_failure_inventory(output, *, include_tail=False):
                 or len(inventory.encode("ascii")) > MAX_FAILURE_METADATA_BYTES):
             raise ValueError("Bounded fixed inventory metadata is required")
     except BaseException:
-        inventory = ('[offline-failure-inventory] {"schema":"nativecmpkit-offline-failure-inventory-v1",'
+        inventory = ('[offline-failure-inventory] {"schema":"nativra-offline-failure-inventory-v1",'
                      '"diagnostic_only":true,"status":"unknown",'
                      '"reason_codes":["inventory-helper-unavailable"],"records":[]}')
     try:
@@ -571,7 +571,7 @@ def emit_scope_failure_progress(scope, output, *, phase, sampled_after_refusal):
             progress = found
         except BaseException:
             pass  # Unavailable helper/metadata is not a count, private message or cause.
-        record = {"schema": "nativecmpkit-offline-scope-progress711-v1", "diagnostic_only": True,
+        record = {"schema": "nativra-offline-scope-progress711-v1", "diagnostic_only": True,
                   "directory": scope[0], "pattern": scope[1], "scope_index": SCOPES.index(scope) + 1,
                   "phase": phase, "sample_is_after_refusal": sampled_after_refusal,
                   "stream_observation": "original-merged-stdout-stderr-prefix",
@@ -598,7 +598,7 @@ def emit_scope_buffer_metadata(scope, output, *, phase, sampled_after_refusal):
                 or type(sampled_after_refusal) is not bool):
             return
         scope = SCOPES[SCOPES.index(scope)]
-        sample = {"schema": "nativecmpkit-offline-scope-buffer-v1", "diagnostic_only": True,
+        sample = {"schema": "nativra-offline-scope-buffer-v1", "diagnostic_only": True,
                   "directory": scope[0], "pattern": scope[1], "phase": phase,
                   "original_child_group_disposal_completed": phase == "post-cleanup-summary",
                   "buffered_prefix_bytes": len(output), "buffered_prefix_sha256": digest(output),
@@ -639,7 +639,7 @@ def emit_scope_refusal(log, scope, observation, *, phase, event="refused"):
         emit_scope_buffer_metadata(scope, output, phase=phase, sampled_after_refusal=True)
     except BaseException:
         try:
-            print('[offline-scope-buffer] {"schema":"nativecmpkit-offline-scope-buffer-v1",'
+            print('[offline-scope-buffer] {"schema":"nativra-offline-scope-buffer-v1",'
                   '"diagnostic_only":true,"complete_output":false,"buffer_available":false}',
                   file=sys.stderr, flush=True)
         except BaseException:

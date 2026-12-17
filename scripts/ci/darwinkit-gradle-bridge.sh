@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Strict Gradle bridge used by xtool.yml (producer: gradle) when building
-# NativeCmpKit.framework on ubuntu-24.04 with darwinkit's Kotlin/Native overlay.
+# Nativra.framework on ubuntu-24.04 with darwinkit's Kotlin/Native overlay.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -9,6 +9,7 @@ cd "$ROOT"
 : "${XTOOL_WORK:?XTOOL_WORK must point to the prepared Kotlin/Native Linux->Apple directory}"
 : "${DARWINKIT_KMP_INIT_SCRIPT:?DARWINKIT_KMP_INIT_SCRIPT must point to repos.init.gradle}"
 
+# Keep APP=nativecmpkit so darwinkit's repos.init.gradle keeps google() ordered ahead of gradlePluginPortal().
 export APP=nativecmpkit
 export XTOOL_FIXTURE_CENTRAL_MIRROR=1
 export GRADLE_OPTS="${GRADLE_OPTS:-} -Dorg.gradle.internal.repository.max.retries=10 -Dorg.gradle.internal.repository.initial.backoff=5000"

@@ -207,7 +207,7 @@ Actual normal/timeout/SIGINT/SIGTERM/TERM-resistant runs are separately schedule
 
 ```sh
 python3 scripts/dependencies/owned_cleanup_fixtures.py \
-  --destination /dev/shm/nativecmpkit-owned-cleanup-NEW \
+  --destination /dev/shm/nativra-owned-cleanup-NEW \
   --gradle-home /opt/gradle/gradle-9.7.1 \
   --jdk-home /usr/lib/jvm/java-17-openjdk-amd64
 ```
@@ -290,7 +290,7 @@ example is not permission to run it:
 ```sh
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
 python3 scripts/dependencies/integrity.py fixtures \
-  --destination /root/nativecmpkit-build007-fixtures-005 \
+  --destination /root/nativra-build007-fixtures-005 \
   --gradle-home /opt/gradle/gradle-9.7.1 \
   --case missing-host-lock --case missing-configuration-lock \
   --case added-dependency --case removed-dependency \

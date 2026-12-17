@@ -129,7 +129,7 @@ entry ownership changed, following the lead's compatibility review.
   and modification notices. Exact originally copied revisions remain unknown.
   UI-derived headers are owned/coordinated separately; no invented attribution.
 - A later notice-preservation correction makes all three catalogue renders retain
-  the exact existing nativeCmpkit modification header once, before `@file:`. The
+  the exact existing nativra modification header once, before `@file:`. The
   fixed historical date is not replaced on regeneration. Generator/test code was
   corrected; no generated source, pinned input or manifest was changed. This is
   source-notice preservation, not a distribution-license or OS-availability gate.
@@ -192,7 +192,7 @@ check failed: **69 tests, one failure** in
 is preserved in
 [`catalogue-notice-repair/development-tooling.original-failed.log`](evidence/navigation/catalogue-notice-repair/development-tooling.original-failed.log).
 An independent read-only comparison found all three generated outputs differed
-from the renderer only by their required leading nativeCmpkit modification notice;
+from the renderer only by their required leading nativra modification notice;
 the failed unit method stopped at the first mismatch.
 
 The authorized correction changed only the generator and its Python test file.

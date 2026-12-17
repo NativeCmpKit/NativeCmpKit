@@ -8,7 +8,7 @@ UIKit callback returns. Compose disposal and UIKit view release clear the
 delegates and invalidate a pending refresh.
 
 On iOS 16.2 and later the calendar observes the public visible-month callback.
-The NativeCmpKit host also observes `layoutSubviews`, which preserves native
+The Nativra host also observes `layoutSubviews`, which preserves native
 calendar presentation on iOS 16.0 and 16.1. The Material renderer serves older
 iOS versions. Exercise actual month changes on 16.0 and 16.1 to verify that
 layout observation delivers the required transitions on those versions.
@@ -17,19 +17,19 @@ layout observation delivers the required transitions on those versions.
 ## Hosted receipt
 
 `identity-apple-ui-date-range` ran at `fce9b13442d2a1bc336389008d6f820e8afbedac`
-on an iPhone Air simulator. The owned `:nativecmpkit-ui:iosSimulatorArm64ApplicationTest`
+on an iPhone Air simulator. The owned `:nativra-ui:iosSimulatorArm64ApplicationTest`
 task executed the six `NativeRangeHighlightTest` and three `SystemVersionTest`
 methods named in the receipt. Gradle and the owned application both exited 0.
 The application reported worker termination and its counts matched the fresh
 JUnit reports. Nine tests passed with zero failures, errors or skips.
-[Hosted job](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46158788951/job/141021223914) · [Exact command and reports](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46158788951/artifacts/15269314645)
+[Hosted job](https://github.com/Nativra/Nativra/actions/runs/46158788951/job/141021223914) · [Exact command and reports](https://github.com/Nativra/Nativra/actions/runs/46158788951/artifacts/15269314645)
 
 The controlled cases verify the 89-day February through April 2026 window,
 rule and bound changes, restoration after native deselection, complete endpoint
 delivery, coalescing, and disposal of queued work. The original range-start
 assertion failure is preserved under the historical revision. The remaining
 checks require real presentation, scroll and performance measurements.
-[Original hosted failure](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/42487150063/artifacts/13620796472) · [Issue #122](https://github.com/NativeCmpKit/NativeCmpKit/issues/122)
+[Original hosted failure](https://github.com/Nativra/Nativra/actions/runs/42487150063/artifacts/13620796472) · [Issue #122](https://github.com/Nativra/Nativra/issues/122)
 
 ## Physical iPhone scenarios
 
@@ -57,4 +57,4 @@ maximum and retained allocations, and frame interruptions.
 
 Use the shared device procedure to retain the results. The hosted cases above
 do not cover the affected older OS versions or the Instruments criteria.
-[Physical-device procedure](nativecmpkit-physical-device-verification.md)
+[Physical-device procedure](nativra-physical-device-verification.md)

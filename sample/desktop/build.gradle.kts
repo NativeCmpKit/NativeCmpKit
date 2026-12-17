@@ -1,4 +1,4 @@
-// Modified for nativeCmpkit migration (2026-10-24): sample identity only.
+// Modified for nativra migration (2026-10-24): sample identity only.
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -22,18 +22,18 @@ kotlin {
 
     sourceSets.jvmMain.dependencies {
         implementation(projects.sample.common)
-        implementation(projects.nativecmpkitFilePicker)
-        implementation(projects.nativecmpkitShare)
+        implementation(projects.nativraFilePicker)
+        implementation(projects.nativraShare)
         implementation(compose.desktop.currentOs)
     }
 }
 
 compose.desktop {
     application {
-        mainClass = "io.github.apdelrahman1911.nativecmpkit.sample.desktop.MainKt"
+        mainClass = "io.github.nativra.sample.desktop.MainKt"
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "nativeCmpkit"
+            packageName = "nativra"
             packageVersion = "1.0.0"
 
             macOS {

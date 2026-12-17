@@ -13,13 +13,13 @@ from pathlib import Path
 import re
 import stat
 
-SECURITY_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.web.DesktopWebViewTlsRenderingAcceptanceTest"
+SECURITY_CLASS = "io.github.nativra.ui.web.DesktopWebViewTlsRenderingAcceptanceTest"
 SECURITY_METHOD = "trustedHttpsPaintsTwoAuthoredDocumentsAndUntrustedCertificateFailsBeforeHttpOnTheSameOwner"
-COOKIE_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.web.JavaFxCookieIntegrationTest"
+COOKIE_CLASS = "io.github.nativra.ui.web.JavaFxCookieIntegrationTest"
 COOKIE_METHOD = "realNativeLoginSurvivesLibraryCookieReadsAndHttpOnlyNeverLeaksIntoDocumentCookie"
-POLICY_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.web.DesktopWebViewIdentityAcceptanceTest"
+POLICY_CLASS = "io.github.nativra.ui.web.DesktopWebViewIdentityAcceptanceTest"
 POLICY_METHOD = "actualFxTypedValuesOffMainAndThrowingOrDetachedCallbacksAreExactlyOnce"
-MEDIA_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.web.DesktopWebViewLifetimeTest"
+MEDIA_CLASS = "io.github.nativra.ui.web.DesktopWebViewLifetimeTest"
 MEDIA_METHOD = "disposingARealWindowClosesItsSlowConnectionAndStopsTheLiveMediaDocument"
 SPECS = {
     "tls-rendering": (SECURITY_CLASS, SECURITY_METHOD),
@@ -74,9 +74,9 @@ def selection(system: str, architecture: str) -> dict:
         raise ValueError("Unsupported actual Desktop host; no other-host or full-suite fallback")
     return {
         **row,
-        "test_modules": ("nativecmpkit-webview",),
-        "task": ":nativecmpkit-webview:desktopTest",
-        "isolation_property": "-PnativecmpkitDesktopSecurityFocus=" + row["focus"],
+        "test_modules": ("nativra-webview",),
+        "task": ":nativra-webview:desktopTest",
+        "isolation_property": "-PnativraDesktopSecurityFocus=" + row["focus"],
         "selectors": tuple(SPECS[key][0] + "." + SPECS[key][1] for key in row["selected"]),
         "required_testcases": tuple({"classname": SPECS[key][0], "name": SPECS[key][1] + "[desktop]"} for key in row["selected"]),
         "required_original_xml": len(row["selected"]),
@@ -90,13 +90,13 @@ def matrix() -> dict:
 
 
 FOCUSES = tuple(dict.fromkeys(row["focus"] for row in ROWS)) + (POLICY_RECOVERY_FOCUS, WINDOWS_TLS_RECOVERY_FOCUS)
-SOURCE_PATHS = {'tls-rendering': 'nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/DesktopWebViewTlsRenderingAcceptanceTest.kt', 'cookie': 'nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/JavaFxCookieIntegrationTest.kt', 'policy': 'nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/DesktopWebViewIdentityAcceptanceTest.kt', 'media': 'nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/DesktopWebViewLifetimeTest.kt'}
-SOURCE_SHA256 = {'nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/DesktopWebViewTlsRenderingAcceptanceTest.kt': '6f77c5abc946f2c7383608119b35b38b2d419009baeb987a4f431914e9c42ddd', 'nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/OwnedDesktopTlsFixture.kt': '3fef9825530c5a2235de56cdb336d69172c96430cda538a2a036ed7cc63f5626', 'nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/JavaFxCookieIntegrationTest.kt': 'e43f56011f69e3bb2e2bf7ae4d00d9a962afe3216ab83e1b93364c8067475b29', 'nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/DesktopWebViewIdentityAcceptanceTest.kt': '6d8428145bc8949ca693ce271fa888038ce5d5f42c2d1e01042c56724dd76e60', 'nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/DesktopWebViewLifetimeTest.kt': '7e98c9220d03a63999188a53fe050415ef54bde09f9087b0ee377cb7d1ba6860'}
-TLS_HELPER = "nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/OwnedDesktopTlsFixture.kt"
-BUILD_SOURCE = "nativecmpkit-webview/build.gradle.kts"
+SOURCE_PATHS = {'tls-rendering': 'nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopWebViewTlsRenderingAcceptanceTest.kt', 'cookie': 'nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/JavaFxCookieIntegrationTest.kt', 'policy': 'nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopWebViewIdentityAcceptanceTest.kt', 'media': 'nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopWebViewLifetimeTest.kt'}
+SOURCE_SHA256 = {'nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopWebViewTlsRenderingAcceptanceTest.kt': '6f77c5abc946f2c7383608119b35b38b2d419009baeb987a4f431914e9c42ddd', 'nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/OwnedDesktopTlsFixture.kt': '3fef9825530c5a2235de56cdb336d69172c96430cda538a2a036ed7cc63f5626', 'nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/JavaFxCookieIntegrationTest.kt': 'e43f56011f69e3bb2e2bf7ae4d00d9a962afe3216ab83e1b93364c8067475b29', 'nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopWebViewIdentityAcceptanceTest.kt': '6d8428145bc8949ca693ce271fa888038ce5d5f42c2d1e01042c56724dd76e60', 'nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopWebViewLifetimeTest.kt': '7e98c9220d03a63999188a53fe050415ef54bde09f9087b0ee377cb7d1ba6860'}
+TLS_HELPER = "nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/OwnedDesktopTlsFixture.kt"
+BUILD_SOURCE = "nativra-webview/build.gradle.kts"
 INIT_SCRIPT = "scripts/ci/desktop-security.init.gradle.kts"
 INIT_SCRIPT_SHA256 = '7b6923393789f2102244f0834fe4b5150c494c704a1582c24b741338aa658aeb'
-ISOLATION_BLOCK = 'val desktopSecurityClass = "io.github.apdelrahman1911.nativecmpkit.ui.web.DesktopWebViewTlsRenderingAcceptanceTest"\nval desktopSecurityMethod = "trustedHttpsPaintsTwoAuthoredDocumentsAndUntrustedCertificateFailsBeforeHttpOnTheSameOwner"\nval desktopCookieSelector = "io.github.apdelrahman1911.nativecmpkit.ui.web.JavaFxCookieIntegrationTest.realNativeLoginSurvivesLibraryCookieReadsAndHttpOnlyNeverLeaksIntoDocumentCookie"\nval desktopPolicySelector = "io.github.apdelrahman1911.nativecmpkit.ui.web.DesktopWebViewIdentityAcceptanceTest.actualFxTypedValuesOffMainAndThrowingOrDetachedCallbacksAreExactlyOnce"\nval desktopMediaSelector = "io.github.apdelrahman1911.nativecmpkit.ui.web.DesktopWebViewLifetimeTest.disposingARealWindowClosesItsSlowConnectionAndStopsTheLiveMediaDocument"\nval desktopSecurityFocus = providers.gradleProperty("nativecmpkitDesktopSecurityFocus").orNull\nval desktopSecuritySelectors = when (desktopSecurityFocus) {\n    null -> emptyList()\n    "tls-rendering" -> listOf("$desktopSecurityClass.$desktopSecurityMethod")\n    "tls-rendering-cookies-policy" -> listOf("$desktopSecurityClass.$desktopSecurityMethod", desktopCookieSelector, desktopPolicySelector)\n    "tls-rendering-cookies-policy-media" -> listOf("$desktopSecurityClass.$desktopSecurityMethod", desktopCookieSelector, desktopPolicySelector, desktopMediaSelector)\n    "policy-macos-recovery" -> listOf(desktopPolicySelector)\n    "tls-windows-recovery" -> listOf("$desktopSecurityClass.$desktopSecurityMethod")\n    else -> error("Unknown finite Desktop security focus; no arbitrary class or whole-suite fallback")\n}\n\ntasks.withType<Test>().matching { it.name == "desktopTest" }.configureEach {\n    if (desktopSecurityFocus == null) {\n        // Never auto-enable a process-global test trust lease in an ordinary worker.\n        filter { excludeTestsMatching(desktopSecurityClass) }\n    } else {\n        // Each selected class has exactly one selected method; no second class can\n        // reuse HTTP2Loader\'s static fixture-trusted HttpClient or a cookie handler.\n        maxParallelForks = 1\n        forkEvery = 1L\n        systemProperty("nativecmpkit.desktop.security.worker", "one-selected-class")\n        filter {\n            setIncludePatterns(*desktopSecuritySelectors.toTypedArray())\n            isFailOnNoMatchingTests = true\n        }\n    }\n}\n'
+ISOLATION_BLOCK = 'val desktopSecurityClass = "io.github.nativra.ui.web.DesktopWebViewTlsRenderingAcceptanceTest"\nval desktopSecurityMethod = "trustedHttpsPaintsTwoAuthoredDocumentsAndUntrustedCertificateFailsBeforeHttpOnTheSameOwner"\nval desktopCookieSelector = "io.github.nativra.ui.web.JavaFxCookieIntegrationTest.realNativeLoginSurvivesLibraryCookieReadsAndHttpOnlyNeverLeaksIntoDocumentCookie"\nval desktopPolicySelector = "io.github.nativra.ui.web.DesktopWebViewIdentityAcceptanceTest.actualFxTypedValuesOffMainAndThrowingOrDetachedCallbacksAreExactlyOnce"\nval desktopMediaSelector = "io.github.nativra.ui.web.DesktopWebViewLifetimeTest.disposingARealWindowClosesItsSlowConnectionAndStopsTheLiveMediaDocument"\nval desktopSecurityFocus = providers.gradleProperty("nativraDesktopSecurityFocus").orNull\nval desktopSecuritySelectors = when (desktopSecurityFocus) {\n    null -> emptyList()\n    "tls-rendering" -> listOf("$desktopSecurityClass.$desktopSecurityMethod")\n    "tls-rendering-cookies-policy" -> listOf("$desktopSecurityClass.$desktopSecurityMethod", desktopCookieSelector, desktopPolicySelector)\n    "tls-rendering-cookies-policy-media" -> listOf("$desktopSecurityClass.$desktopSecurityMethod", desktopCookieSelector, desktopPolicySelector, desktopMediaSelector)\n    "policy-macos-recovery" -> listOf(desktopPolicySelector)\n    "tls-windows-recovery" -> listOf("$desktopSecurityClass.$desktopSecurityMethod")\n    else -> error("Unknown finite Desktop security focus; no arbitrary class or whole-suite fallback")\n}\n\ntasks.withType<Test>().matching { it.name == "desktopTest" }.configureEach {\n    if (desktopSecurityFocus == null) {\n        // Never auto-enable a process-global test trust lease in an ordinary worker.\n        filter { excludeTestsMatching(desktopSecurityClass) }\n    } else {\n        // Each selected class has exactly one selected method; no second class can\n        // reuse HTTP2Loader\'s static fixture-trusted HttpClient or a cookie handler.\n        maxParallelForks = 1\n        forkEvery = 1L\n        systemProperty("nativra.desktop.security.worker", "one-selected-class")\n        filter {\n            setIncludePatterns(*desktopSecuritySelectors.toTypedArray())\n            isFailOnNoMatchingTests = true\n        }\n    }\n}\n'
 ISOLATION_BLOCK_SHA256 = 'b5cc644ba9a021d5161a663551f9b6467bfb74baa9e65597a7a7cd5034e3d75e'
 
 
@@ -108,7 +108,7 @@ def focus_selection(focus: str) -> dict:
         original = selection("Windows", "x64")
         selector = SECURITY_CLASS + "." + SECURITY_METHOD
         return {**original, "focus": focus, "selected": ("tls-rendering",),
-                "isolation_property": "-PnativecmpkitDesktopSecurityFocus=" + focus,
+                "isolation_property": "-PnativraDesktopSecurityFocus=" + focus,
                 "selectors": (selector,),
                 "required_testcases": ({"classname": SECURITY_CLASS, "name": SECURITY_METHOD + "[desktop]"},),
                 "required_original_xml": 1}
@@ -116,7 +116,7 @@ def focus_selection(focus: str) -> dict:
         original = selection("Darwin", "arm64")
         selector = POLICY_CLASS + "." + POLICY_METHOD
         return {**original, "focus": focus, "selected": ("policy",),
-                "isolation_property": "-PnativecmpkitDesktopSecurityFocus=" + focus,
+                "isolation_property": "-PnativraDesktopSecurityFocus=" + focus,
                 "selectors": (selector,),
                 "required_testcases": ({"classname": POLICY_CLASS, "name": POLICY_METHOD + "[desktop]"},),
                 "required_original_xml": 1}
@@ -173,7 +173,7 @@ def fixture_contract(root: Path, focus: str) -> dict:
             raise ValueError("Review the exact selected Desktop security native source/fixture")
     build = _source(root, BUILD_SOURCE)
     text = build.decode("utf-8")
-    if (text.count(ISOLATION_BLOCK) != 1 or text.count("nativecmpkitDesktopSecurityFocus") != 1 or
+    if (text.count(ISOLATION_BLOCK) != 1 or text.count("nativraDesktopSecurityFocus") != 1 or
             text.count("import org.gradle.api.tasks.testing.Test\n") != 1):
         raise ValueError("Mandatory exact finite fork isolation/default exclusion is missing or changed")
     if hashlib.sha256(_source(root, INIT_SCRIPT)).hexdigest() != INIT_SCRIPT_SHA256:
@@ -214,7 +214,7 @@ def worker_observation(log: Path, focus: str) -> dict:
     before = log.stat()
     if log.is_symlink() or not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_size > 32 * 1024 * 1024:
         raise ValueError("Worker observation needs one bounded owned regular Gradle log")
-    prefix = "NATIVECMPKIT_DESKTOP_SECURITY_"
+    prefix = "NATIVRA_DESKTOP_SECURITY_"
     lines = []
     with log.open(encoding="utf-8", errors="strict") as handle:
         for line in handle:
@@ -225,7 +225,7 @@ def worker_observation(log: Path, focus: str) -> dict:
     after = log.stat()
     if (before.st_ino, before.st_size, before.st_mtime_ns) != (after.st_ino, after.st_size, after.st_mtime_ns):
         raise ValueError("Worker observation changed during bounded readback")
-    setup = prefix + "SETUP task=:nativecmpkit-webview:desktopTest focus=" + focus + " forks=1 forkEvery=1 classes=" + str(len(classes))
+    setup = prefix + "SETUP task=:nativra-webview:desktopTest focus=" + focus + " forks=1 forkEvery=1 classes=" + str(len(classes))
     if len(lines) != 1 + 4 * len(classes) or lines[0] != setup:
         raise ValueError("Missing exact effective setup and one complete fresh boundary per selected class")
     event = re.compile(re.escape(prefix) + r"(WORKER|CASE) phase=(start|finish) worker=([1-9][0-9]{0,8})"

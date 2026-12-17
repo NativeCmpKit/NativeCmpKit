@@ -11,19 +11,19 @@ import test_ios_slider_lifecycle_focus as fixtures
 class SliderTapDiagnosticsTests(unittest.TestCase):
     def protocol(self, renderer="Liquid"):
         protocol = app.NativeProtocol()
-        protocol.feed("NATIVECMPKIT_UIKIT_ACTIVE mainWorker=1 ownedWorker=2")
+        protocol.feed("NATIVRA_UIKIT_ACTIVE mainWorker=1 ownedWorker=2")
         owner, method = app.SLIDER_TAP_CASES[renderer]
         protocol.feed(f"##teamcity[testSuiteStarted name='{owner}']")
         protocol.feed(f"##teamcity[testStarted name='{method}']")
         return protocol, owner, method
 
     def marker(self, renderer, phase):
-        return f"NATIVECMPKIT_SLIDER_TAP renderer={renderer} phase={phase}"
+        return f"NATIVRA_SLIDER_TAP renderer={renderer} phase={phase}"
 
     def finish(self, protocol, owner, method):
         protocol.feed(f"##teamcity[testFinished name='{method}']")
         protocol.feed(f"##teamcity[testSuiteFinished name='{owner}']")
-        protocol.feed("NATIVECMPKIT_UIKIT_COMPLETED runnerExit=0 workerTerminated=true")
+        protocol.feed("NATIVRA_UIKIT_COMPLETED runnerExit=0 workerTerminated=true")
         return protocol.finish(0)
 
     def test_both_renderers_require_all24_actual_phases_before_native_passing_completion(self):

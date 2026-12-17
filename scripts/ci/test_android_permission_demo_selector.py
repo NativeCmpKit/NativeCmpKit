@@ -18,10 +18,10 @@ from android_permission_selected_context import permission_lifecycle_context, pe
 
 TREE = Path(os.environ.get("PERMISSION_SELECTOR_REVIEW_TREE", Path(__file__).resolve().parents[2])).resolve()
 PROFILE = "android-permission-demo-call-denial-recovery"
-CORE = "nativecmpkit-permissions/core"
-CLASS = "io.github.apdelrahman1911.nativecmpkit.permissions.AndroidPermissionDemoDeviceTest"
-SOURCE = CORE + "/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/AndroidPermissionDemoDeviceTest.kt"
-ANNOTATION = "io.github.apdelrahman1911.nativecmpkit.permissions.AndroidPermissionDemoCallDenialVerification"
+CORE = "nativra-permissions/core"
+CLASS = "io.github.nativra.permissions.AndroidPermissionDemoDeviceTest"
+SOURCE = CORE + "/src/androidDeviceTest/kotlin/io/github/nativra/permissions/AndroidPermissionDemoDeviceTest.kt"
+ANNOTATION = "io.github.nativra.permissions.AndroidPermissionDemoCallDenialVerification"
 NAME = ANNOTATION.rsplit(".", 1)[1]
 METHODS = ("callOnFreshApprovedVariantUsesPublicRequestAndActualSystemGrant",
            "denialThenPermanentDenialKeepsActualRationaleAndOneResultPerRequest")
@@ -112,8 +112,8 @@ class AndroidPermissionDemoSelectorGuards(unittest.TestCase):
     def plan(self):
         tree, env = owning_environment()
         result, expected = env["selected_source"](TREE, PROFILE, [{"test_source_files": [SOURCE]}], {})
-        expected[0].update(module=CORE, project=":nativecmpkit-permissions:nativecmpkit-permissions-core",
-                           task=":nativecmpkit-permissions:nativecmpkit-permissions-core:connectedAndroidDeviceTest",
+        expected[0].update(module=CORE, project=":nativra-permissions:nativra-permissions-core",
+                           task=":nativra-permissions:nativra-permissions-core:connectedAndroidDeviceTest",
                            report_directory=CORE + "/build/outputs/androidTest-results/connected/androidMain")
         return env, {"suite": "android-device", "explicit_test_focus": result["explicit_test_focus"],
             "explicit_module_subset": [CORE], "complete_suite_requested": False, "expected": expected}

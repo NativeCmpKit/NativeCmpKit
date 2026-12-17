@@ -1,4 +1,4 @@
-# Explicit offline producer and authenticated acquisition — NativeCmpKit
+# Explicit offline producer and authenticated acquisition — Nativra
 
 This is a **source-only preparation stage**, not accepted hosted reuse, a measured
 CI saving, supply-chain attestation or release readiness. The unchanged accepted
@@ -84,7 +84,7 @@ explicit produce/reuse; it never changes owner-authorized off policy.
 
 Only the combined tooling job needs additional **`actions: read`**, alongside
 existing **`contents: read`**. No write, OIDC, packages or deployment scopes.
-`NATIVECMPKIT_ACTIONS_READ_TOKEN` is an explicit ephemeral reuse-step environment
+`NATIVRA_ACTIONS_READ_TOKEN` is an explicit ephemeral reuse-step environment
 variable, never an argument, file, hash or printed value. After fresh mode/path/
 recorded-input ownership checks, the driver takes and removes it **before** its
 first live capture: the unchanged capture observes Git/tool versions through
@@ -100,7 +100,7 @@ The standard-library `http.client.HTTPSConnection` client connects directly to
 `api.github.com:443`, with platform certificate verification and hostname checking.
 It does not use ambient proxies, a cache, automatic redirects or retries. Its
 fixed endpoint generator permits only GETs under
-`https://api.github.com/repos/Apdelrahman1911/nativeCmpkit/actions/`:
+`https://api.github.com/repos/Apdelrahman1911/nativra/actions/`:
 
 1. Exact `runs/<run>/attempts/<attempt>`.
 2. Every100-item page of that attempt's jobs (up to100 pages/10,000 jobs), with

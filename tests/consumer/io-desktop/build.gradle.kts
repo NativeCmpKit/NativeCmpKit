@@ -10,18 +10,18 @@ plugins {
     kotlin("jvm") version "2.4.20"
 }
 
-val candidateGroup = "io.github.nativecmpkit"
-val candidateVersion = providers.gradleProperty("nativecmpkitVersion").orNull
-    ?: error("Pass the exact staged -PnativecmpkitVersion")
+val candidateGroup = "io.github.nativra"
+val candidateVersion = providers.gradleProperty("nativraVersion").orNull
+    ?: error("Pass the exact staged -PnativraVersion")
 require(Regex("[0-9]+\\.[0-9]+\\.[0-9]+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?").matches(candidateVersion)
     && !candidateVersion.endsWith("-SNAPSHOT")) {
-    "nativecmpkitVersion must be an exact non-SNAPSHOT candidate version"
+    "nativraVersion must be an exact non-SNAPSHOT candidate version"
 }
 // Independent Core/IO desktop scope. The full consumer covers all 23 roots.
-val candidateRoots = listOf("nativecmpkit-core", "nativecmpkit-io")
+val candidateRoots = listOf("nativra-core", "nativra-io")
 val allowedCandidates = candidateRoots.flatMap { listOf(it, "$it-desktop") }.toSet()
 // The JVM plugin supplies a `java` DSL accessor; do not resolve packages through it.
-val candidateRepository = File(providers.gradleProperty("nativecmpkitRepository").get())
+val candidateRepository = File(providers.gradleProperty("nativraRepository").get())
 require(candidateRepository.isAbsolute && candidateRepository.isDirectory)
 
 kotlin {
@@ -170,8 +170,8 @@ tasks.withType<Test>().configureEach {
     maxHeapSize = "512m"
     jvmArgs("-Xcheck:jni")
     filter {
-        includeTestsMatching("io.github.apdelrahman1911.nativecmpkit.consumer.PublishedIoConsumerTest")
-        includeTestsMatching("io.github.apdelrahman1911.nativecmpkit.consumer.PublishedArtifactOriginTest")
+        includeTestsMatching("io.github.nativra.consumer.PublishedIoConsumerTest")
+        includeTestsMatching("io.github.nativra.consumer.PublishedArtifactOriginTest")
         isFailOnNoMatchingTests = true
     }
     // Always execute all seven methods; an old XML/test task result is not evidence.
@@ -199,11 +199,11 @@ tasks.withType<Test>().configureEach {
             val expectedName = binding.getValue("declared_file_name") as String
             val staged = candidateRepository.resolve(binding.getValue("staged_file") as String)
             check(staged.isFile && artifactSha256(staged) == artifactSha256(artifact.file))
-            val suffix = root.removePrefix("nativecmpkit-")
-            systemProperty("nativecmpkit.expected.$suffix.name", expectedName)
-            systemProperty("nativecmpkit.expected.$suffix.sha256", artifactSha256(staged))
+            val suffix = root.removePrefix("nativra-")
+            systemProperty("nativra.expected.$suffix.name", expectedName)
+            systemProperty("nativra.expected.$suffix.sha256", artifactSha256(staged))
         }
-        println("NATIVECMPKIT_PARTIAL_CONSUMER_TEST task=$path gradle=${gradle.gradleVersion} java=${JavaVersion.current().majorVersion}")
+        println("NATIVRA_PARTIAL_CONSUMER_TEST task=$path gradle=${gradle.gradleVersion} java=${JavaVersion.current().majorVersion}")
     }
     testLogging { events("passed", "skipped", "failed") }
 }

@@ -10,10 +10,10 @@ import org.gradle.internal.exceptions.MultiCauseException
 import java.nio.file.Files
 import java.nio.file.StandardOpenOption
 
-def base = new File(System.getProperty("nativecmpkit.verification.workspace")).canonicalFile
-def output = new File(System.getProperty("nativecmpkit.verification.graphs")).canonicalFile
-def mode = System.getProperty("nativecmpkit.verification.phase")
-def expectedHost = System.getProperty("nativecmpkit.verification.host")
+def base = new File(System.getProperty("nativra.verification.workspace")).canonicalFile
+def output = new File(System.getProperty("nativra.verification.graphs")).canonicalFile
+def mode = System.getProperty("nativra.verification.phase")
+def expectedHost = System.getProperty("nativra.verification.host")
 def os = System.getProperty("os.name").toLowerCase(Locale.ROOT)
 def arch = System.getProperty("os.arch").toLowerCase(Locale.ROOT)
 def family = os == "linux" ? "linux" : os == "mac os x" ? "macos" : os.startsWith("windows") ? "windows" : null
@@ -23,7 +23,7 @@ if (gradle.gradleVersion != "9.7.1" || Runtime.version().feature() != 17 ||
         gradle.startParameter.dependencyVerificationMode.toString().toLowerCase(Locale.ROOT) != "strict" ||
         gradle.startParameter.writeDependencyVerifications != (mode == "acquire" ? ["sha256"] : []) ||
         gradle.startParameter.writeDependencyLocks || gradle.startParameter.configurationCacheRequested ||
-        (gradle.parent == null && gradle.startParameter.taskNames != [":nativeCmpkitVerificationGraphs"])) {
+        (gradle.parent == null && gradle.startParameter.taskNames != [":nativraVerificationGraphs"])) {
     throw new GradleException("Unexpected host, runtime or arguments for SHA-256 graph capture")
 }
 
@@ -93,7 +93,7 @@ gradle.projectsEvaluated {
     def root = gradle.rootProject
     def owner = buildPath(root.projectDir)
     def parts = root.allprojects.sort { it.path }.collect { project ->
-        project.tasks.register("nativeCmpkitVerificationGraphPart") {
+        project.tasks.register("nativraVerificationGraphPart") {
             doLast {
                 def entries = ["project": project.configurations, "buildscript": project.buildscript.configurations]
                 def identities = { configurations -> configurations.collectEntries { [(it.name): it.canBeResolved] } }
@@ -130,8 +130,8 @@ gradle.projectsEvaluated {
         }
     }
     def allowedRootTasks = [
-        "nativeCmpkitVerificationGraphPart",
-        "nativeCmpkitVerificationGraphs",
+        "nativraVerificationGraphPart",
+        "nativraVerificationGraphs",
         "kotlinNodeJsSetup",
         "kotlinYarnSetup",
         "kotlinWasmNodeJsSetup",
@@ -161,20 +161,20 @@ gradle.projectsEvaluated {
             }
         }
     }
-    root.tasks.register("nativeCmpkitVerificationGraphs") {
+    root.tasks.register("nativraVerificationGraphs") {
         dependsOn(parts)
         dependsOn(extraTasks)
         dependsOn(gradle.includedBuilds.collect { build ->
             buildPath(build.projectDir)
-            build.task(":nativeCmpkitVerificationGraphs")
+            build.task(":nativraVerificationGraphs")
         })
     }
 }
 
 gradle.taskGraph.whenReady { graph ->
     def allowedRootTasks = [
-        "nativeCmpkitVerificationGraphPart",
-        "nativeCmpkitVerificationGraphs",
+        "nativraVerificationGraphPart",
+        "nativraVerificationGraphs",
         "kotlinNodeJsSetup",
         "kotlinYarnSetup",
         "kotlinWasmNodeJsSetup",

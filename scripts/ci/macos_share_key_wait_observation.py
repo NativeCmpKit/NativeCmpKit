@@ -25,7 +25,7 @@ MAX_SOURCE_BYTES = 4 * 1024 * 1024
 MAX_SPEC_BYTES = 512 * 1024
 MAX_STDERR = 4096
 MAX_MARKER_BYTES = 512
-CASES_SOURCE = "nativecmpkit-share/native/tests/appkit_lifecycle/cases.rs"
+CASES_SOURCE = "nativra-share/native/tests/appkit_lifecycle/cases.rs"
 BOUND_PATHS = {
     CASES_SOURCE, "scripts/ci/macos_share_appkit_lifecycle.py",
     "scripts/ci/test_macos_share_appkit_lifecycle_runner.py", "scripts/ci/test_macos_share_missing_only.py",
@@ -34,11 +34,11 @@ ADDED_PATHS = {
     "scripts/ci/test_macos_share_key_wait_observation.py", "docs/testing/macos-share-key-wait-observation.md",
 }
 UNCHANGED_PATHS = {
-    "nativecmpkit-share/native/Cargo.toml", "nativecmpkit-share/native/Cargo.lock", "nativecmpkit-share/native/src/lib.rs",
-    "nativecmpkit-share/native/src/macos.rs", "nativecmpkit-share/native/src/operation.rs",
-    "nativecmpkit-share/native/tests/appkit_lifecycle_main.rs", "scripts/ci/macos_share_missing_only.py",
+    "nativra-share/native/Cargo.toml", "nativra-share/native/Cargo.lock", "nativra-share/native/src/lib.rs",
+    "nativra-share/native/src/macos.rs", "nativra-share/native/src/operation.rs",
+    "nativra-share/native/tests/appkit_lifecycle_main.rs", "scripts/ci/macos_share_missing_only.py",
     "scripts/ci/macos_share_missing_ci.py",
-    "nativecmpkit-share/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/MacOsShareCoroutineLifecycleTest.kt",
+    "nativra-share/src/desktopTest/kotlin/io/github/nativra/share/MacOsShareCoroutineLifecycleTest.kt",
 }
 _DIGEST = re.compile(r"[0-9a-f]{64}\Z")
 
@@ -207,7 +207,7 @@ def plan_description():
             "composed_shared_routing_admission": "deferred-to-lead"}
 
 
-_PREFIX = "NATIVECMPKIT_APPKIT_KEY_WAIT_POST_FAILURE"
+_PREFIX = "NATIVRA_APPKIT_KEY_WAIT_POST_FAILURE"
 _FRAME = re.compile(r"thread 'main'(?: \([0-9]{1,20}\))? panicked at ([^\r\n]+):([0-9]{1,5}):[0-9]{1,5}:\Z")
 _BOOL = r"true|false|unavailable"
 _MARKER = re.compile(

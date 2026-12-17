@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-PREFIX = "NATIVECMPKIT_DAEMON_JVM "
+PREFIX = "NATIVRA_DAEMON_JVM "
 FIELDS = {"schema_version", "major", "java_version", "java_vendor", "runtime_version", "gradle_version",
           "launcher_home_configured", "launcher_home_matches_daemon"}
 

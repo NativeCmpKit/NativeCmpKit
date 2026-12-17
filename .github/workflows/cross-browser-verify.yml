@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nativecmpkit-cross-browser-verify
+  group: nativra-cross-browser-verify
   cancel-in-progress: false
 
 env:
@@ -71,8 +71,8 @@ jobs:
         shell: bash
         run: |
           python3 -B -m unittest scripts/ci/test_cross_browser_verify.py
-          echo "127.0.0.1 probe.nativecmpkit.test sub.probe.nativecmpkit.test" | sudo tee -a /etc/hosts >/dev/null
-          EXTRA=(--domain-host probe.nativecmpkit.test --subdomain-host sub.probe.nativecmpkit.test)
+          echo "127.0.0.1 probe.nativra.test sub.probe.nativra.test" | sudo tee -a /etc/hosts >/dev/null
+          EXTRA=(--domain-host probe.nativra.test --subdomain-host sub.probe.nativra.test)
           if [[ "${{ inputs.include_samples }}" == "true" ]]; then
             EXTRA+=(--js-dist sample/web-js/build/dist/js/developmentExecutable --wasm-dist sample/web-wasm/build/dist/wasmJs/developmentExecutable)
           fi
@@ -129,8 +129,8 @@ jobs:
         continue-on-error: false
         shell: bash
         run: |
-          echo "127.0.0.1 probe.nativecmpkit.test sub.probe.nativecmpkit.test" | sudo tee -a /etc/hosts >/dev/null
-          EXTRA=(--domain-host probe.nativecmpkit.test --subdomain-host sub.probe.nativecmpkit.test)
+          echo "127.0.0.1 probe.nativra.test sub.probe.nativra.test" | sudo tee -a /etc/hosts >/dev/null
+          EXTRA=(--domain-host probe.nativra.test --subdomain-host sub.probe.nativra.test)
           if [[ "${{ inputs.include_samples }}" == "true" ]]; then
             JS_DIR=$(find "$RUNNER_TEMP/downloaded" -type d -path "*/web-js/build/dist/js/developmentExecutable" | head -1)
             WASM_DIR=$(find "$RUNNER_TEMP/downloaded" -type d -path "*/web-wasm/build/dist/wasmJs/developmentExecutable" | head -1)

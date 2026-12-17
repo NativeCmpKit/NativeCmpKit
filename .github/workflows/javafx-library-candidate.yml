@@ -1,5 +1,5 @@
 # Private artifact verification only. No default adoption or binary publication.
-name: NativeCmpKit JavaFX library candidate
+name: Nativra JavaFX library candidate
 
 on:
   # Historical registration trigger retained. Native jobs are manual-only below:
@@ -22,12 +22,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: nativecmpkit-javafx-library-candidate-${{ github.ref }}-${{ inputs.platform || 'windows' }}
+  group: nativra-javafx-library-candidate-${{ github.ref }}-${{ inputs.platform || 'windows' }}
   cancel-in-progress: false
 
 jobs:
   public-stop:
-    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.ref == 'refs/heads/development/preview-hardening' && github.event_name == 'workflow_dispatch' && contains(fromJSON('["linux-arm64","macos-arm64","macos-x64","windows"]'), inputs.platform)
+    if: github.repository == 'Nativra/Nativra' && github.ref == 'refs/heads/development/preview-hardening' && github.event_name == 'workflow_dispatch' && contains(fromJSON('["linux-arm64","macos-arm64","macos-x64","windows"]'), inputs.platform)
     runs-on: ${{ inputs.platform == 'linux-arm64' && 'ubuntu-24.04-arm' || inputs.platform == 'windows' && 'windows-2025' || 'ubuntu-24.04' }}
     timeout-minutes: 45
     defaults:
@@ -102,7 +102,7 @@ jobs:
           PY
           python -B scripts/development/validate_resolutions.py --check \
             2>&1 | tee build/ci-runtime/javafx-candidate-index-check.log
-          python -B scripts/ci/library_tests.py plan --suite desktop --module nativecmpkit-webview \
+          python -B scripts/ci/library_tests.py plan --suite desktop --module nativra-webview \
             --focus "$CANDIDATE_FOCUS" > build/javafx-library-candidate-plan.json
       - name: Exact configured dependency and runtime cache identity
         id: cache-inputs
@@ -110,7 +110,7 @@ jobs:
           mkdir -p build/ci-runtime
           python -B scripts/ci/runtime_context.py --expected-arch "$EXPECTED_ARCH" --require-clean \
             --android-platform android-37.0 --output build/ci-runtime/javafx-candidate-runtime.json
-          digest="$(python -B scripts/ci/dependency_cache_inputs.py --scope libraries --selection nativecmpkit-webview \
+          digest="$(python -B scripts/ci/dependency_cache_inputs.py --scope libraries --selection nativra-webview \
             --output build/ci-runtime/library-dependencies.json)"
           python -B - "$digest" <<'PY'
           import json, os, re, sys
@@ -126,7 +126,7 @@ jobs:
       - name: Restore only the exact established dependency cache, never test results
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          key: nativecmpkit-deps-v2-${{ runner.os }}-${{ runner.arch }}-${{ env.CANDIDATE_SLOT }}-desktop-${{ steps.cache-inputs.outputs.selection }}-${{ steps.cache-inputs.outputs.runtime }}-${{ steps.cache-inputs.outputs.digest }}
+          key: nativra-deps-v2-${{ runner.os }}-${{ runner.arch }}-${{ env.CANDIDATE_SLOT }}-desktop-${{ steps.cache-inputs.outputs.selection }}-${{ steps.cache-inputs.outputs.runtime }}-${{ steps.cache-inputs.outputs.digest }}
           enableCrossOsArchive: false
           path: |
             ~/.gradle/wrapper/dists
@@ -135,7 +135,7 @@ jobs:
             ~/.cargo/registry/index
             ~/.konan/dependencies
       - name: Validate restored cache without deleting or trusting changed bytes
-        run: python -B scripts/ci/library_dependency_cache.py --phase restore --selection nativecmpkit-webview
+        run: python -B scripts/ci/library_dependency_cache.py --phase restore --selection nativra-webview
       - name: Full-JAR candidate and only the original failed public Stop method on the selected host
         run: |
           python -B tests/dependency/javafx-http2-cancellation/run_library_candidate.py \

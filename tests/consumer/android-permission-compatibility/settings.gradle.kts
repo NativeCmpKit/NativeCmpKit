@@ -6,17 +6,17 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
     versionCatalogs { create("libs") { from(files("../../../gradle/libs.versions.toml")) } }
 }
-rootProject.name = "nativecmpkit-owned-permission-compatibility-verification"
+rootProject.name = "nativra-owned-permission-compatibility-verification"
 include(":helper", ":reporter")
 includeBuild("../../..") {
     dependencySubstitution {
-        substitute(module("verification.nativecmpkit:unpublished-permission-core"))
-            .using(project(":nativecmpkit-permissions:nativecmpkit-permissions-core"))
-        substitute(module("verification.nativecmpkit:unpublished-permission-location"))
-            .using(project(":nativecmpkit-permissions:nativecmpkit-permissions-location"))
-        substitute(module("verification.nativecmpkit:unpublished-permission-background-location"))
-            .using(project(":nativecmpkit-permissions:nativecmpkit-permissions-background-location"))
-        substitute(module("verification.nativecmpkit:unpublished-permission-camera"))
-            .using(project(":nativecmpkit-permissions:nativecmpkit-permissions-camera"))
+        substitute(module("verification.nativra:unpublished-permission-core"))
+            .using(project(":nativra-permissions:nativra-permissions-core"))
+        substitute(module("verification.nativra:unpublished-permission-location"))
+            .using(project(":nativra-permissions:nativra-permissions-location"))
+        substitute(module("verification.nativra:unpublished-permission-background-location"))
+            .using(project(":nativra-permissions:nativra-permissions-background-location"))
+        substitute(module("verification.nativra:unpublished-permission-camera"))
+            .using(project(":nativra-permissions:nativra-permissions-camera"))
     }
 }

@@ -39,7 +39,7 @@ Requirements: Python3, a Java runtime (the audit used OpenJDK21 with the Kotlin2
 | org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm |1.8.0 (compiler runtime dependency, not the library's resolved runtime)|
 | org.jetbrains:annotations |13.0|
 
-The compiler uses `-Xmx512m`, `K2JVMCompiler -no-stdlib -no-reflect -classpath <stdlib> -d <temp>/out <sources>`. Execution uses `-Xmx128m` with output classes and stdlib. It does not resolve the app/library dependency graph; the coroutine compiler-runtime jar does **not** establish that nativeCmpkit uses version1.8.0 at runtime.
+The compiler uses `-Xmx512m`, `K2JVMCompiler -no-stdlib -no-reflect -classpath <stdlib> -d <temp>/out <sources>`. Execution uses `-Xmx128m` with output classes and stdlib. It does not resolve the app/library dependency graph; the coroutine compiler-runtime jar does **not** establish that nativra uses version1.8.0 at runtime.
 
 ### Actual source under test
 

@@ -37,7 +37,7 @@ class ArtifactCandidateTests(unittest.TestCase):
     def transform(self, replacements=None, additions=None):
         return candidate.write_archive(self.original,self.output,
             replacements if replacements is not None else {"com/sun/webkit/network/HTTP2Loader.class": b"new-owning-class"},
-            additions if additions is not None else {"META-INF/nativecmpkit/NOTICE": b"not-published"})
+            additions if additions is not None else {"META-INF/nativra/NOTICE": b"not-published"})
 
     def test_only_owning_payload_changes_and_original_native_module_api_are_held(self):
         before = self.original.read_bytes()
@@ -85,7 +85,7 @@ class ArtifactCandidateTests(unittest.TestCase):
         self.assertEqual(before,self.original.read_bytes())
 
     def test_already_modified_upstream_is_refused(self):
-        self.make({**self.members,"META-INF/nativecmpkit/NOTICE":b"prior"})
+        self.make({**self.members,"META-INF/nativra/NOTICE":b"prior"})
         with self.assertRaisesRegex(ValueError,"Already modified"): self.transform()
 
     def test_unknown_compression_is_refused(self):
@@ -118,7 +118,7 @@ class ArtifactCandidateTests(unittest.TestCase):
 
     def test_manifest_marks_private_not_published_without_changing_jpms_name(self):
         result = self.transform({"META-INF/MANIFEST.MF":candidate.CANDIDATE_MANIFEST})
-        self.assertIn(b"NativeCmpKit-Publication-Ready: false",candidate.CANDIDATE_MANIFEST)
+        self.assertIn(b"Nativra-Publication-Ready: false",candidate.CANDIDATE_MANIFEST)
         with zipfile.ZipFile(self.output) as z:
             self.assertEqual(z.read("module-info.class"),self.members["module-info.class"])
         self.assertEqual(result["changed_payload_members"],["META-INF/MANIFEST.MF"])
@@ -157,7 +157,7 @@ class LibraryCandidateTests(unittest.TestCase):
     def test_exact_actual_replacement_marker_is_required(self):
         with tempfile.TemporaryDirectory() as d:
             log=Path(d)/"gradle.log"
-            row=("NATIVECMPKIT_JAVAFX_CANDIDATE task=:nativecmpkit-webview:desktopTest originalRemoved=1 candidateCount=1 "
+            row=("NATIVRA_JAVAFX_CANDIDATE task=:nativra-webview:desktopTest originalRemoved=1 candidateCount=1 "
                  "originalSha256="+"a"*64+" candidateSha256="+"b"*64+" runtimeModulePatch=false privateRouteOverride=false\n")
             log.write_text(row)
             self.assertEqual(library_candidate.marker(log,{"original_web_sha256":"a"*64,"jar_sha256":"b"*64})["original_removed"],1)
@@ -209,7 +209,7 @@ class CandidateCacheAndWorkflowTests(unittest.TestCase):
 
     def test_task_arguments_include_exact_task_specific_selector_without_full_suite_fallback(self):
         text=(library_candidate.ROOT/library_candidate.INIT).read_text()
-        self.assertIn('startParameter.taskNames == listOf(":nativecmpkit-webview:desktopTest", "--tests", selected)',text)
+        self.assertIn('startParameter.taskNames == listOf(":nativra-webview:desktopTest", "--tests", selected)',text)
         self.assertIn("setIncludePatterns(selected)",text)
         self.assertNotIn("startParameter.taskNames.contains",text)
 

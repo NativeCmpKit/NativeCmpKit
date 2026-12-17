@@ -18,7 +18,7 @@ import ios_worker_completion_source_projection as completion_history
 from test_native_ui_input import driver_fixture, TOKEN, AUTH, DEVICE, BUNDLE, HASH, no_native
 
 ROOT = Path(__file__).resolve().parents[2]
-HOST = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiApplicationHost.kt"
+HOST = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiApplicationHost.kt"
 COMPILER = "scripts/ci/ios_modal_worker_compile.init.gradle.kts"
 
 
@@ -50,7 +50,7 @@ class ModalWorkerStartupControls(unittest.TestCase):
             self.assertIn(marker, source)
 
     def test_finite_three_method_selection_excludes_both_accepted_lifecycle_methods_and_all_prior_modal_cases(self):
-        plan = library.plan(ROOT, "ios", only_modules=("nativecmpkit-ui",), focus=library.IOS_MODAL_WORKER_MEMORY_FOCUS)
+        plan = library.plan(ROOT, "ios", only_modules=("nativra-ui",), focus=library.IOS_MODAL_WORKER_MEMORY_FOCUS)
         identities = library.ui_application_focus_identities(library.IOS_MODAL_WORKER_MEMORY_FOCUS)
         self.assertEqual(3, len(identities))
         self.assertEqual(identities, plan["expected"][0]["required_testcases"])
@@ -60,35 +60,35 @@ class ModalWorkerStartupControls(unittest.TestCase):
         self.assertEqual(1, command.count(COMPILER))
         source = (ROOT / COMPILER).read_text()
         request = source.split("val applicationRequest", 1)[1].split("val permittedTasks", 1)[0]
-        authored = re.findall(r'"(io\.github\.apdelrahman1911\.nativecmpkit\.[^"\n]+)"', request)
-        expected = [":nativecmpkit-ui:iosSimulatorArm64ApplicationTest"] + [arg for item in authored for arg in ("--tests", item)]
-        self.assertEqual(expected, command[command.index(":nativecmpkit-ui:iosSimulatorArm64ApplicationTest"):])
+        authored = re.findall(r'"(io\.github\.nativra\.[^"\n]+)"', request)
+        expected = [":nativra-ui:iosSimulatorArm64ApplicationTest"] + [arg for item in authored for arg in ("--tests", item)]
+        self.assertEqual(expected, command[command.index(":nativra-ui:iosSimulatorArm64ApplicationTest"):])
         self.assertEqual([library.IOS_MODAL_LIFECYCLE_SOURCE, library.IOS_WORKER_OWNERSHIP_SOURCE,
                           HOST, HOST.replace("NativeUiApplicationHost", "NativeObjectIdentity")],
-                         re.findall(r'"(nativecmpkit-ui/src/iosTest/[^"\n]+\.kt)"', source))
+                         re.findall(r'"(nativra-ui/src/iosTest/[^"\n]+\.kt)"', source))
         row = workflow.matrix("ios-modal-worker-memory-recovery")["include"]
         self.assertEqual(1, len(row)); self.assertEqual(library.IOS_MODAL_WORKER_MEMORY_FOCUS, row[0]["test-focus"])
         for mutation in ({"ios-modal-worker-memory-recovery": ("ios-iphone", "ios-ipad")},
                          {"ios-modal-worker-memory-recovery": ("desktop-macos-arm64",)}):
             with patch.dict(workflow.PROFILES, mutation), self.assertRaises(ValueError): workflow.matrix("ios-modal-worker-memory-recovery")
-        for suite, modules in (("desktop", ("nativecmpkit-ui",)), ("ios", ("nativecmpkit-share",)), ("ios", None)):
+        for suite, modules in (("desktop", ("nativra-ui",)), ("ios", ("nativra-share",)), ("ios", None)):
             self.assertFalse(library.allowed_test_focus(suite, modules, library.IOS_MODAL_WORKER_MEMORY_FOCUS))
 
     def test_scheme_environment_preserves_xcode_testing_paths_and_refuses_existing_credentials_without_mutation(self):
-        target = {"IsUITestBundle": True, "BlueprintName": "NativeCmpKitInputTests",
+        target = {"IsUITestBundle": True, "BlueprintName": "NativraInputTests",
                   "EnvironmentVariables": {"OWNED": "keep"}, "TestingEnvironmentVariables": {"DYLD_LIBRARY_PATH": "__TESTROOT__/Debug"}}
         for key in ("EnvironmentVariables", "TestingEnvironmentVariables"):
-            for value in ({"NATIVECMPKIT_INPUT_AUTH": "foreign"}, {"x": 1}, None):
-                document = {"NativeCmpKitInputTests": dict(target, **{key: value})}
+            for value in ({"NATIVRA_INPUT_AUTH": "foreign"}, {"x": 1}, None):
+                document = {"NativraInputTests": dict(target, **{key: value})}
                 prior = copy.deepcopy(document)
                 with self.assertRaises(ValueError): native.prepare_xctestrun(document, "http://127.0.0.1:49123", TOKEN, BUNDLE, AUTH)
                 self.assertEqual(prior, document)
-        document = {"NativeCmpKitInputTests": copy.deepcopy(target)}
+        document = {"NativraInputTests": copy.deepcopy(target)}
         native.prepare_xctestrun(document, "http://127.0.0.1:49123", TOKEN, BUNDLE, AUTH)
-        selected = document["NativeCmpKitInputTests"]
+        selected = document["NativraInputTests"]
         self.assertEqual(target["TestingEnvironmentVariables"], selected["TestingEnvironmentVariables"])
         self.assertEqual("keep", selected["EnvironmentVariables"]["OWNED"])
-        self.assertEqual(AUTH, selected["EnvironmentVariables"]["NATIVECMPKIT_INPUT_AUTH"])
+        self.assertEqual(AUTH, selected["EnvironmentVariables"]["NATIVRA_INPUT_AUTH"])
 
     def test_readiness_records_actual_exit_without_conflating_it_with_the_deadline(self):
         with driver_fixture() as driver:
@@ -132,13 +132,13 @@ class ModalWorkerStartupControls(unittest.TestCase):
     def test_startup_failure_excerpt_exports_only_fixed_phases_and_typed_allowlisted_error_codes(self):
         with driver_fixture() as driver:
             driver.scratch.mkdir(parents=True)
-            raw = ("NATIVECMPKIT_XCTEST_STARTUP setup-enter\n"
-                   "NATIVECMPKIT_XCTEST_TRANSPORT domain=NSURLErrorDomain code=-1022\n"
-                   "NATIVECMPKIT_XCTEST_STARTUP setup-enter " + AUTH + "\n"
-                   "NATIVECMPKIT_XCTEST_STARTUP secret-path\n"
-                   "NATIVECMPKIT_XCTEST_TRANSPORT domain=secret-domain code=1\n"
-                   "NATIVECMPKIT_XCTEST_TRANSPORT domain=other code=9999999999\n" +
-                   "NATIVECMPKIT_XCTEST_STARTUP finished\n" * 30).encode()
+            raw = ("NATIVRA_XCTEST_STARTUP setup-enter\n"
+                   "NATIVRA_XCTEST_TRANSPORT domain=NSURLErrorDomain code=-1022\n"
+                   "NATIVRA_XCTEST_STARTUP setup-enter " + AUTH + "\n"
+                   "NATIVRA_XCTEST_STARTUP secret-path\n"
+                   "NATIVRA_XCTEST_TRANSPORT domain=secret-domain code=1\n"
+                   "NATIVRA_XCTEST_TRANSPORT domain=other code=9999999999\n" +
+                   "NATIVRA_XCTEST_STARTUP finished\n" * 30).encode()
             driver.log = (driver.scratch / "xcodebuild.log").open("xb"); driver.log.write(raw)
             driver._capture_log()
             self.assertEqual(hashlib.sha256(raw).hexdigest(), driver.receipt["private_log_sha256"])

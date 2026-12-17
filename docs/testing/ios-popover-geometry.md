@@ -14,7 +14,7 @@ The source preparation is [535–548](../development/evidence/current-platform-r
 | `ios-popover-geometry-ipad` | `ui-native-popover-os-rotation` | `NativePopoverGeometryTest.nativeOSRotationRefreshesOwnedAnchorsAndRestoresTheOriginalOrientation` |
 
 Both use `macos-26`, Arm64, a recorded booted simulator of the exact idiom, and
-the genuine `:nativecmpkit-ui:iosSimulatorArm64ApplicationTest`. Each profile selects one
+the genuine `:nativra-ui:iosSimulatorArm64ApplicationTest`. Each profile selects one
 new method; all previously accepted anchor/bar methods remain excluded.
 
 The first owned575 requests failed in a shared **historical workflow hash test**,
@@ -40,7 +40,7 @@ populations remain unchanged reuse, not new executions.
    Its plist enables one real `UIWindowScene`, the exported geometry delegate and
    public orientation eligibility. `UIRequiresFullScreen=false` is eligibility,
    **not evidence that split view occurred**.
-3. Process-local `SIMCTL_CHILD_NATIVECMPKIT_OWNED_POPOVER_GEOMETRY=1` and the recorded
+3. Process-local `SIMCTL_CHILD_NATIVRA_OWNED_POPOVER_GEOMETRY=1` and the recorded
    phone/tablet idiom reach the app. Raw unprefixed host variables do not suffice.
 4. Genuine scene connection binds the owned scene/window. Genuine activation
    enters the original timer/readiness/Worker machinery. No manually called UIKit
@@ -70,8 +70,8 @@ Use JDK17 and the serial 8-GiB-reserve bounded build runner:
 ./gradlew --offline --no-daemon --no-parallel --no-configuration-cache \
   --max-workers=1 --init-script scripts/ci/daemon-jvm.init.gradle.kts \
   --init-script scripts/ci/ios_popover_geometry_compile.init.gradle.kts \
-  -PnativecmpkitPopoverGeometryFocus=ui-native-popover-os-rotation \
-  :nativecmpkit-ui:compileTestKotlinIosSimulatorArm64
+  -PnativraPopoverGeometryFocus=ui-native-popover-os-rotation \
+  :nativra-ui:compileTestKotlinIosSimulatorArm64
 ```
 
 Linux can typecheck this focused test KLIB, **not link or execute UIKit**. See

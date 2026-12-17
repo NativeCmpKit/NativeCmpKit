@@ -24,7 +24,7 @@ from android_permission_selected_context import (
 ROOT = Path(__file__).resolve().parents[2]
 CONTENT_FOCUS = "webview-content-policy-android"
 PERMISSION_FOCUS = "android-permission-demo-call-denial-recovery"
-PERMISSION_CORE = "nativecmpkit-permissions/core"
+PERMISSION_CORE = "nativra-permissions/core"
 IMAGE_CONTROL = "scripts/ci/test_apple_image_launcher_source_projection.py"
 
 
@@ -157,10 +157,10 @@ class Tooling656FixtureRecoveryControls(unittest.TestCase):
         )
         owner = function(ast.parse((ROOT / "scripts/ci/android_device_tests.py").read_bytes()), "validate_api_selection")
         exec(compile(ast.Module(body=[owner], type_ignores=[]), "unchanged-owning-api-source-only", "exec"), api_env)
-        self.assertIsNone(api_env["validate_api_selection"](35, ("nativecmpkit-webview",), CONTENT_FOCUS))
-        for api, modules in ((True, ("nativecmpkit-webview",)), ("35", ("nativecmpkit-webview",)), (34, ("nativecmpkit-webview",)),
-                             (36, ("nativecmpkit-webview",)), (35, (PERMISSION_CORE,)), (35, ("nativecmpkit-webview", "nativecmpkit-io")),
-                             (35, None), (35, ["nativecmpkit-webview"])):
+        self.assertIsNone(api_env["validate_api_selection"](35, ("nativra-webview",), CONTENT_FOCUS))
+        for api, modules in ((True, ("nativra-webview",)), ("35", ("nativra-webview",)), (34, ("nativra-webview",)),
+                             (36, ("nativra-webview",)), (35, (PERMISSION_CORE,)), (35, ("nativra-webview", "nativra-io")),
+                             (35, None), (35, ["nativra-webview"])):
             with self.subTest(api=api, modules=modules), self.assertRaises(ValueError):
                 api_env["validate_api_selection"](api, modules, CONTENT_FOCUS)
 

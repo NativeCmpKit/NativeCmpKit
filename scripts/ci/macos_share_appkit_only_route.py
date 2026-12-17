@@ -25,18 +25,18 @@ import macos_share_appkit_only_source_projection as source
 
 PROFILE = "macos-share-missing-lifecycle"
 IDENTITY_PROFILE = "identity-apple-appkit-share"
-VERIFICATION_WORKFLOW = ("NativeCmpKit verification", "library-tests", PROFILE)
-IDENTITY_WORKFLOW = ("NativeCmpKit native verification", "identity-verification", IDENTITY_PROFILE)
+VERIFICATION_WORKFLOW = ("Nativra verification", "library-tests", PROFILE)
+IDENTITY_WORKFLOW = ("Nativra native verification", "identity-verification", IDENTITY_PROFILE)
 IDENTITY_REF = "refs/heads/development/preview-hardening"
 ENTRY_FOCUS = "macos-share-timeout-retention-recovery"  # Existing workflow entry; JNI execution retired.
 EFFECTIVE_FOCUS = "macos-share-appkit6-only-recovery"
-MODULE = "nativecmpkit-share"
+MODULE = "nativra-share"
 SLOT = "desktop-macos-arm64"
 OUTPUT = "build/ci-verification/" + SLOT
 PARENT = OUTPUT + "-appkit"
 REPORT_PARENT = "build/ci-verification/share-appkit-native"
-CLASS = "io.github.apdelrahman1911.nativecmpkit.share.native.AppKitLifecycle"
-SUITE = "NativeCmpKitAppKitLifecycle"
+CLASS = "io.github.nativra.share.native.AppKitLifecycle"
+SUITE = "NativraAppKitLifecycle"
 CASES = ("missing_content_view", "real_picker_cancel", "controlled_picker_dismissal",
          "controlled_success_duplicate_late", "controlled_service_failure", "bounded_concurrent_requests")
 ACCEPTED_JNI = ("independentRealNativeOwnersRejectOverlapWithoutReplacingTheRetainedRequest",
@@ -57,7 +57,7 @@ def need(value, code):
 
 
 def _context(value):
-    constants = {"repository": "NativeCmpKit/NativeCmpKit", "slot": SLOT,
+    constants = {"repository": "Nativra/Nativra", "slot": SLOT,
                  "entry_focus": ENTRY_FOCUS, "effective_focus": EFFECTIVE_FOCUS}
     need(type(value) is dict and set(value) == {*constants, "workflow", "job", "profile", "run_id", "run_attempt",
                                                "source_revision", "ref"} and
@@ -83,15 +83,15 @@ def workflow_context():
         need(os.environ.get("IDENTITY_PROFILE") == IDENTITY_PROFILE and
              os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch" and
              os.environ.get("GITHUB_WORKFLOW_REF") ==
-             "NativeCmpKit/NativeCmpKit/.github/workflows/build-native-libs.yml@" + IDENTITY_REF,
+             "Nativra/Nativra/.github/workflows/build-native-libs.yml@" + IDENTITY_REF,
              "exact-identity-AppKit-workflow-dispatch-required")
         profile = IDENTITY_PROFILE
     need(os.environ.get("GITHUB_ACTIONS") == "true" and
-         os.environ.get("GITHUB_REPOSITORY") == "NativeCmpKit/NativeCmpKit" and
+         os.environ.get("GITHUB_REPOSITORY") == "Nativra/Nativra" and
          os.environ.get("SLOT") == SLOT and os.environ.get("SUITE") == "desktop" and
          os.environ.get("TEST_MODULES") == MODULE and os.environ.get("TEST_FOCUS") == ENTRY_FOCUS and
-         os.environ.get("NATIVECMPKIT_NATIVE_UI_TESTS") == "true", "exact-existing-AppKit-workflow-job-required")
-    return _context({"repository": "NativeCmpKit/NativeCmpKit", "workflow": workflow,
+         os.environ.get("NATIVRA_NATIVE_UI_TESTS") == "true", "exact-existing-AppKit-workflow-job-required")
+    return _context({"repository": "Nativra/Nativra", "workflow": workflow,
                      "job": job, "run_id": os.environ.get("GITHUB_RUN_ID", ""),
                      "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT", ""),
                      "source_revision": os.environ.get("GITHUB_SHA", ""), "ref": os.environ.get("GITHUB_REF", ""),
@@ -103,7 +103,7 @@ def plan(root: Path):
     return {"schema_version": 1, "suite": "desktop", "profile": PROFILE,
             "explicit_test_focus": ENTRY_FOCUS, "effective_test_focus": EFFECTIVE_FOCUS,
             "complete_suite_requested": False, "explicit_module_subset": [MODULE],
-            "expected": [{"module": MODULE, "project": ":nativecmpkit-share", "task": "native-AppKit-standalone",
+            "expected": [{"module": MODULE, "project": ":nativra-share", "task": "native-AppKit-standalone",
                           "test_kind": "Rust-AppKit-not-JVM", "report_directory": PARENT + "/cases", "required_testcases":
                           [{"classname": CLASS, "name": name} for name in CASES]}],
             "native_command_owned_by_prior_workflow_step": ["python3", "scripts/ci/macos_share_appkit_lifecycle.py",
@@ -229,10 +229,10 @@ def _logs(root, execution, folder, role, maximum, *, read):
 
 
 def _console(payload, case):
-    pattern = re.compile(r"NATIVECMPKIT_APPKIT_CASE name=([a-z0-9_]+) passed=(true|false) "
+    pattern = re.compile(r"NATIVRA_APPKIT_CASE name=([a-z0-9_]+) passed=(true|false) "
                          r"seconds=([0-9]+\.[0-9]{6}) live=([0-9]+) registry=([0-9]+) cleanup=(true|false)\Z")
     markers = [line for line in payload.decode("utf-8", errors="strict").splitlines()
-               if line.startswith("NATIVECMPKIT_APPKIT_CASE")]
+               if line.startswith("NATIVRA_APPKIT_CASE")]
     need(len(markers) == 1, "one-original-AppKit-console-marker-required")
     marker = pattern.fullmatch(markers[0])
     need(marker is not None and marker[1] == case and marker[2] == "true" and float(marker[3]) <= 240 and
@@ -355,11 +355,11 @@ def reference_parent(root: Path, context: dict, now_ns: int):
         need(source.sha(read(name)[0]) == digest, "AppKit-parent-source-changed-before-reference")
     for name, digest in native_before.items():
         need(source.sha(read(name)[0]) == digest, "AppKit-parent-native-source-changed-before-reference")
-    required = {name: digest for name, digest in expected.items() if name.startswith(("scripts/", "nativecmpkit-share/"))}
+    required = {name: digest for name, digest in expected.items() if name.startswith(("scripts/", "nativra-share/"))}
     need(all(before.get(name) == digest for name, digest in required.items()), "complete-AppKit-owning-reader-source-map-required")
     native_required = {name: digest for name, digest in expected.items()
-                       if name.startswith(("nativecmpkit-share/native/", "nativecmpkit-share/src/desktopMain/")) or name in {
-                           "nativecmpkit-share/build.gradle.kts", "rust-toolchain.toml", "scripts/native/artifacts.py",
+                       if name.startswith(("nativra-share/native/", "nativra-share/src/desktopMain/")) or name in {
+                           "nativra-share/build.gradle.kts", "rust-toolchain.toml", "scripts/native/artifacts.py",
                            "convention-plugins/src/main/kotlin/NativeLibraries.kt"}}
     need(all(before.get(name) == digest == native_before.get(name) for name, digest in native_required.items()),
          "complete-AppKit-native-build-source-map-required")
@@ -376,9 +376,9 @@ def reference_parent(root: Path, context: dict, now_ns: int):
     artifact = parent.get("artifact_before")
     need(type(artifact) is dict and artifact.get("macho_file_type") == "MH_EXECUTE" and
          artifact.get("rust_target") == "aarch64-apple-darwin" and artifact.get("fresh_cargo_artifact") is True and
-         artifact.get("source_path") == "nativecmpkit-share/native/tests/appkit_lifecycle_main.rs" and
+         artifact.get("source_path") == "nativra-share/native/tests/appkit_lifecycle_main.rs" and
          artifact.get("source_sha256") == before.get(artifact["source_path"]) and
-         artifact.get("package") == "nativecmpkit-share-native@0.1.0" and artifact.get("test_target") == "appkit_lifecycle" and
+         artifact.get("package") == "nativra-share-native@0.1.0" and artifact.get("test_target") == "appkit_lifecycle" and
          type(artifact.get("diagnostics")) is dict and type(artifact["diagnostics"].get("errors")) is int and artifact["diagnostics"]["errors"] == 0 and
          type(artifact["diagnostics"].get("warnings")) is int and artifact["diagnostics"]["warnings"] >= 0 and
          type(artifact.get("relative_path")) is str and
@@ -392,7 +392,7 @@ def reference_parent(root: Path, context: dict, now_ns: int):
          compile_execution["started_at_ns"] - FRESHNESS_SLOP <= binary_identity["mtime_ns"] <= compile_execution["ended_at_ns"] + FRESHNESS_SLOP,
          "held-actual-AppKit-executable-reference-required")
     witness = parent.get("control_failure_witness")
-    cases_source = "nativecmpkit-share/native/tests/appkit_lifecycle/cases.rs"
+    cases_source = "nativra-share/native/tests/appkit_lifecycle/cases.rs"
     need(type(witness) is dict and witness.get("source_path") == cases_source and
          witness.get("source_sha256") == before.get(cases_source) and witness.get("compiled_with_admitted_executable") is True and
          witness.get("source_bound_failed_control_gate_verified") is True and
@@ -419,11 +419,11 @@ def reference_parent(root: Path, context: dict, now_ns: int):
         executable = artifact["relative_path"]
         if context["profile"] == IDENTITY_PROFILE:
             bundle = record.get("launch_bundle") if type(record) is dict else None
-            contents = folder + "/NativeCmpKitAppKitLifecycle.app/Contents"
+            contents = folder + "/NativraAppKitLifecycle.app/Contents"
             executable, info = contents + "/MacOS/appkit_lifecycle", contents + "/Info.plist"
             need(type(bundle) is dict and bundle.get("executable") == executable and
                  bundle.get("info_plist") == info and type(bundle.get("identifier")) is str and
-                 re.fullmatch(r"io\.github\.apdelrahman1911\.nativecmpkit\.appkit\.verification\.[0-9a-f]{32}",
+                 re.fullmatch(r"io\.github\.nativra\.appkit\.verification\.[0-9a-f]{32}",
                               bundle["identifier"]) and bundle["identifier"] not in bundle_ids and
                  record.get("bundle_held") is True and record.get("owned_bundle_acknowledged") is True,
                  "fresh-owned-AppKit-bundle-and-workspace-acknowledgement-required")
@@ -435,7 +435,7 @@ def reference_parent(root: Path, context: dict, now_ns: int):
                  plist_identity == _file_identity(bundle.get("info_identity")) and
                  plistlib.loads(plist) == {
                      "CFBundleExecutable": "appkit_lifecycle", "CFBundleIdentifier": bundle["identifier"],
-                     "CFBundleInfoDictionaryVersion": "6.0", "CFBundleName": "NativeCmpKit AppKit Lifecycle",
+                     "CFBundleInfoDictionaryVersion": "6.0", "CFBundleName": "Nativra AppKit Lifecycle",
                      "CFBundlePackageType": "APPL", "CFBundleShortVersionString": "1.0", "CFBundleVersion": "1",
                  }, "held-AppKit-bundle-bytes-must-match-admitted-executable-and-identity")
         need(type(record) is dict and row == record and record.get("passed") is True and record.get("errors") == [] and
@@ -458,8 +458,8 @@ def reference_parent(root: Path, context: dict, now_ns: int):
         stdout = _logs(root, execution, folder, "native", 4 * 1024 * 1024, read=read)
         _console(stdout, case)
         if context["profile"] == IDENTITY_PROFILE:
-            markers = [line for line in stdout.splitlines() if line.startswith(b"NATIVECMPKIT_APPKIT_BUNDLE")]
-            need(markers == [f"NATIVECMPKIT_APPKIT_BUNDLE pid={execution['pid']}".encode()],
+            markers = [line for line in stdout.splitlines() if line.startswith(b"NATIVRA_APPKIT_BUNDLE")]
+            need(markers == [f"NATIVRA_APPKIT_BUNDLE pid={execution['pid']}".encode()],
                  "workspace-must-confirm-the-actual-supervised-AppKit-PID")
         need(execution["pid"] not in pids and previous_end <= execution["started_at_ns"] <= execution["ended_at_ns"] <= finish + FRESHNESS_SLOP,
              "serial-fresh-owned-AppKit-PIDs-required")

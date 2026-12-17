@@ -1,6 +1,6 @@
 # Supported OpenJFX distribution, private preparation only
 
-NativeCmpKit supports `io.github.apdelrahman1911.nativecmpkit.openjfx:javafx-{base,graphics,controls,media,web,swing}:21.0.13.1-nativecmpkit.1`
+Nativra supports `io.github.apdelrahman1911.nativecmpkit.openjfx:javafx-{base,graphics,controls,media,web,swing}:21.0.13.1-nativecmpkit.1`
 on `linux`, `linux-aarch64`, `mac`, `mac-aarch64`, and `win`. Public publication,
 signing and release remain **DEFERRED** pending explicit final authorization.
 A prepared archive is not a release approval.
@@ -11,11 +11,11 @@ Declare all six classifier artifacts together. Producer WebView dependencies
 are `compileOnly`: its POM/module metadata must remain host-neutral. Application
 runtime coordinates use the adopted group/version, not the producer's OS.
 
-For NativeCmpKit source builds and samples, use either:
+For Nativra source builds and samples, use either:
 
 ```
-./gradlew :nativecmpkit-webview:desktopTest -PnativecmpkitJavaFxRepositoryUrl=https://YOUR-HOST/maven/
-./gradlew :nativecmpkit-webview:desktopTest -PnativecmpkitJavaFxFallbackRepository=stage/repository
+./gradlew :nativra-webview:desktopTest -PnativraJavaFxRepositoryUrl=https://YOUR-HOST/maven/
+./gradlew :nativra-webview:desktopTest -PnativraJavaFxFallbackRepository=stage/repository
 ```
 
 The HTTPS repository must serve the full Maven files and six `-notices.zip`
@@ -24,7 +24,7 @@ extracts and pins every legal file from those attachments, including on Central.
 all six modules and all notices are mandatory. HTTP, redirects and embedded
 credentials are rejected. Locally generated verified snapshots are caches,
 not portable URLs; no consumer recipe contains a developer's machine path.
-An explicit `-PnativecmpkitJavaFxDistribution=adopted` without a repository
+An explicit `-PnativraJavaFxDistribution=adopted` without a repository
 selects Maven Central after publication. Until the coordinates and notice attachments
 are available there, use a complete hosted repository. Maven Central supports
 the notice classifier ZIPs; root-level `legal/` URLs are not required remotely.
@@ -143,6 +143,6 @@ Applications install all six selected JARs and preserve the distribution's
 legal directory and source-access information in their installer. OpenJFX
 is GPLv2 with Classpath Exception; WebKit, GStreamer and other components have
 additional licenses (including LGPL obligations). Do not relicense these under
-NativeCmpKit's Apache-2.0 license. An incomplete advisory inventory, unsigned
+Nativra's Apache-2.0 license. An incomplete advisory inventory, unsigned
 provenance, absent final-coordinate host test, or absent source archive leaves
 the external release gate open. See the dated distribution/security record.

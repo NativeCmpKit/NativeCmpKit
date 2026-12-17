@@ -29,7 +29,7 @@ ORIGINALS = ROOT / "docs/development/evidence/current-platform-recovery-20261101
 NAMES = ("winapi-i686-pc-windows-gnu", "winapi-x86_64-pc-windows-gnu")
 ARCHIVED_IDENTITY = json.loads((ROOT / "docs/migration/identity.json").read_bytes())
 ARCHIVED_PICKER_MODULE, = (entry["source_directory"] for entry in ARCHIVED_IDENTITY["modules"]
-                           if entry["new_artifact"] == "nativecmpkit-file-picker")
+                           if entry["new_artifact"] == "nativra-file-picker")
 
 
 class LegacyWinapiLicenseTest(unittest.TestCase):
@@ -45,7 +45,7 @@ class LegacyWinapiLicenseTest(unittest.TestCase):
         self.assertEqual(ARCHIVED_PICKER_MODULE, self.metadata["module"])
         # Port the owning crate identity in the synthetic fixture. Registry package material
         # is still taken verbatim from the independently retained original metadata.
-        self.metadata["module"] = "nativecmpkit-file-picker"
+        self.metadata["module"] = "nativra-file-picker"
         workspace, = (package for package in self.metadata["packages"] if package["source_kind"] == "local-root")
         original_id = workspace["id"]
         workspace["name"] = gate.NATIVE_CRATE_NAMES[self.metadata["module"]]
@@ -219,9 +219,9 @@ class LegacyWinapiLicenseTest(unittest.TestCase):
         self.assertTrue(any(gap.get("package") == NAMES[0] + "-0.4.0" for gap in report["gaps"]))
 
     def notice_fixture(self):
-        prefix = "META-INF/nativecmpkit/native-dependencies/nativecmpkit-file-picker/"
+        prefix = "META-INF/nativra/native-dependencies/nativra-file-picker/"
         payloads = {prefix + "metadata.json": self.metadata_bytes}
-        report = {"schema_version": 1, "module": "nativecmpkit-file-picker",
+        report = {"schema_version": 1, "module": "nativra-file-picker",
             "metadata_sha256": hashlib.sha256(self.metadata_bytes).hexdigest(),
             "cargo_toml_sha256": self.metadata["cargo_toml_sha256"],
             "cargo_lock_sha256": self.metadata["cargo_lock_sha256"],
@@ -248,9 +248,9 @@ class LegacyWinapiLicenseTest(unittest.TestCase):
         container.seek(0)
         (self.root / "inert-repository").mkdir(exist_ok=True)
         inspector = gate.ArtifactVerifier(ROOT, self.root / "inert-repository", "0.1.0-preview.1",
-            modules=["nativecmpkit-file-picker"], targets=["metadata"], native_platforms=["linux-x64"])
+            modules=["nativra-file-picker"], targets=["metadata"], native_platforms=["linux-x64"])
         with zipfile.ZipFile(container) as archive:
-            inspector.native_notices(archive, set(archive.namelist()), "nativecmpkit-file-picker", "legacy-fixture")
+            inspector.native_notices(archive, set(archive.namelist()), "nativra-file-picker", "legacy-fixture")
         return inspector.checks
 
     def test_notice_inspector_independently_compares_real_legacy_proofs_not_full_consumer(self):

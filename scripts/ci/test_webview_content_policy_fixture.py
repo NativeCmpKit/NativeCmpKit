@@ -104,7 +104,7 @@ class WebViewContentPolicyFixtureTest(unittest.TestCase):
 
     def test_fresh_nonsecret_nonces_and_two_actual_ports_are_distinct(self):
         with Fixture(methods=("restore",)) as first, Fixture(methods=("restore",)) as second:
-            self.assertNotEqual(first.environment["NATIVECMPKIT_WEBVIEW_CONTENT_TOKEN"], second.environment["NATIVECMPKIT_WEBVIEW_CONTENT_TOKEN"])
+            self.assertNotEqual(first.environment["NATIVRA_WEBVIEW_CONTENT_TOKEN"], second.environment["NATIVRA_WEBVIEW_CONTENT_TOKEN"])
             self.assertNotEqual(first.port(0), first.port(1))
             self.assertEqual(4, len({first.port(0), first.port(1), second.port(0), second.port(1)}))
 
@@ -112,7 +112,7 @@ class WebViewContentPolicyFixtureTest(unittest.TestCase):
         with Fixture(methods=("restore",)) as fixture:
             self.assertEqual(409, round_trip(fixture.url("restore", "url"))[0])
             open_method(fixture, "restore")
-            foreign = fixture.url("restore", "url").replace(fixture.environment["NATIVECMPKIT_WEBVIEW_CONTENT_TOKEN"], "a" * 32)
+            foreign = fixture.url("restore", "url").replace(fixture.environment["NATIVRA_WEBVIEW_CONTENT_TOKEN"], "a" * 32)
             self.assertEqual(409, round_trip(foreign)[0])
             self.assertEqual(0, stats(fixture, "restore", "url")["get"])
 
@@ -200,8 +200,8 @@ class WebViewContentPolicyFixtureTest(unittest.TestCase):
     def test_initial_dummy_header_facts_come_from_actual_wire_and_dom_generation(self):
         with Fixture(methods=("headers",)) as fixture:
             open_method(fixture, "headers")
-            token = fixture.environment["NATIVECMPKIT_WEBVIEW_CONTENT_TOKEN"]
-            headers = {"X-NativeCmpKit-Initial": f"fixture-only-{token}", "Authorization": f"NativeCmpKitFixture {token}"}
+            token = fixture.environment["NATIVRA_WEBVIEW_CONTENT_TOKEN"]
+            headers = {"X-Nativra-Initial": f"fixture-only-{token}", "Authorization": f"NativraFixture {token}"}
             status, _, body = round_trip(fixture.url("headers", "state-initial"), headers=headers)
             self.assertEqual(200, status)
             self.assertIn(b"headers-state-initial-1-h1-a1", body)
@@ -213,7 +213,7 @@ class WebViewContentPolicyFixtureTest(unittest.TestCase):
         with Fixture(methods=("headers",)) as fixture:
             open_method(fixture, "headers")
             status, _, body = round_trip(fixture.url("headers", "state-initial"),
-                                    headers={"X-NativeCmpKit-Initial": "wrong", "Authorization": "unknown"})
+                                    headers={"X-Nativra-Initial": "wrong", "Authorization": "unknown"})
             self.assertEqual(403, status)
             self.assertNotIn(b"<title>", body)
             observed = stats(fixture, "headers", "state-initial")
@@ -253,7 +253,7 @@ class WebViewContentPolicyFixtureTest(unittest.TestCase):
             round_trip(fixture.url("restore", "url"))
             stats(fixture, "restore", "url")
             receipt = json.dumps(fixture.receipt())
-            for forbidden in (fixture.environment["NATIVECMPKIT_WEBVIEW_CONTENT_TOKEN"], "http://", "Authorization", '"pid"', "body", "environment"):
+            for forbidden in (fixture.environment["NATIVRA_WEBVIEW_CONTENT_TOKEN"], "http://", "Authorization", '"pid"', "body", "environment"):
                 self.assertNotIn(forbidden, receipt)
             self.assertFalse(fixture.receipt()["methods"]["restore"]["done"])
 
@@ -330,7 +330,7 @@ class WebViewContentPolicyFixtureTest(unittest.TestCase):
 
 class WebViewContentPolicyBindingTest(unittest.TestCase):
     """NEW ownership/schema controls. All application witnesses/PIDs here are SYNTHETIC."""
-    bundle = "io.github.apdelrahman1911.nativecmpkit.verification.ui.r" + "a" * 12 + ".t" + "b" * 32
+    bundle = "io.github.nativra.verification.ui.r" + "a" * 12 + ".t" + "b" * 32
     signed_hash = "c" * 64
     plist_hash = "d" * 64
     root = SOURCE.parents[2]
@@ -347,8 +347,8 @@ class WebViewContentPolicyBindingTest(unittest.TestCase):
 
     def complete_socket_matrix(self, fixture):
         """Real localhost GET/POST controls of the validator, NOT native DOM/application evidence."""
-        token = fixture.environment["NATIVECMPKIT_WEBVIEW_CONTENT_TOKEN"]
-        headers = {"X-NativeCmpKit-Initial": f"fixture-only-{token}", "Authorization": f"NativeCmpKitFixture {token}"}
+        token = fixture.environment["NATIVRA_WEBVIEW_CONTENT_TOKEN"]
+        headers = {"X-Nativra-Initial": f"fixture-only-{token}", "Authorization": f"NativraFixture {token}"}
         for method in fixture.methods:
             open_method(fixture, method)
             if method == "restore":
@@ -566,7 +566,7 @@ class WebViewContentPolicyBindingTest(unittest.TestCase):
         self.assertTrue(fixture_module.validate_receipt(document, **arguments))
         self.assertTrue(all(value is True for value in document["cleanup"].values()))
         text = json.dumps(document)
-        for raw in (fixture._token, '"pid"', "http://", "fixture-only-", "NativeCmpKitFixture", "owned-test-path"):
+        for raw in (fixture._token, '"pid"', "http://", "fixture-only-", "NativraFixture", "owned-test-path"):
             self.assertNotIn(raw, text)
         for key in arguments:
             changed = {**arguments, key: (PID + 1 if key == "native_pid" else "e" * 64)}

@@ -1,6 +1,6 @@
 plugins { alias(libs.plugins.androidApplication) }
 android {
-    namespace = "io.github.apdelrahman1911.nativecmpkit.verification.camerareceiver"
+    namespace = "io.github.nativra.verification.camerareceiver"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
     defaultConfig {
         applicationId = namespace

@@ -9,7 +9,7 @@ from verify_artifacts import SUPERSEDED_PREVIEW_GROUP, UPSTREAM_GROUP
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests/consumer/io-desktop"
-IO_TEST = Path("src/test/kotlin/nativecmpkit/consumer/PublishedIoConsumerTest.kt")
+IO_TEST = Path("src/test/kotlin/nativra/consumer/PublishedIoConsumerTest.kt")
 EXPECTED_METHODS = {
     "emptyFileReadsThroughBothPublicOverloads", "boundaryAndLargeStreamsPreserveAllBytes",
     "concurrentSourcesHaveIndependentPositions", "existingDirectoryAndMissingFileAreNotRegularFiles",
@@ -24,14 +24,14 @@ class CoreIoFixtureContractTest(unittest.TestCase):
 
     def test_exact_six_existing_IO_scenarios_are_copied_without_edits(self):
         actual = (FIXTURE / IO_TEST).read_bytes()
-        original = ROOT / "tests/consumer/src/desktopTest/kotlin/nativecmpkit/consumer/PublishedIoConsumerTest.kt"
+        original = ROOT / "tests/consumer/src/desktopTest/kotlin/nativra/consumer/PublishedIoConsumerTest.kt"
         self.assertEqual(original.read_bytes(), actual)
         self.assertEqual(EXPECTED_METHODS, set(re.findall(r"@Test\s+fun\s+(\w+)", actual.decode())))
 
     def test_stream_scenario_uses_the_public_api_not_an_excluded_full_consumer_helper(self):
         # The partial fixture has no commonMain helper sources. Do not add a
         # fake library API or pull unrelated full-consumer source into it.
-        for path in (FIXTURE / IO_TEST, ROOT / "tests/consumer/src/desktopTest/kotlin/nativecmpkit/consumer/PublishedIoConsumerTest.kt"):
+        for path in (FIXTURE / IO_TEST, ROOT / "tests/consumer/src/desktopTest/kotlin/nativra/consumer/PublishedIoConsumerTest.kt"):
             with self.subTest(path=path.relative_to(ROOT).as_posix()):
                 source = path.read_text()
                 self.assertIn("file.source(PlatformContext.INSTANCE).buffered().use {", source)
@@ -39,24 +39,24 @@ class CoreIoFixtureContractTest(unittest.TestCase):
 
     def test_the_partial_fixture_has_only_the_explicit_test_source(self):
         files = sorted(p.relative_to(FIXTURE).as_posix() for p in (FIXTURE / "src").rglob("*") if p.is_file())
-        self.assertEqual(["src/test/kotlin/nativecmpkit/consumer/PublishedArtifactOriginTest.kt", IO_TEST.as_posix()], files)
+        self.assertEqual(["src/test/kotlin/nativra/consumer/PublishedArtifactOriginTest.kt", IO_TEST.as_posix()], files)
 
     def test_fixed_two_root_scope_does_not_shrink_the_full_publication_gate(self):
         build = self.code("build.gradle.kts")
-        self.assertIn('val candidateRoots = listOf("nativecmpkit-core", "nativecmpkit-io")', build)
+        self.assertIn('val candidateRoots = listOf("nativra-core", "nativra-io")', build)
         full = (ROOT / "tests/consumer/build.gradle.kts").read_text()
         selected = re.search(r"val candidateModules = listOf\((.*?)\n\)", full, re.S)
         self.assertIsNotNone(selected)
         names = set(re.findall(r'"([a-z0-9-]+)"', selected.group(1)))
         identity = json.loads((ROOT / "docs/migration/current-identity.json").read_bytes())
-        expected = {x["new_artifact"].removeprefix("nativecmpkit-") for x in identity["modules"]}
+        expected = {x["new_artifact"].removeprefix("nativra-") for x in identity["modules"]}
         self.assertEqual(23, len(names))
         self.assertTrue({"geo", "navigation"} <= names)
         self.assertEqual(expected, names)
 
     def test_candidate_group_remains_exclusive_to_an_absolute_existing_repository(self):
         settings = self.code("settings.gradle.kts")
-        for value in ['exclusiveContent {', 'includeGroup("io.github.nativecmpkit")',
+        for value in ['exclusiveContent {', 'includeGroup("io.github.nativra")',
                       'candidateDirectory.isAbsolute && candidateDirectory.isDirectory',
                       'RepositoriesMode.FAIL_ON_PROJECT_REPOS', 'gradleMetadata()', 'mavenPom()']:
             self.assertIn(value, settings)
@@ -81,8 +81,8 @@ class CoreIoFixtureContractTest(unittest.TestCase):
     def test_test_task_cannot_succeed_using_old_results_or_missing_matching_methods(self):
         build = self.code("build.gradle.kts")
         self.assertIn('dependsOn(verifyCandidateResolution)', build)
-        self.assertIn('includeTestsMatching("io.github.apdelrahman1911.nativecmpkit.consumer.PublishedIoConsumerTest")', build)
-        self.assertIn('includeTestsMatching("io.github.apdelrahman1911.nativecmpkit.consumer.PublishedArtifactOriginTest")', build)
+        self.assertIn('includeTestsMatching("io.github.nativra.consumer.PublishedIoConsumerTest")', build)
+        self.assertIn('includeTestsMatching("io.github.nativra.consumer.PublishedArtifactOriginTest")', build)
         self.assertIn('isFailOnNoMatchingTests = true', build)
         self.assertIn('outputs.upToDateWhen { false }', build)
         self.assertIn('maxParallelForks = 1', build)
@@ -93,14 +93,14 @@ class CoreIoFixtureContractTest(unittest.TestCase):
         self.assertIn('kotlin("jvm") version "2.4.20"', build)
         self.assertIn('jvmToolchain(17)', build)
         self.assertIn('JvmTarget.JVM_17', build)
-        self.assertIn('providers.gradleProperty("nativecmpkitVersion").orNull', build)
+        self.assertIn('providers.gradleProperty("nativraVersion").orNull', build)
         self.assertIn('!candidateVersion.endsWith("-SNAPSHOT")', build)
         self.assertNotIn('maven-publish', build)
 
     def test_runtime_origin_check_requires_loaded_classes_and_staged_hashes(self):
         build = self.code("build.gradle.kts")
-        self.assertIn('systemProperty("nativecmpkit.expected.$suffix.sha256", artifactSha256(staged))', build)
-        code = (FIXTURE / "src/test/kotlin/nativecmpkit/consumer/PublishedArtifactOriginTest.kt").read_text()
+        self.assertIn('systemProperty("nativra.expected.$suffix.sha256", artifactSha256(staged))', build)
+        code = (FIXTURE / "src/test/kotlin/nativra/consumer/PublishedArtifactOriginTest.kt").read_text()
         self.assertIn('type.protectionDomain.codeSource?.location', code)
         self.assertIn('Files.isRegularFile(jar)', code)
         self.assertIn('hash.digest().joinToString', code)
@@ -108,7 +108,7 @@ class CoreIoFixtureContractTest(unittest.TestCase):
 
     def test_partial_stage_adapter_does_not_change_the_full_producer_or_remote_guards(self):
         init = (ROOT / "scripts/ci/stage-core-io.init.gradle.kts").read_text()
-        self.assertIn('listOf(root.project(":nativecmpkit-core"), root.project(":nativecmpkit-io"))', init)
+        self.assertIn('listOf(root.project(":nativra-core"), root.project(":nativra-io"))', init)
         self.assertIn('check(selected.size == 4)', init)
         self.assertIn('url.scheme == "file" && url.authority.isNullOrEmpty()', init)
         self.assertIn('stageCoreIoVerificationPublications', init)
@@ -118,7 +118,7 @@ class CoreIoFixtureContractTest(unittest.TestCase):
 
     def test_partial_stage_adapter_requires_an_explicit_absolute_canonical_root_binding(self):
         init = (ROOT / "scripts/ci/stage-core-io.init.gradle.kts").read_text()
-        self.assertIn('System.getProperty("nativecmpkit.partialStagingRoot")', init)
+        self.assertIn('System.getProperty("nativra.partialStagingRoot")', init)
         self.assertIn('check(stagingRootFile.isAbsolute && stagingRootFile.isDirectory)', init)
         self.assertIn('val stagingRoot = stagingRootFile.canonicalFile', init)
 
@@ -126,9 +126,9 @@ class CoreIoFixtureContractTest(unittest.TestCase):
         init = (ROOT / "scripts/ci/stage-core-io.init.gradle.kts").read_text()
         guard = 'if (root.projectDir.canonicalFile != stagingRoot) return@projectsEvaluated'
         self.assertIn(guard, init)
-        self.assertLess(init.index(guard), init.index('root.providers.gradleProperty("nativecmpkitVerification")'))
-        self.assertLess(init.index(guard), init.index('root.project(":nativecmpkit-core")'))
-        self.assertIn('check(root.name == "NativeCmpKit")', init)
+        self.assertLess(init.index(guard), init.index('root.providers.gradleProperty("nativraVerification")'))
+        self.assertLess(init.index(guard), init.index('root.project(":nativra-core")'))
+        self.assertIn('check(root.name == "Nativra")', init)
 
     def test_java_types_are_imported_instead_of_resolved_through_a_java_extension_receiver(self):
         for path in (FIXTURE / "build.gradle.kts", ROOT / "tests/consumer/build.gradle.kts"):
@@ -162,5 +162,5 @@ class CoreIoFixtureContractTest(unittest.TestCase):
         self.assertIn('bindCandidateArtifact(id, artifact.file)', build)
         self.assertIn('val expectedName = binding.getValue("declared_file_name") as String', build)
         self.assertIn('candidateRepository.resolve(binding.getValue("staged_file") as String)', build)
-        self.assertIn('systemProperty("nativecmpkit.expected.$suffix.name", expectedName)', build)
+        self.assertIn('systemProperty("nativra.expected.$suffix.name", expectedName)', build)
         self.assertNotIn('check(artifact.file.name == expectedName)', build)

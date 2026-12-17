@@ -3,7 +3,7 @@
 
 Fail-closed Private GHCR Apple SDK provisioning (zero external URL secrets,
 zero graceful skips):
-  - pull-sdk:        Pull & SHA-verify ghcr.io/nativecmpkit/darwinkit-apple-sdk:xcode-26
+  - pull-sdk:        Pull & SHA-verify ghcr.io/nativra/darwinkit-apple-sdk:xcode-26
   - prepare-ios-kmp: Stage Private GHCR Xcode SDK + Kotlin 2.4.20 Linux-Apple overlay
   - prepare-x86sim:  Stage Private GHCR XcodeSystemResources.pkg + Vulkan Lavapipe + x86sim
   - sign-ipa:        Linux IPA signing via rcodesign + embedded.mobileprovision
@@ -32,7 +32,7 @@ PINNED_APPIMAGE_URL = (
 PINNED_APPIMAGE_SHA256 = "92525b4e834e313207a1c8956f26417f2b78f45f18d309373e4edcb4624158d4"
 PINNED_IOS_BUILD = "24B8117"
 PINNED_KOTLIN_VERSION = "2.4.20"
-DEFAULT_GHCR_SDK_REF = "ghcr.io/nativecmpkit/darwinkit-apple-sdk:xcode-26"
+DEFAULT_GHCR_SDK_REF = "ghcr.io/nativra/darwinkit-apple-sdk:xcode-26"
 DEFAULT_DEST_ROOT = Path("/mnt/darwinkit")
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

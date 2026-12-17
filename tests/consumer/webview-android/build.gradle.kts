@@ -7,14 +7,14 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.20"
 }
 
-val candidateVersion = providers.gradleProperty("nativecmpkitVersion").get()
+val candidateVersion = providers.gradleProperty("nativraVersion").get()
 require(candidateVersion == "0.1.0-preview.1") { "Use the exact staged WebView candidate" }
 
 android {
-    namespace = "io.github.apdelrahman1911.nativecmpkit.consumer.androidwebview"
+    namespace = "io.github.nativra.consumer.androidwebview"
     compileSdk = 37
     defaultConfig {
-        applicationId = "io.github.apdelrahman1911.nativecmpkit.consumer.androidwebview"
+        applicationId = "io.github.nativra.consumer.androidwebview"
         minSdk = 23
         targetSdk = 37
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -27,7 +27,7 @@ android {
 }
 
 dependencies {
-    implementation("io.github.nativecmpkit:nativecmpkit-webview:$candidateVersion")
+    implementation("io.github.nativra:nativra-webview:$candidateVersion")
     implementation(compose.foundation)
     implementation("androidx.activity:activity-compose:1.13.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
@@ -37,9 +37,9 @@ dependencies {
 
 tasks.register("verifyPublishedWebViewBinding") {
     doLast {
-        val group = "io.github.nativecmpkit"
-        val module = "nativecmpkit-webview-android"
-        val staged = file(providers.gradleProperty("nativecmpkitRepository").get())
+        val group = "io.github.nativra"
+        val module = "nativra-webview-android"
+        val staged = file(providers.gradleProperty("nativraRepository").get())
             .resolve("${group.replace('.', '/')}/$module/$candidateVersion")
             .listFiles()?.single { it.extension == "aar" } ?: error("Missing staged Android WebView AAR")
         val resolved = configurations.getByName("debugRuntimeClasspath").incoming.artifacts.artifacts.single {

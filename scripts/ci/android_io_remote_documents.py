@@ -17,31 +17,31 @@ from android_geo_probe import unique
 from android_io_documents import OwnedIoDocuments, SIGNER_REVISION, signer_certificate
 import library_tests as lt
 
-PACKAGE = "io.github.apdelrahman1911.nativecmpkit.verification.ioremotedocuments"
+PACKAGE = "io.github.nativra.verification.ioremotedocuments"
 AUTHORITY = PACKAGE + ".documents"
 PERMISSION = PACKAGE + ".CONTROL_REMOTE_IO"
 FIXTURE = "tests/consumer/android-io-remote-documents"
-REPORTER = "io.github.apdelrahman1911.nativecmpkit.nativecmpkitio.test"
-KOTLIN = "nativecmpkit-io/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/io/"
+REPORTER = "io.github.nativra.nativraio.test"
+KOTLIN = "nativra-io/src/androidDeviceTest/kotlin/io/github/nativra/io/"
 JAVA = FIXTURE + "/src/main/java/" + PACKAGE.replace(".", "/") + "/"
 JAVA_NAMES = ("RemoteIoContract", "RemoteIoHttpBackend", "RemoteIoHttpTransport", "RemoteIoControlService",
               "RemoteIoDocumentsProvider", "RemoteIoProviderWitnessService")
 KOTLIN_NAMES = ("AndroidIoRemoteDocumentsTest", "AndroidIoRemoteTreeGrantActivity", "RemoteIoEndpoint")
-CLASS = "io.github.apdelrahman1911.nativecmpkit.io.AndroidIoRemoteDocumentsTest"
+CLASS = "io.github.nativra.io.AndroidIoRemoteDocumentsTest"
 METHODS = ("controlledRemoteTreeMetadataAndBoundedSourceCloseAreBackedByLiveHttp",
            "nativePendingRemoteOpenCancellationReleasesHttpSocketWithoutTransferringDescriptor")
 FOCUSES = {"android-io-controlled-remote": METHODS,
            "android-io-controlled-remote-positive": METHODS[:1],
            "android-io-controlled-remote-cancel": METHODS[1:]}
 ANDROID = "{http://schemas.android.com/apk/res/android}"
-REPORTER_MANIFEST = "nativecmpkit-io/src/androidDeviceTest/AndroidManifest.xml"
+REPORTER_MANIFEST = "nativra-io/src/androidDeviceTest/AndroidManifest.xml"
 OLD_REPORTER_SHA256 = "af2b173e0961e85e302a3e81bad4dd7464000bbfbe0353bb8a2cc0e049da8a96"
 # Exactly four reversible additions; neither the old reporter nor the accepted helper is generically repinned.
 REPORTER_FRAGMENTS = (
-    b'    <uses-permission android:name="io.github.apdelrahman1911.nativecmpkit.verification.ioremotedocuments.CONTROL_REMOTE_IO" />\n',
-    b'        <package android:name="io.github.apdelrahman1911.nativecmpkit.verification.ioremotedocuments" />\n',
-    b'        <provider android:authorities="io.github.apdelrahman1911.nativecmpkit.verification.ioremotedocuments.documents" />\n',
-    b'        <activity android:name="io.github.apdelrahman1911.nativecmpkit.io.AndroidIoRemoteTreeGrantActivity" android:exported="false"\n'
+    b'    <uses-permission android:name="io.github.nativra.verification.ioremotedocuments.CONTROL_REMOTE_IO" />\n',
+    b'        <package android:name="io.github.nativra.verification.ioremotedocuments" />\n',
+    b'        <provider android:authorities="io.github.nativra.verification.ioremotedocuments.documents" />\n',
+    b'        <activity android:name="io.github.nativra.io.AndroidIoRemoteTreeGrantActivity" android:exported="false"\n'
     b'            android:theme="@android:style/Theme.Material.Light.NoActionBar" />\n',
 )
 REUSED_PINS = {
@@ -50,14 +50,14 @@ REUSED_PINS = {
     KOTLIN + "AndroidIoSystemTreeGrantActivity.kt": "5a8cb1a8257a2bf4e6e397f40699002f0e59bae0cae3dfd36f37233f595e6fbc",
     KOTLIN + "OwnedIoEndpoint.kt": "99dc71b51ac5cd4de3f4ffd9dc0f03dc60da028a51532fad02be7fdc7ba8612b",
 }
-SOURCE_FILES = tuple(sorted((REPORTER_MANIFEST, "nativecmpkit-io/build.gradle.kts", "gradle/libs.versions.toml",
+SOURCE_FILES = tuple(sorted((REPORTER_MANIFEST, "nativra-io/build.gradle.kts", "gradle/libs.versions.toml",
     FIXTURE + "/build.gradle.kts", FIXTURE + "/settings.gradle.kts", FIXTURE + "/gradle.properties",
     FIXTURE + "/src/main/AndroidManifest.xml", *(JAVA + name + ".java" for name in JAVA_NAMES),
     *(KOTLIN + name + ".kt" for name in KOTLIN_NAMES), *REUSED_PINS,
-    "nativecmpkit-io/src/androidMain/kotlin/io/github/apdelrahman1911/nativecmpkit/io/KmpFile.android.kt",
-    "nativecmpkit-io/src/androidMain/kotlin/io/github/apdelrahman1911/nativecmpkit/io/KmpFileSource.android.kt",
-    "nativecmpkit-io/src/androidMain/kotlin/io/github/apdelrahman1911/nativecmpkit/io/KmpFileBookmark.android.kt",
-    "nativecmpkit-io/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/io/BoundedRead.kt",
+    "nativra-io/src/androidMain/kotlin/io/github/nativra/io/KmpFile.android.kt",
+    "nativra-io/src/androidMain/kotlin/io/github/nativra/io/KmpFileSource.android.kt",
+    "nativra-io/src/androidMain/kotlin/io/github/nativra/io/KmpFileBookmark.android.kt",
+    "nativra-io/src/commonMain/kotlin/io.github.nativra/io/BoundedRead.kt",
     "scripts/ci/android_geo_probe.py", "scripts/ci/android_io_documents.py", "scripts/ci/android_share_recipient.py", "scripts/ci/library_tests.py",
     "scripts/ci/android_io_remote_documents.py", "scripts/ci/test_android_io_remote_documents.py",
     "scripts/ci/android_device_tests.py", "scripts/ci/workflow_matrix.py", ".github/workflows/gradle.yml",
@@ -159,7 +159,7 @@ def validate_manifest(payload: bytes, *, compiled: bool) -> dict:
         return PACKAGE + value if value.startswith(".") else value
     services = {name(node): node for node in app.findall("service")}
     expected = {PACKAGE + ".RemoteIoControlService": None,
-                PACKAGE + ".RemoteIoProviderWitnessService": ":nativecmpkit_io_remote_provider"}
+                PACKAGE + ".RemoteIoProviderWitnessService": ":nativra_io_remote_provider"}
     require(set(services) == set(expected), "Exact two control/witness services required")
     for component, process in expected.items():
         service = services[component]
@@ -168,7 +168,7 @@ def validate_manifest(payload: bytes, *, compiled: bool) -> dict:
                 service.get(ANDROID + "process") in processes and service.get(ANDROID + "enabled") in {None, "true"} and len(service) == 0,
                 "Exact signature-service/process boundary required")
     provider = app.find("provider")
-    processes = {":nativecmpkit_io_remote_provider", PACKAGE + ":nativecmpkit_io_remote_provider"} if compiled else {":nativecmpkit_io_remote_provider"}
+    processes = {":nativra_io_remote_provider", PACKAGE + ":nativra_io_remote_provider"} if compiled else {":nativra_io_remote_provider"}
     require(name(provider) == PACKAGE + ".RemoteIoDocumentsProvider" and provider.get(ANDROID + "authorities") ==
             (AUTHORITY if compiled else "${applicationId}.documents") and provider.get(ANDROID + "process") in processes and
             provider.get(ANDROID + "permission") == "android.permission.MANAGE_DOCUMENTS" and
@@ -245,7 +245,7 @@ def validate_direct_native_population(test: str) -> None:
             if cleaned[position] != "\n":
                 cleaned[position] = " "
     source = "".join(cleaned)
-    require(re.findall(r"(?m)^package[ \t]+([^\n]+)$", source) == ["io.github.apdelrahman1911.nativecmpkit.io"] and
+    require(re.findall(r"(?m)^package[ \t]+([^\n]+)$", source) == ["io.github.nativra.io"] and
             re.findall(r"(?m)^import[ \t]+(org\.junit\.[^\n]+)$", source) == ["org.junit.Test", "org.junit.runner.RunWith"] and
             re.findall(r"(?m)^import[ \t]+androidx\.test\.ext\.junit\.runners\.AndroidJUnit4[ \t]*$", source) ==
                 ["import androidx.test.ext.junit.runners.AndroidJUnit4"] and
@@ -345,8 +345,8 @@ def validate_sources(texts: dict[str, str]) -> None:
             'requireLoopback(socket, port, true)', 'socket.getLocalAddress()', 'socket.getInetAddress()',
             'RemoteIoContract.CONNECT_MS', 'RemoteIoContract.HELD_READ_MS : RemoteIoContract.READ_MS',
             'MAX_HEADER_LINES', 'MAX_HEADER_BYTES', 'lf != \'\\n\'', 'values.put(name, value) != null',
-            'reply.keys("connection", "content-type", "content-length", "x-nativecmpkit-session"',
-            '"HTTP/1.1 200 OK".equals(reply.first)', 'requestId.equals(reply.values.get("x-nativecmpkit-transfer"))',
+            'reply.keys("connection", "content-type", "content-length", "x-nativra-session"',
+            '"HTTP/1.1 200 OK".equals(reply.first)', 'requestId.equals(reply.values.get("x-nativra-transfer"))',
             'input.read() != -1', 'sha256.equals(RemoteIoContract.sha256(bytes))'),
             "Strict native loopback/endpoints/HTTP finite header/schema/length/hash/EOF source guards required")
     require(contains(transport, 'deadline = System.nanoTime() + RemoteIoContract.READ_MS * 1_000_000L',
@@ -440,7 +440,7 @@ def source_contract(root: Path) -> dict:
         require(len(payload) <= 524288, "Bounded regular owned remote source required")
         inputs[relative] = hashlib.sha256(payload).hexdigest()
         texts[relative] = payload.decode("utf-8")
-    require(inputs == REMOTE_IO, "The reviewed NativeCmpKit remote IO inputs changed")
+    require(inputs == REMOTE_IO, "The reviewed Nativra remote IO inputs changed")
     normalize_reporter_manifest(texts[REPORTER_MANIFEST].encode("utf-8"))
     for relative, digest in REUSED_PINS.items():
         require(inputs[relative] == digest, "Accepted endpoint/UI/descriptor/system-caller source must remain byte-identical")

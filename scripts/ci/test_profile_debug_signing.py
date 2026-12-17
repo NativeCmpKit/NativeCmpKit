@@ -16,7 +16,7 @@ class ProfileDebugSigningTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
-        self.bundle = self.root / "build/ci-verification/owned-profile/session/NativeCmpkitLibraryTests.app"
+        self.bundle = self.root / "build/ci-verification/owned-profile/session/NativraLibraryTests.app"
         self.bundle.mkdir(parents=True)
         self.input = self.bundle.parent / "owned-image-profile-debug.entitlements.plist"
         self.commands = []
@@ -124,7 +124,7 @@ class ProfileDebugSigningTests(unittest.TestCase):
         for invalid in (foreign, owned.parent / "Another.app"):
             invalid.mkdir(exist_ok=True); self.bundle = invalid
             with self.assertRaises(ValueError): self.sign()
-        self.bundle = owned.parent / "NativeCmpkitLibraryTests.app-link"
+        self.bundle = owned.parent / "NativraLibraryTests.app-link"
         self.bundle.symlink_to(owned, target_is_directory=True)
         with self.assertRaises(ValueError): self.sign()
         self.assertEqual([], self.commands)

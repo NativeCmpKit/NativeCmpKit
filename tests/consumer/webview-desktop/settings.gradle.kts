@@ -6,19 +6,19 @@ pluginManagement {
     }
 }
 
-rootProject.name = "nativecmpkit-webview-desktop-consumer"
+rootProject.name = "nativra-webview-desktop-consumer"
 
-val candidateRepository = providers.gradleProperty("nativecmpkitRepository").orNull
-    ?: error("Pass the exact absolute local -PnativecmpkitRepository")
+val candidateRepository = providers.gradleProperty("nativraRepository").orNull
+    ?: error("Pass the exact absolute local -PnativraRepository")
 val candidateDirectory = java.io.File(candidateRepository)
 require(candidateDirectory.isAbsolute && candidateDirectory.isDirectory) {
-    "nativecmpkitRepository must be an existing absolute local Maven repository directory"
+    "nativraRepository must be an existing absolute local Maven repository directory"
 }
 
-val metadataMode = providers.gradleProperty("nativecmpkitMetadataMode").get()
+val metadataMode = providers.gradleProperty("nativraMetadataMode").get()
 require(metadataMode in setOf("module", "pom")) { "Select module or pom explicitly" }
 
-val javafxVerificationRepository = providers.gradleProperty("nativecmpkitJavaFxVerificationRepository").orNull?.let {
+val javafxVerificationRepository = providers.gradleProperty("nativraJavaFxVerificationRepository").orNull?.let {
     java.io.File(it).also { path -> require(path.isAbsolute && path.isDirectory) }
 }
 
@@ -38,7 +38,7 @@ dependencyResolutionManagement {
                     }
                 }
             }
-            filter { includeGroup("io.github.nativecmpkit") }
+            filter { includeGroup("io.github.nativra") }
         }
         javafxVerificationRepository?.let { verificationDirectory ->
             exclusiveContent {

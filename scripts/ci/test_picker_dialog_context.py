@@ -24,7 +24,7 @@ class FakeProcess:
 
 class PickerDialogContextTests(unittest.TestCase):
     def plan(self, suite="desktop", selected=True):
-        return {"suite": suite, "expected": [{"module": "nativecmpkit-file-picker" if selected else "nativecmpkit-io",
+        return {"suite": suite, "expected": [{"module": "nativra-file-picker" if selected else "nativra-io",
                 "test_source_files": [portal.SOURCE] if selected else []}]}
 
     def test_nonlinux_other_suite_and_unselected_module_start_nothing(self):
@@ -95,8 +95,8 @@ class PickerDialogContextTests(unittest.TestCase):
                     for unwanted in ("<servicedir>", "<standard_session_servicedirs", "<include", "ANONYMOUS"):
                         self.assertNotIn(unwanted, configuration)
                     self.assertNotEqual(os.environ.get("DBUS_SESSION_BUS_ADDRESS"), context.environment["DBUS_SESSION_BUS_ADDRESS"])
-                    self.assertEqual(":876", context.environment["NATIVECMPKIT_PICKER_OWNED_DISPLAY"])
-                    self.assertEqual(str(processes[1].pid), context.environment["NATIVECMPKIT_PICKER_PORTAL_PID"])
+                    self.assertEqual(":876", context.environment["NATIVRA_PICKER_OWNED_DISPLAY"])
+                    self.assertEqual(str(processes[1].pid), context.environment["NATIVRA_PICKER_PORTAL_PID"])
                     if mutation: mutation(processes)
                     context.close()
                 context.close() # Must not signal an already handled group.

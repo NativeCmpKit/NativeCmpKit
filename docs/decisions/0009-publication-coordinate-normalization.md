@@ -6,7 +6,7 @@ cross-host consumers and release gates are not waived.
 ## Context
 
 Public Calf packages, Gradle project paths, resource/JNI/framework names remain
-compatible; Maven coordinates use NativeCmpKit's independent identity. KGP2.4.20
+compatible; Maven coordinates use Nativra's independent identity. KGP2.4.20
 does not create a MavenPublication for a native component that cannot build on
 the producer's host, such as WebView's local Apple cinterop on Linux. It still
 advertises that component in root module metadata, falling back to project.name

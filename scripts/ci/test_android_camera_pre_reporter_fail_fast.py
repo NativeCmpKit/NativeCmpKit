@@ -26,7 +26,7 @@ import types
 import unittest
 from unittest.mock import patch
 
-TREE = Path(os.environ.get("NATIVECMPKIT_CAMERA_FAILFAST_MODEL_TREE", Path(__file__).resolve().parents[2])).resolve()
+TREE = Path(os.environ.get("NATIVRA_CAMERA_FAILFAST_MODEL_TREE", Path(__file__).resolve().parents[2])).resolve()
 # Generic CI discovery needs no private environment and acquires no model root
 # at import. The class later creates exactly one fresh owned0700 root. An optional
 # explicit parent is validated, never created/adopted as a model root or silently
@@ -49,7 +49,7 @@ EXPECTED_INPUT_SHA256 = {
     "scripts/ci/fixtures/android-camera-startup-readiness-inverse.json": "43a8963e59a7851e968fbbeeaafa19944956cbc6a6f0b5cb8924a4dba0342e2c",
     "scripts/ci/fixtures/android-camera-settings-absence-observation-inverse.json": "e7b0e9a3e361e39d1732ed33cd5e1d4e51a3e30ed377adf487001b742754c953",
 }
-UNCHANGED_NATIVE_SOURCE_SHA256 = {'.github/workflows/gradle.yml': '282254f7af66a47f065693f5fd4b30ae0acf8c44ca589fcc9432857ab473ef09', 'nativecmpkit-camera-picker/build.gradle.kts': 'f074767f7042ac6e07955b361400e672ae43209f99b17986acd27cf5078428c7', 'nativecmpkit-camera-picker/src/androidDeviceTest/AndroidManifest.xml': 'c24a6c2498dddb660cafd78d31bfc4f4730f8ae34f1c807eff3f17ff6034962b', 'nativecmpkit-camera-picker/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/camerapicker/AndroidCameraProviderTest.kt': 'e222639ed728465798aa0be937f13dc181c36dfd566db0b2fa9bbdbe67f18532', 'nativecmpkit-camera-picker/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/camerapicker/AndroidCameraRestorationTest.kt': '357c8545e35d5fa529a6b38b064a86c1724ea2b0a2d2b7ec46d5ff4c3671a7d0', 'nativecmpkit-camera-picker/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/camerapicker/CameraRestorationVerificationActivity.kt': '8aeb2acf56287c08619c854f4da21c3f0c4f95d7dba19e17ca6ceacff03a0c12', 'nativecmpkit-camera-picker/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/camerapicker/CameraVerificationProviders.kt': '09956cd5f88d5c18dff5be3251d9ece6beb679f5c961c3041e1450cf46e96f82', 'nativecmpkit-camera-picker/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/camerapicker/OwnedAlwaysFinish.kt': '2010803e066ce0de1a34051ed40a50c9bca08f238a6218dcaabb4e7d0a09bee7', 'nativecmpkit-camera-picker/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/camerapicker/OwnedCameraReceiver.kt': 'a15663164f0b66eccf225a0a24d0af7be77e13c80bc620be501d388224a76a6d', 'nativecmpkit-camera-picker/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/camerapicker/OwnedDeveloperSettingsUi.kt': 'a1fb76c6092881a3681ec38002b4820f1d0d8282727a4d18fa89968f6b8c5b50', 'nativecmpkit-camera-picker/src/androidMain/kotlin/io/github/apdelrahman1911/nativecmpkit/camerapicker/CameraPickerLauncher.android.kt': 'b7094d795bfaa209b254bbf2c549de21a7fff07df636fbb68f4cb1a3baa917a7', 'nativecmpkit-camera-picker/src/commonTest/kotlin/io/github/apdelrahman1911/nativecmpkit/camerapicker/CameraRequestStateTest.kt': '0ff1470d93f9580e27b54e499b2dda6843a50c5d7b4f4b5c4cfaca7980c7e841', 'convention-plugins/src/main/kotlin/Android.kt': '204b7b0bb30e33144794ffda1d993f925f670cac87c809155d81fe9f09f7a256', 'scripts/ci/android_camera_receiver.py': '032ac23053338ec9e839cdae8b3a946a84712ff92a7f821f4972230241eb03a2', 'scripts/ci/library_tests.py': 'b333567dff6f85bad734077bb44b2f4028035316ee2c3771cbe82b2019d00dfb', 'scripts/ci/sample_platform_verification.py': '6780e5c355d22cf74716b0cb344fc02ee968710db5382d6460c930b99d395ca7', 'tests/consumer/android-camera-receiver/build.gradle.kts': '92000d4bad25e57121cb5c100363d44955f0bdef290372bd3da965342f1523f4', 'tests/consumer/android-camera-receiver/settings.gradle.kts': '31507eb3489726a100053c8624e941f2ad0511460a55a4f62edf6a8b9f850c4f', 'tests/consumer/android-camera-receiver/src/main/AndroidManifest.xml': '2e507acb6e0ec0f3fbb3c3bbc7908a5d882277804a68f670e8814160e16fadd5', 'tests/consumer/android-camera-receiver/src/main/java/io/github/apdelrahman1911/nativecmpkit/verification/camerareceiver/CameraDelayedReceiverActivity.java': '8a5df77d685676fe29842d4231e86d0a8cf7a3bc388ec69ccf95be28c1d59a93', 'tests/consumer/android-camera-receiver/src/main/java/io/github/apdelrahman1911/nativecmpkit/verification/camerareceiver/CameraReceiverActivity.java': '2df3ad3ab2e985fa87483c18f269f3fbcf98d44210cf2c346c955dc60a13c8c9', 'tests/consumer/android-camera-receiver/src/main/java/io/github/apdelrahman1911/nativecmpkit/verification/camerareceiver/CameraReceiverService.java': 'b7e366c37f91208afafd8fe6db1160a6048e740ead8c6cc334101b7a4a353a53'}  # Exact held source declarations; no recomputed/native plan acceptance.
+UNCHANGED_NATIVE_SOURCE_SHA256 = {'.github/workflows/gradle.yml': '282254f7af66a47f065693f5fd4b30ae0acf8c44ca589fcc9432857ab473ef09', 'nativra-camera-picker/build.gradle.kts': 'f074767f7042ac6e07955b361400e672ae43209f99b17986acd27cf5078428c7', 'nativra-camera-picker/src/androidDeviceTest/AndroidManifest.xml': 'c24a6c2498dddb660cafd78d31bfc4f4730f8ae34f1c807eff3f17ff6034962b', 'nativra-camera-picker/src/androidDeviceTest/kotlin/io/github/nativra/camerapicker/AndroidCameraProviderTest.kt': 'e222639ed728465798aa0be937f13dc181c36dfd566db0b2fa9bbdbe67f18532', 'nativra-camera-picker/src/androidDeviceTest/kotlin/io/github/nativra/camerapicker/AndroidCameraRestorationTest.kt': '357c8545e35d5fa529a6b38b064a86c1724ea2b0a2d2b7ec46d5ff4c3671a7d0', 'nativra-camera-picker/src/androidDeviceTest/kotlin/io/github/nativra/camerapicker/CameraRestorationVerificationActivity.kt': '8aeb2acf56287c08619c854f4da21c3f0c4f95d7dba19e17ca6ceacff03a0c12', 'nativra-camera-picker/src/androidDeviceTest/kotlin/io/github/nativra/camerapicker/CameraVerificationProviders.kt': '09956cd5f88d5c18dff5be3251d9ece6beb679f5c961c3041e1450cf46e96f82', 'nativra-camera-picker/src/androidDeviceTest/kotlin/io/github/nativra/camerapicker/OwnedAlwaysFinish.kt': '2010803e066ce0de1a34051ed40a50c9bca08f238a6218dcaabb4e7d0a09bee7', 'nativra-camera-picker/src/androidDeviceTest/kotlin/io/github/nativra/camerapicker/OwnedCameraReceiver.kt': 'a15663164f0b66eccf225a0a24d0af7be77e13c80bc620be501d388224a76a6d', 'nativra-camera-picker/src/androidDeviceTest/kotlin/io/github/nativra/camerapicker/OwnedDeveloperSettingsUi.kt': 'a1fb76c6092881a3681ec38002b4820f1d0d8282727a4d18fa89968f6b8c5b50', 'nativra-camera-picker/src/androidMain/kotlin/io/github/nativra/camerapicker/CameraPickerLauncher.android.kt': 'b7094d795bfaa209b254bbf2c549de21a7fff07df636fbb68f4cb1a3baa917a7', 'nativra-camera-picker/src/commonTest/kotlin/io/github/nativra/camerapicker/CameraRequestStateTest.kt': '0ff1470d93f9580e27b54e499b2dda6843a50c5d7b4f4b5c4cfaca7980c7e841', 'convention-plugins/src/main/kotlin/Android.kt': '204b7b0bb30e33144794ffda1d993f925f670cac87c809155d81fe9f09f7a256', 'scripts/ci/android_camera_receiver.py': '032ac23053338ec9e839cdae8b3a946a84712ff92a7f821f4972230241eb03a2', 'scripts/ci/library_tests.py': 'b333567dff6f85bad734077bb44b2f4028035316ee2c3771cbe82b2019d00dfb', 'scripts/ci/sample_platform_verification.py': '6780e5c355d22cf74716b0cb344fc02ee968710db5382d6460c930b99d395ca7', 'tests/consumer/android-camera-receiver/build.gradle.kts': '92000d4bad25e57121cb5c100363d44955f0bdef290372bd3da965342f1523f4', 'tests/consumer/android-camera-receiver/settings.gradle.kts': '31507eb3489726a100053c8624e941f2ad0511460a55a4f62edf6a8b9f850c4f', 'tests/consumer/android-camera-receiver/src/main/AndroidManifest.xml': '2e507acb6e0ec0f3fbb3c3bbc7908a5d882277804a68f670e8814160e16fadd5', 'tests/consumer/android-camera-receiver/src/main/java/io/github/nativra/verification/camerareceiver/CameraDelayedReceiverActivity.java': '8a5df77d685676fe29842d4231e86d0a8cf7a3bc388ec69ccf95be28c1d59a93', 'tests/consumer/android-camera-receiver/src/main/java/io/github/nativra/verification/camerareceiver/CameraReceiverActivity.java': '2df3ad3ab2e985fa87483c18f269f3fbcf98d44210cf2c346c955dc60a13c8c9', 'tests/consumer/android-camera-receiver/src/main/java/io/github/nativra/verification/camerareceiver/CameraReceiverService.java': 'b7e366c37f91208afafd8fe6db1160a6048e740ead8c6cc334101b7a4a353a53'}  # Exact held source declarations; no recomputed/native plan acceptance.
 # CI224 admits only the two already-qualified current Share188 shared leaves.
 # The original UNCHANGED literal above and every native/control body stay exact;
 # ordinary digest still reads actual bytes and never normalizes a historical pin.
@@ -159,7 +159,7 @@ def private_model_parent(value=None):
     This bounds root acquisitions and source writes, not filesystem wall-clock time.
     """
     parent = _checked_private_directory(value) if value is not None else None
-    with tempfile.TemporaryDirectory(prefix="nativecmpkit-camera-failfast-model-", dir=parent) as name:
+    with tempfile.TemporaryDirectory(prefix="nativra-camera-failfast-model-", dir=parent) as name:
         private = _checked_private_directory(name)
         yield private
 
@@ -178,9 +178,9 @@ def _load_inert_fixture(private):
         path = TREE / relative
         if path.is_symlink() or digest(path) != expected:
             raise AssertionError("Exact fail-fast source changed before fixture acquisition")
-    PROJECTION_SPEC = importlib.util.spec_from_file_location("nativecmpkit_camera_failfast_projection_fixture", PROJECTION_PATH)
+    PROJECTION_SPEC = importlib.util.spec_from_file_location("nativra_camera_failfast_projection_fixture", PROJECTION_PATH)
     projection = importlib.util.module_from_spec(PROJECTION_SPEC)
-    FIXTURE_SPEC = importlib.util.spec_from_file_location("nativecmpkit_camera_failfast_reusable_test_free_fixture", FIXTURE_PATH)
+    FIXTURE_SPEC = importlib.util.spec_from_file_location("nativra_camera_failfast_reusable_test_free_fixture", FIXTURE_PATH)
     fixtures = importlib.util.module_from_spec(FIXTURE_SPEC)
     with ExitStack() as import_guards, patch.dict(os.environ, {"CAMERA_PREREQUISITE_MODEL_TREE": str(TREE),
                                                             "CAMERA_PREREQUISITE_MODEL_TMP": str(PRIVATE)}), \
@@ -298,11 +298,11 @@ class FlowModel:
         self.apk_base = self.root / helper.MODULE / "build/outputs/apk/androidTest"
         self.apk = self.apk_base / "synthetic-reporter.apk"
         self.stack.enter_context(patch.dict(os.environ, {"ANDROID_HOME": str(self.home)}, clear=True))
-        plan = {"expected": [{"project": ":nativecmpkit-camera-picker", "task": ":nativecmpkit-camera-picker:connectedAndroidDeviceTest"}],
+        plan = {"expected": [{"project": ":nativra-camera-picker", "task": ":nativra-camera-picker:connectedAndroidDeviceTest"}],
                 "complete_suite_requested": False, "explicit_module_subset": [helper.MODULE],
                 "test_bearing_modules_not_requested": [], "finite_only_device_modules_not_requested": []}
         self.assemble = ["synthetic-gradle-not-executed", "--no-daemon", "-PsyntheticSerial=" + helper.SERIAL,
-                         ":nativecmpkit-camera-picker:assembleAndroidDeviceTest"]
+                         ":nativra-camera-picker:assembleAndroidDeviceTest"]
         lt = types.SimpleNamespace(
             safe_path=lambda root, relative: root / relative,
             plan=lambda *args, **kwargs: copy.deepcopy(plan),
@@ -317,7 +317,7 @@ class FlowModel:
             ANDROID_IO_DEFAULT_DECODE_FOCUS="android-io-default-decode", ANDROID_IO_REFERENCE_FOCUS="android-io-reference",
             ANDROID_IO_NAMED_SYSTEM_FOCUS="android-io-named-system-providers", WEBVIEW_ANDROID_MEDIA_FOCUS="webview-android-media",
             gradle_command=lambda *args, **kwargs: list(self.assemble) if kwargs.get("for_assembly") else
-                self.assemble[:-1] + [":nativecmpkit-camera-picker:connectedAndroidDeviceTest"],
+                self.assemble[:-1] + [":nativra-camera-picker:connectedAndroidDeviceTest"],
             snapshot_inputs=lambda root: {"synthetic-controller-source": EXPECTED_INPUT_SHA256["scripts/ci/android_device_tests.py"]},
             git_revision=lambda root: "synthetic-not-a-Git-read", utc_now=lambda: "2000-01-01T00:00:00Z",
             write_json=self.write_json, execute=self.execute, run=forbidden)
@@ -325,7 +325,7 @@ class FlowModel:
                                         OwnedShareRecipient=forbidden, OwnedIoDocuments=forbidden,
                                         OwnedPermissionDemo=forbidden, OwnedStorageProbe=forbidden,
                                         OwnedHeap=forbidden)
-        globals_ = {"__name__": "nativecmpkit_new_c1_actual_controller_definition", "__file__": str(CONTROLLER_PATH),
+        globals_ = {"__name__": "nativra_new_c1_actual_controller_definition", "__file__": str(CONTROLLER_PATH),
             "Path": Path, "os": os, "re": helper.re, "shutil": shutil, "signal": helper.signal, "uuid": helper.uuid,
             "time": helper.time, "subprocess": types.SimpleNamespace(Popen=self.launch, STDOUT=subprocess.STDOUT,
                 SubprocessError=subprocess.SubprocessError), "lt": lt,
@@ -367,7 +367,7 @@ class FlowModel:
                 self.name, self.environment = name, dict(environment)
                 self.launch_attempted = self.captured = False
                 self.process, self.pid, self.config_digest = None, None, None
-                self.receipt = {"schema": "nativecmpkit.camera-fresh-guest.v1", "errors": [], "launch_attempted": False}
+                self.receipt = {"schema": "nativra.camera-fresh-guest.v1", "errors": [], "launch_attempted": False}
                 model.guest = self
 
             def create(self):
@@ -537,7 +537,7 @@ class PreReporterFailFastNewOnlyTests(unittest.TestCase):
         cls.private_scope = ExitStack()
         cls.addClassCleanup(cls.private_scope.close)
         PRIVATE = cls.private_scope.enter_context(private_model_parent(
-            os.environ.get("NATIVECMPKIT_CAMERA_FAILFAST_MODEL_TMP")))
+            os.environ.get("NATIVRA_CAMERA_FAILFAST_MODEL_TMP")))
         _load_inert_fixture(PRIVATE)
 
     def setUp(self):
@@ -1036,7 +1036,7 @@ class PreReporterFailFastNewOnlyTests(unittest.TestCase):
         # root or reusable fixture is acquired during discovery/module import.
         source_path = Path(__file__).resolve()
         payload = source_path.read_bytes()
-        name = "nativecmpkit_camera_failfast_generic_discovery_no_private_environment"
+        name = "nativra_camera_failfast_generic_discovery_no_private_environment"
         probe = types.ModuleType(name)
         probe.__file__, probe.__package__ = str(source_path), None
         with patch.dict(os.environ, {}, clear=True), patch.dict(sys.modules, {name: probe}), \

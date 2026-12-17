@@ -21,7 +21,7 @@ single-agent, and unverified artifacts cannot be published.
 
 The `windows-cache` profile at immutable
 `9d0d920603d2b56943cdc04aa72faae768ef23d5` requested only picker/share desktop
-library suites. Run [40425258898](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40425258898)
+library suites. Run [40425258898](https://github.com/Apdelrahman1911/nativra/actions/runs/40425258898)
 executed71 tests: **66 passed / 5 failed**, with one exact AppKit-only N/A and
 **zero unexpected skips**. The newly authored Windows operations actually ran:
 owner ACLs were set/read back, Everyone's well-known SID was translated by the
@@ -106,7 +106,7 @@ intermediate snapshots remain archived separately; they do not verify later edit
 All source-hash receipts say which702 library/build/CI inputs were held.
 
 The Linux checks alone did **not** establish Windows correctness. The subsequent
-immutable [Windows run40429039349](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40429039349)
+immutable [Windows run40429039349](https://github.com/Apdelrahman1911/nativra/actions/runs/40429039349)
 at `6930e1732d12b36dece44171341a918cdde1234c` now executes **77/77** across
 picker47/share30, in14 fresh XML reports. One exact AppKit-only case is N/A;
 there are **zero unexpected skips**. The [independent review](evidence/github-actions/40429039349/lead-independent-review.json)

@@ -19,7 +19,7 @@ SOURCE = "11111111-1111-1111-1111-111111111111"
 OTHER = "33333333-3333-3333-3333-333333333333"
 CREATED = "22222222-2222-2222-2222-222222222222"
 RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-26-5"
-ENVIRONMENT = {"GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY": "NativeCmpKit/NativeCmpKit",
+ENVIRONMENT = {"GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY": "Nativra/Nativra",
     "GITHUB_REF": "refs/heads/development/preview-hardening", "GITHUB_EVENT_NAME": "workflow_dispatch",
     "GITHUB_SHA": "a" * 40, "GITHUB_RUN_ID": "41700000000", "GITHUB_RUN_ATTEMPT": "1"}
 
@@ -304,7 +304,7 @@ class OwnedGeometryLifecycleControls(unittest.TestCase):
 
 class OwnedGeometryPureControls(unittest.TestCase):
     def test_terminal_failure_partial_foreign_multiple_and_old_failure_then_finished_cannot_pass(self):
-        name = "nativecmpkit-geometry-41700000000-1-iphone"
+        name = "nativra-geometry-41700000000-1-iphone"
         header = f"Monitoring boot status for {name} ({CREATED}).\n"
         success = "[2026-11-04 01:20:00 +0000] Status=4294967295, isTerminal=YES, Elapsed=01:43.\nFinished\n"
         failure = "[2026-11-04 01:20:00 +0000] Status=3, isTerminal=YES, Elapsed=01:27.\nData Migration Failed\n"

@@ -9,9 +9,9 @@ dependencyResolutionManagement {
         create("libs") { from(files("../../../gradle/libs.versions.toml")) }
     }
 }
-rootProject.name = "nativecmpkit-owned-android-geo-probe"
+rootProject.name = "nativra-owned-android-geo-probe"
 includeBuild("../../..") {
     dependencySubstitution {
-        substitute(module("verification.nativecmpkit:unpublished-geo")).using(project(":nativecmpkit-geo"))
+        substitute(module("verification.nativra:unpublished-geo")).using(project(":nativra-geo"))
     }
 }

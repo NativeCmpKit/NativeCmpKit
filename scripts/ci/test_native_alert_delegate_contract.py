@@ -8,8 +8,8 @@ from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-MANAGER = ROOT / "nativecmpkit-ui/src/iosMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dialog/AlertDialogManager.kt"
-NATIVE_TESTS = ROOT / "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dialog/NativeAlertLifecycleTest.kt"
+MANAGER = ROOT / "nativra-ui/src/iosMain/kotlin/io/github/nativra/ui/dialog/AlertDialogManager.kt"
+NATIVE_TESTS = ROOT / "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/dialog/NativeAlertLifecycleTest.kt"
 METHOD = "outsideDismissRequestsAndDisposalRemainExactlyOnce"
 
 

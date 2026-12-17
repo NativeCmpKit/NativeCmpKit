@@ -14,22 +14,22 @@ import library_tests as libraries
 import workflow_matrix as libraries_matrix
 
 ROOT = Path(__file__).resolve().parents[2]
-CODEC = "sample/common/src/nonAndroidTest/kotlin/io/github/apdelrahman1911/nativecmpkit/sample/utils/SampleImageCodecTest.kt"
+CODEC = "sample/common/src/nonAndroidTest/kotlin/io/github/nativra/sample/utils/SampleImageCodecTest.kt"
 
 
 class SamplePlatformVerificationTests(unittest.TestCase):
-    def test_xcode_app_module_does_not_shadow_its_nativecmpkit_framework(self):
-        project = (ROOT / "sample/ios/NativeCmpKit.xcodeproj/project.pbxproj").read_text()
-        entry = (ROOT / "sample/ios/NativeCmpKit/NativeCmpKitApp.swift").read_text()
-        self.assertEqual(2, project.count("PRODUCT_MODULE_NAME = NativeCmpKitSample;"))
-        self.assertEqual(2, project.count("PRODUCT_BUNDLE_IDENTIFIER = io.github.apdelrahman1911.nativecmpkit.sample;"))
-        self.assertIn("import NativeCmpKit", entry)
+    def test_xcode_app_module_does_not_shadow_its_nativra_framework(self):
+        project = (ROOT / "sample/ios/Nativra.xcodeproj/project.pbxproj").read_text()
+        entry = (ROOT / "sample/ios/Nativra/NativraApp.swift").read_text()
+        self.assertEqual(2, project.count("PRODUCT_MODULE_NAME = NativraSample;"))
+        self.assertEqual(2, project.count("PRODUCT_BUNDLE_IDENTIFIER = io.github.nativra.sample;"))
+        self.assertIn("import Nativra", entry)
         self.assertIn(":sample:common:embedAndSignAppleFrameworkForXcode", project)
 
     def test_unsigned_identity_sample_uses_an_owned_destination_and_separate_build_budgets(self):
         import sample_platform_verification as sample
         workflow = (ROOT / ".github/workflows/build-native-libs.yml").read_text()
-        step = workflow.split("- name: Build the NativeCmpKit sample application with Xcode", 1)[1]
+        step = workflow.split("- name: Build the Nativra sample application with Xcode", 1)[1]
         step = step.split("- name: Retain bounded Xcode sample failure diagnostics", 1)[0]
         build, marker, automation = step.partition('if [[ "$IDENTITY_PROFILE" == identity-apple-sample-automation ]]; then')
         self.assertTrue(marker)
@@ -197,7 +197,7 @@ class SamplePlatformVerificationTests(unittest.TestCase):
                 folder = root / item["report_directory"]
                 folder.mkdir(parents=True)
                 (folder / "TEST-example.T.xml").write_bytes(ET.tostring(suite))
-                log.append("NATIVECMPKIT_TEST_RUNTIME task=" + item["task"] + " gradle=9.7.1")
+                log.append("NATIVRA_TEST_RUNTIME task=" + item["task"] + " gradle=9.7.1")
             log_path.write_text("\n".join(log))
             return {"exit_code": 0, "elapsed_seconds": 0.01}
 
@@ -385,7 +385,7 @@ class SamplePlatformVerificationTests(unittest.TestCase):
         self.assertFalse(any("publish" in item.lower() for item in linux))
         with self.assertRaises(ValueError): sample.gradle_command(ROOT, sample.plan(ROOT, "apple"))
         command = sample.gradle_command(ROOT, sample.plan(ROOT, "apple"), "1" * 8 + "-" + "1" * 4 + "-" + "1" * 4 + "-" + "1" * 4 + "-" + "1" * 12)
-        self.assertTrue(any(item.startswith("-PnativecmpkitSimulatorDevice=") for item in command))
+        self.assertTrue(any(item.startswith("-PnativraSimulatorDevice=") for item in command))
         xcode = sample.xcode_command(ROOT, "11111111-1111-1111-1111-111111111111")
         self.assertIn("CODE_SIGNING_ALLOWED=NO", xcode)
         self.assertNotIn("-allowProvisioningUpdates", xcode)
@@ -447,7 +447,7 @@ class SamplePlatformVerificationTests(unittest.TestCase):
             require_runtime_suffix=True))
 
     def test_new_native_graphics_host_is_explicit_and_does_not_claim_physical_encoding_verification(self):
-        source = (ROOT / "sample/common/src/androidHostTest/kotlin/io/github/apdelrahman1911/nativecmpkit/sample/utils/SampleImageCodecAndroidHostTest.kt").read_text()
+        source = (ROOT / "sample/common/src/androidHostTest/kotlin/io/github/nativra/sample/utils/SampleImageCodecAndroidHostTest.kt").read_text()
         self.assertIn("@GraphicsMode(GraphicsMode.Mode.NATIVE)", source)
         self.assertIn("@Config(sdk = [35], manifest = Config.NONE)", source)
         self.assertIn("assertFailsWith<IllegalStateException> { input.toByteArray() }", source)
@@ -464,7 +464,7 @@ class SamplePlatformVerificationTests(unittest.TestCase):
         self.assertNotIn("github.sha", job)
         self.assertIn("inputs.profile", text)
         upload = job.split("- name: Keep sample receipts", 1)[1]
-        for forbidden in (".apk", ".aar", ".jar", ".app", ".klib", "NativeCmpKit.framework", "*.log"):
+        for forbidden in (".apk", ".aar", ".jar", ".app", ".klib", "Nativra.framework", "*.log"):
             self.assertNotIn(forbidden, upload)
 
     def test_failed_shared_sample_build_captures_bounded_diagnostics_before_reports_upload(self):

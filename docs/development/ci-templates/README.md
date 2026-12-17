@@ -84,7 +84,7 @@ tests still fail the nonzero-case gate. Modules without relevant sources are
 listed as uncovered, not counted as passing. New test-bearing modules are added
 automatically; update the minimum deliberately when their coverage is accepted.
 
-For a small helper smoke test, `--module nativecmpkit-io` selects an explicitly labeled
+For a small helper smoke test, `--module nativra-io` selects an explicitly labeled
 diagnostic subset. Its receipt has `complete_suite_requested=false` and lists the
 other test-bearing modules not requested. The CI template does not use this
 option. Even a subset captures all known library/shared source inputs, so schedule
@@ -131,7 +131,7 @@ receipt is never repaired by copying reports from an older run.
 ### Exact native sharing scenario eligibility
 
 `scripts/ci/native_test_policy.py` binds the four scenarios in
-`nativecmpkit-share/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/platform/NativeShareBridgeTest.kt`.
+`nativra-share/src/desktopTest/kotlin/io/github/nativra/share/platform/NativeShareBridgeTest.kt`.
 All four case identities must appear exactly once (KGP's `[desktop]` suffix is
 recognized); deleting the native test source or a case cannot silently reduce
 coverage. No arbitrary skip flag or substring/class-name exception exists.
@@ -143,7 +143,7 @@ coverage. No arbitrary skip flag or substring/class-name exception exists.
 | `unsupportedHostRequestsAndCancellationNeverRetainNativeOwners` | Required actual JNI pass | Exact host-N/A skip, not a pass |
 | `macOsPickerCancellationReleasesRealMainThreadOwners` | Exact host-N/A skip, not a pass | Required real AppKit GUI pass |
 
-Both designated macOS desktop jobs set `NATIVECMPKIT_NATIVE_UI_TESTS=true`.
+Both designated macOS desktop jobs set `NATIVRA_NATIVE_UI_TESTS=true`.
 Missing opt-in, a headless session, unavailable AppKit cancellation support, or
 an assumption skip on these jobs remains a failure. The helper requires the
 explicit environment opt-in; an incidental external JVM property alone does not

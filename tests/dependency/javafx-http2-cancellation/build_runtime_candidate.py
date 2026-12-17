@@ -24,8 +24,8 @@ import zipfile
 import probe_runner as probe
 
 HERE = Path(__file__).resolve().parent
-IDENTITY = "21.0.13-nativecmpkit-cancel1-local"
-NOTICE = b"// Modified by NativeCmpKit on 2026-11-02: cancel the pending HTTP exchange."
+IDENTITY = "21.0.13-nativra-cancel1-local"
+NOTICE = b"// Modified by Nativra on 2026-11-02: cancel the pending HTTP exchange."
 CLASS_PREFIX = "com/sun/webkit/network/"
 CLASS_SHA256 = {
     "HTTP2Loader.class": "9e8663af362be84a12111e785b06f2cadf3c1f02e6cd19a9782a2e9f7e4675c2",
@@ -41,9 +41,9 @@ LEGAL = {
 }
 ORIGINAL_MANIFEST = b"Manifest-Version: 1.0\r\n\r\n"
 CANDIDATE_MANIFEST = (b"Manifest-Version: 1.0\r\n"
-                      b"Implementation-Title: NativeCmpKit private JavaFX candidate\r\n"
+                      b"Implementation-Title: Nativra private JavaFX candidate\r\n"
                       b"Implementation-Version: " + IDENTITY.encode() + b"\r\n"
-                      b"NativeCmpKit-Publication-Ready: false\r\n\r\n")
+                      b"Nativra-Publication-Ready: false\r\n\r\n")
 
 
 def modified_source(original):
@@ -74,7 +74,7 @@ def checked_entries(archive):
         probe.need(not (entry.filename.upper().startswith("META-INF/")
                         and entry.filename.upper().endswith((".SF", ".RSA", ".DSA", ".EC"))),
                    "Signed dependency refused; signatures must not be silently stripped or invalidated")
-        probe.need(not entry.filename.startswith("META-INF/nativecmpkit/"), "Already modified candidate refused")
+        probe.need(not entry.filename.startswith("META-INF/nativra/"), "Already modified candidate refused")
         total += entry.file_size
     probe.need(total <= 192 * 1024 * 1024, "Archive expanded size exceeds candidate bound")
     return entries
@@ -199,14 +199,14 @@ def build(args):
         for name, expected in LEGAL.items():
             payload = (HERE / name).read_bytes()
             probe.need(probe.digest(payload) == expected, "Preserved upstream legal bytes changed")
-            additions["META-INF/nativecmpkit/" + name] = payload
-        additions["META-INF/nativecmpkit/NOTICE.md"] = (HERE / "NOTICE.md").read_bytes()
-        additions["META-INF/nativecmpkit/CANDIDATE.txt"] = (
-            "Private NativeCmpKit JavaFX HTTP2Loader cancellation candidate. NOT PUBLISHED.\n"
+            additions["META-INF/nativra/" + name] = payload
+        additions["META-INF/nativra/NOTICE.md"] = (HERE / "NOTICE.md").read_bytes()
+        additions["META-INF/nativra/CANDIDATE.txt"] = (
+            "Private Nativra JavaFX HTTP2Loader cancellation candidate. NOT PUBLISHED.\n"
             "GPLv2 with Classpath exception retained for the changed source and classes.\n"
             "Only Java corresponding sources are included; full upstream/native source,\n"
             "security, platform consumers, API/ABI and redistribution gates remain.\n").encode()
-        additions["META-INF/nativecmpkit/cancel-response-future-with-notice.patch"] = "".join(
+        additions["META-INF/nativra/cancel-response-future-with-notice.patch"] = "".join(
             difflib.unified_diff(original.decode().splitlines(keepends=True), changed.decode().splitlines(keepends=True),
                                  fromfile="a/" + probe.SOURCE_ENTRY, tofile="b/" + probe.SOURCE_ENTRY)).encode()
         java, javac = shutil.which("java"), shutil.which("javac")

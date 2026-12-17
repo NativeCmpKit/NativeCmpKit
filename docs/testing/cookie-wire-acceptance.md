@@ -1,4 +1,4 @@
-# NativeCmpKit cookie wire acceptance — missing-only #69 / #70
+# Nativra cookie wire acceptance — missing-only #69 / #70
 
 **Status (2026-11-04): source/model preparation only.** No Kotlin compiler,
 JDK regression, JavaFX, iOS, browser, DNS, certificate generation or TLS run is
@@ -7,10 +7,10 @@ The lead owns integration, routing, original-result acceptance and closure.
 
 ## Why this patch exists
 
-The original [#69 / NATIVE-011](https://github.com/Apdelrahman1911/nativeCmpkit/issues/69)
+The original [#69 / NATIVE-011](https://github.com/Apdelrahman1911/nativra/issues/69)
 requires actual Chromium, Firefox and WebKit session/expiry, URL/path/domain,
 unsupported HttpOnly writes, delimiter validation and server HttpOnly logout.
-[#70 / NATIVE-012](https://github.com/Apdelrahman1911/nativeCmpkit/issues/70)
+[#70 / NATIVE-012](https://github.com/Apdelrahman1911/nativra/issues/70)
 also requires exact/subdomain/host-only, private/public and foo/foobar,
 Secure HTTP/HTTPS, expiry, and returned-set parity with **real native request
 headers**, including duplicate names on different paths. Original issue bodies,
@@ -19,7 +19,7 @@ unchanged in `docs/audit/issue-drafts/audit-NATIVE-011.md` and
 `audit-NATIVE-012.md`.
 
 Earlier immutable macOS JavaFX login/HttpOnly method results are retained in run
-[41532837164](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/41532837164),
+[41532837164](https://github.com/Apdelrahman1911/nativra/actions/runs/41532837164),
 commit `3a3a93bdee07f7568e6ff78c952efd6223c41df7`. That **whole run failed** for an
 unrelated policy startup. The accepted method used distinct names and maps, not
 duplicate-name parity. It is not iOS, Firefox, WebKit, current-tree, security or
@@ -93,9 +93,9 @@ Foundation domain normalization is observed, not assumed or patched beforehand.
 The lead's cookie-only Karma invocation must provide:
 
 ```text
-NATIVECMPKIT_COOKIE_WIRE_FOCUS=remaining-v1
-NATIVECMPKIT_COOKIE_WIRE_HOST=r<fresh 32 lowercase hex>.nativecmpkit.test
-NATIVECMPKIT_COOKIE_WIRE_SPEC=<absolute reviewed checkout>/scripts/ci/fixtures/cookie-wire-v1.json
+NATIVRA_COOKIE_WIRE_FOCUS=remaining-v1
+NATIVRA_COOKIE_WIRE_HOST=r<fresh 32 lowercase hex>.nativra.test
+NATIVRA_COOKIE_WIRE_SPEC=<absolute reviewed checkout>/scripts/ci/fixtures/cookie-wire-v1.json
 ```
 
 The generated KGP config directory is **not** the source directory. Middleware
@@ -160,7 +160,7 @@ DNS, trust or keys. The lead must perform, in order:
    hostname bypass or production ATS change is allowed. Never reset a shared
    simulator keychain to remove the test CA; dispose only the originally owned
    simulator and preserve foreign devices/resources.
-6. Desktop requires `nativecmpkit.desktop.cookie-wire.worker=one-selected-class`,
+6. Desktop requires `nativra.desktop.cookie-wire.worker=one-selected-class`,
    one finite selected method, serial forks and a **fresh worker**. Its standard
    PKIX/one-owned-CA SSLContext is installed before JavaFX/HTTP2Loader initialization.
    It restores each exact original context/factory independently, refusing to

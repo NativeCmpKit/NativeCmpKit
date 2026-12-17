@@ -156,7 +156,7 @@ class ManifestHomeAffinityParserControls(unittest.TestCase):
         self.assertEqual([], parser_calls)
 
     def test_python_kotlin_header_affinity_and_stable_row_contracts_have_exact_parity(self):
-        kotlin = (ROOT / "nativecmpkit-camera-picker/src/commonTest/kotlin/io/github/apdelrahman1911/nativecmpkit/camerapicker/SettingsHomeTaskBaseline.kt").read_text()
+        kotlin = (ROOT / "nativra-camera-picker/src/commonTest/kotlin/io/github/nativra/camerapicker/SettingsHomeTaskBaseline.kt").read_text()
         heading = kotlin.split('private val header = Regex("""', 1)[1].split('""")', 1)[0]
         # The Kotlin regex explicitly escapes the closing literal task brace.
         self.assertTrue(heading.endswith(r"\})"))

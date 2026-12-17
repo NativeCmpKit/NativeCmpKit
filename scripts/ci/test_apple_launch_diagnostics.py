@@ -3,7 +3,7 @@ import json
 import subprocess
 import unittest
 
-BUNDLE = "io.github.apdelrahman1911.nativecmpkit.verification.ui.r" + "a" * 12 + ".t" + "b" * 32
+BUNDLE = "io.github.nativra.verification.ui.r" + "a" * 12 + ".t" + "b" * 32
 DEVICE = "12345678-1234-1234-1234-123456789abc"
 START = "2026-10-30T10:09:26+00:00"
 END = "2026-10-30T10:10:04+00:00"

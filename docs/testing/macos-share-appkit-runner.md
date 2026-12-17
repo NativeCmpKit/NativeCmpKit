@@ -10,7 +10,7 @@ or any release/security/consumer gate. See [source/control evidence](../developm
 On a reviewed, immutable, clean **macOS arm64 graphical host**, serially:
 
 ```sh
-NATIVECMPKIT_NATIVE_UI_TESTS=true \
+NATIVRA_NATIVE_UI_TESTS=true \
   python3 scripts/ci/macos_share_appkit_lifecycle.py \
   --output build/ci-verification/desktop-macos-arm64-appkit
 ```

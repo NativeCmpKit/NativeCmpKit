@@ -22,7 +22,7 @@ MAX_ID_BYTES = 384
 MAX_UNIQUE_IDS = 256
 MAX_PUBLIC_BYTES = 65536
 PREFIX = "[offline-failure-parent-ids] "
-SCHEMA = "nativecmpkit-offline-failure-parent-ids658-v1"
+SCHEMA = "nativra-offline-failure-parent-ids658-v1"
 PHASES = ("startup", "retain-child", "wait-clock", "wait-output", "wait-guard",
           "wait-sleep", "cleanup", "post-cleanup-summary")
 KINDS = ("FAIL", "ERROR")

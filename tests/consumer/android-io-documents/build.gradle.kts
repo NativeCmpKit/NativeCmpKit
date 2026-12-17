@@ -1,9 +1,9 @@
 plugins { alias(libs.plugins.androidApplication) }
 android {
-    namespace = "io.github.apdelrahman1911.nativecmpkit.verification.iodocuments"
+    namespace = "io.github.nativra.verification.iodocuments"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
     defaultConfig {
-        applicationId = "io.github.apdelrahman1911.nativecmpkit.verification.iodocuments"
+        applicationId = "io.github.nativra.verification.iodocuments"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.compileSdk.get().toInt()
         versionCode = 1

@@ -1,6 +1,6 @@
-# Modified for the NativeCmpKit migration (2026-10-24).
+# Modified for the Nativra migration (2026-10-24).
 name: Bug Report
-description: Report a bug in NativeCmpKit
+description: Report a bug in Nativra
 title: "[Bug]: "
 labels: ["bug", "triage"]
 body:
@@ -33,18 +33,18 @@ body:
     id: module
     attributes:
       label: Module
-      description: Which NativeCmpKit module is affected?
+      description: Which Nativra module is affected?
       options:
-        - nativecmpkit-ui
-        - nativecmpkit-file-picker
-        - nativecmpkit-file-picker-coil
-        - nativecmpkit-io
-        - nativecmpkit-camera-picker
-        - nativecmpkit-share
-        - nativecmpkit-webview
-        - nativecmpkit-permissions
-        - nativecmpkit-cupertino-icons
-        - nativecmpkit-core
+        - nativra-ui
+        - nativra-file-picker
+        - nativra-file-picker-coil
+        - nativra-io
+        - nativra-camera-picker
+        - nativra-share
+        - nativra-webview
+        - nativra-permissions
+        - nativra-cupertino-icons
+        - nativra-core
         - other
     validations:
       required: true
@@ -54,7 +54,7 @@ body:
     attributes:
       label: Specify Other Module (if you selected "other" above)
       description: Only fill this if you chose "other" in the Module dropdown.
-      placeholder: e.g., nativecmpkit-geo, nativecmpkit-navigation
+      placeholder: e.g., nativra-geo, nativra-navigation
 
   - type: dropdown
     id: platform

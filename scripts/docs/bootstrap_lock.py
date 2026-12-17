@@ -69,7 +69,7 @@ def installed_graph(roots: dict[str, str]) -> dict[str, str]:
 
 def registry_release(name: str, version: str) -> dict:
     url = f"https://pypi.org/pypi/{urllib.parse.quote(name)}/{urllib.parse.quote(version)}/json"
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "nativeCmpkit-docs-lock-bootstrap"}), timeout=30) as response:
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "nativra-docs-lock-bootstrap"}), timeout=30) as response:
         payload = response.read(4 * 1024 * 1024 + 1)
     if len(payload) > 4 * 1024 * 1024:
         raise ValueError("Registry metadata exceeds bounded input size")

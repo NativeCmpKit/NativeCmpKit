@@ -14,13 +14,13 @@ import xml.etree.ElementTree as ET
 
 API = 35
 TARGET = 37
-MODULE = "nativecmpkit-permissions/core"
-PACKAGE = "io.github.apdelrahman1911.nativecmpkit.verification.permissionlifecycle"
-REPORTER = "io.github.apdelrahman1911.nativecmpkit.nativecmpkitpermissions.nativecmpkitpermissionscore.test"
+MODULE = "nativra-permissions/core"
+PACKAGE = "io.github.nativra.verification.permissionlifecycle"
+REPORTER = "io.github.nativra.nativrapermissions.nativrapermissionscore.test"
 FIXTURE = "tests/consumer/android-permission-lifecycle"
 PERMISSION = PACKAGE + ".CONTROL_LIFECYCLE"
-CLASS = "io.github.apdelrahman1911.nativecmpkit.permissions.AndroidPermissionLifecycleDeviceTest"
-KOTLIN = MODULE + "/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/"
+CLASS = "io.github.nativra.permissions.AndroidPermissionLifecycleDeviceTest"
+KOTLIN = MODULE + "/src/androidDeviceTest/kotlin/io/github/nativra/permissions/"
 SOURCE = KOTLIN + "AndroidPermissionLifecycleDeviceTest.kt"
 APPLICATION_KOTLIN = FIXTURE + "/src/main/kotlin/" + PACKAGE.replace(".", "/") + "/"
 METHODS = (
@@ -59,16 +59,16 @@ SOURCE_FILES = tuple(sorted((
     *(FIXTURE + "/" + p for p in ("settings.gradle.kts", "build.gradle.kts", "gradle.properties", "src/main/AndroidManifest.xml")),
     *(APPLICATION_KOTLIN + name + ".kt" for name in ("PermissionLifecycleActivity", "PermissionLifecycleService")),
     *(KOTLIN + name + ".kt" for name in ("AndroidPermissionLifecycleDeviceTest", "OwnedPermissionLifecycle", "PermissionLifecycleSystemUi")),
-    *(MODULE + "/src/androidMain/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/" + name + ".kt" for name in
+    *(MODULE + "/src/androidMain/kotlin/io/github/nativra/permissions/" + name + ".kt" for name in
       ("AndroidPermissionRegistry", "AndroidPermissionRequestPlan", "MutablePermissionState.android", "MutableMultiplePermissionsState.android", "PermissionsUtil.android")),
-    *(MODULE + "/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/permissions/" + name + ".kt" for name in
+    *(MODULE + "/src/commonMain/kotlin/io.github.nativra/permissions/" + name + ".kt" for name in
       ("PermissionState", "MultiplePermissionsState", "PermissionDetails", "PermissionRequestGate",
        "MutablePermissionState", "MutableMultiplePermissionsState")),
-    *("nativecmpkit-permissions/" + module + "/src/" + source_set + "/kotlin/" + package_path + "/permissions/" + file
+    *("nativra-permissions/" + module + "/src/" + source_set + "/kotlin/" + package_path + "/permissions/" + file
       for module, file in (("location", "LocationPermissions"), ("background-location", "BackgroundLocationPermissions"),
                            ("camera", "CameraPermissions"), ("notifications", "NotificationPermissions"))
-      for source_set, package_path, file in (("commonMain", "io.github.apdelrahman1911.nativecmpkit", file + ".kt"),
-                                           ("androidMain", "io/github/apdelrahman1911/nativecmpkit", file + ".android.kt"))),
+      for source_set, package_path, file in (("commonMain", "io.github.nativra", file + ".kt"),
+                                           ("androidMain", "io/github/nativra", file + ".android.kt"))),
 )))
 
 
@@ -120,8 +120,8 @@ def validate_reporter_source(payload: bytes) -> None:
     except ET.ParseError:
         raise ValueError("Malformed bounded reporter manifest XML") from None
     names = [node.get(ANDROID + "name") for node in root.findall("uses-permission")]
-    controls = {PERMISSION, "io.github.apdelrahman1911.nativecmpkit.verification.permissiondemo.BIND_DEMO",
-                "io.github.apdelrahman1911.nativecmpkit.verification.storageprobe.CONTROL_STORAGE"}
+    controls = {PERMISSION, "io.github.nativra.verification.permissiondemo.BIND_DEMO",
+                "io.github.nativra.verification.storageprobe.CONTROL_STORAGE"}
     require(root.tag == "manifest" and root.get(ANDROID + "sharedUserId") is None and
             root.get(ANDROID + "sharedUserMaxSdkVersion") is None and len(names) == len(set(names)) and set(names) == controls and
             all(set(n.attrib) == {ANDROID + "name"} and not list(n) for n in root.findall("uses-permission")) and
@@ -170,7 +170,7 @@ def validate_manifest(payload: bytes, *, compiled: bool) -> dict:
     apps = root.findall("application")
     require(len(apps) == 1, "One test-only application required")
     app = apps[0]
-    require(app.get(ANDROID + "allowBackup") == "false" and app.get(ANDROID + "label") == "NativeCmpKit permission lifecycle verification" and
+    require(app.get(ANDROID + "allowBackup") == "false" and app.get(ANDROID + "label") == "Nativra permission lifecycle verification" and
             app.get(ANDROID + "permission") is None and
             app.get(ANDROID + "process") is None and app.get(ANDROID + "enabled") in {None, "true"},
             "No app-wide UID/process/control or backup override")

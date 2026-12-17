@@ -47,7 +47,7 @@ class NamedSystemIoGateObservationPlacementNewControl(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "^" + re.escape(gate.OBSERVATION_REFUSAL) + "$"):
                     reject(moved)
 
-        with tempfile.TemporaryDirectory(prefix="nativecmpkit-gate-placement-NEW-") as temporary:
+        with tempfile.TemporaryDirectory(prefix="nativra-gate-placement-NEW-") as temporary:
             root = Path(temporary)
             for relative in source.SOURCE_FILES:
                 target = root / relative

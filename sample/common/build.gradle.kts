@@ -1,4 +1,4 @@
-// Modified for nativeCmpkit (2026-10-24): correctness, lifecycle, testing and build hardening.
+// Modified for nativra (2026-10-24): correctness, lifecycle, testing and build hardening.
 import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrLink
 
 plugins {
@@ -27,12 +27,12 @@ kotlin {
         iosSimulatorArm64(),
     ).forEach { iosTarget ->
         iosTarget.binaries.framework {
-            baseName = "NativeCmpKit"
-            binaryOption("bundleId", "io.github.apdelrahman1911.nativecmpkit.framework")
+            baseName = "Nativra"
+            binaryOption("bundleId", "io.github.nativra.framework")
             isStatic = true
 
-            // IMPORTANT: Exporting nativecmpkit-ui is required for some functionalities to work
-            export(projects.nativecmpkitUi)
+            // IMPORTANT: Exporting nativra-ui is required for some functionalities to work
+            export(projects.nativraUi)
         }
     }
 
@@ -43,17 +43,17 @@ kotlin {
 
         implementation(libs.kotlinx.datetime)
 
-        // NativeCmpKit
-        api(projects.nativecmpkitUi)
-        implementation(projects.nativecmpkitFilePicker)
-        implementation(projects.nativecmpkitFilePickerCoil)
-        implementation(projects.nativecmpkitPermissions)
-        implementation(projects.nativecmpkitWebview)
-        implementation(projects.nativecmpkitNavigation)
-        implementation(projects.nativecmpkitGeo)
-        implementation(projects.nativecmpkitCameraPicker)
-        implementation(projects.nativecmpkitShare)
-        implementation(projects.nativecmpkitCupertinoIcons)
+        // Nativra
+        api(projects.nativraUi)
+        implementation(projects.nativraFilePicker)
+        implementation(projects.nativraFilePickerCoil)
+        implementation(projects.nativraPermissions)
+        implementation(projects.nativraWebview)
+        implementation(projects.nativraNavigation)
+        implementation(projects.nativraGeo)
+        implementation(projects.nativraCameraPicker)
+        implementation(projects.nativraShare)
+        implementation(projects.nativraCupertinoIcons)
 
         // Coil
         implementation(libs.coil.compose)

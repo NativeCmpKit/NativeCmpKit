@@ -20,7 +20,7 @@ mkdir -p "$GRADLE_USER_HOME"
 gradle_home=$(realpath "$GRADLE_USER_HOME")
 source_epoch=$(git -C "$source_dir" log -1 --format=%ct)
 base=quay.io/pypa/manylinux2014_x86_64@sha256:e41a4e96b1e908740d0664bcaba34455a81c7219f0c0b3e093abdc058a52f551
-image="nativecmpkit-openjfx-build:${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+image="nativra-openjfx-build:${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
 
 docker pull --platform linux/amd64 "$base"
 docker build --platform linux/amd64 --pull=false --progress=plain --tag "$image" - <<EOF

@@ -5,10 +5,10 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
     versionCatalogs { create("libs") { from(files("../../../gradle/libs.versions.toml")) } }
 }
-rootProject.name = "nativecmpkit-owned-android-storage-probe"
+rootProject.name = "nativra-owned-android-storage-probe"
 includeBuild("../../..") {
     dependencySubstitution {
-        substitute(module("verification.nativecmpkit:unpublished-permissions-core"))
-            .using(project(":nativecmpkit-permissions:nativecmpkit-permissions-core"))
+        substitute(module("verification.nativra:unpublished-permissions-core"))
+            .using(project(":nativra-permissions:nativra-permissions-core"))
     }
 }

@@ -1,4 +1,4 @@
-<!-- nativecmpkit-upstream-sync:674932206:548 -->
+<!-- nativra-upstream-sync:674932206:548 -->
 <!-- source-fingerprint:d70b24bc40cb2e3f4e1a30b5b02454374f87bbe6a0d272a356c1d8d3b4446f1a -->
 ## Current upstream context: Calf #548
 
@@ -8,17 +8,17 @@ Original IDs: `5453160699` / `I_kwDOKDql7s8AAAABRQig-w`. Original labels: `bug` 
 This comment preserves attributed public upstream material. It does not impersonate the original author, replace this issue's technical body, or transplant GitHub authorship/timestamps.
 
 ### Reconciled disposition
-Still relevant; tracked by the existing nativeCmpkit finding rather than a duplicate issue.
+Still relevant; tracked by the existing nativra finding rather than a duplicate issue.
 
 Source corroborates the report: native top-bar measurement uses LaunchedEffect(Unit), stops after stable frames, and has no rotation/window-size restart. Initial safe-area and cached heights are remembered, so later orientation changes can leave padding stale.
 
 **Next step:** Link UI geometry finding and test portrait↔landscape, split view, safe-area changes and prefersLargeTitles transitions; observe view geometry rather than a one-shot warmup loop.
 
 Primary tracking: #32. Related existing tickets: none additional.
-**Lifecycle:** keep the existing nativeCmpkit issue state and unrelated labels/content unchanged. Do not close a broader remaining bug because an old upstream symptom is source-addressed.
+**Lifecycle:** keep the existing nativra issue state and unrelated labels/content unchanged. Do not close a broader remaining bug because an old upstream symptom is source-addressed.
 
 ### Current-source assessment locations
-- [`calf-ui/src/iosMain/kotlin/com/mohamedrejeb/calf/ui/navigation/AdaptiveTopBar.ios.kt:104-174`](https://github.com/Apdelrahman1911/nativeCmpkit/blob/af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6/calf-ui/src/iosMain/kotlin/com/mohamedrejeb/calf/ui/navigation/AdaptiveTopBar.ios.kt#L104-L174) — `initialSafeAreaTop and finite measurement effect`
+- [`calf-ui/src/iosMain/kotlin/com/mohamedrejeb/calf/ui/navigation/AdaptiveTopBar.ios.kt:104-174`](https://github.com/Apdelrahman1911/nativra/blob/af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6/calf-ui/src/iosMain/kotlin/com/mohamedrejeb/calf/ui/navigation/AdaptiveTopBar.ios.kt#L104-L174) — `initialSafeAreaTop and finite measurement effect`
 
 ### Original issue description (verbatim Markdown)
 ````markdown
@@ -78,10 +78,10 @@ Thanks for reporting this issue, will check it.
 ````
 
 ### Relevant history and immutable evidence
-- [Fresh original issue record](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261030T030327Z/source/issues/548/detail.json)
-- [Full original comments](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261030T030327Z/source/issues/548/comments.json)
-- [Full public timeline: 3 entries](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261030T030327Z/source/issues/548/timeline.json)
-- [Verified snapshot receipt](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261030T030327Z/receipt.json) and [SHA256SUMS](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261030T030327Z/SHA256SUMS)
+- [Fresh original issue record](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261030T030327Z/source/issues/548/detail.json)
+- [Full original comments](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261030T030327Z/source/issues/548/comments.json)
+- [Full public timeline: 3 entries](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261030T030327Z/source/issues/548/timeline.json)
+- [Verified snapshot receipt](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261030T030327Z/receipt.json) and [SHA256SUMS](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261030T030327Z/SHA256SUMS)
 - Earlier original edit diffs, release/PR history and available attachment copies remain in `docs/migration/upstream-metadata/`; that frozen archive was not rewritten.
 - `2026-09-14T18:37:34Z`: `labeled` by [EEseka](https://github.com/EEseka) ([event](https://api.github.com/repos/MohamedRejeb/Calf/issues/events/31122315134)); label `bug`.
-- `2026-10-24T16:16:19Z`: `cross-referenced` by [Apdelrahman1911](https://github.com/Apdelrahman1911) ([event](https://github.com/MohamedRejeb/Calf/issues/548)); [[High][UI-020] Native bar measurement permanently stops after several stable frames](https://github.com/Apdelrahman1911/nativeCmpkit/issues/32).
+- `2026-10-24T16:16:19Z`: `cross-referenced` by [Apdelrahman1911](https://github.com/Apdelrahman1911) ([event](https://github.com/MohamedRejeb/Calf/issues/548)); [[High][UI-020] Native bar measurement permanently stops after several stable frames](https://github.com/Apdelrahman1911/nativra/issues/32).

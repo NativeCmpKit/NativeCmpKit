@@ -6,7 +6,7 @@ import apply_upstream_context as module
 
 class ContextWriterTests(unittest.TestCase):
     def setUp(self):
-        marker = "<!-- nativecmpkit-upstream-sync:674932206:27 -->"
+        marker = "<!-- nativra-upstream-sync:674932206:27 -->"
         self.operation = {"operation": "create_issue_comment", "repository": module.REPO,
             "issue_number": 151, "source_number": 27, "dedupe_marker": marker,
             "body": marker + "\nhttps://example.invalid/TOKEN/file\n",
@@ -26,7 +26,7 @@ class ContextWriterTests(unittest.TestCase):
         self.issue["html_url"] = self.issue["html_url"].replace(module.REPO, module.REPO.lower())
         self.assertEqual(self.body, module.render(self.operation, "TOKEN", "a" * 40))
         self.assertIsNone(module.reconcile(self.operation, self.issue, [], self.body))
-        self.issue["html_url"] = self.issue["html_url"].replace(module.REPO.lower(), "other/nativecmpkit")
+        self.issue["html_url"] = self.issue["html_url"].replace(module.REPO.lower(), "other/nativra")
         with self.assertRaises(ValueError):
             module.reconcile(self.operation, self.issue, [], self.body)
 

@@ -1,14 +1,14 @@
 # Explicitly partial Core/IO desktop Maven consumer
 
-This standalone JVM fixture resolves **only** `nativecmpkit-core` and
-`nativecmpkit-io` from a supplied local Maven repository, through their actual
+This standalone JVM fixture resolves **only** `nativra-core` and
+`nativra-io` from a supplied local Maven repository, through their actual
 published KMP root metadata/desktop variants. It has no producer project,
-composite, source, old-NativeCmpKit, `mavenLocal` or candidate-group remote fallback.
+composite, source, old-Nativra, `mavenLocal` or candidate-group remote fallback.
 Every selected compile/runtime/test classpath must resolve both roots and match
 the exact staged artifact bytes. Missing coordinates fail.
 
 The six filesystem/stream scenarios are byte-identical to
-`../src/desktopTest/kotlin/nativecmpkit/consumer/PublishedIoConsumerTest.kt`.
+`../src/desktopTest/kotlin/nativra/consumer/PublishedIoConsumerTest.kt`.
 They exercise both empty-read overloads, byte boundaries/large streams, 16
 independent concurrent sources, directory/missing-file semantics, Unicode names
 and 64 repeated stream closes. They are **not six newly invented scenarios**
@@ -27,8 +27,8 @@ From an independently copied fixture directory, using installed Gradle9.7.1:
 ```sh
 gradle --no-daemon --no-parallel --no-configuration-cache --max-workers=2 \
   verifyCandidateResolution test \
-  -PnativecmpkitRepository=/absolute/isolated/candidate-maven-repository \
-  -PnativecmpkitVersion=0.1.0-preview.1
+  -PnativraRepository=/absolute/isolated/candidate-maven-repository \
+  -PnativraVersion=0.1.0-preview.1
 ```
 
 The exact draft version is local/unpublished; this is not a registry consumer.
@@ -64,7 +64,7 @@ before any consumer methods/XML. Java types are now explicitly imported.
 Actual standalone `help` configures the corrected script; **it is not a seven-
 method consumer pass**. Preserve the earlier included-root and TLS failures.
 
-Gradle may cache the canonical nativeCmpkit Maven URL under the retained NativeCmpKit
+Gradle may cache the canonical nativra Maven URL under the retained Nativra
 GMM `files.name`. Verification binds the **actual declared** primary label to
 its canonical `files.url`, metadata/root identity and exact staged/loaded bytes;
 it does not accept arbitrary aliases, old groups, source directories or paths.

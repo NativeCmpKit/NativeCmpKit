@@ -5,4 +5,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
     versionCatalogs { create("libs") { from(files("../../../gradle/libs.versions.toml")) } }
 }
-rootProject.name = "nativecmpkit-controlled-remote-android-io-documents"
+rootProject.name = "nativra-controlled-remote-android-io-documents"

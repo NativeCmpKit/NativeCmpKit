@@ -9,16 +9,16 @@ from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-IOS = "nativecmpkit-webview/src/iosMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.ios.kt"
-IDENTITY = "nativecmpkit-webview/src/iosMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/NativeWebViewIdentity.ios.kt"
+IOS = "nativra-webview/src/iosMain/kotlin/io.github.nativra/ui/web/WebView.ios.kt"
+IDENTITY = "nativra-webview/src/iosMain/kotlin/io.github.nativra/ui/web/NativeWebViewIdentity.ios.kt"
 # Exact source inputs from d54fc2505, including the reviewed common request and iOS lifecycle updates.
 PINS = {
-    "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.kt": "deb6624a24e3ebf2c21bb02b9c96565eb70b1f5d3ee5ff166d49c527680b9d86",
-    "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebViewContracts.kt": "99b747dd5d14f3fdb0b03f86bfdaaf881a1827fcec95c19f79cc946fb61f6896",
-    "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosWebViewRequestAcceptanceTest.kt": "9cd9c99eae68a83d5eb824295f2b48f086846780304333f37c8120a925cead60",
-    "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosWebViewProvisionalDnsAcceptanceTest.kt": "499300428daa27ebdf2eac6ddbe7d164ba8338f3ad8c6a21bb9f5dd841e1e7b3",
-    "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosWebViewLifecycleAcceptanceTest.kt": "c3a46bed04f22b6b8c4ac86ccf3108f2d4a619266672b1d3b7271b99091ab2cb",
-    "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/internal/NativeObjectIdentity.kt": "cc9b988cc03586fa535bfa8f3be66e0581252611fdfb6db12fa2606b48d09ee6",
+    "nativra-webview/src/commonMain/kotlin/io.github.nativra/ui/web/WebView.kt": "deb6624a24e3ebf2c21bb02b9c96565eb70b1f5d3ee5ff166d49c527680b9d86",
+    "nativra-webview/src/commonMain/kotlin/io.github.nativra/ui/web/WebViewContracts.kt": "99b747dd5d14f3fdb0b03f86bfdaaf881a1827fcec95c19f79cc946fb61f6896",
+    "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosWebViewRequestAcceptanceTest.kt": "9cd9c99eae68a83d5eb824295f2b48f086846780304333f37c8120a925cead60",
+    "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosWebViewProvisionalDnsAcceptanceTest.kt": "499300428daa27ebdf2eac6ddbe7d164ba8338f3ad8c6a21bb9f5dd841e1e7b3",
+    "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosWebViewLifecycleAcceptanceTest.kt": "c3a46bed04f22b6b8c4ac86ccf3108f2d4a619266672b1d3b7271b99091ab2cb",
+    "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/internal/NativeObjectIdentity.kt": "cc9b988cc03586fa535bfa8f3be66e0581252611fdfb6db12fa2606b48d09ee6",
 }
 
 

@@ -192,15 +192,15 @@ def gradle_graphs(workspace: Path, scratch: Path, graphs: Path, host: str, phase
     init = m.confined(workspace, "scripts/dependencies/verification-graphs.init.gradle", must_exist=True)
     for entry, name in ENTRIES.items():
         command = [str(java), "-cp", str(wrapper), "org.gradle.wrapper.GradleWrapperMain",
-                   "-p", str(workspace / entry), ":nativeCmpkitVerificationGraphs", "--init-script", str(init),
+                   "-p", str(workspace / entry), ":nativraVerificationGraphs", "--init-script", str(init),
                    "--dependency-verification=strict", "--no-daemon", "--no-configuration-cache",
                    "--no-configure-on-demand", "--no-build-cache", "--max-workers=1", "--console=plain",
                    "-Dorg.gradle.internal.repository.max.retries=10",
                    "-Dorg.gradle.internal.repository.initial.backoff=5000",
                    "-Pkotlin.compiler.execution.strategy=in-process",
-                   f"-Dnativecmpkit.verification.workspace={workspace}",
-                   f"-Dnativecmpkit.verification.graphs={graphs / name}",
-                   f"-Dnativecmpkit.verification.host={host}", f"-Dnativecmpkit.verification.phase={phase}"]
+                   f"-Dnativra.verification.workspace={workspace}",
+                   f"-Dnativra.verification.graphs={graphs / name}",
+                   f"-Dnativra.verification.host={host}", f"-Dnativra.verification.phase={phase}"]
         if phase == "acquire":
             command += ["--write-verification-metadata", "sha256"]
         invocation = scratch / "invocations" / phase / name
@@ -314,7 +314,7 @@ def acquire_or_verify(source: Path, scratch: Path, output: Path, host: str, mode
             relative = m.metadata_path(root)
             m.write_new(evidence / "observed" / relative, m.read_regular(workspace / relative, m.MAX_XML))
         observed = observed_policies(evidence / "observed")
-        if ":nativecmpkit-webview" in projects["."]:
+        if ":nativra-webview" in projects["."]:
             check_javafx(workspace, observed["."], host)
         observed_state = {**state, **{m.metadata_path(root): m.file_sha256(evidence / "observed" / m.metadata_path(root))
                                      for root in ROOTS}}
@@ -330,7 +330,7 @@ def acquire_or_verify(source: Path, scratch: Path, output: Path, host: str, mode
             relative = m.metadata_path(root)
             m.write_new(evidence / relative, m.read_regular(workspace / relative, m.MAX_XML))
     policies = policy_files(evidence, required=True)
-    if ":nativecmpkit-webview" in projects["."]:
+    if ":nativra-webview" in projects["."]:
         check_javafx(workspace, policies["."], host)
     gradle_graphs(workspace, scratch, graphs / "verify", host, "verify", timeout)
     assert_snapshot(workspace, files, state, topology)
@@ -378,7 +378,7 @@ def merge(source: Path, inputs: Path, output: Path) -> dict:
                   f"Metadata hash or artifact count mismatch for {host}")
         observed_dir = m.confined(directory, "observed", must_exist=True)
         observed = observed_policies(observed_dir)
-        if ":nativecmpkit-webview" in projects["."]:
+        if ":nativra-webview" in projects["."]:
             check_javafx(source, observed["."], host)
         raw_hashes = {m.metadata_path(root): m.file_sha256(observed_dir / m.metadata_path(root)) for root in ROOTS}
         m.require(raw_hashes == receipt.get("observed_metadata_sha256") and policies == reconcile(baseline, observed),

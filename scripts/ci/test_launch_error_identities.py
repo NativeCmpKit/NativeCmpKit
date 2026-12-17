@@ -5,7 +5,7 @@ import unittest
 
 import apple_launch_diagnostics as subject
 
-BUNDLE = "io.github.apdelrahman1911.nativecmpkit.verification.ui.r" + "a" * 12 + ".t" + "b" * 32
+BUNDLE = "io.github.nativra.verification.ui.r" + "a" * 12 + ".t" + "b" * 32
 DEVICE = "11111111-1111-1111-1111-111111111111"
 START = "2026-10-30T10:09:26+00:00"
 END = "2026-10-30T10:10:04+00:00"

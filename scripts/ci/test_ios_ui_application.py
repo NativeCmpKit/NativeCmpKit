@@ -23,11 +23,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ios_ui_application as a
 
 DEVICE = "11111111-1111-1111-1111-111111111111"
-ACTIVE = "NATIVECMPKIT_UIKIT_ACTIVE mainWorker=1 ownedWorker=2"
-COMPLETE = "NATIVECMPKIT_UIKIT_COMPLETED runnerExit=0 workerTerminated=true"
-STARTUP_TIMEOUT = ("NATIVECMPKIT_UIKIT_STARTUP_TIMEOUT active=true key=true hidden=false "
+ACTIVE = "NATIVRA_UIKIT_ACTIVE mainWorker=1 ownedWorker=2"
+COMPLETE = "NATIVRA_UIKIT_COMPLETED runnerExit=0 workerTerminated=true"
+STARTUP_TIMEOUT = ("NATIVRA_UIKIT_STARTUP_TIMEOUT active=true key=true hidden=false "
                    "rootAttached=false rootNativeEqual=true workerStarted=false")
-SUITE = "io.github.apdelrahman1911.nativecmpkit.ui.internal.SyntheticFixture"
+SUITE = "io.github.nativra.ui.internal.SyntheticFixture"
 EXECUTABLE_UUID = "12345678-1234-5678-9abc-123456789abc"
 
 
@@ -52,7 +52,7 @@ def macho(platform=7, cpu=0x0100000C, kind=2, with_uuid=True):
 
 class SelectionRegressionTests(unittest.TestCase):
     root = Path(__file__).resolve().parents[2]
-    native = root / "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui"
+    native = root / "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui"
 
     def test_pre26_admits_all_attached_fab_and_time_picker_cases(self):
         focus = "ui-native-adaptive-pre26"
@@ -152,7 +152,7 @@ class LinkedIdentityTests(unittest.TestCase):
         with self.assertRaises(ValueError): a.macho_simulator_identity(linked)
 
     def test_minimum_manifest_uses_observed_macho_and_owned_identity(self):
-        bundle = "io.github.apdelrahman1911.nativecmpkit.verification.ui.r" + "a" * 12 + ".t" + "b" * 32
+        bundle = "io.github.nativra.verification.ui.r" + "a" * 12 + ".t" + "b" * 32
         info = a.app_information(bundle, "15.0.0")
         self.assertEqual("15.0.0", info["MinimumOSVersion"])
         self.assertEqual([1, 2], info["UIDeviceFamily"])
@@ -161,7 +161,7 @@ class LinkedIdentityTests(unittest.TestCase):
             with self.assertRaises(ValueError): a.app_information(invalid, minimum)
 
     def test_serialized_application_manifest_meets_compose_iphone_frame_duration_contract(self):
-        bundle = "io.github.apdelrahman1911.nativecmpkit.verification.ui.r" + "a" * 12 + ".t" + "b" * 32
+        bundle = "io.github.nativra.verification.ui.r" + "a" * 12 + ".t" + "b" * 32
         # Exercise the bytes used by the real bundle writer. String "true" or
         # missing/false values must not stand in for the required plist Boolean.
         actual = plistlib.loads(plistlib.dumps(a.app_information(bundle, "15.0.0"), sort_keys=True))
@@ -246,7 +246,7 @@ class ProtocolTests(unittest.TestCase):
     def test_activation_completion_or_worker_identity_is_never_invented(self):
         for lines in [complete_lines()[1:], complete_lines()[:-1], [ACTIVE, COMPLETE],
                       [ACTIVE, ACTIVE], [ACTIVE.replace("ownedWorker=2", "ownedWorker=1")],
-                      [ACTIVE, "NATIVECMPKIT_UIKIT_TIMEOUT workerTerminationVerified=false"]]:
+                      [ACTIVE, "NATIVRA_UIKIT_TIMEOUT workerTerminationVerified=false"]]:
             with self.subTest(lines=lines), self.assertRaises(ValueError):
                 self.protocol(lines).finish(0)
 
@@ -296,7 +296,7 @@ class OwnedApplicationTests(unittest.TestCase):
         self.binary = self.root / a.EXPECTED_BINARY_DIRECTORY / "test.kexe"
         self.binary.parent.mkdir(parents=True)
         self.binary.write_bytes(macho()); self.binary.chmod(0o700)
-        self.installed = self.root / "simulator-container/NativeCmpkitLibraryTests.app"
+        self.installed = self.root / "simulator-container/NativraLibraryTests.app"
         self.commands = []
         self.expected_timeout = a.APP_TIMEOUT_SECONDS
         self.observed_timeouts = []
@@ -306,8 +306,8 @@ class OwnedApplicationTests(unittest.TestCase):
         for obj, name, value in [(a.lt, "ROOT", self.root), (a.platform, "system", lambda: "Darwin"),
                                  (a.platform, "machine", lambda: "arm64")]:
             patcher = patch.object(obj, name, value); patcher.start(); self.addCleanup(patcher.stop)
-        patcher = patch.dict(os.environ, {"NATIVECMPKIT_UIKIT_SIMULATOR": DEVICE,
-                                         "NATIVECMPKIT_UIKIT_RESULT_ROOT": "build/ci-verification/fixture/native-application"})
+        patcher = patch.dict(os.environ, {"NATIVRA_UIKIT_SIMULATOR": DEVICE,
+                                         "NATIVRA_UIKIT_RESULT_ROOT": "build/ci-verification/fixture/native-application"})
         patcher.start(); self.addCleanup(patcher.stop)
 
     def control(self, argv, timeout=90):
@@ -353,7 +353,7 @@ class OwnedApplicationTests(unittest.TestCase):
             # independently below; no real app/build is staged by these fixtures.
             # These old transport-only fixtures do not execute a native profile
             # case. Isolate the new optional boundary, not its real assertions.
-            full_input.return_value.prepare.return_value = {"SIMCTL_CHILD_NATIVECMPKIT_NATIVE_INPUT_TOKEN": "synthetic"}
+            full_input.return_value.prepare.return_value = {"SIMCTL_CHILD_NATIVRA_NATIVE_INPUT_TOKEN": "synthetic"}
             full_input.return_value.receipt = {"verified": True, "operations": []}
             profile.return_value.prepare.return_value = profile_environment
             profile.return_value.receipt = {"owned_ack_removed": True, "owned_readiness_removed": True, "owned_private_tree_removed": True,
@@ -383,13 +383,13 @@ class OwnedApplicationTests(unittest.TestCase):
 
     def test_full_ui_launch_preserves_scene_and_scoped_input_environment(self):
         result = self.fixture_run(profile_environment={
-            "SIMCTL_CHILD_NATIVECMPKIT_NATIVE_INPUT_TOKEN": "stale-inherited-value",
-            "SIMCTL_CHILD_NATIVECMPKIT_IMAGE_PROFILE_ACK": "synthetic-profile"})
+            "SIMCTL_CHILD_NATIVRA_NATIVE_INPUT_TOKEN": "stale-inherited-value",
+            "SIMCTL_CHILD_NATIVRA_IMAGE_PROFILE_ACK": "synthetic-profile"})
         self.assertTrue(result["transport_passed"])
-        self.assertEqual("1", self.launch_environment["SIMCTL_CHILD_NATIVECMPKIT_OWNED_POPOVER_GEOMETRY"])
-        self.assertEqual("dropdown", self.launch_environment["SIMCTL_CHILD_NATIVECMPKIT_NATIVE_INPUT_SCOPE"])
-        self.assertEqual("synthetic", self.launch_environment["SIMCTL_CHILD_NATIVECMPKIT_NATIVE_INPUT_TOKEN"])
-        self.assertEqual("synthetic-profile", self.launch_environment["SIMCTL_CHILD_NATIVECMPKIT_IMAGE_PROFILE_ACK"])
+        self.assertEqual("1", self.launch_environment["SIMCTL_CHILD_NATIVRA_OWNED_POPOVER_GEOMETRY"])
+        self.assertEqual("dropdown", self.launch_environment["SIMCTL_CHILD_NATIVRA_NATIVE_INPUT_SCOPE"])
+        self.assertEqual("synthetic", self.launch_environment["SIMCTL_CHILD_NATIVRA_NATIVE_INPUT_TOKEN"])
+        self.assertEqual("synthetic-profile", self.launch_environment["SIMCTL_CHILD_NATIVRA_IMAGE_PROFILE_ACK"])
         self.assertTrue(result["native_xctest_input"]["verified"])
 
     def test_finite_debug_recovery_signs_before_install_and_retains_owned_lifecycle(self):
@@ -632,7 +632,7 @@ class OwnedApplicationTests(unittest.TestCase):
         bundle = None
         def launch(argv, protocol, *, timeout, environment=None):
             nonlocal bundle
-            bundle = next(x for x in argv if x.startswith("io.github.apdelrahman1911.nativecmpkit.verification.ui."))
+            bundle = next(x for x in argv if x.startswith("io.github.nativra.verification.ui."))
             protocol.feed(bundle + ": 321")
             for line in complete_lines()[:-1]: protocol.feed(line)
             protocol.transport_observation = {"started_at_utc": "2026-10-27T13:00:00+00:00",
@@ -715,11 +715,11 @@ class OwnedApplicationTests(unittest.TestCase):
         with patch.object(a.platform, "machine", return_value="x86_64"), self.assertRaises(ValueError): self.fixture_run()
         for arguments in [list(a.TEST_ARGUMENTS) + ["--ktest_filter=someCase"], ["--ktest_no_exit_code"]]:
             with self.assertRaises(ValueError): self.fixture_run(arguments=arguments)
-        with patch.dict(os.environ, {"NATIVECMPKIT_UIKIT_SIMULATOR": "booted"}), self.assertRaises(ValueError): self.fixture_run()
+        with patch.dict(os.environ, {"NATIVRA_UIKIT_SIMULATOR": "booted"}), self.assertRaises(ValueError): self.fixture_run()
         self.assertEqual([], self.commands)
 
     def test_receipt_path_binary_traversal_and_symlink_interlock_precede_install(self):
-        with patch.dict(os.environ, {"NATIVECMPKIT_UIKIT_RESULT_ROOT": "../foreign"}), self.assertRaises(ValueError): self.fixture_run()
+        with patch.dict(os.environ, {"NATIVRA_UIKIT_RESULT_ROOT": "../foreign"}), self.assertRaises(ValueError): self.fixture_run()
         with self.assertRaises(ValueError): a.run("../outside/test.kexe", list(a.TEST_ARGUMENTS))
         original = self.binary.with_suffix(".original"); self.binary.rename(original); self.binary.symlink_to(original)
         with self.assertRaises(ValueError): self.fixture_run()

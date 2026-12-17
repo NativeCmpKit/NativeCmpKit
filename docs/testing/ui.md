@@ -1,4 +1,4 @@
-# NativeCmpKit UI testing, baseline evidence and regression plan
+# Nativra UI testing, baseline evidence and regression plan
 
 **Source under audit:** `af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6`.
 See [module execution flows](../modules/ui.md), [findings](../audit/findings/UI.json),
@@ -115,17 +115,17 @@ Use the resource guard in the global testing guide. No command below publishes.
 ```sh
 # Real existing UI tests on desktop; Linux typically needs a display/Xvfb.
 xvfb-run -a ./gradlew --no-daemon --max-workers=2 \
-  -Pkotlin.compiler.execution.strategy=in-process :nativecmpkit-ui:desktopTest
+  -Pkotlin.compiler.execution.strategy=in-process :nativra-ui:desktopTest
 
 # AGP KMP Android host unit tests and compilation (not on-device UI tests).
-./gradlew :nativecmpkit-ui:testAndroidHostTest :nativecmpkit-ui:compileAndroidMain
+./gradlew :nativra-ui:testAndroidHostTest :nativra-ui:compileAndroidMain
 
 # Browser source compilation and common algorithm tests.
-./gradlew :nativecmpkit-ui:compileKotlinJs :nativecmpkit-ui:compileKotlinWasmJs \
-  :nativecmpkit-ui:jsBrowserTest :nativecmpkit-ui:wasmJsBrowserTest
+./gradlew :nativra-ui:compileKotlinJs :nativra-ui:compileKotlinWasmJs \
+  :nativra-ui:jsBrowserTest :nativra-ui:wasmJsBrowserTest
 
 # On a compatible macOS/Xcode Arm64 simulator host only.
-./gradlew :nativecmpkit-ui:iosSimulatorArm64Test
+./gradlew :nativra-ui:iosSimulatorArm64Test
 ./gradlew :sample:common:linkDebugFrameworkIosSimulatorArm64
 ```
 

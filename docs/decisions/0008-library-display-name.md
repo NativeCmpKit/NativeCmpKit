@@ -1,4 +1,4 @@
-# ADR 0008 — NativeCmpKit display identity, compatible public names
+# ADR 0008 — Nativra display identity, compatible public names
 
 - Date: 2026-10-27
 - Status: accepted owner naming decision; distribution and ABI gates remain open
@@ -6,15 +6,15 @@
 
 ## Decision
 
-The library is **NativeCmpKit**. Use that exact spelling in the Gradle root,
+The library is **Nativra**. Use that exact spelling in the Gradle root,
 publication POM display names, current entry-point documentation, workflow names,
 sample application labels and the library-only UIKit verification application's
 display name. Record the prior name additively in `docs/migration/identity.json`.
 
-Retain the existing repository `Apdelrahman1911/nativeCmpkit`, lowercase Maven
+Retain the existing repository `Apdelrahman1911/nativra`, lowercase Maven
 group/artifact IDs, `calf-*` project paths, public `com.mohamedrejeb.calf.*`
 packages, generated-resource namespaces, JNI/native/framework/executable names,
-and `nativeCmpkit.version` / `nativeCmpkit.allowPublishing` Gradle properties.
+and `nativra.version` / `nativra.allowPublishing` Gradle properties.
 The owner requested a library name, not a new GitHub repository or API rewrite.
 
 Do not rewrite imported Git objects, old migration/audit observations, copyright,

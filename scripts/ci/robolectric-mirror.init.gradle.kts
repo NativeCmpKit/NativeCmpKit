@@ -3,14 +3,14 @@
 import org.gradle.api.tasks.testing.Test
 
 gradle.settingsEvaluated {
-    if (rootProject.name == "NativeCmpKit") {
+    if (rootProject.name == "Nativra") {
         val repositories = dependencyResolutionManagement.repositories
         val mirror = settingsDir.resolve("build/ci-identity/robolectric-repo")
         check(mirror.isDirectory) { "Verified local Robolectric inputs are required" }
         repositories.exclusiveContent {
             forRepository {
                 repositories.maven {
-                    name = "NativeCmpKitVerifiedRobolectric"
+                    name = "NativraVerifiedRobolectric"
                     url = mirror.toURI()
                     metadataSources {
                         mavenPom()

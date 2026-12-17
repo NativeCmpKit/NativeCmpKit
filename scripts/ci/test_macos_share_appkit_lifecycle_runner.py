@@ -36,7 +36,7 @@ def xml(case, *, failed=False, live=0, registry=0, cleanup=True):
 
 
 def markers(cases=runner.CASES, *, passed=True, live=0, registry=0, cleanup=True):
-    return "".join(f"NATIVECMPKIT_APPKIT_CASE name={case} passed={str(passed).lower()} seconds=0.000001 "
+    return "".join(f"NATIVRA_APPKIT_CASE name={case} passed={str(passed).lower()} seconds=0.000001 "
                    f"live={live} registry={registry} cleanup={str(cleanup).lower()}\n" for case in cases).encode()
 
 
@@ -55,8 +55,8 @@ def artifact(root: Path, target: Path, *, file_type=2):
     header = struct.pack("<8I", 0xFEEDFACF, 0x0100000C, 0, file_type, 0, 0, 0, 0)
     path.write_bytes(header + b"source/mock-control-not-a-native-program")
     path.chmod(0o700)
-    value = {"reason": "compiler-artifact", "package_id": "path+" + (root / "nativecmpkit-share/native").as_uri()
-             + "#nativecmpkit-share-native@0.1.0", "target": {"name": "appkit_lifecycle", "kind": ["test"],
+    value = {"reason": "compiler-artifact", "package_id": "path+" + (root / "nativra-share/native").as_uri()
+             + "#nativra-share-native@0.1.0", "target": {"name": "appkit_lifecycle", "kind": ["test"],
              "crate_types": ["bin"], "src_path": str(root / runner.MAIN), "edition": "2021"},
              "profile": {"test": True, "opt_level": "0", "debug_assertions": True},
              "features": ["appkit-lifecycle-tests"], "fresh": False,
@@ -71,7 +71,7 @@ def cargo_stdout(value, *other):
 
 class SourceAndAdmission(unittest.TestCase):
     def test_bundle_startup_records_only_the_exact_ordered_prefix(self):
-        prefix = b"NATIVECMPKIT_APPKIT_STARTUP "
+        prefix = b"NATIVRA_APPKIT_STARTUP "
         entry = prefix + b"entry\n"
         launch = prefix + b"launch-inputs\n"
         self.assertEqual(["entry", "launch-inputs"], runner.bundle_startup_progress(entry + launch))
@@ -119,13 +119,13 @@ class SourceAndAdmission(unittest.TestCase):
         with patch.object(runner.native, "current_platform", return_value="linux-x64"), \
                 patch.object(runner, "private_capture", side_effect=AssertionError("no context process")):
             with self.assertRaisesRegex(runner.Refusal, "actual-macos-arm64-required"):
-                runner.runtime_identity(runner.ROOT, {"NATIVECMPKIT_NATIVE_UI_TESTS": "true"})
+                runner.runtime_identity(runner.ROOT, {"NATIVRA_NATIVE_UI_TESTS": "true"})
         with patch.object(runner.native, "current_platform", return_value=runner.PLATFORM), \
                 patch.object(runner.platform, "system", return_value="Darwin"), \
                 patch.object(runner, "private_capture", side_effect=AssertionError("no context process")):
             for optin in (None, "false", "TRUE", "1", True):
                 with self.subTest(optin=optin), self.assertRaisesRegex(runner.Refusal, "exact-native-gui-optin-required"):
-                    runner.runtime_identity(runner.ROOT, {"NATIVECMPKIT_NATIVE_UI_TESTS": optin})
+                    runner.runtime_identity(runner.ROOT, {"NATIVRA_NATIVE_UI_TESTS": optin})
 
     def test_ambient_injection_and_cargo_config_are_refused_without_disclosing_values(self):
         with tempfile.TemporaryDirectory() as name:
@@ -499,7 +499,7 @@ class OrchestrationControls(unittest.TestCase):
             make_reports(root)
             return execution(started=started), markers()
 
-        with patch.object(runner, "build_environment", return_value={"NATIVECMPKIT_NATIVE_UI_TESTS": "true"}), \
+        with patch.object(runner, "build_environment", return_value={"NATIVRA_NATIVE_UI_TESTS": "true"}), \
                 patch.object(runner, "git_identity", return_value={"source_revision": "d" * 40, "source_tree_dirty": False}), \
                 patch.object(runner.library, "snapshot_inputs", side_effect=lambda root: {"source-model": state["library"]}), \
                 patch.object(runner.native, "expected_source_files", side_effect=lambda root, module: {"native-model": state["native"]}), \

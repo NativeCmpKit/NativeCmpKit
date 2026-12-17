@@ -471,7 +471,7 @@ HISTORICAL_METHODS["test_ci_fixture_successor730"] += (
 def _source_snapshot(revision, root):
     if re.fullmatch(r"[0-9a-f]{40}", revision) is None:
         raise ValueError("A full historical commit is required")
-    with TemporaryDirectory(prefix="nativecmpkit-historical-controls-") as name:
+    with TemporaryDirectory(prefix="nativra-historical-controls-") as name:
         folder = Path(name)
         archive = folder / "source.tar"
         with archive.open("xb") as output:
@@ -607,19 +607,19 @@ def original_kotlin_source(revision, relative):
     """Read the original Git blob for a migrated Kotlin test or source file."""
     path = Path(relative)
     if (not re.fullmatch(r"[0-9a-f]{40}", revision) or path.is_absolute() or ".." in path.parts
-            or path.suffix != ".kt" or not path.parts[0].startswith("nativecmpkit-")):
+            or path.suffix != ".kt" or not path.parts[0].startswith("nativra-")):
         raise ValueError("Expected an exact revision and a migrated Kotlin source path")
     module, *parts = path.parts
     source_root = parts.index("kotlin") + 1
-    namespace = ["io", "github", "apdelrahman1911", "nativecmpkit"]
+    namespace = ["io", "github", "apdelrahman1911", "nativra"]
     suffix_start = source_root + len(namespace)
     if parts[source_root:suffix_start] != namespace:
-        raise ValueError("Expected a Kotlin path in the NativeCmpKit namespace")
+        raise ValueError("Expected a Kotlin path in the Nativra namespace")
     source_set = "/".join(parts[:source_root])
     suffix = "/".join(parts[suffix_start:])
     roots = subprocess.check_output(["git", "ls-tree", "-d", "-z", "--name-only", revision], cwd=ROOT)
     modules = [name for name in roots.decode("utf-8").split("\0")
-               if name.endswith("-" + module.removeprefix("nativecmpkit-"))]
+               if name.endswith("-" + module.removeprefix("nativra-"))]
     if len(modules) != 1:
         raise ValueError(f"Expected one original module for {module} at {revision}")
     source_paths = subprocess.check_output(
@@ -639,9 +639,9 @@ def migrated_kotlin_identity(source):
         raise ValueError("Expected a package declaration in the original Kotlin source")
     original_namespace = ".".join(package[1].split(".")[:3])
     original_brand = original_namespace.rsplit(".", 1)[1]
-    return (source.replace(original_namespace, "io.github.apdelrahman1911.nativecmpkit")
-            .replace(f"Experimental{original_brand.title()}UiApi", "ExperimentalNativeCmpKitUiApi")
-            .replace(f"{original_brand.upper()}_IMAGE_PROFILE", "NATIVECMPKIT_IMAGE_PROFILE"))
+    return (source.replace(original_namespace, "io.github.nativra")
+            .replace(f"Experimental{original_brand.title()}UiApi", "ExperimentalNativraUiApi")
+            .replace(f"{original_brand.upper()}_IMAGE_PROFILE", "NATIVRA_IMAGE_PROFILE"))
 
 
 def archived_source_controls(revision, methods=None, *, timeout=60, use_current_case=False):

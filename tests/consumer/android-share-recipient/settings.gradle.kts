@@ -9,4 +9,4 @@ dependencyResolutionManagement {
         create("libs") { from(files("../../../gradle/libs.versions.toml")) }
     }
 }
-rootProject.name = "nativecmpkit-owned-android-share-recipient"
+rootProject.name = "nativra-owned-android-share-recipient"

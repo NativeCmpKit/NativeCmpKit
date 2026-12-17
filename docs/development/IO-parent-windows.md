@@ -2,7 +2,7 @@
 
 **Disposition: partial. Desktop parent requests fail closed.** The picker still
 needs an owned native adapter and physical-desktop verification before
-[IO-023](https://github.com/NativeCmpKit/NativeCmpKit/issues/58) can close.
+[IO-023](https://github.com/Nativra/Nativra/issues/58) can close.
 
 ## Desktop admission and leases
 
@@ -54,7 +54,7 @@ ABI parent-word rejection and stale JNI show rejection. The JNI tests ran
 against an embedded JDK 17 JVM.
 
 ```sh
-cd nativecmpkit-file-picker/native
+cd nativra-file-picker/native
 vps-build run --profile light --memory-gib 1.5 --label task45-picker-rust \
   --max-wait 240 -- cargo test --locked --offline --jobs 1
 ```
@@ -66,7 +66,7 @@ window is showing and asserts `Unsupported`.
 
 ```sh
 vps-build run --profile normal --label task45-picker --max-wait 180 -- \
-  ./gradlew :nativecmpkit-file-picker:desktopTest \
+  ./gradlew :nativra-file-picker:desktopTest \
   --tests '*PickerParentLeaseTest' \
   --tests '*NativePickerComposeLifetimeTest.publicLauncherReportsTypedFailureForAnUnsupportedParent' \
   --tests '*DialogHandleOwnerTest' --tests '*DialogHandleCancellationTest' \
@@ -83,7 +83,7 @@ cleanly in that run.
 
 ```sh
 vps-build run --profile normal --label task45-picker --max-wait 240 -- \
-  ./gradlew :nativecmpkit-file-picker:desktopTest --max-workers=2 \
+  ./gradlew :nativra-file-picker:desktopTest --max-workers=2 \
   --no-configuration-cache --console=plain --offline
 ```
 
@@ -107,7 +107,7 @@ error.
 
 ```sh
 vps-build run --profile normal --memory-gib 2.5 --label task45-picker --max-wait 300 -- \
-  ./gradlew :nativecmpkit-file-picker:desktopTest \
+  ./gradlew :nativra-file-picker:desktopTest \
   '-Dorg.gradle.jvmargs=-Xmx1024m -XX:MaxMetaspaceSize=512m' \
   --max-workers=2 --no-configuration-cache --console=plain --offline
 ```

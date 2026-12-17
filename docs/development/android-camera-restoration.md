@@ -82,7 +82,7 @@ now compiles with held987/1064 inputs and15 important synthetic guard passes.
 **It has zero native executions; #13 remains open.** This supersedes the earlier
 zero-execution preparation observation below, not its historical receipt.
 
-Original [#13/NATIVE-019](https://github.com/Apdelrahman1911/nativeCmpkit/issues/13)
+Original [#13/NATIVE-019](https://github.com/Apdelrahman1911/nativra/issues/13)
 requires actual don't-keep-activities, rotation/process death and restored
 cancellation. **It remains open: compilation and synthetic guards are not device
 executions.** Provider #78 is separately [verified and closed](evidence/android-camera-provider-20261030/closure001/README.md).

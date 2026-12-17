@@ -34,12 +34,12 @@ IOS_LIBRARIES = (
     "permissions/notifications", "permissions/wifi",
 )
 IOS_PRIVACY_SCENARIOS = (
-    ("calendar-full", "nativecmpkit-permissions/calendar/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
-    ("calendar-write", "nativecmpkit-permissions/calendar/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
-    ("calendar-denied", "nativecmpkit-permissions/calendar/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
-    ("calendar-undetermined", "nativecmpkit-permissions/calendar/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
-    ("location-sequence", "nativecmpkit-permissions/background-location/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
-    ("batch-resume", "nativecmpkit-permissions/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
+    ("calendar-full", "nativra-permissions/calendar/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
+    ("calendar-write", "nativra-permissions/calendar/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
+    ("calendar-denied", "nativra-permissions/calendar/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
+    ("calendar-undetermined", "nativra-permissions/calendar/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
+    ("location-sequence", "nativra-permissions/background-location/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
+    ("batch-resume", "nativra-permissions/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
 )
 
 
@@ -78,13 +78,13 @@ def gradle(*arguments, env=None):
 
 
 def project_task(module, task):
-    if module.startswith("nativecmpkit-permissions/"):
-        module = module.replace("/", ":nativecmpkit-permissions-", 1)
+    if module.startswith("nativra-permissions/"):
+        module = module.replace("/", ":nativra-permissions-", 1)
     return f":{module}:{task}"
 
 
 def task(module, name):
-    return project_task(f"nativecmpkit-{module}", name)
+    return project_task(f"nativra-{module}", name)
 
 
 def test_options(selectors):
@@ -164,7 +164,7 @@ def create_ios_cookie_fixture(root, *, token, material):
 
 def bind_ios_cookie_fixture(fixture, *, app, bundle_id, simulator_id, inherited):
     """Post-sign/install hook. The normal host must verify installed bytes first."""
-    fixture.bind_native(platform="ios", binary=app / "NativeCmpkitLibraryTests", plist=app / "Info.plist",
+    fixture.bind_native(platform="ios", binary=app / "NativraLibraryTests", plist=app / "Info.plist",
                         bundle_id=bundle_id, simulator_id=simulator_id)
     environment = dict(inherited)
     for name, value in fixture.launch_environment().items():
@@ -192,7 +192,7 @@ def finish_ios_cookie_fixture(fixture, *, native_pid):
 
 
 def ios_lane(lane, udid):
-    simulator_option = f"-PnativecmpkitSimulatorDevice={udid}"
+    simulator_option = f"-PnativraSimulatorDevice={udid}"
     library_test = "iosSimulatorArm64Test"
     app_test = "iosSimulatorArm64ApplicationTest"
     if lane == "macos-ios26-libraries":
@@ -211,19 +211,19 @@ def ios_lane(lane, udid):
     if lane == "macos-ios26-focused":
         picker_app = execute(
             sys.executable, "-B", "scripts/ci/library_tests.py", "run", "--suite", "ios",
-            "--module", "nativecmpkit-file-picker", "--focus", "picker-ios-native-ownership",
+            "--module", "nativra-file-picker", "--focus", "picker-ios-native-ownership",
             "--simulator", udid, "--timeout", "1800",
             "--output", "build/ci-verification/platform-acceptance-ios-picker",
         )
         saver_failure = execute(
             sys.executable, "-B", "scripts/ci/library_tests.py", "run", "--suite", "ios",
-            "--module", "nativecmpkit-file-picker", "--focus", "picker-ios-saver-failure-presentation",
+            "--module", "nativra-file-picker", "--focus", "picker-ios-saver-failure-presentation",
             "--simulator", udid, "--timeout", "1800",
             "--output", "build/ci-verification/platform-acceptance-ios-saver-failure",
         )
         photo_cancel = execute(
             sys.executable, "-B", "scripts/ci/library_tests.py", "run", "--suite", "ios",
-            "--module", "nativecmpkit-file-picker", "--focus", "picker-ios-provider-cancellation",
+            "--module", "nativra-file-picker", "--focus", "picker-ios-provider-cancellation",
             "--simulator", udid, "--timeout", "1800",
             "--output", "build/ci-verification/platform-acceptance-ios-photo-cancel",
         )
@@ -258,12 +258,12 @@ def ios_lane(lane, udid):
             OUTPUT / "ios-cross-origin-authorization-receipt.json",
         ) if cross_origin == 0 else cross_origin
         cookie_wire = gradle(
-            simulator_option, "-PnativecmpkitCookieWireAcceptance=true", task("webview", app_test),
+            simulator_option, "-PnativraCookieWireAcceptance=true", task("webview", app_test),
             *test_options(lt.ui_application_focus_filter(lt.IOS_WEBVIEW_COOKIE_WIRE_FOCUS).split(",")),
         )
         image_darwin = execute(
             sys.executable, "-B", "scripts/ci/library_tests.py", "run", "--suite", "ios",
-            "--module", "nativecmpkit-ui", "--focus", "ios-native-image-allocation-profile-recovery",
+            "--module", "nativra-ui", "--focus", "ios-native-image-allocation-profile-recovery",
             "--simulator", udid, "--timeout", "1800",
             "--output", "build/ci-verification/platform-acceptance-ios-image-darwin",
         )
@@ -297,7 +297,7 @@ def ios_lane(lane, udid):
     webview = gradle(simulator_option, task("webview", app_test),
                      *test_options(lt.ui_application_focus_filter(lt.IOS_WEBVIEW_UIKIT_FOCUS).split(",")))
     webview_xcui = 0
-    webview_binary = "nativecmpkit-webview/build/bin/iosSimulatorArm64/applicationDebugTest/application.kexe"
+    webview_binary = "nativra-webview/build/bin/iosSimulatorArm64/applicationDebugTest/application.kexe"
     for scenario in ("edge-swipes", "inline-media"):
         webview_xcui |= execute(
             sys.executable, "-B", "scripts/ci/ios_webview_xcui_runner.py",
@@ -320,15 +320,15 @@ def ios_lane(lane, udid):
         f"-P{camera_focus.FOCUS_PROPERTY}={camera_focus.FOCUS}", *camera_focus.native_request(),
     )
     camera_extra = gradle(
-        simulator_option, "--init-script", "nativecmpkit-camera-picker/verification/camera.init.gradle",
-        "-PnativecmpkitCameraApplication=true", task("camera-picker", app_test),
+        simulator_option, "--init-script", "nativra-camera-picker/verification/camera.init.gradle",
+        "-PnativraCameraApplication=true", task("camera-picker", app_test),
     )
     return webview or webview_xcui or apps or camera or camera_extra
 
 
 def run_macos_share_leaks_stress(env):
     """Build appkit_stress_post_task65 and execute 2,000 live-picker cycles under /usr/bin/leaks."""
-    crate_dir = ROOT / "nativecmpkit-share/native"
+    crate_dir = ROOT / "nativra-share/native"
     build = subprocess.run(
         ["cargo", "test", "--locked", "--test", "appkit_stress_post_task65", "--no-run", "--message-format=json"],
         cwd=crate_dir, env=env, capture_output=True, text=True, check=False,
@@ -352,8 +352,8 @@ def run_macos_share_leaks_stress(env):
         return 1
     leaks_env = {
         **env,
-        "NATIVECMPKIT_STRESS_LIVE_PICKER": "1",
-        "NATIVECMPKIT_STRESS_LIVE_PICKER_CYCLES": "2000",
+        "NATIVRA_STRESS_LIVE_PICKER": "1",
+        "NATIVRA_STRESS_LIVE_PICKER_CYCLES": "2000",
         "MallocStackLogging": "1",
         "MallocScribble": "1",
         "MallocPreScribble": "1",
@@ -394,7 +394,7 @@ def desktop_lane(lane):
     env = os.environ.copy()
     cargo_bin = Path(env.get("CARGO_HOME") or Path.home() / ".cargo") / "bin"
     env["PATH"] = os.pathsep.join(filter(None, (str(cargo_bin), env.get("PATH"))))
-    env["NATIVECMPKIT_NATIVE_UI_TESTS"] = "true"
+    env["NATIVRA_NATIVE_UI_TESTS"] = "true"
     checker_dylib = None
     if macos:
         selectors += ["*State*", "*Content*", "*MacOsShareCoroutineLifecycleTest*", "*MacOsSelectedServiceOutcomeTest*"]
@@ -418,7 +418,7 @@ def desktop_lane(lane):
                 return status
         # The JNI cache tests invoke rustc directly, so check the Darwin linker
         # through the same entry point instead of relying on Cargo's settings.
-        with tempfile.TemporaryDirectory(prefix="nativecmpkit-rust-link-") as directory:
+        with tempfile.TemporaryDirectory(prefix="nativra-rust-link-") as directory:
             source = Path(directory) / "link_probe.rs"
             source.write_text('pub extern "C" fn probe() {}\n', encoding="utf-8")
             status = execute(*rustc, "--crate-type=cdylib", source, "-o", source.with_suffix(".dylib"), env=env)
@@ -428,13 +428,13 @@ def desktop_lane(lane):
     if macos and checker_dylib is not None:
         checker = gradle(
             "--init-script", "scripts/ci/macos-main-thread-checker.init.gradle.kts",
-            f"-PnativecmpkitMainThreadChecker={checker_dylib}",
+            f"-PnativraMainThreadChecker={checker_dylib}",
             task("file-picker", "desktopTest"),
             *test_options(["*NativeParentWindowBoundaryTest*"]),
             env=env,
         )
         checker_xml = next(
-            (ROOT / "nativecmpkit-file-picker/build/test-results/desktopTest").glob(
+            (ROOT / "nativra-file-picker/build/test-results/desktopTest").glob(
                 "*NativeParentWindowBoundaryTest*.xml"
             ),
             None,
@@ -445,11 +445,11 @@ def desktop_lane(lane):
     desktop = gradle(task("file-picker", "desktopTest"), task("share", "desktopTest"),
                      task("webview", "desktopTest"), *test_options(selectors), env=env)
     sample = gradle(":sample:common:desktopTest", env=env)
-    picker = execute("cargo", "test", "--locked", cwd=ROOT / "nativecmpkit-file-picker/native", env=env)
+    picker = execute("cargo", "test", "--locked", cwd=ROOT / "nativra-file-picker/native", env=env)
     if macos:
         share = run_macos_share_leaks_stress(env)
     else:
-        share = execute("cargo", "test", "--locked", cwd=ROOT / "nativecmpkit-share/native", env=env)
+        share = execute("cargo", "test", "--locked", cwd=ROOT / "nativra-share/native", env=env)
     return checker or desktop or sample or picker or share
 
 
@@ -470,7 +470,7 @@ def linux_wayland_lane():
     plan = {
         "suite": "desktop",
         "explicit_test_focus": "picker-linux-portal-functionality",
-        "expected": [{"module": "nativecmpkit-file-picker", "test_source_files": [portal_context.SOURCE]}],
+        "expected": [{"module": "nativra-file-picker", "test_source_files": [portal_context.SOURCE]}],
     }
     prior_gdk = os.environ.get("GDK_BACKEND")
     os.environ["GDK_BACKEND"] = "x11"
@@ -480,7 +480,7 @@ def linux_wayland_lane():
         portal.start()
         portal_env = dict(portal.environment or env)
         portal_env["PATH"] = env["PATH"]
-        portal_env["NATIVECMPKIT_NATIVE_UI_TESTS"] = "true"
+        portal_env["NATIVRA_NATIVE_UI_TESTS"] = "true"
         picker_status = gradle(
             task("file-picker", "desktopTest"),
             *test_options([
@@ -506,13 +506,13 @@ def linux_wayland_lane():
             (OUTPUT / "linux-wayland-portal-receipt.json").write_text(
                 json.dumps(portal.receipt, indent=2) + "\n", encoding="utf-8",
             )
-    picker_rust = execute("cargo", "test", "--locked", cwd=ROOT / "nativecmpkit-file-picker/native", env=env)
-    share_rust = execute("cargo", "test", "--locked", cwd=ROOT / "nativecmpkit-share/native", env=env)
+    picker_rust = execute("cargo", "test", "--locked", cwd=ROOT / "nativra-file-picker/native", env=env)
+    share_rust = execute("cargo", "test", "--locked", cwd=ROOT / "nativra-share/native", env=env)
     return webview or picker_status or picker_rust or share_rust
 
 
 def retain_android_reports(module, selection, status):
-    root = Path(f"nativecmpkit-{module}")
+    root = Path(f"nativra-{module}")
     reports = sorted((root / ANDROID_RESULTS).rglob("TEST-*.xml"))
     destination = root / "build/test-results/connectedAndroidDeviceTest" / selection
     for report in reports:
@@ -532,30 +532,30 @@ def android_lane(api):
         # These classes own their fixtures on API 34. Camera and Share's device
         # tests require the repository's signed helper APKs on API 35.
         for module, selection, classname in (
-            ("io", "api-34-kmpfile", "io.github.apdelrahman1911.nativecmpkit.io.KmpFileDeviceTest"),
-            ("io", "api-34-cloudtree", "io.github.apdelrahman1911.nativecmpkit.io.AndroidIoCloudTreeMetadataTest"),
-            ("webview", "api-34", "io.github.apdelrahman1911.nativecmpkit.ui.web.AndroidWebViewHistoryDeviceTest"),
-            ("webview", "api-34-cross-origin-auth", "io.github.apdelrahman1911.nativecmpkit.ui.web.AndroidCrossOriginAuthorizationTest"),
-            ("file-picker", "api-34-saver-activity", "io.github.apdelrahman1911.nativecmpkit.picker.FileSaverActivityDeviceTest"),
-            ("file-picker", "api-34-save-destination", "io.github.apdelrahman1911.nativecmpkit.picker.SaveDestinationDeviceTest"),
-            ("file-picker", "api-34-photo-selection-limits", "io.github.apdelrahman1911.nativecmpkit.picker.AndroidPhotoSelectionLimitDeviceTest"),
-            ("permissions/core", "api-34-request-plan", "io.github.apdelrahman1911.nativecmpkit.permissions.AndroidPermissionPlanDeviceTest"),
-            ("navigation", "api-34-nav-back", "io.github.apdelrahman1911.nativecmpkit.navigation.AndroidAdaptiveNavigationBackTest"),
-            ("share", "api-34-chooser-outcome", "io.github.apdelrahman1911.nativecmpkit.share.AndroidShareChooserOutcomeTest"),
-            ("geo", "api-34-location-ownership", "io.github.apdelrahman1911.nativecmpkit.geo.AndroidLocationOwnershipTest"),
-            ("ui", "api-34-date-transaction", "io.github.apdelrahman1911.nativecmpkit.ui.datepicker.CompactDateTransactionAcceptanceTest"),
-            ("ui", "api-34-dropdown", "io.github.apdelrahman1911.nativecmpkit.ui.dropdown.MaterialDropdownAcceptanceTest"),
+            ("io", "api-34-kmpfile", "io.github.nativra.io.KmpFileDeviceTest"),
+            ("io", "api-34-cloudtree", "io.github.nativra.io.AndroidIoCloudTreeMetadataTest"),
+            ("webview", "api-34", "io.github.nativra.ui.web.AndroidWebViewHistoryDeviceTest"),
+            ("webview", "api-34-cross-origin-auth", "io.github.nativra.ui.web.AndroidCrossOriginAuthorizationTest"),
+            ("file-picker", "api-34-saver-activity", "io.github.nativra.picker.FileSaverActivityDeviceTest"),
+            ("file-picker", "api-34-save-destination", "io.github.nativra.picker.SaveDestinationDeviceTest"),
+            ("file-picker", "api-34-photo-selection-limits", "io.github.nativra.picker.AndroidPhotoSelectionLimitDeviceTest"),
+            ("permissions/core", "api-34-request-plan", "io.github.nativra.permissions.AndroidPermissionPlanDeviceTest"),
+            ("navigation", "api-34-nav-back", "io.github.nativra.navigation.AndroidAdaptiveNavigationBackTest"),
+            ("share", "api-34-chooser-outcome", "io.github.nativra.share.AndroidShareChooserOutcomeTest"),
+            ("geo", "api-34-location-ownership", "io.github.nativra.geo.AndroidLocationOwnershipTest"),
+            ("ui", "api-34-date-transaction", "io.github.nativra.ui.datepicker.CompactDateTransactionAcceptanceTest"),
+            ("ui", "api-34-dropdown", "io.github.nativra.ui.dropdown.MaterialDropdownAcceptanceTest"),
         ):
-            result = gradle(f"-PnativecmpkitAndroidDeviceSerial={serial}",
+            result = gradle(f"-PnativraAndroidDeviceSerial={serial}",
                             f"-Pandroid.testInstrumentationRunnerArguments.class={classname}",
                             task(module, device_task))
             status |= retain_android_reports(module, selection, result)
         camera_scenario = gradle(
-            "-I", "nativecmpkit-camera-picker/verification/camera.init.gradle",
-            "-PnativecmpkitCameraScenario=true",
-            f"-PnativecmpkitAndroidDeviceSerial={serial}",
-            "-Pandroid.testInstrumentationRunnerArguments.class=io.github.apdelrahman1911.nativecmpkit.camerapicker.AndroidCameraScenarioTest",
-            f":nativecmpkit-camera-picker:{device_task}",
+            "-I", "nativra-camera-picker/verification/camera.init.gradle",
+            "-PnativraCameraScenario=true",
+            f"-PnativraAndroidDeviceSerial={serial}",
+            "-Pandroid.testInstrumentationRunnerArguments.class=io.github.nativra.camerapicker.AndroidCameraScenarioTest",
+            f":nativra-camera-picker:{device_task}",
         )
         status |= retain_android_reports("camera-picker", "api-34-scenario", camera_scenario)
         return status
@@ -581,13 +581,13 @@ def android_lane(api):
             return 1
         safe_module = module.replace("/", "-")
         result = execute(sys.executable, "-B", "scripts/ci/android_device_tests.py", "run", "--api-level", "35",
-                         "--module", f"nativecmpkit-{module}", "--focus", focus,
+                         "--module", f"nativra-{module}", "--focus", focus,
                          "--output", f"build/ci-verification/platform-acceptance-android-{safe_module}-{focus}")
         status |= retain_android_reports(module, f"api-35-{focus}", result)
     host_task, modules = CONTRACT["androidHostTest"]
     host = gradle(
         *(project_task(module, host_task) for module in modules
-          if module.startswith("nativecmpkit-permissions/")),
+          if module.startswith("nativra-permissions/")),
         ":sample:common:testAndroidHostTest",
     )
     return status or host
@@ -601,7 +601,7 @@ def build006():
     env = os.environ.copy()
     cargo_home = Path(env.get("CARGO_HOME") or Path.home() / ".cargo")
     env["PATH"] = os.pathsep.join(filter(None, (str(cargo_home / "bin"), env.get("PATH"))))
-    for native_dir in ("nativecmpkit-file-picker/native", "nativecmpkit-share/native"):
+    for native_dir in ("nativra-file-picker/native", "nativra-share/native"):
         fetched = execute("cargo", "fetch", "--locked", cwd=ROOT / native_dir, env=env)
         if fetched:
             return fetched
@@ -619,12 +619,12 @@ def build006():
     if notices:
         return notices
     staged = gradle("stageVerificationPublications", ":sample:common:linkDebugFrameworkIosSimulatorArm64",
-                    "-PnativecmpkitVerification=true", "-PnativecmpkitVerificationTargets=desktop",
-                    f"-PnativeCmpkit.version={version}")
+                    "-PnativraVerification=true", "-PnativraVerificationTargets=desktop",
+                    f"-Pnativra.version={version}")
     if staged:
         return staged
 
-    header = Path("sample/common/build/bin/iosSimulatorArm64/debugFramework/NativeCmpKit.framework/Headers/NativeCmpKit.h")
+    header = Path("sample/common/build/bin/iosSimulatorArm64/debugFramework/Nativra.framework/Headers/Nativra.h")
     shutil.copyfile(header, OUTPUT / header.name)
     sys.path.insert(0, str(ROOT / "tests/consumer"))
     from verify_artifacts import GROUP, native_filename
@@ -636,11 +636,11 @@ def build006():
                         "--output", OUTPUT / "publication-artifacts.json")
     arguments = ["--framework-header", header]
     for module in ("core", "io", "file-picker", "share"):
-        coordinate = f"nativecmpkit-{module}-desktop"
+        coordinate = f"nativra-{module}-desktop"
         jar = repo.joinpath(*GROUP.split("."), coordinate, version, f"{coordinate}-{version}.jar")
         arguments += [f"--{module}-jar", jar]
         if module in ("file-picker", "share"):
-            filename = native_filename(f"nativecmpkit-{module}", platform)
+            filename = native_filename(f"nativra-{module}", platform)
             exports = OUTPUT / f"{module}-jni-exports.txt"
             with tempfile.TemporaryDirectory() as directory, zipfile.ZipFile(jar) as archive:
                 binary = Path(directory) / filename

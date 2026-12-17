@@ -16,8 +16,8 @@ import subprocess
 import tempfile
 import time
 
-MEDIA_SOURCE = "nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/DesktopWebViewLifetimeTest.kt"
-SINK = "nativecmpkit_verification"
+MEDIA_SOURCE = "nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopWebViewLifetimeTest.kt"
+SINK = "nativra_verification"
 ALSA = b"# Owned verification process only; real PulseAudio-clocked software output.\npcm.!default { type pulse }\nctl.!default { type pulse }\n"
 
 
@@ -26,7 +26,7 @@ class OwnedAudio:
         self.root = root.resolve()
         self.output = output
         self.requested = (platform.system() == "Linux" and plan["suite"] == "desktop" and any(
-            item["module"] == "nativecmpkit-webview" and MEDIA_SOURCE in item["test_source_files"] for item in plan["expected"]))
+            item["module"] == "nativra-webview" and MEDIA_SOURCE in item["test_source_files"] for item in plan["expected"]))
         self.environment = None
         self.receipt = None
         self.process = None

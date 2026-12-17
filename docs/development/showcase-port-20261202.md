@@ -4,8 +4,8 @@ TASK-05 covers NC-P1-05, NC-P1-06, #100 and #165 on the migration baseline
 `814f2d7961ef2f520f72f445776144270c0d680e`. The Showcase implementation came
 from `a3e0254ce620387cee3cb9253905e794d0170240`, including the iOS second-page
 WebView change at `a738db298`. The sample uses
-`io.github.apdelrahman1911.nativecmpkit.sample` on Android and iOS and keeps
-the `NativeCmpKit` framework and its existing bundle identifier. The shared
+`io.github.nativra.sample` on Android and iOS and keeps
+the `Nativra` framework and its existing bundle identifier. The shared
 Xcode scheme builds the migrated target.
 
 ## Sample and evidence
@@ -23,12 +23,12 @@ Xcode scheme builds the migrated target.
   per source edge and a 512-pixel output edge. A picker selection retains up
   to 200 file handles and opens previews as lazy rows enter composition.
   The mobile and browser measurements required by the issue remain open.
-  [#100 acceptance criteria](https://github.com/NativeCmpKit/NativeCmpKit/issues/100)
+  [#100 acceptance criteria](https://github.com/Nativra/Nativra/issues/100)
 - The new progress alert uses the Material text slot and exposes indeterminate
   progress semantics. On iOS, the example explicitly presents the native
   waiting message and a Close action. The UIKit alert API uses text and button
   descriptors. Both presentations update the dismissal readout.
-  [#165 platform assessment](https://github.com/NativeCmpKit/NativeCmpKit/issues/165)
+  [#165 platform assessment](https://github.com/Nativra/Nativra/issues/165)
 - The coverage contract starts with fresh execution states for the migrated
   revision. The 521 screenshots and historical hosted verdicts remain on the
   source branch. The Python drivers accept a live session and record screenshots
@@ -57,7 +57,7 @@ document selection, and secure input. Recheck lost-response recovery and
 session liveness before opening the next surface. Preserve each run, attempt,
 job, artifact and SDK SHA. The historical findings for the XCTest fallback,
 outside tap and session lock stay with their original run.
-[Historical Showcase qualification](https://github.com/NativeCmpKit/NativeCmpKit/blob/a3e0254ce620387cee3cb9253905e794d0170240/showcase/evidence/reports/ui-test-actions-limitations.md)
+[Historical Showcase qualification](https://github.com/Nativra/Nativra/blob/a3e0254ce620387cee3cb9253905e794d0170240/showcase/evidence/reports/ui-test-actions-limitations.md)
 
 ## Coverage expansion checklist
 
@@ -101,7 +101,7 @@ commands from the repository root. The local Gradle checks use JDK 17 and Rust
 | `python3 -B showcase/automation/check_flows.py` | 0 | 31 executable and 2 blocked flow definitions, 33 mappings |
 | `python3 -B showcase/automation/check_dispatch.py --client-dir "$UITA_CLIENT"` | 0 | 4 release SHAs, 2 workflow pins, 1 checked-out v4.4.2 SDK |
 | `python3 -B showcase/audit_public_api.py` | 0 | 1,057 candidate declarations across 11 source modules |
-| `vps-build run --profile light --label nativecmpkit-task05-android-apk -- ./gradlew :sample:android:assembleDebug --max-workers=1 --no-configuration-cache` | 0 | Android compile and debug APK packaging. Zero device tests. |
+| `vps-build run --profile light --label nativra-task05-android-apk -- ./gradlew :sample:android:assembleDebug --max-workers=1 --no-configuration-cache` | 0 | Android compile and debug APK packaging. Zero device tests. |
 
 The requested desktop selector `:sample:desktop:compileKotlinDesktop` is
 absent in the migrated repository. The original Gradle invocation exited 1
@@ -109,7 +109,7 @@ at task selection. The desktop application declares a JVM target and exposes
 `:sample:desktop:compileKotlinJvm`.
 
 ```sh
-vps-build run --profile light --label nativecmpkit-task05-committed-desktop -- \
+vps-build run --profile light --label nativra-task05-committed-desktop -- \
   xvfb-run -a ./gradlew :sample:common:desktopTest :sample:desktop:compileKotlinJvm \
   --max-workers=1 --no-configuration-cache
 ```
@@ -125,7 +125,7 @@ The debug APK `sample/android/build/outputs/apk/debug/android-debug.apk` has
 SHA-256 `ba8543a26f5749f9473fdf60712ed3c194aaf264db2bc67fbe5b99a21c7473e4`.
 ZIP inspection matched the Cupertino font, MIT notice and provenance against
 their sources. The font is at
-`assets/composeResources/io.github.apdelrahman1911.nativecmpkit.nativecmpkit_cupertino_icons.generated.resources/font/sf_symbols.ttf`
+`assets/composeResources/io.github.nativra.nativra_cupertino_icons.generated.resources/font/sf_symbols.ttf`
 with SHA-256 `67c44fe9183b002e79dde7f6977e2988661c9a3e4a3c5fce968787efdbed823c`.
 The APK was built with the library project dependency and its standard resource
 packaging. Glyph rendering, published AAR consumption and live mobile and

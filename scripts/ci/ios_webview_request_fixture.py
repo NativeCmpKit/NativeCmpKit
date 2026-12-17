@@ -21,7 +21,7 @@ from urllib.parse import urlsplit
 
 FOCUS = "webview-ios-native-request-state"
 SOURCE = "scripts/ci/ios_webview_request_fixture.py"
-NATIVE_SOURCE = "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosWebViewRequestAcceptanceTest.kt"
+NATIVE_SOURCE = "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosWebViewRequestAcceptanceTest.kt"
 METHOD_KEYS = ("tls", "matrix")
 STAGE_SPECS = {
     "tls-prior": ("page", 1), "tls-one": ("tls", 1), "tls-two": ("tls", 1), "tls-recover": ("page", 2),
@@ -35,7 +35,7 @@ MAX_STAGE_CONNECTIONS = 32
 GATE_SECONDS = 12.0  # Native predicate deadline remains the unchanged10s; expiry is a fixture failure.
 JOIN_SECONDS = 3.0
 TLS_FATAL_HANDSHAKE_FAILURE = bytes.fromhex("15 03 03 00 02 02 28")
-BUNDLE = re.compile(r"io\.github\.apdelrahman1911\.nativecmpkit\.verification\.ui\.r[0-9a-f]{12}\.t[0-9a-f]{32}\Z")
+BUNDLE = re.compile(r"io\.github\.nativra\.verification\.ui\.r[0-9a-f]{12}\.t[0-9a-f]{32}\Z")
 HEX64 = re.compile(r"[0-9a-f]{64}\Z")
 
 
@@ -176,9 +176,9 @@ class RequestFixture:
         if self.http_port == self.tls_port:
             raise ValueError("Independent HTTP/TLS ports are required")
         environment = os.environ.copy()
-        requested = {"NATIVECMPKIT_WEBVIEW_REQUEST_TOKEN": self.token,
-                     "NATIVECMPKIT_WEBVIEW_REQUEST_HTTP_PORT": str(self.http_port),
-                     "NATIVECMPKIT_WEBVIEW_REQUEST_TLS_PORT": str(self.tls_port)}
+        requested = {"NATIVRA_WEBVIEW_REQUEST_TOKEN": self.token,
+                     "NATIVRA_WEBVIEW_REQUEST_HTTP_PORT": str(self.http_port),
+                     "NATIVRA_WEBVIEW_REQUEST_TLS_PORT": str(self.tls_port)}
         for name, value in requested.items():
             key = "SIMCTL_CHILD_" + name
             if environment.get(key) not in (None, value):
@@ -366,9 +366,9 @@ class RequestFixture:
                 else:
                     title = f"{stage}-{generation}"
                     body = ("<!doctype html><meta charset='utf-8'><link rel='icon' href='data:,'>" +
-                            f"<title>{title}</title><p id='nativecmpkit-request'>{title}</p>" +
-                            f"<a id='nativecmpkit-tls-two' href='https://localhost:{self.tls_port}/{self.token}/page/tls-two'>TLS</a>" +
-                            f"<a id='nativecmpkit-redirect' href='http://localhost:{self.http_port}/{self.token}/page/matrix-redirect'>redirect</a>").encode("utf-8")
+                            f"<title>{title}</title><p id='nativra-request'>{title}</p>" +
+                            f"<a id='nativra-tls-two' href='https://localhost:{self.tls_port}/{self.token}/page/tls-two'>TLS</a>" +
+                            f"<a id='nativra-redirect' href='http://localhost:{self.http_port}/{self.token}/page/matrix-redirect'>redirect</a>").encode("utf-8")
                     handler.send_response(200); key = "page"
                 handler.send_header("Content-Type", "text/html; charset=utf-8")
                 handler.send_header("Content-Length", str(len(body)))

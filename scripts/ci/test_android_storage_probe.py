@@ -163,14 +163,14 @@ class StorageOperationalGuards(unittest.TestCase):
             destination = self.root / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes((lt.ROOT / relative).read_bytes())
-        (self.root / "settings.gradle.kts").write_text('include(\n    ":nativecmpkit-permissions:core",\n)\nproject(":nativecmpkit-permissions:core").name = "nativecmpkit-permissions-core"\n')
+        (self.root / "settings.gradle.kts").write_text('include(\n    ":nativra-permissions:core",\n)\nproject(":nativra-permissions:core").name = "nativra-permissions-core"\n')
         self.source = s.source_contract(self.root)
 
     def row(self, profile="android-storage-api35-all-files"):
         return storage.row_for(profile)
 
     def status(self, row, *, operation="status", cleanup=False, write=False, manager=False):
-        return {"schema": "nativecmpkit-storage-control-v1", "operation": operation,
+        return {"schema": "nativra-storage-control-v1", "operation": operation,
             "case_nonce": "1" * 32, "request_nonce": "2" * 32, "status": "passed", "package": s.PACKAGE,
             "uid": 11000, "pid": 1234, "sdk": row.api, "target": row.target, "mode": row.flavor,
             "apk_sha256": "b" * 64, "certificate_sha256": "a" * 64, "splits_absent": True,
@@ -255,13 +255,13 @@ class StorageOperationalGuards(unittest.TestCase):
             for api in {23, 28, 29, 30, 35} - {row.api}:
                 with self.subTest(profile=row.profile, api=api), self.assertRaises(ValueError):
                     device.validate_api_selection(api, (s.MODULE,), row.profile)
-            for modules in (None, ("nativecmpkit-io",), (s.MODULE, "nativecmpkit-io")):
+            for modules in (None, ("nativra-io",), (s.MODULE, "nativra-io")):
                 with self.assertRaises(ValueError):
                     device.validate_api_selection(row.api, modules, row.profile)
         for api in (28, 29, 30):
-            with self.assertRaises(ValueError): device.validate_api_selection(api, ("nativecmpkit-io",), lt.ANDROID_IO_PROVIDER_FOCUS)
-        device.validate_api_selection(35, ("nativecmpkit-io",), lt.ANDROID_IO_PROVIDER_FOCUS)
-        device.validate_api_selection(23, ("nativecmpkit-camera-picker",), lt.ANDROID_CAMERA_PROVIDER_FOCUS)
+            with self.assertRaises(ValueError): device.validate_api_selection(api, ("nativra-io",), lt.ANDROID_IO_PROVIDER_FOCUS)
+        device.validate_api_selection(35, ("nativra-io",), lt.ANDROID_IO_PROVIDER_FOCUS)
+        device.validate_api_selection(23, ("nativra-camera-picker",), lt.ANDROID_CAMERA_PROVIDER_FOCUS)
 
     def test_all_existing_profiles_and_eleven_full_slots_are_unchanged(self):
         self.assertTrue(set(FROZEN_PROFILE_NAMES) <= matrix.PROFILES.keys())
@@ -270,7 +270,7 @@ class StorageOperationalGuards(unittest.TestCase):
         archived_prefix = (archived_identity["public_kotlin_namespace"].rsplit(".", 1)[1] + "-").encode()
         for document, pinned in ((observed, FROZEN_PROFILE_MATRIX_SHA256), (matrix.SLOTS, FROZEN_FULL_SLOTS_SHA256)):
             serialized = json.dumps(document, separators=(",", ":"), sort_keys=True).encode()
-            self.assertEqual(pinned, hashlib.sha256(serialized.replace(b"nativecmpkit-", archived_prefix)).hexdigest())
+            self.assertEqual(pinned, hashlib.sha256(serialized.replace(b"nativra-", archived_prefix)).hexdigest())
         self.assertEqual(11, len(matrix.matrix("all")["include"]))
         for row in storage.ROWS:
             selected = matrix.matrix(row.profile)["include"]
@@ -279,9 +279,9 @@ class StorageOperationalGuards(unittest.TestCase):
 
     def test_default_eight_modules_exclude_only_explicit_finite_storage_metadata(self):
         # Eight ordinary hosts remain inventory metadata, not executable default coverage.
-        inventory = ('nativecmpkit-io', 'nativecmpkit-file-picker', 'nativecmpkit-geo', 'nativecmpkit-webview', 'nativecmpkit-ui', 'nativecmpkit-navigation', 'nativecmpkit-share', 'nativecmpkit-camera-picker')
+        inventory = ('nativra-io', 'nativra-file-picker', 'nativra-geo', 'nativra-webview', 'nativra-ui', 'nativra-navigation', 'nativra-share', 'nativra-camera-picker')
         self.assertEqual(8, len(inventory))
-        self.assertEqual((*inventory, "nativecmpkit-permissions/core"), lt.MINIMUM_MODULES["android-device"])
+        self.assertEqual((*inventory, "nativra-permissions/core"), lt.MINIMUM_MODULES["android-device"])
         with self.assertRaises(ValueError) as refused:
             lt.plan(lt.ROOT, "android-device")
         self.assertIn(str(refused.exception), (
@@ -289,13 +289,13 @@ class StorageOperationalGuards(unittest.TestCase):
             'Enabled API35-only callback requires exact finite Camera selection; unrestricted Camera/all discovery refuses before host work',
         ))
         # An unrelated explicit subset cannot admit the unfiltered Camera/IO domains.
-        unrelated = ('nativecmpkit-file-picker', 'nativecmpkit-geo', 'nativecmpkit-webview', 'nativecmpkit-ui', 'nativecmpkit-navigation', 'nativecmpkit-share')
+        unrelated = ('nativra-file-picker', 'nativra-geo', 'nativra-webview', 'nativra-ui', 'nativra-navigation', 'nativra-share')
         plan = lt.plan(lt.ROOT, "android-device", minimum_modules=unrelated, only_modules=unrelated)
         self.assertEqual(list(unrelated), [item["module"] for item in plan["expected"]])
         self.assertEqual(list(unrelated), plan["explicit_module_subset"])
         self.assertFalse(plan["complete_suite_requested"])
-        self.assertEqual(["nativecmpkit-permissions/core"], plan["finite_only_device_modules_not_requested"])
-        self.assertEqual(["nativecmpkit-camera-picker", "nativecmpkit-io", "nativecmpkit-permissions/core"],
+        self.assertEqual(["nativra-permissions/core"], plan["finite_only_device_modules_not_requested"])
+        self.assertEqual(["nativra-camera-picker", "nativra-io", "nativra-permissions/core"],
                          plan["test_bearing_modules_not_requested"])
         self.assertEqual(9, len(lt.MINIMUM_MODULES["android-device"]))
         self.assertEqual([s.MODULE], plan["finite_only_device_modules_not_requested"])
@@ -306,18 +306,18 @@ class StorageOperationalGuards(unittest.TestCase):
         with self.assertRaises(ValueError): lt.validate_test_focus(forged)
 
     def test_unfocused_or_wrong_suite_core_device_requests_are_refused(self):
-        for modules in ((s.MODULE,), (s.MODULE, "nativecmpkit-io")):
+        for modules in ((s.MODULE,), (s.MODULE, "nativra-io")):
             with self.assertRaises(ValueError): lt.plan(self.root, "android-device", only_modules=modules)
         for row in storage.ROWS:
             self.assertFalse(lt.allowed_test_focus("android-host", (s.MODULE,), row.profile))
-            self.assertFalse(lt.allowed_test_focus("android-device", ("nativecmpkit-io",), row.profile))
+            self.assertFalse(lt.allowed_test_focus("android-device", ("nativra-io",), row.profile))
         with self.assertRaises(ValueError): lt.gradle_command("android-device", {"suite": "android-device",
             "expected": [{"module": s.MODULE}], "complete_suite_requested": True}, android_serial="emulator-5588")
 
     def test_focused_plan_tampering_never_widens_the_class_or_module(self):
         original = self.plan()
-        for key, value in (("test_filter", storage.CLASS), ("required_testcases", []), ("module", "nativecmpkit-io"),
-                           ("project", ":nativecmpkit-io"), ("task", ":nativecmpkit-io:connectedAndroidDeviceTest")):
+        for key, value in (("test_filter", storage.CLASS), ("required_testcases", []), ("module", "nativra-io"),
+                           ("project", ":nativra-io"), ("task", ":nativra-io:connectedAndroidDeviceTest")):
             forged = copy.deepcopy(original); forged["expected"][0][key] = value
             with self.subTest(key=key), self.assertRaises(ValueError): lt.validate_test_focus(forged)
         for key, value in (("verification_api_level", 30), ("target_sdk", 28), ("flavor", "modern"),
@@ -450,11 +450,11 @@ class StorageOperationalGuards(unittest.TestCase):
         with self.assertRaises(ValueError): lt.gradle_command("android-device", plan, android_serial="emulator-5588")
         assemble = lt.gradle_command("android-device", plan, android_serial="emulator-5588", for_assembly=True)
         self.assertEqual(1, assemble.count(lt.ANDROID_STORAGE_PROJECT + ":assembleAndroidDeviceTest"))
-        self.assertFalse(any("nativecmpkitStorage" in arg or "nativecmpkitOwnedStorageProbe" in arg for arg in assemble))
+        self.assertFalse(any("nativraStorage" in arg or "nativraOwnedStorageProbe" in arg for arg in assemble))
         command = lt.gradle_command("android-device", plan, android_serial="emulator-5588", android_storage_probe_receipt=receipt)
-        self.assertIn("-Pandroid.testInstrumentationRunnerArguments.nativecmpkitOwnedStorageProbe=true", command)
-        self.assertIn("-Pandroid.testInstrumentationRunnerArguments.nativecmpkitStorageReporterApkSha256=" + "c" * 64, command)
-        unrelated = lt.plan(lt.ROOT, "android-device", only_modules=("nativecmpkit-io",), focus=lt.ANDROID_IO_OVERSIZE_FOCUS)
+        self.assertIn("-Pandroid.testInstrumentationRunnerArguments.nativraOwnedStorageProbe=true", command)
+        self.assertIn("-Pandroid.testInstrumentationRunnerArguments.nativraStorageReporterApkSha256=" + "c" * 64, command)
+        unrelated = lt.plan(lt.ROOT, "android-device", only_modules=("nativra-io",), focus=lt.ANDROID_IO_OVERSIZE_FOCUS)
         with self.assertRaises(ValueError): lt.gradle_command("android-device", unrelated, android_serial="emulator-5588", android_storage_probe_receipt=receipt)
 
     def test_atomic_native_status_refuses_replay_foreign_grants_and_missing_release(self):
@@ -643,7 +643,7 @@ class StorageOperationalGuards(unittest.TestCase):
             assemble = execute.call_args_list[-1].args[1]
             self.assertIn(lt.ANDROID_STORAGE_PROJECT + ":assembleAndroidDeviceTest", assemble)
             self.assertNotIn(lt.ANDROID_STORAGE_PROJECT + ":connectedAndroidDeviceTest", assemble)
-            self.assertFalse(any("nativecmpkitOwnedStorageProbe=" in arg for arg in assemble))
+            self.assertFalse(any("nativraOwnedStorageProbe=" in arg for arg in assemble))
 
     def test_injected_failed_helper_identity_prevents_reporter_compile_and_native_dispatch(self):
         for profile, options in (("android-storage-api28", {"prepare_failure": True}), ("android-storage-api35-all-files", {"invalid_helper": True})):

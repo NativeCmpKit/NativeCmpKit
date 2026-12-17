@@ -146,8 +146,8 @@ class WorkflowSourceTests(unittest.TestCase):
             self.assertIn('steps.cache-inputs.outputs.digest', key)
             self.assertIn('steps.runtime.outputs.fingerprint', key)
             self.assertIn('-v2-', key)
-        library_key, = [key for key in configured if key.startswith("nativecmpkit-deps-v2-")]
-        sample_key, = [key for key in configured if key.startswith("nativecmpkit-sample-deps-v2-")]
+        library_key, = [key for key in configured if key.startswith("nativra-deps-v2-")]
+        sample_key, = [key for key in configured if key.startswith("nativra-sample-deps-v2-")]
         library_job = source.split("\n  library-tests:\n", 1)[1].split("\n  webview-consumer:\n", 1)[0]
         self.assertIn("id: dependency-cache\n        uses: actions/cache/restore@", library_job)
         saved = library_job.split("- name: Save checked registry dependencies even when library tests fail", 1)[1].split("- name:", 1)[0]

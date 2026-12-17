@@ -18,9 +18,9 @@ import workflow_matrix as matrix
 
 FOCUS = "webview-browser-offline-destination"
 PROFILE = "webview-offline-destination"
-SOURCE = "nativecmpkit-webview/src/webTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/BrowserWebViewOfflineDestinationAcceptanceTest.kt"
-FIXTURE = "nativecmpkit-webview/karma.config.d/nativecmpkit-offline-fixture.js"
-CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.web.BrowserWebViewOfflineDestinationAcceptanceTest"
+SOURCE = "nativra-webview/src/webTest/kotlin/io/github/nativra/ui/web/BrowserWebViewOfflineDestinationAcceptanceTest.kt"
+FIXTURE = "nativra-webview/karma.config.d/nativra-offline-fixture.js"
+CLASS = "io.github.nativra.ui.web.BrowserWebViewOfflineDestinationAcceptanceTest"
 METHOD = "previouslyReachableOwnedDestinationBecomesOfflineWithoutStoppingKarmaOrRetainingRequestState"
 
 # Pure in-memory Node VM model. require(node:http/net) is intercepted: NO listener, socket, network or browser is used.
@@ -97,14 +97,14 @@ vm.runInNewContext(fs.readFileSync(process.argv[1], 'utf8'), {
     throw new Error('Forbidden real module/network in a synthetic source guard');
   }
 }, { timeout: 1000 });
-const factory = config.plugins.at(-1)['middleware:nativecmpkit-offline-fixture'];
+const factory = config.plugins.at(-1)['middleware:nativra-offline-fixture'];
 assert.equal(factory[0], 'factory'); assert.deepEqual(Array.from(factory[1].$inject), ['emitter']);
 const middleware = factory[1](emitter);
 const token = 'syntheticowned';
 const send = async (action, port, owner = token) => {
   const response = new Response();
   middleware({ method: 'GET', socket: { localPort: controlPort },
-    url: '/nativecmpkit-offline-fixture/' + action + '?token=' + owner + (port ? '&port=' + port : '') }, response,
+    url: '/nativra-offline-fixture/' + action + '?token=' + owner + (port ? '&port=' + port : '') }, response,
     () => { throw new Error('Owned control route unexpectedly delegated'); });
   await tick();
   if (!response.writableEnded) { fire(1000); await tick(); }
@@ -140,7 +140,7 @@ async function main() {
     const socket = new Socket(), page = new Response(socket);
     servers[0].emit('connection', socket);
     servers[0].handler({ method: 'GET', headers: { host: '127.0.0.1:' + port },
-      url: '/nativecmpkit-offline-destination/' + token + '/page' }, page);
+      url: '/nativra-offline-destination/' + token + '/page' }, page);
     await tick(); assert.equal(page.status, 200); assert.ok(page.body.includes('online|' + token + '|' + port));
     const online = await send('receipt', port); assert.equal(online.status, 200);
     assert.ok(online.message.includes('|1|1|0|0|1|0|0|not-requested|'));
@@ -174,8 +174,8 @@ main().catch(error => { process.stderr.write(error.message + '\n'); process.exit
 class BrowserOfflineDestinationFocusTests(unittest.TestCase):
     def source_root(self, directory):
         root = Path(directory)
-        (root / "settings.gradle.kts").write_text('include(\n    ":nativecmpkit-webview",\n)\n')
-        build = root / "nativecmpkit-webview/build.gradle.kts"
+        (root / "settings.gradle.kts").write_text('include(\n    ":nativra-webview",\n)\n')
+        build = root / "nativra-webview/build.gradle.kts"
         build.parent.mkdir()
         build.write_text("// Explicitly synthetic discovery root; never built\n")
         for relative in (SOURCE, FIXTURE):
@@ -185,7 +185,7 @@ class BrowserOfflineDestinationFocusTests(unittest.TestCase):
         return root
 
     def plan(self, root, suite="js"):
-        return lt.plan(root, suite, only_modules=("nativecmpkit-webview",), focus=FOCUS)
+        return lt.plan(root, suite, only_modules=("nativra-webview",), focus=FOCUS)
 
     def cases(self, suite="js"):
         target = "js" if suite == "js" else "wasmJs"
@@ -213,7 +213,7 @@ class BrowserOfflineDestinationFocusTests(unittest.TestCase):
     def test_new_source_bound_single_method_selects_only_js_and_wasm_not_accepted_requests(self):
         rows = matrix.matrix(PROFILE)["include"]
         self.assertEqual(["browser-js", "browser-wasm"], [row["slot"] for row in rows])
-        self.assertTrue(all(row["test-modules"] == "nativecmpkit-webview" and row["test-focus"] == FOCUS for row in rows))
+        self.assertTrue(all(row["test-modules"] == "nativra-webview" and row["test-focus"] == FOCUS for row in rows))
         self.assertEqual(11, len(matrix.matrix("all")["include"]))
         old = matrix.matrix("webview-request-state")["include"]
         self.assertTrue(all(row["test-focus"] == "webview-browser-request-state" for row in old))
@@ -238,10 +238,10 @@ class BrowserOfflineDestinationFocusTests(unittest.TestCase):
             for suite in ("ios", "desktop", "android-host", "android-device"):
                 with self.assertRaises(ValueError): self.plan(root, suite)
             for suite in ("js", "wasm"):
-                for modules in (None, ("nativecmpkit-ui",), ("nativecmpkit-webview", "nativecmpkit-ui")):
+                for modules in (None, ("nativra-ui",), ("nativra-webview", "nativra-ui")):
                     with self.assertRaises(ValueError): lt.plan(root, suite, only_modules=modules, focus=FOCUS)
                 for key, value in (("test_filter", CLASS), ("required_testcases", []), ("test_source_files", []),
-                                   ("test_source_sha256", {}), ("browser_http_fixture", "foreign.js"), ("task", ":nativecmpkit-webview:publish")):
+                                   ("test_source_sha256", {}), ("browser_http_fixture", "foreign.js"), ("task", ":nativra-webview:publish")):
                     plan = self.plan(root, suite); plan["expected"][0][key] = value
                     with self.assertRaises(ValueError): lt.validate_test_focus(plan)
                 plan = self.plan(root, suite); plan["complete_suite_requested"] = True

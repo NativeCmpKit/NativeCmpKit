@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read-only Calf open-issue reconciliation; never performs GitHub mutations.
 
-Capture fresh public evidence, reconcile with existing nativeCmpkit tickets, and
+Capture fresh public evidence, reconcile with existing nativra tickets, and
 produce a deduplicated mutation handoff for the lead. Frozen migration metadata
 is only read. Production source, issue-map, and existing issue bodies are not
 modified. The archive-commit placeholder must be bound after committing the
@@ -25,10 +25,10 @@ from archive_upstream import Archive, BASELINE, dump, read, sha256, utc_now  # n
 from sync_github_issues import managed_key, source_links  # noqa: E402
 
 SOURCE = "MohamedRejeb/Calf"
-DESTINATION = "NativeCmpKit/NativeCmpKit"
+DESTINATION = "Nativra/Nativra"
 SOURCE_ID = 674932206
 ARCHIVE_COMMIT_TOKEN = "__UPSTREAM_SYNC_ARCHIVE_COMMIT__"
-MARKER = re.compile(r"^<!-- nativecmpkit-upstream-sync:674932206:(\d+) -->$")
+MARKER = re.compile(r"^<!-- nativra-upstream-sync:674932206:(\d+) -->$")
 FINGERPRINT = re.compile(r"^<!-- source-fingerprint:([0-9a-f]{64}) -->$", re.MULTILINE)
 
 
@@ -116,7 +116,7 @@ def capture(snapshot):
     query = """query{source:repository(owner:\"MohamedRejeb\",name:\"Calf\"){
       id nameWithOwner issues(states:OPEN){totalCount} pullRequests(states:OPEN){totalCount}
       defaultBranchRef{name target{oid}}}
-      destination:repository(owner:\"Apdelrahman1911\",name:\"nativeCmpkit\"){
+      destination:repository(owner:\"Apdelrahman1911\",name:\"nativra\"){
       id nameWithOwner issues{totalCount} openIssues:issues(states:OPEN){totalCount}
       pullRequests{totalCount} defaultBranchRef{name target{oid}}}rateLimit{remaining resetAt}}"""
     counts, meta = archive.request("graphql/current-counts.json", "graphql", query=query)
@@ -183,7 +183,7 @@ def quoted_markdown(body):
 def comment_body(issue, comments, history, decision, destination, related, snapshot, fingerprint, archive_commit):
     number = issue["number"]
     source_url = issue["html_url"]
-    marker = f"<!-- nativecmpkit-upstream-sync:{SOURCE_ID}:{number} -->"
+    marker = f"<!-- nativra-upstream-sync:{SOURCE_ID}:{number} -->"
     archive_path = str(snapshot.relative_to(ROOT))
     base_url = f"https://github.com/{DESTINATION}/blob/{archive_commit}/{archive_path}"
     labels = issue.get("labels", [])
@@ -191,7 +191,7 @@ def comment_body(issue, comments, history, decision, destination, related, snaps
     status = decision["disposition"]
     interpretation = {
         "already_implemented": "Source-addressed historical request; not a new confirmed bug, and not evidence of a device/runtime pass.",
-        "covered_by_finding": "Still relevant; tracked by the existing nativeCmpkit finding rather than a duplicate issue.",
+        "covered_by_finding": "Still relevant; tracked by the existing nativra finding rather than a duplicate issue.",
         "needs_reproduction": "Still relevant as an unverified reproduction target; the original report does not establish a current root cause.",
         "separate_improvement": "Still relevant improvement/remaining scope; partial existing support is identified below.",
     }.get(status, "Requires explicit maintainer triage; no automatic issue state change.")
@@ -201,7 +201,7 @@ def comment_body(issue, comments, history, decision, destination, related, snaps
              "This comment preserves attributed public upstream material. It does not impersonate the original author, replace this issue's technical body, or transplant GitHub authorship/timestamps.", "",
              "### Reconciled disposition", interpretation, "", decision["rationale"], "", f"**Next step:** {decision['recommended_next_step']}", "",
              f"Primary tracking: #{destination['number']}. Related existing tickets: " + (", ".join(f"#{item['number']}" for item in related) or "none additional") + ".",
-             "**Lifecycle:** keep the existing nativeCmpkit issue state and unrelated labels/content unchanged. Do not close a broader remaining bug because an old upstream symptom is source-addressed.", "",
+             "**Lifecycle:** keep the existing nativra issue state and unrelated labels/content unchanged. Do not close a broader remaining bug because an old upstream symptom is source-addressed.", "",
              "### Current-source assessment locations", source_links(decision.get("locations", [])), "",
              "### Original issue description (verbatim Markdown)", quoted_markdown(issue.get("body")), "",
              f"### Original public discussion ({len(comments)} comments)"]
@@ -313,7 +313,7 @@ def reconcile(snapshot, report, archive_commit):
             operations.append({
                 "operation": "create_issue_comment", "repository": DESTINATION, "issue_number": primary["number"],
                 "source_number": number, "source_node_id": issue["node_id"],
-                "dedupe_marker": f"<!-- nativecmpkit-upstream-sync:{SOURCE_ID}:{number} -->",
+                "dedupe_marker": f"<!-- nativra-upstream-sync:{SOURCE_ID}:{number} -->",
                 "source_fingerprint": fingerprint, "body": text, "body_sha256": hashlib.sha256(text.encode()).hexdigest(),
                 "source_disposition": decision["disposition"], "expected_issue_id": destination["id"],
                 "expected_issue_state": destination["state"], "expected_issue_body_sha256": hashlib.sha256((destination.get("body") or "").encode()).hexdigest(),
@@ -392,7 +392,7 @@ def reconcile(snapshot, report, archive_commit):
              f"**{receipt['source_open_issue_count']} actual open issues; {receipt['source_open_pr_count']} open PR separately excluded.**",
              f"**{len(operations)} proposed context comments, zero new issues, zero state/body/label replacements.**",
              "", "This is verified read-only reconciliation, not a claim that the lead has posted the drafts. Each draft retains full original description, labels, public discussion and attributed history links.", "",
-             "| Calf | Primary nativeCmpkit | Disposition | Required action |", "|---|---|---|---|"]
+             "| Calf | Primary nativra | Disposition | Required action |", "|---|---|---|---|"]
     for entry in entries:
         target = entry.get("primary_destination", {})
         lines.append(f"| [#{entry['source_number']}]({entry['source_url']}) {entry['title'].replace('|', '/')} | #{target.get('number', 'unmapped')} | {entry.get('disposition', 'needs assessment')} | {entry['action'] if 'action' in entry else entry['status']} |")
@@ -417,7 +417,7 @@ def reconcile(snapshot, report, archive_commit):
               "- The 2026-10-24 baseline disposition file was reused only with fresh state/discussion capture and current committed source-byte checks; no production fixes were applied during this task."]
     if receipt["local_head_before_capture"] == "e0724790ed827020970d538928cc25bdc9ea0baa":
         lines += ["", "### This observation's non-content differences", "",
-                  "All 16 original descriptions/labels/authors and 14 comments are unchanged. The 17 new timeline items are automatic cross-references from the existing nativeCmpkit tickets, not original-author text edits. Of 23 assessed files, only settings.gradle.kts differs (the existing migration comment and root project rename); the other 22 files are byte-identical to baseline."]
+                  "All 16 original descriptions/labels/authors and 14 comments are unchanged. The 17 new timeline items are automatic cross-references from the existing nativra tickets, not original-author text edits. Of 23 assessed files, only settings.gradle.kts differs (the existing migration comment and root project rename); the other 22 files are byte-identical to baseline."]
     (report / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return result
 

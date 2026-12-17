@@ -45,8 +45,8 @@ class CrossOriginAuthorizationTest(unittest.TestCase):
 
 
 class SwiftFrameworkApiTest(unittest.TestCase):
-    HEADER = '@interface NativeCmpKitFile : NSObject\n- (NSString * _Nonnull)name __attribute__((swift_name("name()")));\n@end\n'
-    SYMBOLS = '_OBJC_CLASS_$_NativeCmpKitFile\n_NativeCmpKit_init\n'
+    HEADER = '@interface NativraFile : NSObject\n- (NSString * _Nonnull)name __attribute__((swift_name("name()")));\n@end\n'
+    SYMBOLS = '_OBJC_CLASS_$_NativraFile\n_Nativra_init\n'
 
     def test_unchanged_api_passes(self):
         self.assertTrue(compare(self.HEADER, self.HEADER, self.SYMBOLS, self.SYMBOLS)["compatible"])
@@ -56,7 +56,7 @@ class SwiftFrameworkApiTest(unittest.TestCase):
             self.assertFalse(compare(self.HEADER, self.HEADER.replace(before, after), self.SYMBOLS, self.SYMBOLS)["compatible"])
 
     def test_missing_export_fails_and_added_export_is_reported(self):
-        self.assertFalse(compare(self.HEADER, self.HEADER, self.SYMBOLS, '_NativeCmpKit_init\n')["compatible"])
+        self.assertFalse(compare(self.HEADER, self.HEADER, self.SYMBOLS, '_Nativra_init\n')["compatible"])
         result = compare(self.HEADER, self.HEADER, self.SYMBOLS, self.SYMBOLS + '_extra\n')
         self.assertTrue(result["compatible"])
         self.assertEqual(["_extra"], result["added_symbols"])
@@ -91,7 +91,7 @@ class AndroidMinSdkTest(unittest.TestCase):
             scratch = root / 'isolated'
             def assemble(command, **kwargs):
                 self.assertIn('assembleDebug', command)
-                apk = scratch / 'build/outputs/apk/debug/nativecmpkit-min-sdk23-consumer-debug.apk'
+                apk = scratch / 'build/outputs/apk/debug/nativra-min-sdk23-consumer-debug.apk'
                 apk.parent.mkdir(parents=True); apk.write_bytes(b'test-only-apk')
             with patch('run_android_min_sdk23.subprocess.run', side_effect=assemble), patch(
                     'run_android_min_sdk23.subprocess.check_output', return_value="sdkVersion:'23'\n") as inspect:
@@ -107,7 +107,7 @@ class AndroidMinSdkTest(unittest.TestCase):
         source = Path(__file__).with_name('android-min-sdk23')
         build_source = (source / 'build.gradle.kts').read_text()
         settings = (source / 'settings.gradle.kts').read_text()
-        modules = re.findall(r'"(nativecmpkit-[a-z-]+)"', build_source.split('val candidateModules = listOf(')[1].split(')')[0])
+        modules = re.findall(r'"(nativra-[a-z-]+)"', build_source.split('val candidateModules = listOf(')[1].split(')')[0])
         manifest = json.loads((source.parents[2] / 'docs/migration/current-identity.json').read_text())
         self.assertEqual(23, len(modules))
         self.assertCountEqual([row['new_artifact'] for row in manifest['modules']], modules)

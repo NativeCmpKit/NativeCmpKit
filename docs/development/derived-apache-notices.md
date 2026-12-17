@@ -52,7 +52,7 @@ obligation or future distribution has been certified.
 staged hashes, native/full accompanying license materials and module-qualified
 archive notices. UI is one of the 21 declared publication roots. Navigation does
 not apply publication and is absent from that identity allowlist; the default
-inspector rejects `--module nativecmpkit-navigation`. Its adapted-source map is a
+inspector rejects `--module nativra-navigation`. Its adapted-source map is a
 future archive policy exercised only by authored ZIP fixtures with a synthetic
 identity scoped to verifier construction. It creates no NAV producer or accepted
 binary distribution. The following rules apply to actual UI candidates and the
@@ -63,7 +63,7 @@ modeled future NAV archive policy:
 | Source JAR for each selected UI coordinate; modeled future NAV source JAR | Required even if metadata omits the sources variant; module-qualified exact `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` and complete `licenses/` bytes; exact applicable adapted Kotlin source/header bytes. |
 | Metadata/desktop JAR and Android AAR | Existing module-qualified complete embedded notice bytes, not another module's equal-looking prefix. |
 | JS/Wasm/iOS KLIB | Do **not** rewrite compiled payload to insert legal text. iOS publishes the direct compiler KLIB; JS/Wasm assemble compiler payload with existing resource/notice wrappers. The verifier requires the exact same-coordinate companion `-notices.zip` and byte-compares all complete canonical notice materials. |
-| Companion notice ZIP | Canonical `META-INF/nativecmpkit/` layout, full texts and source-history/provenance JSON, including distinct original copyrights. |
+| Companion notice ZIP | Canonical `META-INF/nativra/` layout, full texts and source-history/provenance JSON, including distinct original copyrights. |
 
 The explicit adapted-source map contains four common NAV files, the common UI
 slider and five iOS UI component/utilities. Metadata source archives include all
@@ -105,8 +105,8 @@ file-repository interlocks. Stage **only UI**, never the root
 no owning publication task: its current acceptance is local source retention,
 and its future binary archive policy remains synthetic/unobserved. Discover
 actual UI publication task names first; retain every intended artifact family
-and target. Use `-PnativecmpkitVerification=true` and an exact non-SNAPSHOT local
-candidate version (for example `-PnativeCmpkit.version=0.1.0-preview.1`) because the
+and target. Use `-PnativraVerification=true` and an exact non-SNAPSHOT local
+candidate version (for example `-Pnativra.version=0.1.0-preview.1`) because the
 existing inspector deliberately rejects timestamped snapshot repositories. A
 local candidate filename is **not** a released or published Preview artifact.
 
@@ -116,7 +116,7 @@ After serial local staging, inspect every produced UI target family:
 python3 tests/consumer/verify_artifacts.py \
   --source-root . --repository build/verification-repo \
   --version 0.1.0-preview.1 \
-  --module nativecmpkit-ui \
+  --module nativra-ui \
   --output build/ci-verification/derived-apache-notices/all-ui-review.json
 ```
 

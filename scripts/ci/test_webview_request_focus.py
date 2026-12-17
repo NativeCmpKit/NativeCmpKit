@@ -18,10 +18,10 @@ import workflow_matrix as matrix
 
 FOCUS = "webview-browser-request-state"
 PROFILE = "webview-request-state"
-CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.web.BrowserWebViewRequestAcceptanceTest"
-SOURCE = "nativecmpkit-webview/src/webTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/BrowserWebViewRequestAcceptanceTest.kt"
-FIXTURE = "nativecmpkit-webview/karma.config.d/nativecmpkit-request-fixture.js"
-PRODUCTION = "nativecmpkit-webview/src/webMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.web.kt"
+CLASS = "io.github.nativra.ui.web.BrowserWebViewRequestAcceptanceTest"
+SOURCE = "nativra-webview/src/webTest/kotlin/io/github/nativra/ui/web/BrowserWebViewRequestAcceptanceTest.kt"
+FIXTURE = "nativra-webview/karma.config.d/nativra-request-fixture.js"
+PRODUCTION = "nativra-webview/src/webMain/kotlin/io.github.nativra/ui/web/WebView.web.kt"
 METHODS = (
     "rejectedOptionsRetryAndNativeReloadResetErrorsAndRequestedMetadata",
     "realRedirectReloadAndOwnedNativeStopHaveDistinctRequestAndTerminalMetadata",
@@ -48,7 +48,7 @@ async function main() {
   vm.runInNewContext(fs.readFileSync(process.argv[1], 'utf8'), {
     config, URL, Map, Promise, setTimeout: later, clearTimeout: cancel
   }, { timeout: 1000 });
-  const factory = config.plugins.at(-1)['middleware:nativecmpkit-request-fixture'];
+  const factory = config.plugins.at(-1)['middleware:nativra-request-fixture'];
   assert.equal(factory[0], 'factory');
   const middleware = factory[1]();
   const sockets = new Set();
@@ -72,7 +72,7 @@ async function main() {
   const start = (action, token, stage, handle, reject) => {
     clientRequests++;
     const request = http.get({ hostname: '127.0.0.1', port, agent: false,
-      path: '/nativecmpkit-request-fixture/' + action + '?token=' + token + '&stage=' + stage }, handle);
+      path: '/nativra-request-fixture/' + action + '?token=' + token + '&stage=' + stage }, handle);
     requests.add(request);
     closedResources.push(new Promise(resolve => request.once('close', () => {
       requests.delete(request); resolve();
@@ -176,12 +176,12 @@ main().catch(error => { process.stderr.write(error.message + '\n'); process.exit
 
 class WebViewRequestFocusTests(unittest.TestCase):
     def plan(self, suite="js", root=lt.ROOT):
-        return lt.plan(root, suite, only_modules=("nativecmpkit-webview",), focus=FOCUS)
+        return lt.plan(root, suite, only_modules=("nativra-webview",), focus=FOCUS)
 
     def source_root(self, directory):
         root = Path(directory).resolve()
-        (root / "settings.gradle.kts").write_text('include(\n    ":nativecmpkit-webview",\n)\n')
-        build = root / "nativecmpkit-webview/build.gradle.kts"
+        (root / "settings.gradle.kts").write_text('include(\n    ":nativra-webview",\n)\n')
+        build = root / "nativra-webview/build.gradle.kts"
         build.parent.mkdir()
         build.write_text("// Explicitly synthetic discovery root; never built\n")
         for relative in (SOURCE, FIXTURE):
@@ -221,12 +221,12 @@ class WebViewRequestFocusTests(unittest.TestCase):
     def test_exact_three_method_browser_plan_preserves_all_slots_and_existing_profiles(self):
         rows = matrix.matrix(PROFILE)["include"]
         self.assertEqual(["browser-js", "browser-wasm"], [row["slot"] for row in rows])
-        self.assertTrue(all(row["test-modules"] == "nativecmpkit-webview" and row["test-focus"] == FOCUS for row in rows))
+        self.assertTrue(all(row["test-modules"] == "nativra-webview" and row["test-focus"] == FOCUS for row in rows))
         self.assertEqual(11, len(matrix.matrix("all")["include"]))
         # Eight ordinary hosts remain inventory metadata, not executable default coverage.
-        inventory = ('nativecmpkit-io', 'nativecmpkit-file-picker', 'nativecmpkit-geo', 'nativecmpkit-webview', 'nativecmpkit-ui', 'nativecmpkit-navigation', 'nativecmpkit-share', 'nativecmpkit-camera-picker')
+        inventory = ('nativra-io', 'nativra-file-picker', 'nativra-geo', 'nativra-webview', 'nativra-ui', 'nativra-navigation', 'nativra-share', 'nativra-camera-picker')
         self.assertEqual(8, len(inventory))
-        self.assertEqual((*inventory, "nativecmpkit-permissions/core"), lt.MINIMUM_MODULES["android-device"])
+        self.assertEqual((*inventory, "nativra-permissions/core"), lt.MINIMUM_MODULES["android-device"])
         with self.assertRaises(ValueError) as refused:
             lt.plan(lt.ROOT, "android-device")
         self.assertIn(str(refused.exception), (
@@ -234,13 +234,13 @@ class WebViewRequestFocusTests(unittest.TestCase):
             'Enabled API35-only callback requires exact finite Camera selection; unrestricted Camera/all discovery refuses before host work',
         ))
         # An unrelated explicit subset cannot admit the unfiltered Camera/IO domains.
-        unrelated = ('nativecmpkit-file-picker', 'nativecmpkit-geo', 'nativecmpkit-webview', 'nativecmpkit-ui', 'nativecmpkit-navigation', 'nativecmpkit-share')
+        unrelated = ('nativra-file-picker', 'nativra-geo', 'nativra-webview', 'nativra-ui', 'nativra-navigation', 'nativra-share')
         plan = lt.plan(lt.ROOT, "android-device", minimum_modules=unrelated, only_modules=unrelated)
         self.assertEqual(list(unrelated), [item["module"] for item in plan["expected"]])
         self.assertEqual(list(unrelated), plan["explicit_module_subset"])
         self.assertFalse(plan["complete_suite_requested"])
-        self.assertEqual(["nativecmpkit-permissions/core"], plan["finite_only_device_modules_not_requested"])
-        self.assertEqual(["nativecmpkit-camera-picker", "nativecmpkit-io", "nativecmpkit-permissions/core"],
+        self.assertEqual(["nativra-permissions/core"], plan["finite_only_device_modules_not_requested"])
+        self.assertEqual(["nativra-camera-picker", "nativra-io", "nativra-permissions/core"],
                          plan["test_bearing_modules_not_requested"])
         for suite in ("js", "wasm"):
             plan = self.plan(suite)
@@ -260,11 +260,11 @@ class WebViewRequestFocusTests(unittest.TestCase):
     def test_readonly_cli_and_validation_reject_wrong_suite_module_filter_fixture_and_full_claim(self):
         for suite in ("js", "wasm"):
             command = [sys.executable, "-B", str(lt.ROOT / "scripts/ci/library_tests.py"), "plan",
-                       "--suite", suite, "--module", "nativecmpkit-webview", "--focus", FOCUS]
+                       "--suite", suite, "--module", "nativra-webview", "--focus", FOCUS]
             result = subprocess.run(command, cwd=lt.ROOT, capture_output=True, text=True, timeout=30)
             self.assertEqual(0, result.returncode, result.stderr)
             self.assertEqual(self.plan(suite), json.loads(result.stdout))
-            for key, value in (("module", "nativecmpkit-ui"), ("task", ":nativecmpkit-webview:publish"), ("test_filter", "*"),
+            for key, value in (("module", "nativra-ui"), ("task", ":nativra-webview:publish"), ("test_filter", "*"),
                                ("required_testcases", []), ("test_source_files", []), ("browser_http_fixture", "foreign.js")):
                 plan = self.plan(suite)
                 plan["expected"][0][key] = value
@@ -274,9 +274,9 @@ class WebViewRequestFocusTests(unittest.TestCase):
             plan["complete_suite_requested"] = True
             with self.assertRaises(ValueError):
                 lt.validate_test_focus(plan)
-        for suite, modules in (("ios", ("nativecmpkit-webview",)), ("desktop", ("nativecmpkit-webview",)),
-                               ("android-host", ("nativecmpkit-webview",)), ("js", None), ("wasm", ("nativecmpkit-io",)),
-                               ("js", ("nativecmpkit-webview", "nativecmpkit-ui"))):
+        for suite, modules in (("ios", ("nativra-webview",)), ("desktop", ("nativra-webview",)),
+                               ("android-host", ("nativra-webview",)), ("js", None), ("wasm", ("nativra-io",)),
+                               ("js", ("nativra-webview", "nativra-ui"))):
             with self.assertRaises(ValueError):
                 lt.plan(lt.ROOT, suite, only_modules=modules, focus=FOCUS)
 

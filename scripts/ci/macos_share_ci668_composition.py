@@ -92,11 +92,11 @@ ANDROID_TRANSITION_ENDPOINT = {'sha256': 'ebb781e0e1c62f34f774d6dae737b822509810
 ANDROID_AUTHOR_RECIPE_SHA256 = 'e2260f56286ee946bed458e76e2d29126d80c6f6ce3fb1b04ab19b2da02562e6'
 ANDROID_AUTHOR_FINAL_MAP_SHA256 = '39c02ea6930a7024a1dd83bda1a6dc6236894937ea75f7a11c2702157a8b81c8'
 ANDROID_ORIGINAL_BINDINGS_SHA256 = '3798f3f00f7304b25ba30d71b49ea1d07155e1db5c77a4a127f1df05ed551f1a'
-ANDROID_PATCH_FRAGMENT_COUNTS = {'scripts/ci/library_tests.py': 10, 'scripts/ci/android_device_tests.py': 15, 'scripts/ci/workflow_matrix.py': 4, 'scripts/ci/android_storage_probe.py': 3, 'nativecmpkit-permissions/core/src/androidDeviceTest/AndroidManifest.xml': 1, '.github/workflows/gradle.yml': 3}
+ANDROID_PATCH_FRAGMENT_COUNTS = {'scripts/ci/library_tests.py': 10, 'scripts/ci/android_device_tests.py': 15, 'scripts/ci/workflow_matrix.py': 4, 'scripts/ci/android_storage_probe.py': 3, 'nativra-permissions/core/src/androidDeviceTest/AndroidManifest.xml': 1, '.github/workflows/gradle.yml': 3}
 ANDROID_CONTEXT_FRAGMENT_COUNTS = {'scripts/ci/test_ci668_outer_source_projection.py': 1, 'scripts/ci/test_producer698_batch_source_fixture_recovery.py': 1, 'scripts/ci/tests/test_cookie_ci668_outer_scope609.py': 1, 'scripts/ci/cookie_ci668_outer_source_projection.py': 4, 'scripts/ci/fixtures/cookie-ci668-outer-source-inverse.json': 2}
 ANDROID_PATCH_PATHS = frozenset(ANDROID_PATCH_FRAGMENT_COUNTS)
 ANDROID_BOUND_PATHS = ANDROID_PATCH_PATHS | frozenset(ANDROID_CONTEXT_FRAGMENT_COUNTS)
-ANDROID_SOURCE_INPUTS = frozenset(['nativecmpkit-permissions/core/src/androidDeviceTest/AndroidManifest.xml', 'nativecmpkit-permissions/core/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/AndroidPermissionLifecycleDeviceTest.kt', 'nativecmpkit-permissions/core/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/OwnedPermissionLifecycle.kt', 'nativecmpkit-permissions/core/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/PermissionLifecycleSystemUi.kt', 'scripts/ci/android_permission_lifecycle.py', 'scripts/ci/android_permission_lifecycle_contract.py', 'scripts/ci/test_android_permission_lifecycle_source.py', 'tests/consumer/android-permission-lifecycle/build.gradle.kts', 'tests/consumer/android-permission-lifecycle/gradle.properties', 'tests/consumer/android-permission-lifecycle/settings.gradle.kts', 'tests/consumer/android-permission-lifecycle/src/main/AndroidManifest.xml', 'tests/consumer/android-permission-lifecycle/src/main/kotlin/io/github/apdelrahman1911/nativecmpkit/verification/permissionlifecycle/PermissionLifecycleActivity.kt', 'tests/consumer/android-permission-lifecycle/src/main/kotlin/io/github/apdelrahman1911/nativecmpkit/verification/permissionlifecycle/PermissionLifecycleService.kt'])
+ANDROID_SOURCE_INPUTS = frozenset(['nativra-permissions/core/src/androidDeviceTest/AndroidManifest.xml', 'nativra-permissions/core/src/androidDeviceTest/kotlin/io/github/nativra/permissions/AndroidPermissionLifecycleDeviceTest.kt', 'nativra-permissions/core/src/androidDeviceTest/kotlin/io/github/nativra/permissions/OwnedPermissionLifecycle.kt', 'nativra-permissions/core/src/androidDeviceTest/kotlin/io/github/nativra/permissions/PermissionLifecycleSystemUi.kt', 'scripts/ci/android_permission_lifecycle.py', 'scripts/ci/android_permission_lifecycle_contract.py', 'scripts/ci/test_android_permission_lifecycle_source.py', 'tests/consumer/android-permission-lifecycle/build.gradle.kts', 'tests/consumer/android-permission-lifecycle/gradle.properties', 'tests/consumer/android-permission-lifecycle/settings.gradle.kts', 'tests/consumer/android-permission-lifecycle/src/main/AndroidManifest.xml', 'tests/consumer/android-permission-lifecycle/src/main/kotlin/io/github/nativra/verification/permissionlifecycle/PermissionLifecycleActivity.kt', 'tests/consumer/android-permission-lifecycle/src/main/kotlin/io/github/nativra/verification/permissionlifecycle/PermissionLifecycleService.kt'])
 ANDROID_ADDED_INPUTS = ANDROID_SOURCE_INPUTS | {ANDROID_SPEC, ANDROID_CONTROL, ANDROID_MEMO, ANDROID_BRIDGE}
 ANDROID_GENERIC_EXCLUSIONS = ANDROID_ADDED_INPUTS | {NEW_COOKIE_CONTROL}
 ADDED_INPUTS = frozenset({NEW_CONTROL, NEW_DOC, BUDGET707_CONTROL,
@@ -540,15 +540,15 @@ def _archive_identity(raw):
 def archived_module_path(relative):
     """Name a sealed source record without changing the live checkout path."""
     module, separator, path = relative.partition("/")
-    if not separator or not module.startswith("nativecmpkit-"):
+    if not separator or not module.startswith("nativra-"):
         return relative
     raw, _ = _ordinary(ROOT, "docs/migration/identity.json", MAX_SPEC)
     modules, namespace = _archive_identity(raw)
     if module not in modules:
         return relative
-    path = path.replace("/kotlin/io/github/apdelrahman1911/nativecmpkit/",
+    path = path.replace("/kotlin/io/github/nativra/",
                         f"/kotlin/{namespace.replace('.', '/')}/", 1)
-    path = path.replace("/kotlin/io.github.apdelrahman1911.nativecmpkit/", f"/kotlin/{namespace}/", 1)
+    path = path.replace("/kotlin/io.github.nativra/", f"/kotlin/{namespace}/", 1)
     return f"{modules[module]}/{path}"
 
 
@@ -712,7 +712,7 @@ def _shape(document, root=ROOT):
             _endpoint(row)
             need(row["sha256"] == ancestors[view][relative], "sealed-share-CI-ancestor-identity-required")
     # Resolve the five real ancestor conflicts by owning identity, not union order.
-    webview_build = archived_module_path("nativecmpkit-webview/build.gradle.kts")
+    webview_build = archived_module_path("nativra-webview/build.gradle.kts")
     owning = {WORKFLOW: CI_VIEW, LIBRARY: SHARE_VIEW, CI_OWNER: CI_VIEW,
               webview_build: COOKIE_VIEW,
               "scripts/ci/ios_ui_application.py": COOKIE_VIEW}

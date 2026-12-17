@@ -43,7 +43,7 @@ class CalendarOwnerNegativeIsolation743Controls(unittest.TestCase):
                             and i.context_expr.func.value.id == "tempfile"
                             and i.context_expr.func.attr == "TemporaryDirectory"
                             and any(k.arg == "prefix" and isinstance(k.value, ast.Constant)
-                                    and k.value.value == "nativecmpkit-selectors617-"
+                                    and k.value.value == "nativra-selectors617-"
                                     for k in i.context_expr.keywords) for i in n.items)]
         self.assertEqual(1, len(fixtures))
         fixture = fixtures[0]

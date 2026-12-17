@@ -1,4 +1,4 @@
-# Offline tooling activation — NativeCmpKit
+# Offline tooling activation — Nativra
 
 This is the current integration guide. The preserved
 [reuse preparation](offline-tooling-reuse.md) and
@@ -34,7 +34,7 @@ necessary `actions: read`; all other verification permissions remain read-only.
 After source/results review, commit and push **development only**, then dispatch:
 
 ```sh
-gh workflow run gradle.yml -R Apdelrahman1911/nativeCmpkit \
+gh workflow run gradle.yml -R Apdelrahman1911/nativra \
   --ref development/preview-hardening \
   -f profile=tooling -f offline_tooling_mode=produce
 ```
@@ -48,7 +48,7 @@ attempt, job and artifact IDs from the original metadata.
 On the same immutable branch HEAD/runtime, provide those four reviewed IDs:
 
 ```sh
-gh workflow run gradle.yml -R Apdelrahman1911/nativeCmpkit \
+gh workflow run gradle.yml -R Apdelrahman1911/nativra \
   --ref development/preview-hardening \
   -f profile=tooling -f offline_tooling_mode=reuse \
   -f producer_run_id="$PRODUCER_RUN_ID" \

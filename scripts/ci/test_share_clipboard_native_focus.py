@@ -14,11 +14,11 @@ import workflow_matrix as matrix
 
 PROFILE = "share-clipboard-native"
 FOCUS = "web-share-clipboard-native-contexts"
-CLASS = "io.github.apdelrahman1911.nativecmpkit.share.WebClipboardEnvironmentAcceptanceTest"
-SOURCE = "nativecmpkit-share/src/webTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/WebClipboardEnvironmentAcceptanceTest.kt"
-JS_HELPER = "nativecmpkit-share/src/jsTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/WebClipboardNativeHarness.js.kt"
-WASM_HELPER = "nativecmpkit-share/src/wasmJsTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/WebClipboardNativeHarness.wasmJs.kt"
-FIXTURE = "nativecmpkit-share/karma.config.d/nativecmpkit-clipboard-fixture.js"
+CLASS = "io.github.nativra.share.WebClipboardEnvironmentAcceptanceTest"
+SOURCE = "nativra-share/src/webTest/kotlin/io/github/nativra/share/WebClipboardEnvironmentAcceptanceTest.kt"
+JS_HELPER = "nativra-share/src/jsTest/kotlin/io/github/nativra/share/WebClipboardNativeHarness.js.kt"
+WASM_HELPER = "nativra-share/src/wasmJsTest/kotlin/io/github/nativra/share/WebClipboardNativeHarness.wasmJs.kt"
+FIXTURE = "nativra-share/karma.config.d/nativra-clipboard-fixture.js"
 METHODS = (
     "secureContextWithAbsentClipboardApiReportsUnavailableWithoutPlatformCalls",
     "genuinelyInsecureHttpContextHasNoClipboardApiAndReportsUnavailable",
@@ -30,8 +30,8 @@ METHODS = (
 class ShareClipboardNativeFocusTests(unittest.TestCase):
     def source_root(self, directory):
         root = Path(directory)
-        (root / "settings.gradle.kts").write_text('include(\n    ":nativecmpkit-share",\n)\n')
-        build = root / "nativecmpkit-share/build.gradle.kts"
+        (root / "settings.gradle.kts").write_text('include(\n    ":nativra-share",\n)\n')
+        build = root / "nativra-share/build.gradle.kts"
         build.parent.mkdir()
         build.write_text("// Explicitly synthetic discovery root; never built\n")
         for relative in (SOURCE, JS_HELPER, WASM_HELPER, FIXTURE):
@@ -41,7 +41,7 @@ class ShareClipboardNativeFocusTests(unittest.TestCase):
         return root
 
     def plan(self, root, suite="js"):
-        return lt.plan(root, suite, only_modules=("nativecmpkit-share",), focus=FOCUS)
+        return lt.plan(root, suite, only_modules=("nativra-share",), focus=FOCUS)
 
     def cases(self, suite="js"):
         target = "js" if suite == "js" else "wasmJs"
@@ -73,11 +73,11 @@ class ShareClipboardNativeFocusTests(unittest.TestCase):
     def test_finite_profile_and_commands_select_only_four_new_cases(self):
         rows = matrix.matrix(PROFILE)["include"]
         self.assertEqual(["browser-js", "browser-wasm"], [row["slot"] for row in rows])
-        self.assertTrue(all(row["test-modules"] == "nativecmpkit-share" and row["test-focus"] == FOCUS for row in rows))
+        self.assertTrue(all(row["test-modules"] == "nativra-share" and row["test-focus"] == FOCUS for row in rows))
         self.assertEqual(11, len(matrix.matrix("all")["include"]))
         accepted = matrix.matrix("share-browser")["include"]
         self.assertEqual(["browser-js", "browser-wasm"], [row["slot"] for row in accepted])
-        self.assertTrue(all(row["test-modules"] == "nativecmpkit-share" and "test-focus" not in row for row in accepted))
+        self.assertTrue(all(row["test-modules"] == "nativra-share" and "test-focus" not in row for row in accepted))
         with tempfile.TemporaryDirectory() as directory:
             root = self.source_root(directory)
             for suite in ("js", "wasm"):
@@ -105,7 +105,7 @@ class ShareClipboardNativeFocusTests(unittest.TestCase):
                 with self.subTest(suite=suite), self.assertRaises(ValueError):
                     self.plan(root, suite)
             for suite in ("js", "wasm"):
-                for modules in (None, ("nativecmpkit-ui",), ("nativecmpkit-share", "nativecmpkit-ui")):
+                for modules in (None, ("nativra-ui",), ("nativra-share", "nativra-ui")):
                     with self.subTest(suite=suite, modules=modules), self.assertRaises(ValueError):
                         lt.plan(root, suite, only_modules=modules, focus=FOCUS)
                 for relative in lt.share_clipboard_native_sources(suite):
@@ -123,9 +123,9 @@ class ShareClipboardNativeFocusTests(unittest.TestCase):
             root = self.source_root(directory)
             for suite in ("js", "wasm"):
                 for key, value in (
-                    ("module", "nativecmpkit-ui"), ("project", ":nativecmpkit-ui"), ("task", ":nativecmpkit-share:publish"),
-                    ("report_directory", "nativecmpkit-share/build/test-results/foreign"),
-                    ("test_filter", "io.github.apdelrahman1911.nativecmpkit.share.*"), ("required_testcases", []),
+                    ("module", "nativra-ui"), ("project", ":nativra-ui"), ("task", ":nativra-share:publish"),
+                    ("report_directory", "nativra-share/build/test-results/foreign"),
+                    ("test_filter", "io.github.nativra.share.*"), ("required_testcases", []),
                     ("required_original_xml", True), ("required_original_xml", 2),
                     ("test_source_files", []), ("test_source_sets", ["commonTest"]),
                     ("test_source_sha256", {}), ("browser_http_fixture", "foreign.js"),
@@ -135,7 +135,7 @@ class ShareClipboardNativeFocusTests(unittest.TestCase):
                     with self.subTest(suite=suite, field=key, value=value), self.assertRaises(ValueError):
                         lt.validate_test_focus(plan)
                 for key, value in (("complete_suite_requested", True),
-                                   ("explicit_module_subset", ["nativecmpkit-share", "nativecmpkit-ui"]),
+                                   ("explicit_module_subset", ["nativra-share", "nativra-ui"]),
                                    ("inherited_test_source_sets", ["webTest"])):
                     plan = self.plan(root, suite)
                     plan[key] = value
@@ -192,7 +192,7 @@ class ShareClipboardNativeFocusTests(unittest.TestCase):
         self.assertIn("Reflect.apply(nativeWrite, clipboard, [text])", fixture)
         self.assertIn("return promise; // EXACT native Promise", fixture)
         self.assertIn("headers['Permissions-Policy'] = 'clipboard-read=(), clipboard-write=()'", fixture)
-        self.assertIn("nativecmpkit-clipboard-insecure.invalid", fixture)
+        self.assertIn("nativra-clipboard-insecure.invalid", fixture)
         self.assertIn("await selected(); // Real compiled library-level method", fixture)
         self.assertIn("'|passed|' + h.unhandled + '|' + invocations", fixture)
         self.assertNotIn("|passed|0|1", fixture)

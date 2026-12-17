@@ -37,7 +37,7 @@ UPLOAD = "Keep successful fixed offline tooling scope receipt"
 RESULT = "build/ci-tooling-reuse/tooling-execution/producer-result.json"
 SIGNATURE = "build/ci-tooling-reuse/tooling-record/signature.json"
 OUTPUT = "build/ci-tooling-reuse/tooling-execution"
-TOKEN = "NATIVECMPKIT_ACTIONS_READ_TOKEN"
+TOKEN = "NATIVRA_ACTIONS_READ_TOKEN"
 ENVIRONMENT = {
     "PRODUCER_RUN_ID": "11", "PRODUCER_ATTEMPT": "1",
     "PRODUCER_JOB_ID": "22", "PRODUCER_ARTIFACT_ID": "33",
@@ -267,7 +267,7 @@ class OfflineToolingWorkflowControls(unittest.TestCase):
                 self.assertLessEqual(len(out.encode()), 8193)  # Fixed <=8192-byte capsule plus its one newline.
                 self.assertFalse(output.exists())
                 capsule = json.loads(out)
-                self.assertEqual("nativecmpkit-offline-reuse-workflow668-review-v1", capsule["schema"])
+                self.assertEqual("nativra-offline-reuse-workflow668-review-v1", capsule["schema"])
                 self.assertEqual(0, capsule["counts"]["new_scope_executions"])
                 self.assertEqual((5, int(storage)), (capsule["counts"]["api_requests_started"], capsule["counts"]["storage_hops_started"]))
                 self.assertEqual(44, capsule["reuser"]["run_id"])

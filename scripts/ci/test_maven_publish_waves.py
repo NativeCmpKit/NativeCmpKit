@@ -18,7 +18,7 @@ class MavenPublishWavesTest(unittest.TestCase):
         self.assertEqual(["publishToMavenCentral"], waves.gradle_tasks_for_wave("all"))
         wave1 = waves.gradle_tasks_for_wave("wave1-foundation")
         self.assertEqual(5, len(wave1))
-        self.assertIn(":nativecmpkit-core:publishToMavenCentral", wave1)
+        self.assertIn(":nativra-core:publishToMavenCentral", wave1)
         self.assertTrue(all(t.endswith(":publishToMavenCentral") for t in wave1))
         with self.assertRaises(ValueError):
             waves.gradle_tasks_for_wave("nonexistent-wave")

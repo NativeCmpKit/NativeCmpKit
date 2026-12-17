@@ -15,14 +15,14 @@ import core_io_consumer as c
 
 class TemporaryTest(unittest.TestCase):
     def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory(prefix="nativecmpkit-partial-consumer-tooling-")
+        self.temporary = tempfile.TemporaryDirectory(prefix="nativra-partial-consumer-tooling-")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
 
     def fixture(self):
         destination = self.root / c.FIXTURE
         shutil.copytree(c.ROOT / c.FIXTURE, destination)
-        full = self.root / "tests/consumer/src/desktopTest/kotlin/nativecmpkit/consumer/PublishedIoConsumerTest.kt"
+        full = self.root / "tests/consumer/src/desktopTest/kotlin/nativra/consumer/PublishedIoConsumerTest.kt"
         full.parent.mkdir(parents=True)
         full.write_bytes((destination / c.FIXTURE_FILES[-1]).read_bytes())
         return destination
@@ -86,7 +86,7 @@ class TemporaryTest(unittest.TestCase):
                     ET.SubElement(suite, "testcase", classname=cls, name=method)
             ET.ElementTree(suite).write(folder / ('TEST-' + classname + '.xml'), encoding="UTF-8")
         log = self.root / "consumer.log"
-        log.write_text("NATIVECMPKIT_PARTIAL_CONSUMER_TEST task=:test gradle=9.7.1 java=17\n")
+        log.write_text("NATIVRA_PARTIAL_CONSUMER_TEST task=:test gradle=9.7.1 java=17\n")
         stamp = time.time_ns()
         return consumer, output, stamp - 2_000_000_000, stamp, log
 
@@ -95,10 +95,10 @@ class CommandAndEnvironmentTests(TemporaryTest):
     def test_fixed_producer_stages_only_core_io_and_cannot_enable_remote_publication(self):
         producer, consumer = c.commands(self.root, self.root / "independent-consumer")
         self.assertEqual("stageCoreIoVerificationPublications", producer[-1])
-        self.assertIn("-PnativecmpkitVerification=true", producer)
-        self.assertIn("-PnativecmpkitVerificationTargets=desktop", producer)
-        self.assertIn("-PnativeCmpkit.version=0.1.0-preview.1", producer)
-        self.assertFalse(any(x.startswith(("-PnativeCmpkit.allowPublishing", "--scan")) for x in producer + consumer))
+        self.assertIn("-PnativraVerification=true", producer)
+        self.assertIn("-PnativraVerificationTargets=desktop", producer)
+        self.assertIn("-Pnativra.version=0.1.0-preview.1", producer)
+        self.assertFalse(any(x.startswith(("-Pnativra.allowPublishing", "--scan")) for x in producer + consumer))
         self.assertNotIn("stageVerificationPublications", producer)
 
     def test_independent_consumer_uses_own_cwd_settings_exact_repo_and_draft_version(self):
@@ -106,15 +106,15 @@ class CommandAndEnvironmentTests(TemporaryTest):
         producer, consumer = c.commands(self.root, child)
         self.assertEqual(str(child), consumer[consumer.index('-p') + 1])
         self.assertEqual(["verifyCandidateResolution", "test"], consumer[-2:])
-        self.assertIn("-PnativecmpkitVersion=" + c.VERSION, consumer)
-        self.assertIn("-PnativecmpkitRepository=" + str(self.root / c.REPOSITORY), consumer)
+        self.assertIn("-PnativraVersion=" + c.VERSION, consumer)
+        self.assertIn("-PnativraRepository=" + str(self.root / c.REPOSITORY), consumer)
         self.assertNotIn("--init-script", consumer)
 
     def test_partial_staging_marker_binds_only_the_exact_canonical_producer_root(self):
         producer, consumer = c.commands(self.root, self.root / "independent-consumer")
-        marker = "-Dnativecmpkit.partialStagingRoot=" + str(self.root.resolve())
+        marker = "-Dnativra.partialStagingRoot=" + str(self.root.resolve())
         self.assertEqual(1, producer.count(marker))
-        self.assertFalse(any(arg.startswith("-Dnativecmpkit.partialStagingRoot=") for arg in consumer))
+        self.assertFalse(any(arg.startswith("-Dnativra.partialStagingRoot=") for arg in consumer))
 
     def test_both_phases_bound_toolchain_and_avoid_build_or_configuration_cache_test_reuse(self):
         for command in c.commands(self.root, self.root / "independent-consumer"):
@@ -179,7 +179,7 @@ class CopyAndStagingTests(TemporaryTest):
         extra.write_text('inert')
         with self.assertRaises(c.ConsumerEvidenceError): c.fixture_inputs(self.root)
         extra.unlink()
-        full = self.root / 'tests/consumer/src/desktopTest/kotlin/nativecmpkit/consumer/PublishedIoConsumerTest.kt'
+        full = self.root / 'tests/consumer/src/desktopTest/kotlin/nativra/consumer/PublishedIoConsumerTest.kt'
         full.write_text('changed original scenarios')
         with self.assertRaises(c.ConsumerEvidenceError): c.fixture_inputs(self.root)
 
@@ -212,7 +212,7 @@ class CopyAndStagingTests(TemporaryTest):
 
     def test_wrong_group_coordinate_version_and_directory_layout_fail_closed(self):
         repo = self.staging()
-        invalid = [repo / 'foreign', repo / c.GROUP.replace('.', '/') / 'nativecmpkit-share',
+        invalid = [repo / 'foreign', repo / c.GROUP.replace('.', '/') / 'nativra-share',
                    repo / c.GROUP.replace('.', '/') / c.ROOTS[0] / '0.1.0-preview.2',
                    repo / c.GROUP.replace('.', '/') / c.ROOTS[0] / c.VERSION / 'nested']
         for path in invalid:
@@ -259,10 +259,10 @@ class ResolutionTests(TemporaryTest):
         next(iter(wrong.values()))['sha256'] = 'b' * 64
         with self.assertRaises(c.ConsumerEvidenceError): c.resolution_contract(document, wrong, bindings)
 
-    def test_foreign_old_nativecmpkit_coordinate_or_wrong_version_fail(self):
+    def test_foreign_old_nativra_coordinate_or_wrong_version_fail(self):
         document, staged, bindings = self.resolution()
         for key, value in [*(('group', group) for group in sorted(c.SUPERSEDED_GROUPS)),
-                           ('module', 'nativecmpkit-share-desktop'), ('module', 'nativecmpkit-core'),
+                           ('module', 'nativra-share-desktop'), ('module', 'nativra-core'),
                            ('version', '0.1.0-preview.2')]:
             with self.subTest(key=key, value=value):
                 changed = deepcopy(document)
@@ -285,8 +285,8 @@ class ResolutionTests(TemporaryTest):
     def test_partial_report_cannot_claim_full_matrix_release_or_another_variant_inventory(self):
         document, staged, bindings = self.resolution()
         for key, value in [('complete_23_root_KMP_matrix_requested', True), ('release_readiness_certified', True),
-                           ('candidate_variants_resolved', ['nativecmpkit-core-desktop']), ('candidate_version', '0.1.0-preview.2'),
-                           ('publication_roots_requested', ['nativecmpkit-core']), ('schema_version', True), ('schema_version', 1)]:
+                           ('candidate_variants_resolved', ['nativra-core-desktop']), ('candidate_version', '0.1.0-preview.2'),
+                           ('publication_roots_requested', ['nativra-core']), ('schema_version', True), ('schema_version', 1)]:
             with self.subTest(key=key, value=value):
                 changed = dict(document, **{key: value})
                 with self.assertRaises(c.ConsumerEvidenceError): c.resolution_contract(changed, staged, bindings)
@@ -327,7 +327,7 @@ class ResolutionTests(TemporaryTest):
                 'complete_declared_artifact_matrix_requested': False, 'release_readiness_certified': False}
         c.static_contract(good)
         for key, value in [('success', False), ('check_count', 0), ('failed_check_count', 1),
-                           ('modules', ['nativecmpkit-core']), ('complete_declared_artifact_matrix_requested', True),
+                           ('modules', ['nativra-core']), ('complete_declared_artifact_matrix_requested', True),
                            ('release_readiness_certified', True)]:
             with self.subTest(key=key, value=value), self.assertRaises(c.ConsumerEvidenceError):
                 c.static_contract(dict(good, **{key: value}))
@@ -383,7 +383,7 @@ class FreshXmlTests(TemporaryTest):
 
     def test_missing_new_or_duplicate_method_does_not_replace_the_required_origin_assertion(self):
         args = self.reports()
-        path = args[0] / 'build/test-results/test/TEST-io.github.apdelrahman1911.nativecmpkit.consumer.PublishedArtifactOriginTest.xml'
+        path = args[0] / 'build/test-results/test/TEST-io.github.nativra.consumer.PublishedArtifactOriginTest.xml'
         original = path.read_bytes()
         for change in ('rename', 'delete', 'duplicate'):
             document = ET.fromstring(original)
@@ -429,9 +429,9 @@ class ControllerPreflightTests(TemporaryTest):
             calls.append((cwd, command, env))
             if command[-1] == 'stageCoreIoVerificationPublications':
                 self.staging(metadata=True)
-                tasks = [f':nativecmpkit-{module}:publish{publication}PublicationToNativecmpkitVerificationRepository'
+                tasks = [f':nativra-{module}:publish{publication}PublicationToNativraVerificationRepository'
                          for module in ('core', 'io') for publication in ('KotlinMultiplatform', 'Desktop')]
-                log.write_text(''.join('NATIVECMPKIT_PARTIAL_STAGE task=' + task + ' group=' + c.GROUP + ' version=' + c.VERSION + '\n' for task in tasks))
+                log.write_text(''.join('NATIVRA_PARTIAL_STAGE task=' + task + ' group=' + c.GROUP + ' version=' + c.VERSION + '\n' for task in tasks))
                 return {'exit_code': 0, 'elapsed_seconds': 0.0}
             document, _, _ = self.resolution()
             staged = c.staged_inputs(self.root / c.REPOSITORY)
@@ -449,7 +449,7 @@ class ControllerPreflightTests(TemporaryTest):
                 for cls, name in sorted(c.EXPECTED_CASES):
                     if cls == classname: ET.SubElement(suite, 'testcase', classname=cls, name=name)
                 (folder / ('TEST-' + classname + '.xml')).write_bytes(ET.tostring(suite))
-            log.write_text('NATIVECMPKIT_PARTIAL_CONSUMER_TEST task=:test gradle=9.7.1 java=17\n')
+            log.write_text('NATIVRA_PARTIAL_CONSUMER_TEST task=:test gradle=9.7.1 java=17\n')
             if cache_candidate:
                 file = self.root / c.GRADLE_HOME / 'caches/modules-2/files-2.1' / c.GROUP / 'foreign.jar'
                 file.parent.mkdir(parents=True)
@@ -568,7 +568,7 @@ class CacheScandirBoundTests(unittest.TestCase):
     """Tooling-only bounded cache observations; no dependency/native acceptance."""
 
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix="nativecmpkit-cache-scandir-tooling-")
+        temporary = tempfile.TemporaryDirectory(prefix="nativra-cache-scandir-tooling-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         self.cache = self.root / (c.GRADLE_HOME + '/caches/modules-2')

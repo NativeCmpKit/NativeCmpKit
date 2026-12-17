@@ -1,4 +1,4 @@
-# NativeCmpKit: bounded navigation work and allocation verification
+# Nativra: bounded navigation work and allocation verification
 
 Single-agent contained development on `development/preview-hardening`; `main`
 remains at `94d2492e99d5cbc060409d94d9f88febd06222d5`. Verification Actions are
@@ -60,7 +60,7 @@ observations are retained verbatim; all530 baseline requirements are unchanged.
 are actual readback-confirmed closures, not eleven new fixes here.
 
 At this checkpoint, the immutable **ios-ui**
-[run40540209480](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40540209480)
+[run40540209480](https://github.com/Apdelrahman1911/nativra/actions/runs/40540209480)
 at `ea79ab8cf30132b4b37985f175d00287382ddca8` is still running. Its725-input/
 16-mandatory-method contract is unchanged by this JVM-only work. Do not
 redispatch it or claim a pass before source/artifact/XML/application review.

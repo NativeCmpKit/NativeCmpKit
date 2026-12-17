@@ -36,7 +36,7 @@ ROLES = (
 
 class NamedSystemResourceAdmissionControls(unittest.TestCase):
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix="nativecmpkit-io55-admission-")
+        temporary = tempfile.TemporaryDirectory(prefix="nativra-io55-admission-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         for relative in source.SOURCE_FILES:

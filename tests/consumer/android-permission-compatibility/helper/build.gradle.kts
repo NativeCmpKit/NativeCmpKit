@@ -20,10 +20,10 @@ val finiteProfiles = mapOf(
     "android-permission-location-revoke-api35" to (37 to setOf("fine")),
     "android-permission-pending-disposal-api35" to (37 to setOf("camera")),
 )
-val selectedProfile = providers.gradleProperty("nativecmpkitPermissionCompatProfile").get()
+val selectedProfile = providers.gradleProperty("nativraPermissionCompatProfile").get()
 val selected = requireNotNull(finiteProfiles[selectedProfile]) { "Only an exact finite permission profile may build" }
 android {
-    namespace = "io.github.apdelrahman1911.nativecmpkit.verification.permissioncompat"
+    namespace = "io.github.nativra.verification.permissioncompat"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
     defaultConfig {
         applicationId = namespace
@@ -62,10 +62,10 @@ androidComponents {
     }
 }
 dependencies {
-    implementation("verification.nativecmpkit:unpublished-permission-core")
-    implementation("verification.nativecmpkit:unpublished-permission-location")
-    implementation("verification.nativecmpkit:unpublished-permission-background-location")
-    implementation("verification.nativecmpkit:unpublished-permission-camera")
+    implementation("verification.nativra:unpublished-permission-core")
+    implementation("verification.nativra:unpublished-permission-location")
+    implementation("verification.nativra:unpublished-permission-background-location")
+    implementation("verification.nativra:unpublished-permission-camera")
     implementation(libs.activity.compose)
     implementation(libs.compose.foundation)
 }

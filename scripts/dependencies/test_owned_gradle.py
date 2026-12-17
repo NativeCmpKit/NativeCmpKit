@@ -24,7 +24,7 @@ import owned_cleanup_fixtures as actual
 
 class Fixture(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(prefix="nativecmpkit-owner-offline-")
+        self.tmp = tempfile.TemporaryDirectory(prefix="nativra-owner-offline-")
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         self.workspace = self.root / "project"
@@ -39,7 +39,7 @@ class Fixture(unittest.TestCase):
         _, env, options = g.private_values(self.workspace)
         self.env = {**env, "JAVA_HOME": str(self.jdk), "JAVA_TOOL_OPTIONS": options,
                     "PATH": str(self.jdk / "bin") + ":/usr/bin"}
-        self.command = [str(self.gradle / "bin/gradle"), "nativeCmpkitDependencyGraph", "--no-daemon"]
+        self.command = [str(self.gradle / "bin/gradle"), "nativraDependencyGraph", "--no-daemon"]
         self.owner = o.OwnedGradle(self.command, self.workspace, self.env, self.gradle)
         self.controller = g.ProcessIdentity(101, 100, 101, 101, 100)
         self.client = g.ProcessIdentity(202, 101, 202, 202, 101)
@@ -518,7 +518,7 @@ class ActualFixturePreparationTests(Fixture):
         root = self.root / "hold"
         marker = actual.create(root, "timeout")
         script = (root / "build.gradle").read_text()
-        self.assertIn('graph.hasTask(":nativeCmpkitDependencyGraph")', script)
+        self.assertIn('graph.hasTask(":nativraDependencyGraph")', script)
         self.assertIn("Thread.sleep(60000)", script)
         self.assertIn('hold_milliseconds: 60000', script)
         self.assertIn('ProcessHandle.current().pid()', script)

@@ -20,14 +20,14 @@ The second invocation used the same command with `PATH="/root/.cargo/bin:$PATH"`
 PATH="/root/.cargo/bin:$PATH" JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ANDROID_HOME=/opt/android-sdk \
 GRADLE_OPTS=-Dorg.gradle.dependency.verification=lenient \
 vps-build run --profile light --memory-gib 2 --label task56-showcase-desktop -- \
-bash -c 'awk "/^MemAvailable:/ {print; if (\$2 < 8388608) exit 75}" /proc/meminfo && df -Pk . /var/tmp | awk "NR > 1 {print; if (\$4 < 8388608) exit 75}" && exec xvfb-run -a python3 "$1"' bash /var/tmp/nativecmpkit-task56-73759189/showcase-desktop-normalized.py
+bash -c 'awk "/^MemAvailable:/ {print; if (\$2 < 8388608) exit 75}" /proc/meminfo && df -Pk . /var/tmp | awk "NR > 1 {print; if (\$4 < 8388608) exit 75}" && exec xvfb-run -a python3 "$1"' bash /var/tmp/nativra-task56-73759189/showcase-desktop-normalized.py
 ```
 
 The temporary verifier read the checked-in harness, replaced the single occurrence of `.removesuffix("()") for case in cases]` with `.removesuffix("[desktop]").removesuffix("()") for case in cases]` in memory, and executed it with the checked-in harness path as `__file__`. All four launches used the harness's Gradle entry point:
 
 ```sh
 ./gradlew :sample:common:desktopTest --tests \
-  io.github.apdelrahman1911.nativecmpkit.sample.screens.ShowcaseDesktopTest --rerun
+  io.github.nativra.sample.screens.ShowcaseDesktopTest --rerun
 ```
 
 | UTC start | VPS job | Gradle tasks | Harness exit | Desktop tests |
@@ -54,7 +54,7 @@ The final `:sample:common:desktopTest` task executed. Independent XML parsing ve
 | `progressDialogExposesIndeterminateProgressAndDismissal[desktop]` | Opened the progress dialog, checked indeterminate semantics, closed it and checked dismissal feedback. |
 
 ```json
-{"host":"Linux","passed":["homeSearchOpensKnownLimitations","progressDialogExposesIndeterminateProgressAndDismissal"],"report":"sample/common/build/test-results/desktopTest/TEST-io.github.apdelrahman1911.nativecmpkit.sample.screens.ShowcaseDesktopTest.xml"}
+{"host":"Linux","passed":["homeSearchOpensKnownLimitations","progressDialogExposesIndeterminateProgressAndDismissal"],"report":"sample/common/build/test-results/desktopTest/TEST-io.github.nativra.sample.screens.ShowcaseDesktopTest.xml"}
 ```
 
-This is Linux desktop JVM Compose UI evidence. The third run built the host Picker and Share native libraries as task prerequisites. The tests exercise the two UI paths above. Raw logs and the two JUnit reports were retained in `/var/tmp/nativecmpkit-task56-73759189/`. The generated `sample/common/build` directory was removed after checking the reports and before committing.
+This is Linux desktop JVM Compose UI evidence. The third run built the host Picker and Share native libraries as task prerequisites. The tests exercise the two UI paths above. Raw logs and the two JUnit reports were retained in `/var/tmp/nativra-task56-73759189/`. The generated `sample/common/build` directory was removed after checking the reports and before committing.

@@ -1,7 +1,7 @@
-# Modified for nativeCmpkit (2026-10-26): owner-authorized verification only.
+# Modified for nativra (2026-10-26): owner-authorized verification only.
 # Manual native verification only. Reports-only recovery uploads; no native payload,
 # signing, release or package publication.
-name: NativeCmpKit native verification
+name: Nativra native verification
 on:
   workflow_dispatch:
     inputs:
@@ -23,11 +23,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: nativecmpkit-native-${{ github.ref }}-${{ inputs.profile }}
+  group: nativra-native-${{ github.ref }}-${{ inputs.profile }}
   cancel-in-progress: false
 jobs:
   openjfx-source-sdk:
-    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch' && startsWith(inputs.profile, 'openjfx-source-')
+    if: github.repository == 'Nativra/Nativra' && github.event_name == 'workflow_dispatch' && startsWith(inputs.profile, 'openjfx-source-')
     runs-on: ${{ fromJSON('{"openjfx-source-linux-x64":"ubuntu-24.04","openjfx-source-linux-x64-compiler":"ubuntu-24.04","openjfx-source-linux-arm64":"ubuntu-22.04-arm","openjfx-source-macos-x64":"ubuntu-24.04","openjfx-source-macos-arm64":"ubuntu-24.04","openjfx-source-windows-x64":"windows-2022"}')[inputs.profile] }}
     timeout-minutes: 330
     defaults:
@@ -261,7 +261,7 @@ jobs:
           $reproDir = Join-Path $env:RUNNER_TEMP 'openjfx-windows-brepro'
           New-Item -ItemType Directory -Force -Path $reproDir | Out-Null
           $reproSrc = Join-Path $reproDir 'repro.c'
-          '__declspec(dllexport) int nativecmpkit_repro(int x) { return x + 1; }' | Set-Content -LiteralPath $reproSrc -Encoding ascii
+          '__declspec(dllexport) int nativra_repro(int x) { return x + 1; }' | Set-Content -LiteralPath $reproSrc -Encoding ascii
           function Build-ClangReproDll {
             $obj = Join-Path $reproDir 'clang.obj'
             $dll = Join-Path $reproDir 'clang.dll'
@@ -379,7 +379,7 @@ jobs:
               abi = json.load(source)
           print(json.dumps(abi, sort_keys=True))
           if abi["source_within_ordinary_floor"] is not True:
-              raise SystemExit("The source-built SDK raises the ordinary NativeCmpKit runtime ABI floor")
+              raise SystemExit("The source-built SDK raises the ordinary Nativra runtime ABI floor")
           PY
       - name: Preserve source-build and cancellation evidence
         if: always()
@@ -442,7 +442,7 @@ jobs:
             build/ci-webview-consumer/source-sdk/*/junit/*.xml
 
   webview-publication-staging:
-    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch' && inputs.profile == 'webview-staging-linux-arm64'
+    if: github.repository == 'Nativra/Nativra' && github.event_name == 'workflow_dispatch' && inputs.profile == 'webview-staging-linux-arm64'
     runs-on: ubuntu-22.04-arm
     timeout-minutes: 40
     steps:
@@ -481,7 +481,7 @@ jobs:
           path: build/ci-webview-consumer/producer-only/*.json
 
   native-check:
-    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch' && inputs.profile == 'all'
+    if: github.repository == 'Nativra/Nativra' && github.event_name == 'workflow_dispatch' && inputs.profile == 'all'
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -506,14 +506,14 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwayland-dev
       - name: File-picker native checks
-        working-directory: nativecmpkit-file-picker/native
+        working-directory: nativra-file-picker/native
         run: cargo test --locked
       - name: Share native checks
-        working-directory: nativecmpkit-share/native
+        working-directory: nativra-share/native
         run: cargo test --locked
 
   native-lock-tooling:
-    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch' && (inputs.profile == 'native-lock-reproducibility' || inputs.profile == 'native-lock-windows-source')
+    if: github.repository == 'Nativra/Nativra' && github.event_name == 'workflow_dispatch' && (inputs.profile == 'native-lock-reproducibility' || inputs.profile == 'native-lock-windows-source')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -528,7 +528,7 @@ jobs:
         run: PYTHONPATH=scripts/ci python3 -B -m unittest test_native_lock_windows_workflow -v
 
   native-lock-reproducibility:
-    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch' && inputs.profile == 'native-lock-reproducibility'
+    if: github.repository == 'Nativra/Nativra' && github.event_name == 'workflow_dispatch' && inputs.profile == 'native-lock-reproducibility'
     needs: native-lock-tooling
     strategy:
       fail-fast: false
@@ -619,7 +619,7 @@ jobs:
           path: build/ci-verification/native-lock-${{ matrix.platform }}/*.json
 
   native-lock-windows-source:
-    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch' && inputs.profile == 'native-lock-windows-source'
+    if: github.repository == 'Nativra/Nativra' && github.event_name == 'workflow_dispatch' && inputs.profile == 'native-lock-windows-source'
     needs: native-lock-tooling
     runs-on: windows-2025
     timeout-minutes: 45
@@ -651,7 +651,7 @@ jobs:
           path: build/ci-verification/native-lock-windows-x64/*.json
 
   picker-jni-macos-domain:
-    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch' && inputs.profile == 'picker-jni-macos-domain'
+    if: github.repository == 'Nativra/Nativra' && github.event_name == 'workflow_dispatch' && inputs.profile == 'picker-jni-macos-domain'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
@@ -696,7 +696,7 @@ jobs:
             build/ci-verification/picker-jni-macos-domain/*.json
 
   identity-verification:
-    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch' && startsWith(inputs.profile, 'identity-')
+    if: github.repository == 'Nativra/Nativra' && github.event_name == 'workflow_dispatch' && startsWith(inputs.profile, 'identity-')
     runs-on: ${{ inputs.profile == 'identity-linux-arm64-package' && 'ubuntu-24.04-arm' || startsWith(inputs.profile, 'identity-windows') && 'windows-2025' || 'ubuntu-24.04' }}
     timeout-minutes: ${{ (inputs.profile == 'identity-apple-app' || inputs.profile == 'identity-apple-package' || inputs.profile == 'identity-apple-consumer-package' || inputs.profile == 'identity-apple-consumer-desktop-package' || inputs.profile == 'identity-apple-ownership' || inputs.profile == 'identity-apple-webview-restore' || startsWith(inputs.profile, 'identity-apple-ui') || inputs.profile == 'identity-apple-main-ui' || inputs.profile == 'identity-apple-framework' || startsWith(inputs.profile, 'identity-apple-sample') || inputs.profile == 'identity-linux-android-ownership') && 90 || 60 }}
     env:
@@ -732,7 +732,7 @@ jobs:
         if: endsWith(inputs.profile, '-sample-automation')
         run: |
           PYTHONPATH=scripts/ci python3 -B -m unittest test_mobile_alert_journey
-          python3 -m venv "$RUNNER_TEMP/nativecmpkit-ui-python"
+          python3 -m venv "$RUNNER_TEMP/nativra-ui-python"
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
           distribution: temurin
@@ -757,16 +757,16 @@ jobs:
       - name: Admit the finite Android WebView device scope
         if: inputs.profile == 'identity-linux-android-webview-device' || inputs.profile == 'identity-linux-android-webview-restore'
         run: |
-          python3 -B scripts/ci/android_device_tests.py plan --api-level 35 --module nativecmpkit-webview \
+          python3 -B scripts/ci/android_device_tests.py plan --api-level 35 --module nativra-webview \
             --focus "$ANDROID_WEBVIEW_FOCUS" --output build/ci-verification/identity-android-webview-device > /dev/null
       - name: Admit the owned Camera and remote IO device scopes
         if: env.ANDROID_REMOTE_IO_ENABLED == 'true'
         run: |
           if [[ "$IDENTITY_PROFILE" == identity-linux-android-ownership ]]; then
-            python3 -B scripts/ci/android_device_tests.py plan --api-level 35 --module nativecmpkit-camera-picker \
+            python3 -B scripts/ci/android_device_tests.py plan --api-level 35 --module nativra-camera-picker \
               --focus android-camera-callback-substitution --output build/ci-verification/identity-android-camera > /dev/null
           fi
-          python3 -B scripts/ci/android_device_tests.py plan --api-level 35 --module nativecmpkit-io \
+          python3 -B scripts/ci/android_device_tests.py plan --api-level 35 --module nativra-io \
             --focus "$ANDROID_REMOTE_IO_FOCUS" --output build/ci-verification/identity-android-remote-io > /dev/null
       - name: Set up pinned Rust
         id: rust
@@ -805,7 +805,7 @@ jobs:
           python3 scripts/audit/source_inventory.py --check
           python3 scripts/development/validate_resolutions.py --check
           python3 scripts/development/generate_icon_catalogues.py --check
-      - name: Verify NativeCmpKit on owned Android emulators
+      - name: Verify Nativra on owned Android emulators
         if: inputs.profile == 'identity-linux-android-webview-device' || inputs.profile == 'identity-linux-android-webview-restore' || env.ANDROID_REMOTE_IO_ENABLED == 'true'
         run: |
           platform_tools="${ANDROID_HOME:?}/platform-tools"
@@ -823,15 +823,15 @@ jobs:
           if [[ "$ANDROID_REMOTE_IO_ENABLED" == true ]]; then
             result=0
             if [[ "$IDENTITY_PROFILE" == identity-linux-android-ownership ]]; then
-              python3 -B scripts/ci/android_device_tests.py run --api-level 35 --module nativecmpkit-camera-picker \
+              python3 -B scripts/ci/android_device_tests.py run --api-level 35 --module nativra-camera-picker \
                 --focus android-camera-callback-substitution --output build/ci-verification/identity-android-camera || result=1
               prepare_kvm
             fi
-            python3 -B scripts/ci/android_device_tests.py run --api-level 35 --module nativecmpkit-io \
+            python3 -B scripts/ci/android_device_tests.py run --api-level 35 --module nativra-io \
               --focus "$ANDROID_REMOTE_IO_FOCUS" --output build/ci-verification/identity-android-remote-io || result=1
             exit "$result"
           fi
-          python3 -B scripts/ci/android_device_tests.py run --api-level 35 --module nativecmpkit-webview \
+          python3 -B scripts/ci/android_device_tests.py run --api-level 35 --module nativra-webview \
             --focus "$ANDROID_WEBVIEW_FOCUS" --output build/ci-verification/identity-android-webview-device
       - name: Linux desktop tests with owned audio and FileChooser services
         if: inputs.profile == 'identity-linux'
@@ -855,12 +855,12 @@ jobs:
           root = Path.cwd()
           output = root / "build/ci-verification/identity-linux-picker"
           output.mkdir(parents=True)
-          module = "nativecmpkit-file-picker"
+          module = "nativra-file-picker"
           plan = {"suite": "desktop", "expected": [{"module": module, "test_source_files": [SOURCE]}]}
           portal = OwnedPickerPortal(root, output, plan).start()
           command = ["./gradlew", f":{module}:desktopTest", "--max-workers=1", "--info",
                      "--no-parallel", "--no-configuration-cache", "--no-build-cache"]
-          package = "io.github.apdelrahman1911.nativecmpkit.picker"
+          package = "io.github.nativra.picker"
           for case in (
               "NativeLinuxPortalFunctionalityTest.cancellingEachDialogLeavesSourcesUntouchedAndAFreshNativeSessionCanStillOpen",
               "NativePickerComposeLifetimeTest.closingTheRealRegistryIdWhileItsDialogIsVisibleKeepsTheShowLeaseValid",
@@ -878,10 +878,10 @@ jobs:
       - name: Recheck migrated Desktop Picker MIME validation
         if: inputs.profile == 'identity-linux-picker-mime'
         run: |
-          ./gradlew :nativecmpkit-file-picker:desktopTest \
-            --tests io.github.apdelrahman1911.nativecmpkit.picker.platform.MimeFilterRegressionTest \
+          ./gradlew :nativra-file-picker:desktopTest \
+            --tests io.github.nativra.picker.platform.MimeFilterRegressionTest \
             --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
-          python3 -B scripts/audit/summarize_junit.py --root nativecmpkit-file-picker \
+          python3 -B scripts/audit/summarize_junit.py --root nativra-file-picker \
             --output build/ci-identity/picker-mime-results.json --require-reports
           python3 -c 'import json; assert json.load(open("build/ci-identity/picker-mime-results.json"))["by_task"] == {"desktopTest": {"tests": 7, "failures": 0, "errors": 0, "skipped": 0}}'
       - name: Verify sample alert cancellation, confirmation and restart on Android
@@ -896,13 +896,13 @@ jobs:
           test "$("$adb" devices | tr -d '\r' | sed '/^$/d')" = 'List of devices attached'
           test -c /dev/kvm
           sudo chown "$(id -u)" /dev/kvm
-          export ANDROID_AVD_HOME="$RUNNER_TEMP/nativecmpkit-ui-avd"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/nativra-ui-avd"
           mkdir "$ANDROID_AVD_HOME"
-          avd="nativecmpkit-alert-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          avd="nativra-alert-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           printf 'no\n' | "$ANDROID_HOME/cmdline-tools/23.0/bin/avdmanager" create avd \
             --name "$avd" --package 'system-images;android-35;google_apis;x86_64' --device pixel_6
           "$ANDROID_HOME/emulator/emulator" -avd "$avd" -port 5554 -no-window -no-snapshot -no-audio \
-            -gpu swiftshader_indirect > "$RUNNER_TEMP/nativecmpkit-alert-emulator.log" 2>&1 &
+            -gpu swiftshader_indirect > "$RUNNER_TEMP/nativra-alert-emulator.log" 2>&1 &
           emulator_pid=$!
           trap 'kill "$emulator_pid" 2>/dev/null || true; wait "$emulator_pid" 2>/dev/null || true' EXIT
           serial=emulator-5554
@@ -910,15 +910,15 @@ jobs:
           timeout 120 bash -c 'until [[ $("$1" -s "$2" shell getprop sys.boot_completed) == 1 ]]; do sleep 1; done' _ "$adb" "$serial"
           test "$("$adb" -s "$serial" emu avd name | head -n1 | tr -d '\r')" = "$avd"
           "$adb" -s "$serial" install "$apk"
-          "$adb" -s "$serial" shell am start -W -n io.github.apdelrahman1911.nativecmpkit.sample/.MainActivity
-          "$RUNNER_TEMP/nativecmpkit-ui-python/bin/python" -B scripts/ci/mobile_alert_journey.py \
+          "$adb" -s "$serial" shell am start -W -n io.github.nativra.sample/.MainActivity
+          "$RUNNER_TEMP/nativra-ui-python/bin/python" -B scripts/ci/mobile_alert_journey.py \
             --upstream build/ci-ui-test-actions --platform android --device "$serial" \
             --output build/ci-verification/native-mobile-alert-journey
       - name: Recheck the Linux desktop WebView cookie-path regression
         if: inputs.profile == 'identity-linux-webview'
         run: |
-          ./gradlew :nativecmpkit-webview:desktopTest \
-            --tests io.github.apdelrahman1911.nativecmpkit.ui.web.DesktopCookieRequestParityTest.realJdkRequestHeadersAndLibraryResultsKeepDuplicateNamesAcrossPathAndDomainScopes \
+          ./gradlew :nativra-webview:desktopTest \
+            --tests io.github.nativra.ui.web.DesktopCookieRequestParityTest.realJdkRequestHeadersAndLibraryResultsKeepDuplicateNamesAcrossPathAndDomainScopes \
             --refresh-dependencies --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
       - name: Prepare the exact Robolectric artifact from the Google Cloud Maven Central mirror
         if: inputs.profile == 'identity-linux-android' || inputs.profile == 'identity-linux-android-recovery'
@@ -948,11 +948,11 @@ jobs:
       - name: Recheck Android host tests blocked during dependency resolution
         if: inputs.profile == 'identity-linux-android-recovery'
         run: |
-          ./gradlew :nativecmpkit-camera-picker:testAndroidHostTest :nativecmpkit-file-picker:testAndroidHostTest \
-            :nativecmpkit-file-picker-coil:testAndroidHostTest :nativecmpkit-geo:testAndroidHostTest \
-            :nativecmpkit-io:testAndroidHostTest :nativecmpkit-share:testAndroidHostTest \
-            :nativecmpkit-ui:testAndroidHostTest :nativecmpkit-webview:testAndroidHostTest \
-            :nativecmpkit-permissions:nativecmpkit-permissions-core:testAndroidHostTest :sample:common:testAndroidHostTest \
+          ./gradlew :nativra-camera-picker:testAndroidHostTest :nativra-file-picker:testAndroidHostTest \
+            :nativra-file-picker-coil:testAndroidHostTest :nativra-geo:testAndroidHostTest \
+            :nativra-io:testAndroidHostTest :nativra-share:testAndroidHostTest \
+            :nativra-ui:testAndroidHostTest :nativra-webview:testAndroidHostTest \
+            :nativra-permissions:nativra-permissions-core:testAndroidHostTest :sample:common:testAndroidHostTest \
             --init-script scripts/ci/robolectric-mirror.init.gradle.kts \
             --continue --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
       - name: Linux browser tests and sample compilation
@@ -976,20 +976,20 @@ jobs:
         if: inputs.profile == 'identity-linux-browser-camera'
         run: |
           export CHROME_BIN="$(command -v google-chrome)"
-          xvfb-run -a ./gradlew :nativecmpkit-camera-picker:jsBrowserTest \
-            --tests io.github.apdelrahman1911.nativecmpkit.camerapicker.SettingsHomeTaskBaselineTest \
+          xvfb-run -a ./gradlew :nativra-camera-picker:jsBrowserTest \
+            --tests io.github.nativra.camerapicker.SettingsHomeTaskBaselineTest \
             --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
       - name: Prepare an independent copy of the packaged consumer
         if: inputs.profile == 'identity-linux-consumer' || env.APPLE_CONSUMER_ENABLED == 'true'
         run: |
           python3 -B tests/consumer/native_consumer_carriage.py \
             --source-root "$PWD" --expected-source-revision "$GITHUB_SHA" \
-            --output "$RUNNER_TEMP/nativecmpkit-consumer"
+            --output "$RUNNER_TEMP/nativra-consumer"
       - name: Collect checked native dependency notices
         if: endsWith(inputs.profile, '-package') || inputs.profile == 'identity-linux-consumer'
         shell: bash
         run: |
-          for module in nativecmpkit-file-picker nativecmpkit-share; do
+          for module in nativra-file-picker nativra-share; do
             cargo fetch --locked --manifest-path "$module/native/Cargo.toml"
             python scripts/native/artifacts.py metadata --module "$module"
           done
@@ -1001,7 +1001,7 @@ jobs:
             cache_arguments+=(--registry-cache "$cache")
           done
           test "${#cache_arguments[@]}" -gt 0
-          for module in nativecmpkit-file-picker nativecmpkit-share; do
+          for module in nativra-file-picker nativra-share; do
             python tests/consumer/collect_native_licenses.py \
               --metadata "build/native-metadata/$module.json" "${cache_arguments[@]}" \
               --vcs-supplements "$PWD/licenses/native-dependency-supplements" --source-root "$PWD" \
@@ -1022,8 +1022,8 @@ jobs:
             kotlin_host_options+=(-Pkotlin.internal.mpp.allowMultiplatformPublicationsOnUnsupportedHost=true)
           fi
           ./gradlew stageVerificationPublications \
-            -PnativecmpkitVerification=true -PnativecmpkitVerificationTargets="$TARGETS" \
-            -PnativeCmpkit.version="$IDENTITY_STAGING_VERSION" \
+            -PnativraVerification=true -PnativraVerificationTargets="$TARGETS" \
+            -Pnativra.version="$IDENTITY_STAGING_VERSION" \
             --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache "${kotlin_host_options[@]}"
           test -d build/verification-repo
       - name: Inspect staged artifacts and native payload identity
@@ -1117,7 +1117,7 @@ jobs:
           inspected = sum(artifact["class_count_inspected"] for artifact in result["artifacts"].values())
           exported = sum(artifact["exported_class_count"] for artifact in result["artifacts"].values())
           if not inspected or not exported:
-              raise SystemExit("Missing staged NativeCmpKit JVM declarations")
+              raise SystemExit("Missing staged Nativra JVM declarations")
           print(f"Inspected {inspected} JVM classes and {exported} exported classes in {len(jars)} Maven artifacts")
           output = Path("build/ci-identity/jvm-api.json")
           output.parent.mkdir(parents=True, exist_ok=True)
@@ -1126,19 +1126,19 @@ jobs:
       - name: Test renamed desktop JNI from independent Maven dependencies
         if: inputs.profile == 'identity-linux-consumer'
         run: |
-          ./gradlew -p "$RUNNER_TEMP/nativecmpkit-consumer/independent-consumer" \
+          ./gradlew -p "$RUNNER_TEMP/nativra-consumer/independent-consumer" \
             verifyCandidateResolution verifyNativeConsumerResults \
-            -PnativecmpkitRepository="$PWD/build/verification-repo" \
-            -PnativecmpkitVersion="$IDENTITY_STAGING_VERSION" \
-            -PconsumerTargets=desktop -PnativecmpkitConsumerTestFocus=native \
-            -PnativecmpkitExpectedNativeRevision="$GITHUB_SHA" -PnativecmpkitProducerSourceRoot="$PWD" \
+            -PnativraRepository="$PWD/build/verification-repo" \
+            -PnativraVersion="$IDENTITY_STAGING_VERSION" \
+            -PconsumerTargets=desktop -PnativraConsumerTestFocus=native \
+            -PnativraExpectedNativeRevision="$GITHUB_SHA" -PnativraProducerSourceRoot="$PWD" \
             --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
       - name: Test independent Maven resolution and selected platform runtimes
         if: env.APPLE_CONSUMER_ENABLED == 'true' && env.APPLE_BROWSER_ONLY != 'true'
         shell: bash
         run: |
           test "$RUNNER_OS/$RUNNER_ARCH" = macOS/ARM64
-          consumer="$RUNNER_TEMP/nativecmpkit-consumer/independent-consumer"
+          consumer="$RUNNER_TEMP/nativra-consumer/independent-consumer"
           mkdir -p build/ci-identity/consumer
           tasks=(verifyCandidateResolution desktopTest)
           if [[ "$IDENTITY_PROFILE" == identity-apple-consumer-package ]]; then
@@ -1147,9 +1147,9 @@ jobs:
           status=0
           ./gradlew -p "$consumer" \
             "${tasks[@]}" \
-            -PnativecmpkitRepository="$PWD/build/verification-repo" \
-            -PnativecmpkitVersion="$IDENTITY_STAGING_VERSION" -PconsumerTargets=desktop,android,ios \
-            -PnativecmpkitExpectedNativeRevision="$GITHUB_SHA" -PnativecmpkitProducerSourceRoot="$PWD" \
+            -PnativraRepository="$PWD/build/verification-repo" \
+            -PnativraVersion="$IDENTITY_STAGING_VERSION" -PconsumerTargets=desktop,android,ios \
+            -PnativraExpectedNativeRevision="$GITHUB_SHA" -PnativraProducerSourceRoot="$PWD" \
             --continue --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache || status=$?
           if [[ "$status" == 0 || -f "$consumer/build/reports/consumer-resolution.txt" ]]; then
             mv "$consumer/build/reports/consumer-resolution.txt" build/ci-identity/consumer/consumer-resolution-platforms.txt
@@ -1160,7 +1160,7 @@ jobs:
         shell: bash
         run: |
           test "$RUNNER_OS/$RUNNER_ARCH" = macOS/ARM64
-          web_tools="$RUNNER_TEMP/nativecmpkit-consumer-web-tools"
+          web_tools="$RUNNER_TEMP/nativra-consumer-web-tools"
           mkdir "$web_tools"
           node_archive=node-v24.16.0-darwin-arm64.tar.xz
           curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --retry 3 \
@@ -1172,13 +1172,13 @@ jobs:
           test "$(yarn --version)" = 1.22.22
           export CHROME_BIN='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
           test -x "$CHROME_BIN"
-          consumer="$RUNNER_TEMP/nativecmpkit-consumer/independent-consumer"
+          consumer="$RUNNER_TEMP/nativra-consumer/independent-consumer"
           mkdir -p build/ci-identity/consumer
           status=0
           ./gradlew -p "$consumer" \
             verifyCandidateResolution jsBrowserTest wasmJsBrowserTest \
-            -PnativecmpkitRepository="$PWD/build/verification-repo" \
-            -PnativecmpkitVersion="$IDENTITY_STAGING_VERSION" -PconsumerTargets=web \
+            -PnativraRepository="$PWD/build/verification-repo" \
+            -PnativraVersion="$IDENTITY_STAGING_VERSION" -PconsumerTargets=web \
             --continue --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache || status=$?
           if [[ "$status" == 0 || -f "$consumer/build/reports/consumer-resolution.txt" ]]; then
             mv "$consumer/build/reports/consumer-resolution.txt" build/ci-identity/consumer/consumer-resolution-web.txt
@@ -1196,7 +1196,7 @@ jobs:
         if: ${{ !cancelled() && env.APPLE_CONSUMER_ENABLED == 'true' }}
         shell: bash
         run: |
-          root="$RUNNER_TEMP/nativecmpkit-consumer/independent-consumer"
+          root="$RUNNER_TEMP/nativra-consumer/independent-consumer"
           receipt=build/ci-identity/consumer/target-junit-summary.json
           python3 scripts/audit/summarize_junit.py --root "$root" --output "$receipt" --require-reports
           python3 - "$receipt" "$IDENTITY_PROFILE" "$APPLE_BROWSER_ONLY" <<'PY'
@@ -1223,7 +1223,7 @@ jobs:
         if: ${{ !cancelled() && (inputs.profile == 'identity-linux-consumer' || env.APPLE_CONSUMER_ENABLED == 'true') }}
         shell: bash
         run: |
-          carriage="$RUNNER_TEMP/nativecmpkit-consumer"
+          carriage="$RUNNER_TEMP/nativra-consumer"
           reports="$carriage/independent-consumer/build/reports"
           mkdir -p build/ci-identity/consumer
           shopt -s nullglob
@@ -1245,7 +1245,7 @@ jobs:
             --max-workers=2 --no-configuration-cache --no-build-cache
           mkdir -p build/ci-identity
           cat > build/ci-identity/framework-consumer.swift <<'SWIFT'
-          import NativeCmpKit
+          import Nativra
           import UIKit
           public func makeViewController() -> UIViewController { Main_iosKt.MainViewController() }
           SWIFT
@@ -1255,33 +1255,33 @@ jobs:
               iphonesimulator) target=iosSimulatorArm64; sdk=iphonesimulator; triple=arm64-apple-ios18.5-simulator; platform=IOSSIMULATOR; platform_id=7 ;;
             esac
             directory="sample/common/build/bin/$target/debugFramework"
-            framework="$directory/NativeCmpKit.framework"
+            framework="$directory/Nativra.framework"
             consumer="build/ci-identity/framework-consumer-$target.dylib"
             receipt=build/ci-identity/framework-identity.txt
             printf 'target=%s phase=framework-metadata\n' "$target" | tee -a "$receipt"
             bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$framework/Info.plist")
             executable=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$framework/Info.plist")
-            architecture=$(xcrun lipo -archs "$framework/NativeCmpKit")
+            architecture=$(xcrun lipo -archs "$framework/Nativra")
             printf 'bundle=%q executable=%q architecture=%q\n' "$bundle" "$executable" "$architecture" | tee -a "$receipt"
-            test "$bundle" = io.github.apdelrahman1911.nativecmpkit.framework
-            test "$executable" = NativeCmpKit
+            test "$bundle" = io.github.nativra.framework
+            test "$executable" = Nativra
             test "$architecture" = arm64
             printf 'target=%s phase=module-map\n' "$target" | tee -a "$receipt"
-            grep -Eq '^framework module "NativeCmpKit"[[:space:]]*\{$' \
+            grep -Eq '^framework module "Nativra"[[:space:]]*\{$' \
               "$framework/Modules/module.modulemap"
             printf 'target=%s phase=swift-link\n' "$target" | tee -a "$receipt"
             xcrun --sdk "$sdk" swiftc -emit-library -target "$triple" -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)" \
-              -F "$directory" -framework NativeCmpKit build/ci-identity/framework-consumer.swift -o "$consumer"
+              -F "$directory" -framework Nativra build/ci-identity/framework-consumer.swift -o "$consumer"
             architecture=$(xcrun lipo -archs "$consumer")
             observed_platform=$(xcrun vtool -show-build "$consumer" | awk '$1 == "platform" {print toupper($2)}')
             printf 'target=%s phase=swift-linked consumer_platform=%q architecture=%q\n' \
               "$target" "$observed_platform" "$architecture" | tee -a "$receipt"
             test "$architecture" = arm64
             [[ "$observed_platform" == "$platform" || "$observed_platform" == "$platform_id" ]]
-            shasum -a 256 "$framework/NativeCmpKit" "$framework/Info.plist" "$framework/Modules/module.modulemap" "$consumer" \
+            shasum -a 256 "$framework/Nativra" "$framework/Info.plist" "$framework/Modules/module.modulemap" "$consumer" \
               | tee -a "$receipt"
           done
-      - name: Build the NativeCmpKit sample application with Xcode
+      - name: Build the Nativra sample application with Xcode
         if: startsWith(inputs.profile, 'identity-apple-sample')
         shell: bash
         env:
@@ -1292,7 +1292,7 @@ jobs:
           read -r template device_type simulator_runtime < <(python3 -c 'import json; s = json.load(open("build/ci-identity/simulator.json"))["simulator"]; print(s["udid"], s["device_type"], s["runtime_identifier"])')
           create_iphone() {
             local udid
-            udid=$(xcrun simctl create "NativeCmpKit $1 $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$device_type" "$simulator_runtime") || return
+            udid=$(xcrun simctl create "Nativra $1 $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$device_type" "$simulator_runtime") || return
             [[ "$udid" =~ ^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$ && "$udid" != "$template" ]] || return 1
             printf '%s\n' "$udid"
           }
@@ -1309,7 +1309,7 @@ jobs:
               *) printf 'Unknown iPhone automation backend: %s\n' "$IOS_AUTOMATION_BACKEND" >&2; exit 2 ;;
             esac
             if [[ "${backends[*]}" != xctest ]]; then
-              axe_dir="$RUNNER_TEMP/nativecmpkit-axe"
+              axe_dir="$RUNNER_TEMP/nativra-axe"
               mkdir "$axe_dir"
               asset=AXe-macOS-v2.1.1-universal.tar.gz
               curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
@@ -1319,7 +1319,7 @@ jobs:
               axe=$(find "$axe_dir" -type f -name axe -print -quit)
               test -x "$axe"
             fi
-            app=build/ci-sample-xcode/Build/Products/Debug-iphonesimulator/NativeCmpKit.app
+            app=build/ci-sample-xcode/Build/Products/Debug-iphonesimulator/Nativra.app
             codesign --force --deep --sign - "$app"
             result=0
             for backend in "${backends[@]}"; do
@@ -1340,8 +1340,8 @@ jobs:
                 open -a Simulator --args -CurrentDeviceUDID "$device"
               fi
               xcrun simctl install "$device" "$app"
-              xcrun simctl launch "$device" io.github.apdelrahman1911.nativecmpkit.sample
-              "$RUNNER_TEMP/nativecmpkit-ui-python/bin/python" -B scripts/ci/mobile_alert_journey.py \
+              xcrun simctl launch "$device" io.github.nativra.sample
+              "$RUNNER_TEMP/nativra-ui-python/bin/python" -B scripts/ci/mobile_alert_journey.py \
                 --upstream build/ci-ui-test-actions --platform ios --device "$device" "${native_backend[@]}" \
                 "${modal_retest[@]}" --output "$output" || result=1
               xcrun simctl delete "$device"
@@ -1362,9 +1362,9 @@ jobs:
         env:
           SLOT: desktop-macos-arm64
           SUITE: desktop
-          TEST_MODULES: nativecmpkit-share
+          TEST_MODULES: nativra-share
           TEST_FOCUS: macos-share-timeout-retention-recovery
-          NATIVECMPKIT_NATIVE_UI_TESTS: 'true'
+          NATIVRA_NATIVE_UI_TESTS: 'true'
         run: |
           python3 -B scripts/ci/library_tests.py plan --suite "$SUITE" --module "$TEST_MODULES" --focus "$TEST_FOCUS" > /dev/null
           result=0
@@ -1395,7 +1395,7 @@ jobs:
             read -r device_type simulator_runtime runtime_version < <(python3 -c 'import json; s = json.load(open("build/ci-identity/simulator.json"))["simulator"]; print(s["device_type"], s["runtime_identifier"], s["runtime_version"])')
             [[ "$runtime_version" == 27.* ]]
             original_device="$device"
-            device="$(xcrun simctl create "NativeCmpKit Camera $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$device_type" "$simulator_runtime")"
+            device="$(xcrun simctl create "Nativra Camera $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$device_type" "$simulator_runtime")"
             [[ "$device" =~ ^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$ && "$device" != "$original_device" ]]
             cleanup_camera_simulator() {
               result=$?
@@ -1408,7 +1408,7 @@ jobs:
           elif [[ "$simulator_kind" == ipad ]]; then
             read -r device_type simulator_runtime < <(python3 -c 'import json; s = json.load(open("build/ci-identity/simulator.json"))["simulator"]; print(s["device_type"], s["runtime_identifier"])')
             template="$device"
-            device="$(xcrun simctl create "NativeCmpKit Rotation $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$device_type" "$simulator_runtime")"
+            device="$(xcrun simctl create "Nativra Rotation $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$device_type" "$simulator_runtime")"
             [[ "$device" =~ ^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$ && "$device" != "$template" ]]
             cleanup_rotation_simulator() {
               result=$?
@@ -1442,16 +1442,16 @@ jobs:
                 focus=ios-webview-content-policy-restore
                 timeout=3600
               fi
-              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-webview \
+              python3 scripts/ci/library_tests.py run --suite ios --module nativra-webview \
                 --focus "$focus" --simulator "$device" --timeout "$timeout" \
                 --output build/ci-verification/wk-identity
               ;;
             identity-apple-ownership)
               result=0
-              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-file-picker \
+              python3 scripts/ci/library_tests.py run --suite ios --module nativra-file-picker \
                 --focus identity-ios-picker-presentation --simulator "$device" --timeout 2400 \
                 --output build/ci-verification/identity-picker || result=1
-              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-share \
+              python3 scripts/ci/library_tests.py run --suite ios --module nativra-share \
                 --focus identity-ios-share-presentation --simulator "$device" --timeout 2400 \
                 --output build/ci-verification/identity-share || result=1
               exit "$result"
@@ -1459,33 +1459,33 @@ jobs:
             identity-apple-camera|identity-apple-camera-disposal)
               camera_focus=ios-camera-ownership-memory-callback
               if [[ "$IDENTITY_PROFILE" == identity-apple-camera-disposal ]]; then camera_focus+=-disposal; fi
-              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-camera-picker \
+              python3 scripts/ci/library_tests.py run --suite ios --module nativra-camera-picker \
                 --focus "$camera_focus" --simulator "$device" --timeout 2700 \
                 --output build/ci-verification/identity-camera
               ;;
             identity-apple-main-ui)
-              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-ui \
+              python3 scripts/ci/library_tests.py run --suite ios --module nativra-ui \
                 --focus identity-ios-main-ui --simulator "$device" --timeout 3600 \
                 --output build/ci-verification/identity-main-ui
               ;;
             identity-apple-ui-date-range)
-              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-ui \
+              python3 scripts/ci/library_tests.py run --suite ios --module nativra-ui \
                 --focus identity-ios-main-range-highlights --simulator "$device" --timeout 2700 \
                 --output build/ci-verification/identity-ui-date-range
               ;;
             identity-apple-ui-bitmap-raster)
-              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-ui \
+              python3 scripts/ci/library_tests.py run --suite ios --module nativra-ui \
                 --focus identity-ios-bitmap-raster-guard --simulator "$device" --timeout 2700 \
                 --output build/ci-verification/identity-ui-bitmap-raster
               ;;
             identity-apple-ui-action-sheet)
-              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-ui \
+              python3 scripts/ci/library_tests.py run --suite ios --module nativra-ui \
                 --focus identity-ios-default-action-sheet --simulator "$device" --timeout 3600 \
                 --output build/ci-verification/identity-ui-action-sheet
               ;;
             identity-apple-ui-ipad-popover|identity-apple-ui-ipad-rotation)
               result=0
-              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-ui \
+              python3 scripts/ci/library_tests.py run --suite ios --module nativra-ui \
                 --focus ui-native-popover-os-rotation --simulator "$device" --timeout 3600 \
                 --output build/ci-verification/identity-ui-ipad-rotation || result=1
               if [[ "$IDENTITY_PROFILE" == identity-apple-ui-ipad-popover ]]; then
@@ -1495,34 +1495,34 @@ jobs:
                 else
                   result=1
                 fi
-                python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-ui \
+                python3 scripts/ci/library_tests.py run --suite ios --module nativra-ui \
                   --focus identity-ios-default-action-sheet --simulator "$device" --timeout 2400 \
                   --output build/ci-verification/identity-ui-action-sheet || result=1
               fi
               exit "$result"
               ;;
             identity-apple-ui-pre26-diagnostic)
-              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-ui \
+              python3 scripts/ci/library_tests.py run --suite ios --module nativra-ui \
                 --focus ui-native-adaptive-negative-steps-pre26 --simulator "$device" --timeout 2100 \
                 --output build/ci-verification/identity-ui-pre26-negative-steps
               ;;
             identity-apple-ui-pre26)
               result=0
-              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-ui \
+              python3 scripts/ci/library_tests.py run --suite ios --module nativra-ui \
                 --focus ui-native-adaptive-toolbar-pre26 --simulator "$device" --timeout 2100 \
                 --output build/ci-verification/identity-ui-pre26-toolbar || result=1
-              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-ui \
+              python3 scripts/ci/library_tests.py run --suite ios --module nativra-ui \
                 --focus ui-native-adaptive-negative-steps-pre26 --simulator "$device" --timeout 2100 \
                 --output build/ci-verification/identity-ui-pre26-negative-steps || result=1
-              python3 scripts/ci/library_tests.py run --suite ios --module nativecmpkit-ui \
+              python3 scripts/ci/library_tests.py run --suite ios --module nativra-ui \
                 --focus ui-native-adaptive-customization-pre26 --simulator "$device" --timeout 2100 \
                 --output build/ci-verification/identity-ui-pre26-customization || result=1
               exit "$result"
               ;;
             identity-apple-ui|identity-apple-app)
               task=iosSimulatorArm64ApplicationTest
-              if [[ "$IDENTITY_PROFILE" == identity-apple-ui ]]; then task=":nativecmpkit-ui:$task"; fi
-              ./gradlew "$task" -PnativecmpkitSimulatorDevice="$device" \
+              if [[ "$IDENTITY_PROFILE" == identity-apple-ui ]]; then task=":nativra-ui:$task"; fi
+              ./gradlew "$task" -PnativraSimulatorDevice="$device" \
                 --continue --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
               ;;
           esac
@@ -1549,28 +1549,28 @@ jobs:
       - name: Windows desktop tests
         if: inputs.profile == 'identity-windows'
         shell: cmd
-        run: gradlew.bat :nativecmpkit-file-picker:desktopTest :nativecmpkit-share:desktopTest --continue --max-workers=2 --no-configuration-cache --no-build-cache
+        run: gradlew.bat :nativra-file-picker:desktopTest :nativra-share:desktopTest --continue --max-workers=2 --no-configuration-cache --no-build-cache
       - name: Windows share fixture recovery
         if: inputs.profile == 'identity-windows-share'
         shell: cmd
-        run: gradlew.bat :nativecmpkit-share:desktopTest --tests "io.github.apdelrahman1911.nativecmpkit.share.platform.NativeCacheProcessIntegrationTest.differentCompiledNativeVersionsRaceInSeparateJvmsAndRetainTheirOwnDigestAndJniValue" --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache --info
+        run: gradlew.bat :nativra-share:desktopTest --tests "io.github.nativra.share.platform.NativeCacheProcessIntegrationTest.differentCompiledNativeVersionsRaceInSeparateJvmsAndRetainTheirOwnDigestAndJniValue" --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache --info
       - name: Native crate tests
         if: ${{ !cancelled() && steps.rust.outcome == 'success' && (inputs.profile == 'identity-linux' || inputs.profile == 'identity-apple' || inputs.profile == 'identity-windows') }}
         shell: bash
         run: |
-          cargo test --locked --manifest-path nativecmpkit-file-picker/native/Cargo.toml
-          cargo test --locked --manifest-path nativecmpkit-share/native/Cargo.toml
+          cargo test --locked --manifest-path nativra-file-picker/native/Cargo.toml
+          cargo test --locked --manifest-path nativra-share/native/Cargo.toml
       - name: Verify an independent packaged Android WebView on the selected emulator
         if: inputs.profile == 'identity-linux-android-consumer-webview' || inputs.profile == 'identity-linux-android-consumer-webview-api35'
         env:
-          NATIVECMPKIT_ANDROID_API_LEVEL: ${{ inputs.profile == 'identity-linux-android-consumer-webview-api35' && '35' || '23' }}
+          NATIVRA_ANDROID_API_LEVEL: ${{ inputs.profile == 'identity-linux-android-consumer-webview-api35' && '35' || '23' }}
           REPORT_DIRECTORY: ${{ inputs.profile == 'identity-linux-android-consumer-webview-api35' && 'identity-android-consumer-webview-api35' || 'identity-android-consumer-webview' }}
         run: |
           test "$RUNNER_OS/$RUNNER_ARCH" = Linux/X64
-          ./gradlew :nativecmpkit-webview:publishKotlinMultiplatformPublicationToNativecmpkitVerificationRepository \
-            :nativecmpkit-webview:publishAndroidPublicationToNativecmpkitVerificationRepository \
-            -PnativecmpkitVerification=true -PnativecmpkitVerificationTargets=all \
-            -PnativeCmpkit.version="$IDENTITY_STAGING_VERSION" --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
+          ./gradlew :nativra-webview:publishKotlinMultiplatformPublicationToNativraVerificationRepository \
+            :nativra-webview:publishAndroidPublicationToNativraVerificationRepository \
+            -PnativraVerification=true -PnativraVerificationTargets=all \
+            -Pnativra.version="$IDENTITY_STAGING_VERSION" --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
           bash tests/consumer/webview-android/run-hosted.sh "$PWD/build/verification-repo" "$IDENTITY_STAGING_VERSION" \
             "$PWD/build/ci-verification/$REPORT_DIRECTORY"
       - name: Verify an independent packaged WKWebView in an actual Swift application
@@ -1579,21 +1579,21 @@ jobs:
           test "$RUNNER_OS/$RUNNER_ARCH" = macOS/ARM64
           output="$PWD/build/ci-verification/identity-apple-consumer-wkwebview"
           mkdir -p "$output"
-          consumer="$RUNNER_TEMP/nativecmpkit-webview-ios"
+          consumer="$RUNNER_TEMP/nativra-webview-ios"
           test ! -e "$consumer"
           cp -R tests/consumer/webview-ios "$consumer"
-          ./gradlew :nativecmpkit-webview:publishKotlinMultiplatformPublicationToNativecmpkitVerificationRepository \
-            :nativecmpkit-webview:publishIosSimulatorArm64PublicationToNativecmpkitVerificationRepository \
-            -PnativecmpkitVerification=true -PnativecmpkitVerificationTargets=all \
-            -PnativeCmpkit.version="$IDENTITY_STAGING_VERSION" --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
+          ./gradlew :nativra-webview:publishKotlinMultiplatformPublicationToNativraVerificationRepository \
+            :nativra-webview:publishIosSimulatorArm64PublicationToNativraVerificationRepository \
+            -PnativraVerification=true -PnativraVerificationTargets=all \
+            -Pnativra.version="$IDENTITY_STAGING_VERSION" --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
           ./gradlew -p "$consumer" verifyPublishedWebViewBinding linkDebugFrameworkIosSimulatorArm64 \
-            -PnativecmpkitRepository="$PWD/build/verification-repo" -PnativecmpkitVersion="$IDENTITY_STAGING_VERSION" \
+            -PnativraRepository="$PWD/build/verification-repo" -PnativraVersion="$IDENTITY_STAGING_VERSION" \
             --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
-          executable=NativeCmpKitWebViewConsumer
+          executable=NativraWebViewConsumer
           app="$consumer/build/$executable.app"
           frameworks="$consumer/build/bin/iosSimulatorArm64/debugFramework"
           mkdir "$app"
-          xcrun --sdk iphonesimulator swiftc -parse-as-library -module-name NativeCmpKitWebViewHost \
+          xcrun --sdk iphonesimulator swiftc -parse-as-library -module-name NativraWebViewHost \
             -target arm64-apple-ios18.5-simulator -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" \
             -F "$frameworks" -framework "$executable" -framework WebKit "$consumer/Runner.swift" -o "$app/$executable"
           cp "$consumer/Info.plist" "$app/Info.plist"
@@ -1605,7 +1605,7 @@ jobs:
             --output "$output/selected-runtime.json"
           device=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["simulator"]["udid"])' "$output/selected-runtime.json")
           state=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["simulator"]["state"])' "$output/selected-runtime.json")
-          app_id=io.github.apdelrahman1911.nativecmpkit.consumer.wkwebview
+          app_id=io.github.nativra.consumer.wkwebview
           cleanup() {
             xcrun simctl terminate "$device" "$app_id" 2>/dev/null || true
             xcrun simctl uninstall "$device" "$app_id" 2>/dev/null || true

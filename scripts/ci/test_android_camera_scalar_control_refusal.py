@@ -21,11 +21,11 @@ import types
 import unittest
 from unittest.mock import patch
 
-TREE = Path(os.environ.get("NATIVECMPKIT_CAMERA_SCALAR_MODEL_TREE", Path(__file__).resolve().parents[2])).resolve()
+TREE = Path(os.environ.get("NATIVRA_CAMERA_SCALAR_MODEL_TREE", Path(__file__).resolve().parents[2])).resolve()
 HELPER_PATH = TREE / "scripts/ci/android_camera_developer_prerequisite.py"
 EXPECTED_HELPER_SHA256 = "0e47097d10f1886bec0ee8eebc280b29afb704dc47d09df1bbdb41ddaa651b26"
-ATTRIBUTE = "_nativecmpkit_scalar_control_refusal"
-WITNESS = "_nativecmpkit_scalar_control_refusal_identity"
+ATTRIBUTE = "_nativra_scalar_control_refusal"
+WITNESS = "_nativra_scalar_control_refusal_identity"
 MARKER = "synthetic-private-setting-or-process-body"
 DECLARED_METHODS = (
     "test_sc01_exact_getter_role_and_both_allowlisted_keys_survive_original_refusal",
@@ -89,7 +89,7 @@ def action_guards(stack):
 if HELPER_PATH.is_symlink() or source_binding_digest(HELPER_PATH) != EXPECTED_HELPER_SHA256:
     raise AssertionError("Exact scalar-observer helper source binding is changed")
 SOURCE_BEFORE = digest(HELPER_PATH)
-SPEC = importlib.util.spec_from_file_location("nativecmpkit_camera_scalar_new_controls_helper", HELPER_PATH)
+SPEC = importlib.util.spec_from_file_location("nativra_camera_scalar_new_controls_helper", HELPER_PATH)
 helper = importlib.util.module_from_spec(SPEC)
 with patch.dict(sys.modules, {SPEC.name: helper}), ExitStack() as import_guards:
     action_guards(import_guards)
@@ -142,7 +142,7 @@ def bare_failure_owner():
     owner.reboot_attempted = owner.restore_attempted = False
     owner.receiver_prepare_attempted = False
     owner.receiver_cleanup = {"removed": True, "status": "not-installed", "error": False}
-    owner.receipt = {"schema": "nativecmpkit.camera-developer-prerequisite.v1", "focus": helper.FOCUS,
+    owner.receipt = {"schema": "nativra.camera-developer-prerequisite.v1", "focus": helper.FOCUS,
         "api_level": 35, "prepare_status": "failed", "cleanup_status": "not-started", "errors": [],
         "master_enable_attempts": 0, "normal_reboot_attempts": 0, "master_restore_attempts": 0,
         "reporter_dispatch_attempted": False, "reporter_removed": False, "receiver_removed": False,
@@ -270,18 +270,18 @@ class ScalarControlRefusalNewOnlyTests(unittest.TestCase):
         for arguments in unknown:
             owner, result = owner_result(arguments, MARKER.encode())
             self.assertIsNone(helper.scalar_query_identity(arguments))
-            self.assertNotIn("_nativecmpkit_scalar_query_context", vars(result))
+            self.assertNotIn("_nativra_scalar_query_context", vars(result))
             error = caught(lambda: helper.line(result, 512, rb"0"))
             self.assertNotIn(ATTRIBUTE, vars(error))
             self.assertIsNone(helper.scalar_control_refusal(error, helper.require_call_origin(error)))
         arguments = ("shell", "id", "-u")
         _, source = owner_result(arguments, b"bad")
         _, target = owner_result(arguments, b"bad")
-        target._nativecmpkit_scalar_query_context = source._nativecmpkit_scalar_query_context
+        target._nativra_scalar_query_context = source._nativra_scalar_query_context
         error = caught(lambda: helper.line(target, 512, rb"2000"))
         self.assertNotIn(ATTRIBUTE, vars(error))
         _, foreign = owner_result(arguments, b"bad", foreign_argv=True)
-        self.assertNotIn("_nativecmpkit_scalar_query_context", vars(foreign))
+        self.assertNotIn("_nativra_scalar_query_context", vars(foreign))
         self.assertIsNone(helper.scalar_query_identity(list(arguments)))
 
     def test_sc05_original_result_and_regex_refusals_precede_scalar_observation(self):

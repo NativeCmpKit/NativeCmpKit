@@ -1,4 +1,4 @@
-// Modified for nativeCmpkit (2026-10-24): correctness, lifecycle, testing and build hardening.
+// Modified for nativra (2026-10-24): correctness, lifecycle, testing and build hardening.
 plugins {
     `kotlin-multiplatform`
     id("com.android.kotlin.multiplatform.library")

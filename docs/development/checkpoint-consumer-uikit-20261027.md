@@ -9,7 +9,7 @@ history and the original 164 findings are preserved.
 
 ## Real UIKit execution — failed, not a successful application suite
 
-[Run40468870504](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40468870504)
+[Run40468870504](https://github.com/Apdelrahman1911/nativra/actions/runs/40468870504)
 at immutable `b5a4508a8d28f9937c456db2895b4ae09c4a9343` passes tooling, but its
 macOS26/Arm64 iPhone-simulator job fails. The [independent Git/ZIP/XML review](evidence/github-actions/40468870504/lead-independent-review.json)
 reconstructs all **712 selected inputs** from Git and matches the before/after
@@ -144,7 +144,7 @@ This preflight uses explicitly finite lightweight commands and owned tmpfs;
 **no heavy-build8GiB guard is lowered**. Its archive follows the freeze, not
 circular validation of future commits. Python counts overlap earlier runs.
 
-[Consumer40480857516](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40480857516)
+[Consumer40480857516](https://github.com/Apdelrahman1911/nativra/actions/runs/40480857516)
 passes tooling, but actual producer Gradle exits **1/41.02s** before four
 publication tasks or consumer execution. [Independent immutable Git/ZIP review](evidence/github-actions/40480857516/lead-independent-review.json)
 verifies artifact12722503387,71891bytes, digest
@@ -167,10 +167,10 @@ startup occurred and the controller's own lock is removed; no detached-daemon
 cleanup attestation is invented. Original reports and bounded public diagnostics
 remain. No source payload is substituted to make the consumer green.
 
-The controller now passes a fixed `-Dnativecmpkit.partialStagingRoot=<canonical
+The controller now passes a fixed `-Dnativra.partialStagingRoot=<canonical
 producer checkout>`, **only to the producer**. The adapter validates an existing
 absolute path and returns from every nonmatching build **before** any flag,
-library or task lookup. The matching root additionally requires `nativeCmpkit`
+library or task lookup. The matching root additionally requires `nativra`
 identity; all four real publication tasks, exact file repository, version,
 interlocks and seven-method independent consumer gates remain unchanged. A
 name-only or inferred included-root selection is not accepted.

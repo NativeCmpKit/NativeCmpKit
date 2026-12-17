@@ -108,7 +108,7 @@ class MockCompiledProbe:
             }
         if script == "return window.__ncProbePicker;":
             return {
-                "calls": 1, "activated": True, "bytes": list(b"NativeCmpKit-CrossBrowser-Verify-Payload"),
+                "calls": 1, "activated": True, "bytes": list(b"Nativra-CrossBrowser-Verify-Payload"),
                 "writes": 0 if self.clicked == "probe-saver-chooser-cancel" else 1,
                 "closed": self.clicked in ("probe-saver-download", "probe-saver-chooser-success"),
                 **self.picker_overrides,
@@ -128,7 +128,7 @@ class MockCompiledProbe:
             assert field == "probe-cookies-result"
             return self.cookie_result(scenario)
         if "Max-Age=0" in script:
-            assert args == ["nativecmpkit_probe_scoped", ["/scoped/path-a/", "/scoped/path-b/"]]
+            assert args == ["nativra_probe_scoped", ["/scoped/path-a/", "/scoped/path-b/"]]
             return None
         raise AssertionError(f"Unexpected sync script: {script}")
 
@@ -155,9 +155,9 @@ class MockCompiledProbe:
         elif scenario == "chooser-error":
             event = {"type": "Failed", "errorType": "FilePickerException", "errorMessage": "Could not write"}
         elif self.picker_active:
-            event = {"type": "Saved", "fileName": "nativecmpkit-probe.txt", "mimeType": "text/plain", "size": 40}
+            event = {"type": "Saved", "fileName": "nativra-probe.txt", "mimeType": "text/plain", "size": 40}
         else:
-            event = {"type": "DownloadStarted", "fileName": "nativecmpkit-probe.txt"}
+            event = {"type": "DownloadStarted", "fileName": "nativra-probe.txt"}
         self.terminal_reads += 1
         receipt = {
             "status": "error" if scenario == "chooser-error" else "done", "scenario": scenario,
@@ -179,8 +179,8 @@ class MockCompiledProbe:
 
         ok = {"status": "ok"}
         unsupported = {"status": "error", "errorType": "UnsupportedCookieOperationException"}
-        owned = {"nc_session": "nativecmpkit_round_trip"}
-        both_owned = {**owned, "nc_future": "nativecmpkit_round_trip"}
+        owned = {"nc_session": "nativra_round_trip"}
+        both_owned = {**owned, "nc_future": "nativra_round_trip"}
         foreign = {"nc_foreign": "keep_me"}
         if scenario == "run":
             self.foreign_cookie = self.foreign_on_server
@@ -224,7 +224,7 @@ class MockCompiledProbe:
             path = urllib.parse.urlsplit(self.url).path
             assert path in ("/scoped/path-a/", "/scoped/path-b/")
             steps = {
-                "currentPath": snapshot({"nativecmpkit_probe_scoped": path.strip("/").split("/")[-1]}),
+                "currentPath": snapshot({"nativra_probe_scoped": path.strip("/").split("/")[-1]}),
                 "otherPath": unsupported, "otherOrigin": unsupported,
             }
         steps.update(self.cookie_step_overrides.get(scenario, {}))
@@ -269,7 +269,7 @@ class MockWebDriverHandler(http.server.BaseHTTPRequestHandler):
             self.server.resize_count = 0
             self.server.action = None
             self.server.page = requested.path
-            self.server.probing = query.get("nativecmpkit_probe") == ["1"]
+            self.server.probing = query.get("nativra_probe") == ["1"]
             self.server.events.append(("navigate", requested.path, requested.query))
             if self.server.probing:
                 self.server.probe.navigate(body["url"])
@@ -405,7 +405,7 @@ class CrossBrowserVerifyTests(unittest.TestCase):
         for scope in ("/scoped/path-a/", "/scoped/path-b/"):
             for mount in mounts:
                 with self.subTest(scope=scope, mount=mount):
-                    document = f"{url}{scope}?nativecmpkit_probe=1&bundle={mount}"
+                    document = f"{url}{scope}?nativra_probe=1&bundle={mount}"
                     with urllib.request.urlopen(document) as resp:
                         html = resp.read()
                         self.assertEqual(resp.geturl(), document)
@@ -415,7 +415,7 @@ class CrossBrowserVerifyTests(unittest.TestCase):
                         self.assertEqual(resp.headers.get_content_type(), "application/javascript")
                         self.assertEqual(resp.read(), mount.encode())
             with self.assertRaises(urllib.error.HTTPError) as failure:
-                urllib.request.urlopen(f"{url}{scope}?nativecmpkit_probe=1&bundle=../sample-js")
+                urllib.request.urlopen(f"{url}{scope}?nativra_probe=1&bundle=../sample-js")
             with failure.exception as resp:
                 self.assertEqual(resp.code, 404)
 
@@ -455,7 +455,7 @@ class CrossBrowserVerifyTests(unittest.TestCase):
             self.assertEqual(json.load(resp), {"cookieHeader": "", "cookies": {}})
 
     def test_compiled_saver_clicks_all_chromium_scenarios_and_only_fallback_elsewhere(self) -> None:
-        url = "http://127.0.0.1:9999/sample-js/index.html?nativecmpkit_probe=1"
+        url = "http://127.0.0.1:9999/sample-js/index.html?nativra_probe=1"
         for browser in ("chromium", "chrome", "firefox", "safari"):
             with self.subTest(browser=browser):
                 chromium = browser in ("chrome", "chromium")
@@ -543,14 +543,14 @@ class CrossBrowserVerifyTests(unittest.TestCase):
         self.assertTrue(verdict["passed"], verdict)
         self.assertEqual(wait.call_count, 5)
         self.assertEqual(driver.log, [
-            ("navigate", f"{base}/sample-wasm/index.html?nativecmpkit_probe=1"),
+            ("navigate", f"{base}/sample-wasm/index.html?nativra_probe=1"),
             ("fetch", "/set-httponly"), ("click", "probe-cookies-run"),
             ("fetch", "/echo-cookies"), ("click", "probe-cookies-clean-foreign"),
             ("fetch", "/logout-httponly"), ("fetch", "/echo-cookies"),
             ("click", "probe-cookies-seed-paths"),
-            ("navigate", f"{base}/scoped/path-a/?nativecmpkit_probe=1&bundle=sample-wasm"),
+            ("navigate", f"{base}/scoped/path-a/?nativra_probe=1&bundle=sample-wasm"),
             ("click", "probe-cookies-read-path"),
-            ("navigate", f"{base}/scoped/path-b/?nativecmpkit_probe=1&bundle=sample-wasm"),
+            ("navigate", f"{base}/scoped/path-b/?nativra_probe=1&bundle=sample-wasm"),
             ("click", "probe-cookies-read-path"),
         ])
 
@@ -571,9 +571,9 @@ class CrossBrowserVerifyTests(unittest.TestCase):
         for bundle in ("sample-js", "sample-wasm"):
             driver = MockCompiledProbe()
             driver.cookie_step_overrides = {"run": {"afterMalformedValue": {"status": "ok", "value": {
-                "cookies": [{"name": "nc_session", "value": "nativecmpkit_round_trip"},
+                "cookies": [{"name": "nc_session", "value": "nativra_round_trip"},
                             {"name": "nc_bad_val", "value": "value"}],
-                "documentCookie": "nc_session=nativecmpkit_round_trip; nc_bad_val=value",
+                "documentCookie": "nc_session=nativra_round_trip; nc_bad_val=value",
             }}}}
             with self.subTest(bundle=bundle), mock.patch.object(cbv.time, "sleep"):
                 result = cbv.verify_compiled_cookies(driver, "http://127.0.0.1:9", bundle, bundle)
@@ -902,8 +902,8 @@ class CrossBrowserVerifyTests(unittest.TestCase):
             "http://127.0.0.1:9",
             "sample-js",
             "sample:web-js",
-            domain_base_url="http://probe.nativecmpkit.test:9",
-            subdomain_base_url="http://sub.probe.nativecmpkit.test:9",
+            domain_base_url="http://probe.nativra.test:9",
+            subdomain_base_url="http://sub.probe.nativra.test:9",
         )
         self.assertTrue(result["passed"], result["checks"])
         self.assertTrue(result["checks"]["setValidIsSessionCookie"])
@@ -1040,7 +1040,7 @@ class BlobLifecycleTests(unittest.TestCase):
         self.assertFalse(detail["checks"]["completed_file_length_and_sha256_after_revocation"])
 
     def test_missing_partial_and_truncated_downloads_are_not_complete(self):
-        name = "nativecmpkit-large-owned.bin"
+        name = "nativra-large-owned.bin"
         path = self.directory / name
         for payload, partial in ((None, None), (b"short", None), (b"x" * cbv.LARGE_DOWNLOAD_SIZE, ".part"),
                                  (b"x" * cbv.LARGE_DOWNLOAD_SIZE, ".crdownload")):

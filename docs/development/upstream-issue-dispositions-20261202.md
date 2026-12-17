@@ -2,7 +2,7 @@
 
 Source reviewed at `b19b69e68f39a90229119eb70a28ef292ca9b820` on the
 preview-hardening integration candidate. Issue and PR numbers below belong to
-NativeCmpKit. The Calf links identify the historical reports. The hosted counts
+Nativra. The Calf links identify the historical reports. The hosted counts
 are scoped to the PR revisions identified below. TASK-13 ran source and
 documentation checks and executed zero platform or device tests.
 
@@ -15,7 +15,7 @@ validate identifiers and sample mappings, and check real font coverage.
 with zero mismatches, 1,322 Cupertino declarations, 1,234 distinct codepoints
 and 6,984 SF names. All 6,984 SF availability fields are unknown. The generator
 covers `CupertinoIcons.kt`, `CupertinoIconsCatalogData.kt` and `SFSymbol.kt`.
-[Issue #98](https://github.com/NativeCmpKit/NativeCmpKit/issues/98) ·
+[Issue #98](https://github.com/Nativra/Nativra/issues/98) ·
 [NAV-011 resolution](resolutions/NAV.json) · [Generator and validation][catalogue]
 
 UIKit's `UIKitImage.toUIImage` delegates `SystemName` to
@@ -23,7 +23,7 @@ UIKit's `UIKitImage.toUIImage` delegates `SystemName` to
 chooses a fallback. Keep the authoritative availability/provenance work and
 oldest/current iOS lookups, deliberate fallback, and glyph alignment/tint and
 accessibility checks open. [UIKit image resolution][symbols] ·
-[Hardware procedure U3](../testing/nativecmpkit-physical-device-verification.md#native-ui-and-accessibility)
+[Hardware procedure U3](../testing/nativra-physical-device-verification.md#native-ui-and-accessibility)
 
 ## #165 · Busy dialog example
 
@@ -35,7 +35,7 @@ action. Both routes update the dismissal readout. Confirm those observable
 behaviors, accessibility focus and dismissal on the current candidate before
 closing the scoped sample request. The sample implements a platform-specific
 presentation and leaves UIKit's native alert content contract intact.
-[Issue #165](https://github.com/NativeCmpKit/NativeCmpKit/issues/165) ·
+[Issue #165](https://github.com/Nativra/Nativra/issues/165) ·
 [Calf #259](https://github.com/MohamedRejeb/Calf/issues/259) ·
 [Sample][progress] · [iOS alert implementation][alert] ·
 [Showcase port evidence](showcase-port-20261202.md)
@@ -51,7 +51,7 @@ enumeration/picker API or OTP read/retrieval/autofill API. Define the data and
 consent contract before committing to either feature, including limited
 contacts, user cancellation, unsupported targets and platform OTP facilities.
 The permission state has its own device check in P3.
-[Issue #166](https://github.com/NativeCmpKit/NativeCmpKit/issues/166) ·
+[Issue #166](https://github.com/Nativra/Nativra/issues/166) ·
 [Calf #78](https://github.com/MohamedRejeb/Calf/issues/78) ·
 [Contact permissions][contacts] · [iOS permission helper][contacts-ios] ·
 [SMS permissions][sms]
@@ -68,7 +68,7 @@ exposes `titleColor` and `tintColor`. `TopBarManager.update`
 sets button tint and foreground color for regular and large titles. The
 configuration has no title font or typography field. Exercise those existing
 fields on pre-26 and 26.x (U2) before claiming styling parity.
-[Issue #167](https://github.com/NativeCmpKit/NativeCmpKit/issues/167) ·
+[Issue #167](https://github.com/Nativra/Nativra/issues/167) ·
 [Calf #471](https://github.com/MohamedRejeb/Calf/issues/471) ·
 [Tab configuration][tab-config] · [Tab renderer][tab] ·
 [Top configuration][top-config] · [Top renderer][top]
@@ -85,7 +85,7 @@ does not identify which event caused the historical dismissal. The stand-alone
 camera launcher and inline media work exercise different paths. Reproduce
 file-input capture and getUserMedia on trusted HTTPS with cancel/grant/deny,
 retained document state and a Safari control, using W2.
-[Issue #168](https://github.com/NativeCmpKit/NativeCmpKit/issues/168) ·
+[Issue #168](https://github.com/Nativra/Nativra/issues/168) ·
 [Calf #34](https://github.com/MohamedRejeb/Calf/issues/34) ·
 [WKWebView factory and release][wk] · [Native camera contract][camera]
 
@@ -99,7 +99,7 @@ portable native preview contract or Quick Look controller in the active
 modules. Define previewable types, security-scope lifetime, presentation
 ownership and unsupported/error/cancel outcomes before selecting platform
 viewers. A receiving app opening a shared file supplies share evidence.
-[Issue #169](https://github.com/NativeCmpKit/NativeCmpKit/issues/169) ·
+[Issue #169](https://github.com/Nativra/Nativra/issues/169) ·
 [Calf #343](https://github.com/MohamedRejeb/Calf/issues/343) ·
 [Module list][modules] · [Picker API][picker] · [Share payload][share-content] ·
 [iOS share presentation][share-ios]
@@ -116,7 +116,7 @@ locations, keyboard focus, and ordinary Compose and iframe controls
 separately. Compare a minimal Compose-only fixture with the same Compose/Skiko
 pins. If the report concerns desktop JavaFX WebView zoom, reproduce it there
 with the desktop engine/version and link the runner evidence.
-[Issue #170](https://github.com/NativeCmpKit/NativeCmpKit/issues/170) ·
+[Issue #170](https://github.com/Nativra/Nativra/issues/170) ·
 [Calf #72](https://github.com/MohamedRejeb/Calf/issues/72) ·
 [JS sample][sample-js] · [Wasm sample][sample-wasm] · [iframe owner][frame]
 
@@ -133,7 +133,7 @@ leaves items unwrapped; an empty subject is sent to the selector. The web
 and map a supplied subject to title, including an empty string. The candidate
 contains `ShareActivityItemsTest` (12 cases, Foundation URL equality) and
 `WebShareSubjectTest` (14 per target) with JS/Wasm payload adapters.
-[PR #179](https://github.com/NativeCmpKit/NativeCmpKit/pull/179) ·
+[PR #179](https://github.com/Nativra/Nativra/pull/179) ·
 [iOS item source][share-items] · [Web dispatcher][share-web] ·
 [JS][share-js] · [Wasm][share-wasm] · [iOS tests][share-items-test] ·
 [Browser tests][share-web-test]
@@ -151,11 +151,11 @@ desktop/fallback contract, actual Mail subject and receipt (S1), browser
 recipient behavior and consumer compatibility before accepting #150.
 [Desktop launcher][share-desktop] · [JNI entry][share-bridge] ·
 [AppKit service][share-appkit] · [Share verification notes](../testing/share-subject.md) ·
-[Linux job](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/42977461697/job/130379773283) ·
-[macOS job](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/42977461697/job/130379773624) ·
-[Linux reports](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/42977461697/artifacts/13836979956) ·
-[macOS reports](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/42977461697/artifacts/13835934893) ·
-[Issue #150](https://github.com/NativeCmpKit/NativeCmpKit/issues/150)
+[Linux job](https://github.com/Nativra/Nativra/actions/runs/42977461697/job/130379773283) ·
+[macOS job](https://github.com/Nativra/Nativra/actions/runs/42977461697/job/130379773624) ·
+[Linux reports](https://github.com/Nativra/Nativra/actions/runs/42977461697/artifacts/13836979956) ·
+[macOS reports](https://github.com/Nativra/Nativra/actions/runs/42977461697/artifacts/13835934893) ·
+[Issue #150](https://github.com/Nativra/Nativra/issues/150)
 
 ## PR #180 · iOS action-sheet anchors
 
@@ -171,7 +171,7 @@ for action sheets and revalidates at updates, preparation and reposition.
 Its ownership checks reject foreign/retired delegates. The candidate's
 `activateAction` clears the action-sheet modal restriction before invoking
 the callback and suppresses the extra dismiss event.
-[PR #180](https://github.com/NativeCmpKit/NativeCmpKit/pull/180) ·
+[PR #180](https://github.com/Nativra/Nativra/pull/180) ·
 [Anchor resolver][anchor] · [Both composition consumers][alert] ·
 [Manager][alert-manager]
 
@@ -193,40 +193,40 @@ interaction by following U1 under UIKit. Record
 fresh candidate results before accepting that device matrix. The live #29
 tracker entry is closed.
 [Candidate application tests][anchor-test] ·
-[PR predecessor artifact](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/42987458265/artifacts/13840703474) ·
-[Current macOS check](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/43004212522/job/130467542862) ·
-[Current report upload](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/43004212522/artifacts/13851888328) ·
-[Issue #29](https://github.com/NativeCmpKit/NativeCmpKit/issues/29)
+[PR predecessor artifact](https://github.com/Nativra/Nativra/actions/runs/42987458265/artifacts/13840703474) ·
+[Current macOS check](https://github.com/Nativra/Nativra/actions/runs/43004212522/job/130467542862) ·
+[Current report upload](https://github.com/Nativra/Nativra/actions/runs/43004212522/artifacts/13851888328) ·
+[Issue #29](https://github.com/Nativra/Nativra/issues/29)
 
 [catalogue]: ../../scripts/development/generate_icon_catalogues.py#L30
-[symbols]: ../../nativecmpkit-ui/src/iosMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/ImageUtils.kt#L31
-[progress]: ../../sample/common/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit.sample/screens/AlertDialogScreen.kt#L161
-[alert]: ../../nativecmpkit-ui/src/iosMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dialog/AdaptiveAlertDialog.ios.kt#L24
-[contacts]: ../../nativecmpkit-permissions/contacts/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/permissions/ContactPermissions.kt#L3
-[contacts-ios]: ../../nativecmpkit-permissions/contacts/src/iosMain/kotlin/io.github.apdelrahman1911.nativecmpkit/permissions/helper/ContactPermissionHelper.kt#L11
-[sms]: ../../nativecmpkit-permissions/core/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/permissions/SmsPermissions.kt#L3
-[tab-config]: ../../nativecmpkit-ui/src/commonMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/navigation/UIKitTabBarConfiguration.kt#L13
-[tab]: ../../nativecmpkit-ui/src/iosMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/navigation/TabBarManager.kt#L73
-[top-config]: ../../nativecmpkit-ui/src/commonMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/navigation/UIKitNavigationBarConfiguration.kt#L14
-[top]: ../../nativecmpkit-ui/src/iosMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/navigation/TopBarManager.kt#L101
-[wk]: ../../nativecmpkit-webview/src/iosMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.ios.kt#L83
-[camera]: ../../nativecmpkit-camera-picker/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/camerapicker/CameraPickerResult.kt#L34
+[symbols]: ../../nativra-ui/src/iosMain/kotlin/io/github/nativra/ui/utils/ImageUtils.kt#L31
+[progress]: ../../sample/common/src/commonMain/kotlin/io.github.nativra.sample/screens/AlertDialogScreen.kt#L161
+[alert]: ../../nativra-ui/src/iosMain/kotlin/io/github/nativra/ui/dialog/AdaptiveAlertDialog.ios.kt#L24
+[contacts]: ../../nativra-permissions/contacts/src/commonMain/kotlin/io.github.nativra/permissions/ContactPermissions.kt#L3
+[contacts-ios]: ../../nativra-permissions/contacts/src/iosMain/kotlin/io.github.nativra/permissions/helper/ContactPermissionHelper.kt#L11
+[sms]: ../../nativra-permissions/core/src/commonMain/kotlin/io.github.nativra/permissions/SmsPermissions.kt#L3
+[tab-config]: ../../nativra-ui/src/commonMain/kotlin/io/github/nativra/ui/navigation/UIKitTabBarConfiguration.kt#L13
+[tab]: ../../nativra-ui/src/iosMain/kotlin/io/github/nativra/ui/navigation/TabBarManager.kt#L73
+[top-config]: ../../nativra-ui/src/commonMain/kotlin/io/github/nativra/ui/navigation/UIKitNavigationBarConfiguration.kt#L14
+[top]: ../../nativra-ui/src/iosMain/kotlin/io/github/nativra/ui/navigation/TopBarManager.kt#L101
+[wk]: ../../nativra-webview/src/iosMain/kotlin/io.github.nativra/ui/web/WebView.ios.kt#L83
+[camera]: ../../nativra-camera-picker/src/commonMain/kotlin/io.github.nativra/camerapicker/CameraPickerResult.kt#L34
 [modules]: ../../settings.gradle.kts#L25
-[picker]: ../../nativecmpkit-file-picker/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/picker/FilePickerLauncher.kt#L20
-[share-content]: ../../nativecmpkit-share/src/commonMain/kotlin/io/github/apdelrahman1911/nativecmpkit/share/ShareContent.kt#L49
-[share-ios]: ../../nativecmpkit-share/src/iosMain/kotlin/io/github/apdelrahman1911/nativecmpkit/share/ShareLauncher.ios.kt#L138
-[sample-js]: ../../sample/web-js/src/jsMain/kotlin/io/github/apdelrahman1911/nativecmpkit/sample/webjs/Main.kt#L10
-[sample-wasm]: ../../sample/web-wasm/src/wasmJsMain/kotlin/io/github/apdelrahman1911/nativecmpkit/sample/webwasm/Main.kt#L10
-[frame]: ../../nativecmpkit-webview/src/webMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.web.kt#L12
-[share-items]: ../../nativecmpkit-share/src/iosMain/kotlin/io/github/apdelrahman1911/nativecmpkit/share/ShareContentExt.ios.kt#L11
-[share-web]: ../../nativecmpkit-share/src/webMain/kotlin/io/github/apdelrahman1911/nativecmpkit/share/ShareLauncher.web.kt#L43
-[share-js]: ../../nativecmpkit-share/src/jsMain/kotlin/io/github/apdelrahman1911/nativecmpkit/share/WebShareApi.js.kt#L23
-[share-wasm]: ../../nativecmpkit-share/src/wasmJsMain/kotlin/io/github/apdelrahman1911/nativecmpkit/share/WebShareApi.wasmJs.kt#L58
-[share-items-test]: ../../nativecmpkit-share/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/ShareActivityItemsTest.kt#L16
-[share-web-test]: ../../nativecmpkit-share/src/webTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/WebShareSubjectTest.kt#L1
-[share-desktop]: ../../nativecmpkit-share/src/desktopMain/kotlin/io/github/apdelrahman1911/nativecmpkit/share/ShareLauncher.desktop.kt#L96
-[share-bridge]: ../../nativecmpkit-share/src/desktopMain/kotlin/io/github/apdelrahman1911/nativecmpkit/share/platform/NativeShareBridge.kt#L23
-[share-appkit]: ../../nativecmpkit-share/native/src/macos.rs#L216
-[anchor]: ../../nativecmpkit-ui/src/iosMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dialog/uikit/AlertDialogIosPopoverAnchor.kt#L28
-[alert-manager]: ../../nativecmpkit-ui/src/iosMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dialog/AlertDialogManager.kt#L53
-[anchor-test]: ../../nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dialog/NativePopoverAnchorTest.kt#L26
+[picker]: ../../nativra-file-picker/src/commonMain/kotlin/io.github.nativra/picker/FilePickerLauncher.kt#L20
+[share-content]: ../../nativra-share/src/commonMain/kotlin/io/github/nativra/share/ShareContent.kt#L49
+[share-ios]: ../../nativra-share/src/iosMain/kotlin/io/github/nativra/share/ShareLauncher.ios.kt#L138
+[sample-js]: ../../sample/web-js/src/jsMain/kotlin/io/github/nativra/sample/webjs/Main.kt#L10
+[sample-wasm]: ../../sample/web-wasm/src/wasmJsMain/kotlin/io/github/nativra/sample/webwasm/Main.kt#L10
+[frame]: ../../nativra-webview/src/webMain/kotlin/io.github.nativra/ui/web/WebView.web.kt#L12
+[share-items]: ../../nativra-share/src/iosMain/kotlin/io/github/nativra/share/ShareContentExt.ios.kt#L11
+[share-web]: ../../nativra-share/src/webMain/kotlin/io/github/nativra/share/ShareLauncher.web.kt#L43
+[share-js]: ../../nativra-share/src/jsMain/kotlin/io/github/nativra/share/WebShareApi.js.kt#L23
+[share-wasm]: ../../nativra-share/src/wasmJsMain/kotlin/io/github/nativra/share/WebShareApi.wasmJs.kt#L58
+[share-items-test]: ../../nativra-share/src/iosTest/kotlin/io/github/nativra/share/ShareActivityItemsTest.kt#L16
+[share-web-test]: ../../nativra-share/src/webTest/kotlin/io/github/nativra/share/WebShareSubjectTest.kt#L1
+[share-desktop]: ../../nativra-share/src/desktopMain/kotlin/io/github/nativra/share/ShareLauncher.desktop.kt#L96
+[share-bridge]: ../../nativra-share/src/desktopMain/kotlin/io/github/nativra/share/platform/NativeShareBridge.kt#L23
+[share-appkit]: ../../nativra-share/native/src/macos.rs#L216
+[anchor]: ../../nativra-ui/src/iosMain/kotlin/io/github/nativra/ui/dialog/uikit/AlertDialogIosPopoverAnchor.kt#L28
+[alert-manager]: ../../nativra-ui/src/iosMain/kotlin/io/github/nativra/ui/dialog/AlertDialogManager.kt#L53
+[anchor-test]: ../../nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/dialog/NativePopoverAnchorTest.kt#L26

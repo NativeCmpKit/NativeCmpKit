@@ -4,4 +4,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
     versionCatalogs { create("libs") { from(files("../../../gradle/libs.versions.toml")) } }
 }
-rootProject.name = "nativecmpkit-owned-android-camera-receiver"
+rootProject.name = "nativra-owned-android-camera-receiver"

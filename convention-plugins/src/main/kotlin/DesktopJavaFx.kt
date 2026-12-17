@@ -25,10 +25,10 @@ private const val officialJavaFxGroup = "org.openjfx"
 private const val fallbackJavaFxGroup = "io.github.apdelrahman1911.nativecmpkit.openjfx"
 private const val fallbackJavaFxVersion = "21.0.13.1-nativecmpkit.1"
 internal const val supportedJavaFxDistribution = "adopted"
-private const val repositoryUrlProperty = "nativecmpkitJavaFxRepositoryUrl"
-private const val distributionProperty = "nativecmpkitJavaFxDistribution"
+private const val repositoryUrlProperty = "nativraJavaFxRepositoryUrl"
+private const val distributionProperty = "nativraJavaFxDistribution"
 private val javaFxClassifiers = setOf("linux", "linux-aarch64", "mac", "mac-aarch64", "win")
-private const val fallbackRepositoryProperty = "nativecmpkitJavaFxFallbackRepository"
+private const val fallbackRepositoryProperty = "nativraJavaFxFallbackRepository"
 private val javaFxModules = listOf("base", "graphics", "controls", "media", "web", "swing").map { "javafx-$it" }
 
 /**
@@ -53,14 +53,14 @@ fun Project.javaFxDependencies(): List<String> {
     val remote = providers.gradleProperty(repositoryUrlProperty).orNull
     val distribution = selectJavaFxDistribution(providers.gradleProperty(distributionProperty).orNull, fallback, remote)
     if (distribution == "stock-prepublication") {
-        logger.warn("NativeCmpKit: stock-prepublication OpenJFX is development compatibility only; " +
+        logger.warn("Nativra: stock-prepublication OpenJFX is development compatibility only; " +
             "the supported distribution is $fallbackJavaFxGroup:$fallbackJavaFxVersion. " +
             "Select -P$distributionProperty=adopted with a staged repository until release.")
         val version = the<LibrariesForLibs>().versions.javafx.get()
         return javaFxModules.map { "$officialJavaFxGroup:$it:$version:$classifier" }
     }
 
-    check(!providers.gradleProperty("nativecmpkitJavaFxCandidateRoot").isPresent) {
+    check(!providers.gradleProperty("nativraJavaFxCandidateRoot").isPresent) {
         "Choose either the OpenJFX Maven fallback or the historical one-JAR runtime probe."
     }
     // Preserve the input path components until symlink validation has checked them.
@@ -84,7 +84,7 @@ fun Project.javaFxDependencies(): List<String> {
         exclusiveContent {
             forRepository {
                 maven {
-                    name = "nativeCmpKitAdoptedJavaFx"
+                    name = "nativraAdoptedJavaFx"
                     url = snapshot.toURI()
                     metadataSources {
                         mavenPom()

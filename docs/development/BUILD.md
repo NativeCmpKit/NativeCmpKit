@@ -256,7 +256,7 @@ independent trust.
 
 ## JavaFX: explicit application runtime, not publisher-host metadata
 
-`nativecmpkit-webview` compiles against six aligned JavaFX **21.0.13** modules using
+`nativra-webview` compiles against six aligned JavaFX **21.0.13** modules using
 `compileOnly`. Its published metadata must not select the producer's OS. Desktop
 applications explicitly supply `base`, `graphics`, `controls`, `media`, `web` and
 `swing` for **their** host. Source samples use `desktop.javafx` and WebView tests
@@ -273,7 +273,7 @@ declare their runtime explicitly. There is no silent unsupported-host fallback.
 These are the **required verification slots**, not a claim they have all passed.
 Windows arm64 has no verified builder/JNI candidate and is explicitly unsupported.
 The JavaFX dependency change removed accidental transitive runtime selection.
-The NativeCmpKit namespace migration separately renamed public packages. Both
+The Nativra namespace migration separately renamed public packages. Both
 POM-only and Gradle-metadata consumers must be checked.
 
 Read-only Maven queries found all 30 classifier artifacts, and sampled JavaFX
@@ -307,9 +307,9 @@ by both Gradle and the isolated consumer inspector.
   normalized source path at the identical destination, needed by the overlapping
   KGP/Compose hierarchy. **Different** origins at one destination still fail even
   when their contents are equal; the real negative fixture verified this distinction.
-- Default `nativecmpkitNativeMode=host` builds the host. An explicit
-  `nativecmpkitNativePrebuiltDir` selects `<root>/<module>` and requires that exact
-  host payload. `nativecmpkitNativeMode=release` requires all five slots from the
+- Default `nativraNativeMode=host` builds the host. An explicit
+  `nativraNativePrebuiltDir` selects `<root>/<module>` and requires that exact
+  host payload. `nativraNativeMode=release` requires all five slots from the
   explicit root and clean, matching source provenance. Partial input is an error,
   never a fallback to whatever happens to be present.
 - Runtime support and ABI are established separately through actual JNI tests.
@@ -319,7 +319,7 @@ Each module's resources contain only:
 
 ```text
 native/<platform>/<retained-library-filename>
-META-INF/nativecmpkit/native/<module>/<platform>.json
+META-INF/nativra/native/<module>/<platform>.json
 ```
 
 Manifest schema 1 contains `module`, `platform`, `rustTarget`, `filename`, `size`,
@@ -346,12 +346,12 @@ Local staging is an explicit, non-remote operation:
 
 ```sh
 ./gradlew stageVerificationPublications \
-  -PnativecmpkitVerification=true \
-  -PnativecmpkitVerificationTargets=desktop
+  -PnativraVerification=true \
+  -PnativraVerificationTargets=desktop
 # A capable Apple host can select `all` after native/SDK/notice prerequisites.
 ```
 
-The only unsigned allowlisted repository is named `NativecmpkitVerification` and
+The only unsigned allowlisted repository is named `NativraVerification` and
 has the exact normalized file destination `build/verification-repo`. Desktop mode
 stages root and desktop metadata/artifacts for all publishing modules; it does not
 claim other target publications exist. `all` selects root, Android, desktop, JS,
@@ -361,9 +361,9 @@ Maven-local is not used; the consumer fixture has no project/composite/source or
 Maven-local fallback. Remote signing/authorization is never disabled by local mode.
 
 Every Maven publication receives a same-coordinate `-notices.zip` containing
-`META-INF/nativecmpkit/{LICENSE,NOTICE,THIRD_PARTY_NOTICES.md,licenses/**}`. JVM JAR
+`META-INF/nativra/{LICENSE,NOTICE,THIRD_PARTY_NOTICES.md,licenses/**}`. JVM JAR
 and Android AAR embedded paths are module-scoped
-`META-INF/nativecmpkit/<retained-project-name>/...` to avoid duplicate paths when
+`META-INF/nativra/<retained-project-name>/...` to avoid duplicate paths when
 multiple libraries are packaged together. KLIBs are not edited behind compiler
 outputs; their accompanying ZIP is required and inspected, including icon/font
 resource variants and preserved MIT text.
@@ -485,14 +485,14 @@ compiled libraries, a full passing KMP graph or a runtime test.
 
 ### Observed dependency variants and local payloads
 
-The archived 001–003 publications use group `io.github.apdelrahman1911.nativecmpkit` and
-version `0.1.0-SNAPSHOT`. Target POM artifact IDs/file URLs use `nativecmpkit-*`;
+The archived 001–003 publications use group `io.github.nativra` and
+version `0.1.0-SNAPSHOT`. Target POM artifact IDs/file URLs use `nativra-*`;
 local archive names retain `calf-*`. All three target `.module` component links
-point back to `nativecmpkit-io`'s **unavailable root `.module`**. Class/linkdata and
+point back to `nativra-io`'s **unavailable root `.module`**. Class/linkdata and
 source paths retain `com.mohamedrejeb.calf` compatibility packages. These are
 metadata/name observations, not successful isolated consumer resolution.
 
-In the following table, the shared API set is root-coordinate nativeCmpkit core
+In the following table, the shared API set is root-coordinate nativra core
 `0.1.0-SNAPSHOT`, kotlinx-io-core `0.9.1` and Kotlin stdlib `2.4.20`.
 
 | Target module | API variant | Runtime additions | Other variants |

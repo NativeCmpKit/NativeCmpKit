@@ -27,7 +27,7 @@ PLATFORMS = {
     "macos-arm64": ("aarch64-apple-darwin", "macho", 0x0100000C),
     "windows-x64": ("x86_64-pc-windows-msvc", "pe", 0x8664),
 }
-MODULES = {"nativecmpkit-file-picker": "nativecmpkit_filepicker_native", "nativecmpkit-share": "nativecmpkit_share_native"}
+MODULES = {"nativra-file-picker": "nativra_filepicker_native", "nativra-share": "nativra_share_native"}
 REVISION = "a" * 40
 OTHER_REVISION = "b" * 40
 VERSION = "0.1.0-preview.1"
@@ -51,7 +51,7 @@ class NativePackageProvenanceTest(unittest.TestCase):
         (self.root / "docs/migration").mkdir(parents=True)
         (self.root / "docs/migration/current-identity.json").write_text(json.dumps({"modules": [
             {"new_artifact": name} for name in
-            ("nativecmpkit-core", "nativecmpkit-file-picker", "nativecmpkit-share")]}))
+            ("nativra-core", "nativra-file-picker", "nativra-share")]}))
         for path in ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"):
             (self.root / path).write_text("Synthetic complete notice fixture: " + path)
         self.sources = {}
@@ -69,11 +69,11 @@ class NativePackageProvenanceTest(unittest.TestCase):
             + 'def crate_version(root,module): return "0.2.0"\n')
 
     def verifier(self, *, platforms=("linux-x64",), revision=REVISION, dirty_diagnostic=False,
-                 modules=("nativecmpkit-file-picker",)):
+                 modules=("nativra-file-picker",)):
         return gate.ArtifactVerifier(self.root, self.repository, VERSION, list(modules), ["desktop"], list(platforms),
             expected_native_revision=revision, allow_dirty_native_diagnostic=dirty_diagnostic)
 
-    def entries(self, module="nativecmpkit-file-picker", platforms=("linux-x64",), *, revision=REVISION, dirty=False):
+    def entries(self, module="nativra-file-picker", platforms=("linux-x64",), *, revision=REVISION, dirty=False):
         result = {}
         for platform in platforms:
             rust_target, container, machine = PLATFORMS[platform]
@@ -103,10 +103,10 @@ class NativePackageProvenanceTest(unittest.TestCase):
                 "sourceSha256": gate.source_digest(sources),
             }
             result[f"native/{platform}/{filename}"] = bytes(payload)
-            result[f"META-INF/nativecmpkit/native/{module}/{platform}.json"] = json.dumps(manifest).encode()
+            result[f"META-INF/nativra/native/{module}/{platform}.json"] = json.dumps(manifest).encode()
         return result
 
-    def inspect(self, entries, *, module="nativecmpkit-file-picker", platforms=("linux-x64",), verifier=None):
+    def inspect(self, entries, *, module="nativra-file-picker", platforms=("linux-x64",), verifier=None):
         verifier = verifier or self.verifier(platforms=platforms)
         with zipfile.ZipFile(io.BytesIO(zip_bytes(entries))) as archive:
             names = gate.archive_names(archive)
@@ -114,14 +114,14 @@ class NativePackageProvenanceTest(unittest.TestCase):
                 verifier.native(archive, names, module, platform, "synthetic-package")
         return verifier
 
-    def archive(self, entries, *, module="nativecmpkit-file-picker", verifier=None):
-        coordinate = "nativecmpkit-" + module.removeprefix("nativecmpkit-") + "-desktop"
-        notices = {f"META-INF/nativecmpkit/{module}/{name}": (self.root / name).read_bytes()
+    def archive(self, entries, *, module="nativra-file-picker", verifier=None):
+        coordinate = "nativra-" + module.removeprefix("nativra-") + "-desktop"
+        notices = {f"META-INF/nativra/{module}/{name}": (self.root / name).read_bytes()
                    for name in ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md")}
         package = self.repository / f"{coordinate}-{VERSION}.jar"
         package.write_bytes(zip_bytes(notices | entries))
         verifier = verifier or self.verifier()
-        verifier.archive(package, coordinate, "nativecmpkit-" + module.removeprefix("nativecmpkit-"), "desktop")
+        verifier.archive(package, coordinate, "nativra-" + module.removeprefix("nativra-"), "desktop")
         return verifier
 
     def assert_passes(self, verifier):
@@ -138,7 +138,7 @@ class NativePackageProvenanceTest(unittest.TestCase):
             self.verifier(revision=None)
 
     def test_manual_native_call_cannot_bypass_missing_expected_revision(self):
-        verifier = self.verifier(modules=("nativecmpkit-core",), revision=None)
+        verifier = self.verifier(modules=("nativra-core",), revision=None)
         self.assert_refuses(self.inspect(self.entries(), verifier=verifier), ":native-revision:linux-x64")
 
     def test_clean_both_module_five_slot_manifests_accept_exact_requested_revision(self):
@@ -146,7 +146,7 @@ class NativePackageProvenanceTest(unittest.TestCase):
         self.assertEqual(MODULES, gate.NATIVE_NAMES)
         for module in MODULES:
             verifier = self.verifier(platforms=tuple(PLATFORMS),
-                modules=("nativecmpkit-" + module.removeprefix("nativecmpkit-"),))
+                modules=("nativra-" + module.removeprefix("nativra-"),))
             self.assert_passes(self.inspect(self.entries(module, tuple(PLATFORMS)),
                 module=module, platforms=tuple(PLATFORMS), verifier=verifier))
             self.assertEqual(5, len(verifier.native_receipts))
@@ -158,7 +158,7 @@ class NativePackageProvenanceTest(unittest.TestCase):
 
     def test_one_mixed_revision_slot_refuses_even_when_other_four_match(self):
         entries = self.entries(platforms=tuple(PLATFORMS))
-        path = "META-INF/nativecmpkit/native/nativecmpkit-file-picker/linux-arm64.json"
+        path = "META-INF/nativra/native/nativra-file-picker/linux-arm64.json"
         manifest = json.loads(entries[path])
         manifest["sourceRevision"] = OTHER_REVISION
         entries[path] = json.dumps(manifest).encode()
@@ -197,18 +197,18 @@ class NativePackageProvenanceTest(unittest.TestCase):
 
     def test_foreign_module_manifest_without_binary_is_rejected(self):
         entries = self.entries()
-        entries["META-INF/nativecmpkit/native/nativecmpkit-share/linux-x64.json"] = b"{}"
+        entries["META-INF/nativra/native/nativra-share/linux-x64.json"] = b"{}"
         self.assert_refuses(self.archive(entries), ":native-manifest-module-isolation")
 
     def test_unclaimed_windows_arm64_manifest_is_not_silent_support(self):
         entries = self.entries()
-        entries["META-INF/nativecmpkit/native/nativecmpkit-file-picker/windows-arm64.json"] = b"{}"
+        entries["META-INF/nativra/native/nativra-file-picker/windows-arm64.json"] = b"{}"
         self.assert_refuses(self.archive(entries), ":native-manifest-module-isolation")
 
     def test_native_manifest_cannot_hide_in_nonowning_desktop_jar(self):
-        verifier = self.verifier(modules=("nativecmpkit-core",), revision=None)
-        entries = {"META-INF/nativecmpkit/native/nativecmpkit-file-picker/linux-x64.json": b"{}"}
-        self.assert_refuses(self.archive(entries, module="nativecmpkit-core", verifier=verifier), ":no-unrelated-native")
+        verifier = self.verifier(modules=("nativra-core",), revision=None)
+        entries = {"META-INF/nativra/native/nativra-file-picker/linux-x64.json": b"{}"}
+        self.assert_refuses(self.archive(entries, module="nativra-core", verifier=verifier), ":no-unrelated-native")
 
     def test_boolean_dirty_provenance_is_not_an_integer_or_null(self):
         for dirty in (0, 1, "false", None):

@@ -7,7 +7,7 @@ are closed by these results; the164-finding ledger is unchanged.
 
 ## Reviewed immutable Android run
 
-Run [40436756084](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40436756084)
+Run [40436756084](https://github.com/Apdelrahman1911/nativra/actions/runs/40436756084)
 at `ab213b4016eed66bf92ab067bb867d4b1fdfb9bd` is **failed**, not a release pass.
 The [independent Git/ZIP/XML review](evidence/github-actions/40436756084/lead-independent-review.json)
 reconstructs all704 selected source inputs from immutable Git blobs, verifies the
@@ -112,7 +112,7 @@ pending. No publication or issue closure occurred.
 
 ## WebView-only assembly failure and verified compile repair
 
-The finite [run40440844416](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40440844416)
+The finite [run40440844416](https://github.com/Apdelrahman1911/nativra/actions/runs/40440844416)
 at `23fd87aa3c52f89dde9a94d004821850a0459b5a` is independently reviewed as
 **failed before device execution**, not a25-method native pass. Tooling passes;
 WebView-only APK assembly exits1/317.09s, before owned AVD creation/launch.
@@ -153,7 +153,7 @@ and no issue or release gate is cleared.
 
 ## Actual real-gesture run and inline history contract repair
 
-[Run40444608544](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40444608544)
+[Run40444608544](https://github.com/Apdelrahman1911/nativra/actions/runs/40444608544)
 at `e259798e1bfdcacc0e6dd97bd85fb91f70de1726` is independently
 [Git/ZIP/XML reviewed](evidence/github-actions/40444608544/lead-independent-review.json).
 All705 immutable inputs match; one149,737-byte report-only artifact has the
@@ -163,7 +163,7 @@ owned Enforcing API35/x86_64 shutdown0. Tooling succeeds. No issue closed.
 
 The real touch, DOM click count1, active user activation and JS#second assertions
 all pass before goBack. Native history at timeout is back/forward true,
-index1/size3; `native.url` remains `https://nativecmpkit.invalid/fixture`, and the
+index1/size3; `native.url` remains `https://nativra.invalid/fixture`, and the
 inline entries expose data URLs. The fixture incorrectly required that native
 base URL to end#first. **Replacement assertions remain unreached.** This observation
 does not prove the earlier Chromium/user-activation hypothesis or a production bug.
@@ -186,7 +186,7 @@ publishing/security gates and the88/68/8/0 finding ledger remain unchanged.
 
 ## Actual inline DOM restoration failure and real URL fixture
 
-[Run40449398030](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40449398030)
+[Run40449398030](https://github.com/Apdelrahman1911/nativra/actions/runs/40449398030)
 at `9f05d162eb784b28e441498d81b35955ea65e8e4` is independently
 [Git/ZIP/XML reviewed](evidence/github-actions/40449398030/lead-independent-review.json):
 710 immutable inputs, the exact advertised149,855-byte artifact digest, one

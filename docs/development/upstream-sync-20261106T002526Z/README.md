@@ -1,7 +1,7 @@
 # Upstream reconciliation — 2026-11-06
 
 The read-only capture at **00:25:26–00:25:31 UTC** confirms all **16 open Calf
-issues remain mapped** in NativeCmpKit. No missing imports, duplicates or newly
+issues remain mapped** in Nativra. No missing imports, duplicates or newly
 resolved topics were identified; no GitHub issues or comments were mutated.
 Unchanged discussions reuse the [2026-11-05 archive](../upstream-sync-20261105T094320Z/README.md), rather than being fetched again.
 
@@ -9,7 +9,7 @@ New [Calf PR #552](https://github.com/MohamedRejeb/Calf/pull/552),
 *AdaptiveNavigationBar: Painter images and native appearance styling on iOS*,
 is archived separately with its original description, authors/IDs/timestamps,
 zero comments and three timeline entries. Styling overlaps existing
-[NativeCmpKit #167](https://github.com/Apdelrahman1911/nativeCmpkit/issues/167);
+[Nativra #167](https://github.com/Apdelrahman1911/nativra/issues/167);
 no duplicate issue or unreviewed source integration is warranted. The PR author's
 implementation/testing claims have not been independently verified. PR #551 is
 unchanged; PRs are excluded from the open-issue count.

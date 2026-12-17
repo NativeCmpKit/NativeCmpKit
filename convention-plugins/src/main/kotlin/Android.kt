@@ -1,4 +1,4 @@
-// Modified for nativeCmpkit migration (2026-10-24): keep generated Android namespaces stable.
+// Modified for nativra migration (2026-10-24): keep generated Android namespaces stable.
 import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import org.gradle.accessors.dm.LibrariesForLibs
 import org.gradle.api.Project
@@ -24,7 +24,7 @@ private const val ANDROID_LIBRARY_EXTENSION_NAME = "android"
 fun Project.androidLibrarySetup() {
     val libs = the<LibrariesForLibs>()
     // Public Android resource namespaces must not silently follow a Maven group rename.
-    val androidNamespace = "io.github.apdelrahman1911.nativecmpkit" + path.replace("-", "").split(":").joinToString(".")
+    val androidNamespace = "io.github.nativra" + path.replace("-", "").split(":").joinToString(".")
     val jvmTarget = JvmTarget.fromTarget(libs.versions.java.get())
 
     extensions.configure<KotlinMultiplatformExtension> {

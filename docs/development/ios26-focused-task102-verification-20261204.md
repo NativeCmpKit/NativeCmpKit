@@ -33,7 +33,7 @@ the first failure.
 | `git diff --check` | 0 | Patch whitespace |
 
 ```sh
-vps-build run --profile normal --memory-gib 5 --project-lock /root/.local/state/vps-build/locks/nativeCmpKit.lock --label nativeCmpKit-task102 -- env JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ./gradlew :nativecmpkit-ui:compileTestKotlinIosSimulatorArm64 --no-daemon --no-configuration-cache --max-workers=2 -Pandroid.aapt2FromMavenOverride=/opt/android-sdk/build-tools/36.0.0/aapt2
+vps-build run --profile normal --memory-gib 5 --project-lock /root/.local/state/vps-build/locks/nativra.lock --label nativra-task102 -- env JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ./gradlew :nativra-ui:compileTestKotlinIosSimulatorArm64 --no-daemon --no-configuration-cache --max-workers=2 -Pandroid.aapt2FromMavenOverride=/opt/android-sdk/build-tools/36.0.0/aapt2
 ```
 
 The compile produced a Kotlin library. Zero native tests executed, and iOS 26.5

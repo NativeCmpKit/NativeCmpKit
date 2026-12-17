@@ -112,7 +112,7 @@ def cleanup_certified(root: Path, relative: str, route: dict, controller: dict, 
 def failed_child_origin(root: Path, relative: str) -> dict:
     """Retain one bounded public frame, never private child output or success."""
     result = {"status": "unavailable", "raw_log_uploaded": False, "native_success_inferred": False}
-    marker = b"NATIVECMPKIT_ANDROID_PREFLIGHT_ORIGIN"
+    marker = b"NATIVRA_ANDROID_PREFLIGHT_ORIGIN"
     prefix = marker + b" "
     allowed = {"android_device_tests.py", "library_tests.py", "runtime_context.py",
                "android_camera_receiver.py", "android_share_recipient.py", "android_geo_probe.py",
@@ -150,7 +150,7 @@ def failed_child_origin(root: Path, relative: str) -> dict:
 def failed_child_host_admission(root: Path, relative: str, origin: dict) -> dict:
     """Keep only typed fixed-path observations after the original KVM refusal."""
     result = {"status": "unavailable", "raw_log_uploaded": False, "native_success_inferred": False}
-    marker = b"NATIVECMPKIT_ANDROID_HOST_ADMISSION"
+    marker = b"NATIVRA_ANDROID_HOST_ADMISSION"
     prefix = marker + b" "
     marker_present = False
     try:
@@ -247,7 +247,7 @@ def archive_route(root: Path, relative: str, route: dict, inputs: dict, revision
                     device_plan.get("serial") == boot.get("serial") == device.SERIAL and
                     boot.get("api_level") == str(route["api_level"]) and boot.get("boot_completed") == "1" and
                     boot.get("selinux") == "Enforcing" and isinstance(avd_name, str) and
-                    re.fullmatch(f"nativecmpkit-api{route['api_level']}-[0-9a-f]{{12}}", avd_name) is not None and
+                    re.fullmatch(f"nativra-api{route['api_level']}-[0-9a-f]{{12}}", avd_name) is not None and
                     isinstance(release, str) and re.fullmatch(r"[0-9]{1,2}(?:\.[0-9]{1,2}){0,2}", release) is not None,
                     "Wrong owned emulator report identity")
             original_name = source.name == f"TEST-{avd_name}(AVD) - {release}.xml"
@@ -393,7 +393,7 @@ def run(root: Path, batch: str, relative: str) -> dict:
                 name = authored.get("avd_name", "")
                 require(authored.get("source_revision") == revision and authored.get("api_level") == route["api_level"] and
                         authored.get("serial") == device.SERIAL and authored.get("source_suite") == route["source_suite"] and
-                        re.fullmatch(f"nativecmpkit-api{route['api_level']}-[0-9a-f]{{12}}", name) is not None and name not in names,
+                        re.fullmatch(f"nativra-api{route['api_level']}-[0-9a-f]{{12}}", name) is not None and name not in names,
                         "Each route needs its exact fresh owned AVD and original plan")
                 names.add(name)
                 item["cleanup_certified"] = cleanup_certified(root, route_relative, route, controller, revision)

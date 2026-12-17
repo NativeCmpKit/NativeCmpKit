@@ -6,14 +6,14 @@ The working branch started at `03ab8e8d2939a36d317b929bc98edc0d837b3218`. Live K
 
 | Run and attempt | Job | Result | Artifact |
 | --- | --- | --- | --- |
-| [47149662878](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/47149662878), 1 | 144407314760, tooling | Exit 1. 3,877 reported tests, 34 failures, 60 errors | None |
-| [47153015720](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/47153015720), 1 | 144419385287, identity-verification | Exit 1. 539 JS and 515 Wasm browser cases passed across 179 JUnit reports. The Showcase Wasm test executable hit Java heap exhaustion during compilation. | [identity-linux-browser-junit-summary](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/47153015720/artifacts/15754620787) |
+| [47149662878](https://github.com/Nativra/Nativra/actions/runs/47149662878), 1 | 144407314760, tooling | Exit 1. 3,877 reported tests, 34 failures, 60 errors | None |
+| [47153015720](https://github.com/Nativra/Nativra/actions/runs/47153015720), 1 | 144419385287, identity-verification | Exit 1. 539 JS and 515 Wasm browser cases passed across 179 JUnit reports. The Showcase Wasm test executable hit Java heap exhaustion during compilation. | [identity-linux-browser-junit-summary](https://github.com/Nativra/Nativra/actions/runs/47153015720/artifacts/15754620787) |
 
 Both hosted runs used `d1de700d5850c013129fab3250d997cca92a8a17`. The `gh run view` job log was empty locally. The job-log API returned the original diagnostics.
 
 ```sh
-gh api repos/NativeCmpKit/NativeCmpKit/actions/jobs/144407314760/logs
-gh api repos/NativeCmpKit/NativeCmpKit/actions/jobs/144419385287/logs
+gh api repos/Nativra/Nativra/actions/jobs/144407314760/logs
+gh api repos/Nativra/Nativra/actions/jobs/144419385287/logs
 ```
 
 The offline summary named 65 complete module names across failed lanes. The failure inventory recovered three more from the truncated iOS lane record. Its nine errors and 21 failures came from slider CLI preflight and the related UI specification, wiring and split routing controls. Failed-lane lists also include modules that shared a lane and passed.
@@ -59,7 +59,7 @@ The two direct exit-1 modules each contain checks that require exact November fi
 The explicit-module replay used this invocation from the repository root. It never enumerated the CI directory.
 
 ```sh
-PYTHONPATH=scripts/ci TMPDIR=/root/.cache/nativecmpkit-task68-tmp python3 -B - MODULE <<'PY'
+PYTHONPATH=scripts/ci TMPDIR=/root/.cache/nativra-task68-tmp python3 -B - MODULE <<'PY'
 import sys
 import unittest
 from offline_tooling_ci_parallel734 import _discover

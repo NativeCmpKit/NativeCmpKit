@@ -21,7 +21,7 @@ import java.security.MessageDigest
 
 def fail = { String message -> throw new GradleException("Dependency integrity: " + message) }
 def requiredProperty = { String name ->
-    def value = System.getProperty("nativecmpkit.dependencies." + name)
+    def value = System.getProperty("nativra.dependencies." + name)
     if (!value) fail("explicit isolated-workspace properties are required")
     value
 }
@@ -105,7 +105,7 @@ def observePrivateRuntime = {
      wrapper_client_observed: false, non_gradle_cache_use_verified: false]
 }
 observePrivateRuntime()
-def markerFile = scopedFile(".nativecmpkit-dependency-workspace.json")
+def markerFile = scopedFile(".nativra-dependency-workspace.json")
 if (!markerFile.isFile() || markerFile.length() > 64L * 1024 * 1024) fail("missing/bounded candidate marker")
 def marker = new JsonSlurper().parse(markerFile)
 def sourceDigest = requiredProperty("digest")
@@ -284,7 +284,7 @@ gradle.taskGraph.whenReady { graph ->
         if (name.contains("publish") || name.contains("release") || name.contains("deploy")) fail("publication/release task forbidden")
         // Convention compilation can be necessary merely to configure the root.
         // No arbitrary source/sample/native task is allowlisted in the main build.
-        if (!(task.name in ["nativeCmpkitDependencyGraphPart", "nativeCmpkitDependencyGraph", "nativeCmpkitDependencyInventory"]) &&
+        if (!(task.name in ["nativraDependencyGraphPart", "nativraDependencyGraph", "nativraDependencyInventory"]) &&
                 !(marker.kind == "source-snapshot" && taskBuild == "convention-plugins")) {
             fail("non-acquisition library/sample task in the scheduled graph")
         }
@@ -307,7 +307,7 @@ gradle.projectsEvaluated {
         def partKey = "project-" + digestBytes(owner.path.getBytes("UTF-8")).take(24)
         def partName = "${outputRoot}/parts/${partKey}.json".toString()
         def partFile = scopedFile(partName)
-        def task = owner.tasks.register("nativeCmpkitDependencyGraphPart") {
+        def task = owner.tasks.register("nativraDependencyGraphPart") {
             group = "verification"
             description = "Acquire only this owner's external dependency graphs and artifact-view outputs"
             notCompatibleWithConfigurationCache("Execution-time owner configuration inventory and fresh integrity observation")
@@ -432,10 +432,10 @@ gradle.projectsEvaluated {
         def childRoot = workspaceRelative(build.projectDir)
         if (!(childRoot in marker.build_roots)) fail("included build not present in frozen input manifest")
         def childKey = childRoot == "." ? "root" : "build-" + digestBytes(childRoot.getBytes("UTF-8")).take(24)
-        [build_root: childRoot, task: build.task(":nativeCmpkitDependencyGraph"),
+        [build_root: childRoot, task: build.task(":nativraDependencyGraph"),
          file: "build/dependency-integrity/${runId}/graphs/${childKey}/graph.json".toString()]
     }
-    root.tasks.register("nativeCmpkitDependencyInventory") {
+    root.tasks.register("nativraDependencyInventory") {
         group = "verification"
         notCompatibleWithConfigurationCache("Fresh public configuration inventory")
         doLast {
@@ -450,7 +450,7 @@ gradle.projectsEvaluated {
                 settings_buildscript_inventory: settingsInventory, acquisition_complete: false])
         }
     }
-    root.tasks.register("nativeCmpkitDependencyGraph") {
+    root.tasks.register("nativraDependencyGraph") {
         group = "verification"
         description = "Aggregate fresh owner receipts; fail on any incomplete required configuration"
         notCompatibleWithConfigurationCache("Fresh owner/build receipt aggregation")

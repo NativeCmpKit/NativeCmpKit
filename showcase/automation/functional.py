@@ -327,10 +327,10 @@ def pick_image(ui, platform, device):
         return
     # The picker is a separate PhotosUI surface: on iPad it is a centered form
     # sheet, so the semantic lookup only resolves on iPhone. Both paths click
-    # the seeded `NativeCmpKit fixture` tile and then assert the in-app result.
+    # the seeded `Nativra fixture` tile and then assert the in-app result.
     try:
-        tour.find(ui, {"label_contains": "NativeCmpKit fixture"}, timeout_ms=8000)
-        ui.action("element.click", {"selector": {"label": "NativeCmpKit fixture"}, "index": 0})
+        tour.find(ui, {"label_contains": "Nativra fixture"}, timeout_ms=8000)
+        ui.action("element.click", {"selector": {"label": "Nativra fixture"}, "index": 0})
     except Exception:
         ui.action("pointer.click", {"x": 470, "y": 585} if "ipad" in device
                   else {"x": 85, "y": 360})
@@ -361,7 +361,7 @@ def _ios_action_sheet(ui):
         return
     assert_text(ui, "Cancel")
     tour.click_text(ui, "Cancel")
-    assert_absent(ui, "This is a native alert dialog from NativeCmpKit")
+    assert_absent(ui, "This is a native alert dialog from Nativra")
 
 
 def deny_permission_dialogs(ui, platform):
@@ -673,7 +673,7 @@ def check_file_saver(ui, _platform):
 
     def fixture():
         nodes = visible_nodes(ui)
-        for text in ("nativecmpkit-fixture.png", "Photo taken"):
+        for text in ("nativra-fixture.png", "Photo taken"):
             matches = {
                 tuple(node["bounds"][axis] for axis in ("x", "y", "width", "height")): node["bounds"]
                 for node in nodes if usable_bounds(node.get("bounds"))
@@ -754,16 +754,16 @@ def check_time_24h(ui, platform):
 
 
 def check_webview(ui, platform):
-    assert_text(ui, "NativeCmpKit WebView")
+    assert_text(ui, "Nativra WebView")
     click_node(ui, "Load second HTML page")
-    assert_text(ui, "NativeCmpKit Second Page", timeout_ms=10000)
+    assert_text(ui, "Nativra Second Page", timeout_ms=10000)
     if platform != "ios":
         assert_text(ui, "Second deterministic page", timeout_ms=10000)
     tour.click_text(ui, "Evaluate JavaScript title")
     assert_text(ui, "JS:")
-    assert_text(ui, "NativeCmpKit Second Page · Second deterministic page")
+    assert_text(ui, "Nativra Second Page · Second deterministic page")
     tour.click_text(ui, "Set and read cookie")
-    assert_text(ui, "nativecmpkit=1")
+    assert_text(ui, "nativra=1")
     tour.click_text(ui, "Clear cookies")
     assert_text(ui, "Cookies cleared")
     tour.click_text(ui, "Load invalid URL")
@@ -803,9 +803,9 @@ FLOWS = [
     )),
     ("alert-cancel", "Adaptive Alert Dialog", lambda ui, p: (
         tour.click_text(ui, "Show Alert Dialog"),
-        assert_text(ui, "This is a native alert dialog from NativeCmpKit"),
+        assert_text(ui, "This is a native alert dialog from Nativra"),
         tour.click_text(ui, "Cancel"),
-        assert_absent(ui, "This is a native alert dialog from NativeCmpKit"),
+        assert_absent(ui, "This is a native alert dialog from Nativra"),
         assert_text(ui, "Alert dismissed"),
     )),
     ("alert-text-field", "Adaptive Alert Dialog", lambda ui, p: (
@@ -815,9 +815,9 @@ FLOWS = [
     )),
     ("alert-confirm", "Adaptive Alert Dialog", lambda ui, p: (
         tour.click_text(ui, "Show Alert Dialog"),
-        assert_text(ui, "This is a native alert dialog from NativeCmpKit"),
+        assert_text(ui, "This is a native alert dialog from Nativra"),
         tour.click_text(ui, "Ok"),
-        assert_absent(ui, "This is a native alert dialog from NativeCmpKit"),
+        assert_absent(ui, "This is a native alert dialog from Nativra"),
         assert_text(ui, "Alert confirmed"),
     )),
     ("alert-progress", "Adaptive Alert Dialog", lambda ui, p: (
@@ -860,9 +860,9 @@ FLOWS = [
     ("share-sheet", "Content Sharing", check_share_sheet),
     ("file-picker", "File Picker", lambda ui, p: (
         tour.click_text(ui, "Pick Files"),
-        tour.find(ui, {"text_contains": "nativecmpkit-fixture.txt"}, timeout_ms=10000),
-        ui.action("element.click", {"selector": {"text": "nativecmpkit-fixture.txt"}, "index": 0}),
-        assert_text(ui, "nativecmpkit-fixture.txt", timeout_ms=8000),
+        tour.find(ui, {"text_contains": "nativra-fixture.txt"}, timeout_ms=10000),
+        ui.action("element.click", {"selector": {"text": "nativra-fixture.txt"}, "index": 0}),
+        assert_text(ui, "nativra-fixture.txt", timeout_ms=8000),
     )),
     ("time-24h", "Adaptive Time Picker", check_time_24h),
     ("permissions-bulk-deny", "Permissions", lambda ui, p: (
@@ -887,12 +887,12 @@ FLOWS = [
         tour.click_text(ui, "Evaluate JavaScript title"),
         assert_text(ui, "JS:"),
         (lambda value: (_ for _ in ()).throw(AssertionError("JS result leaked the title"))
-         if "NativeCmpKit WebView Demo" in value else None)(text_value(ui, "JS:")),
+         if "Nativra WebView Demo" in value else None)(text_value(ui, "JS:")),
         tour.click_text(ui, "JavaScript: off"),
         assert_text(ui, "JavaScript: on", timeout_ms=6000),
         time.sleep(0.5),
         tour.click_text(ui, "Evaluate JavaScript title"),
-        (lambda value: None if "NativeCmpKit WebView Demo" in value
+        (lambda value: None if "Nativra WebView Demo" in value
          else (_ for _ in ()).throw(AssertionError(f"JS on did not return the title: {value!r}")))(
             (assert_text(ui, "JS:"), text_value(ui, "JS:"))[1]
         ),

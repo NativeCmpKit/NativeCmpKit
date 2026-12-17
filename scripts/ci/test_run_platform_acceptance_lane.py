@@ -24,7 +24,7 @@ class IosLaneTests(unittest.TestCase):
         content_filter = lt.ui_application_focus_filter(lt.content_policy.IOS_FOCUS).split(",")[0]
         run = next(i for i, (_, args) in enumerate(events) if content_filter in args)
         self.assertLess(link, run)
-        self.assertTrue(any("-PnativecmpkitCookieWireAcceptance=true" in args for _, args in events))
+        self.assertTrue(any("-PnativraCookieWireAcceptance=true" in args for _, args in events))
         self.assertTrue(any(lt.ui_application_focus_filter(lt.IOS_WEBVIEW_CROSS_ORIGIN_FOCUS) in args for _, args in events))
 
     def test_failed_link_does_not_launch_webview_fixtures(self):
@@ -67,11 +67,11 @@ class IosLaneTests(unittest.TestCase):
         try:
             for _ in range(2):
                 fixture, env = lane.bind_ios_cross_origin_fixture(lane.ROOT,
-                    bundle_id="io.github.apdelrahman1911.nativecmpkit.verification.ui.r" + "a" * 12 + ".t" + "b" * 32,
+                    bundle_id="io.github.nativra.verification.ui.r" + "a" * 12 + ".t" + "b" * 32,
                     signed_hash="1" * 64, plist_hash="2" * 64, inherited=inherited)
                 fixtures.append(fixture)
                 self.assertTrue(fixture.receipt()["native_binding"]["launch_environment_process_local_only"])
-                self.assertIn("SIMCTL_CHILD_NATIVECMPKIT_WEBVIEW_CONTENT_TOKEN", env)
+                self.assertIn("SIMCTL_CHILD_NATIVRA_WEBVIEW_CONTENT_TOKEN", env)
                 with self.assertRaises(content.FixtureRefusal):
                     fixture.launch_environment(inherited)
             self.assertNotEqual(fixtures[0].nonce_sha256, fixtures[1].nonce_sha256)
@@ -90,21 +90,21 @@ class IosLaneTests(unittest.TestCase):
 
     def test_cookie_binding_preserves_parent_environment_and_rejects_conflicts(self):
         fixture = Mock()
-        fixture.launch_environment.return_value = {"NATIVECMPKIT_COOKIE_WIRE_TOKEN": "owned"}
+        fixture.launch_environment.return_value = {"NATIVRA_COOKIE_WIRE_TOKEN": "owned"}
         inherited = {"PATH": "/owned"}
         env = lane.bind_ios_cookie_fixture(fixture, app=Path("owned.app"), bundle_id="owned", simulator_id="owned", inherited=inherited)
         self.assertEqual({"PATH": "/owned"}, inherited)
-        self.assertEqual("owned", env["SIMCTL_CHILD_NATIVECMPKIT_COOKIE_WIRE_TOKEN"])
-        fixture.bind_native.assert_called_once_with(platform="ios", binary=Path("owned.app/NativeCmpkitLibraryTests"),
+        self.assertEqual("owned", env["SIMCTL_CHILD_NATIVRA_COOKIE_WIRE_TOKEN"])
+        fixture.bind_native.assert_called_once_with(platform="ios", binary=Path("owned.app/NativraLibraryTests"),
             plist=Path("owned.app/Info.plist"), bundle_id="owned", simulator_id="owned")
         with self.assertRaises(ValueError):
             lane.bind_ios_cookie_fixture(fixture, app=Path("owned.app"), bundle_id="owned", simulator_id="owned",
-                inherited={"SIMCTL_CHILD_NATIVECMPKIT_COOKIE_WIRE_TOKEN": "foreign"})
+                inherited={"SIMCTL_CHILD_NATIVRA_COOKIE_WIRE_TOKEN": "foreign"})
 
     def test_new_finite_ios_populations_are_valid_source_plans(self):
         for focus in (lt.IOS_WEBVIEW_UIKIT_FOCUS, lt.IOS_WEBVIEW_CROSS_ORIGIN_FOCUS, lt.IOS_WEBVIEW_COOKIE_WIRE_FOCUS):
             with self.subTest(focus=focus):
-                plan = lt.plan(lane.ROOT, "ios", only_modules=("nativecmpkit-webview",), focus=focus)
+                plan = lt.plan(lane.ROOT, "ios", only_modules=("nativra-webview",), focus=focus)
                 self.assertTrue(lt.validate_test_focus(plan))
 
 
@@ -134,7 +134,7 @@ class AndroidLaneTests(unittest.TestCase):
         commands = " ".join(str(call.args) for call in gradle.call_args_list)
         self.assertIn("AndroidPhotoSelectionLimitDeviceTest", commands)
         self.assertIn("AndroidPermissionPlanDeviceTest", commands)
-        self.assertIn(":nativecmpkit-permissions:nativecmpkit-permissions-core:connectedAndroidDeviceTest", commands)
+        self.assertIn(":nativra-permissions:nativra-permissions-core:connectedAndroidDeviceTest", commands)
 
 
 if __name__ == "__main__":

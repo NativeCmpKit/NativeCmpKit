@@ -9,7 +9,7 @@ import android_io_named_system_documents as source
 
 class NamedSystemIoSourceControls(unittest.TestCase):
     def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory(prefix="nativecmpkit-io55-named-source-")
+        self.temporary = tempfile.TemporaryDirectory(prefix="nativra-io55-named-source-")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         original = Path(__file__).resolve().parents[2]

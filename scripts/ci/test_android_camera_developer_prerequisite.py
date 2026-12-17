@@ -93,7 +93,7 @@ PRIVATE = Path(os.environ.get("CAMERA_PREREQUISITE_MODEL_TMP", tempfile.gettempd
 PRIVATE.mkdir(mode=0o700, exist_ok=True)
 OLD = "11111111-1111-4111-8111-111111111111"
 NEW = "22222222-2222-4222-8222-222222222222"
-NAME = "nativecmpkit-api35-aabbccddeeff"
+NAME = "nativra-api35-aabbccddeeff"
 
 
 def cp(stdout=b"", *, stderr=b"", code=0):
@@ -136,7 +136,7 @@ class RouteAdmission(unittest.TestCase):
                 camera.is_required(api, (camera.MODULE,), camera.FOCUS)
 
     def test_wrong_module_or_type_refused(self):
-        for modules in (None, (), [camera.MODULE], (camera.MODULE, "nativecmpkit-io"), ("nativecmpkit-io",)):
+        for modules in (None, (), [camera.MODULE], (camera.MODULE, "nativra-io"), ("nativra-io",)):
             with self.subTest(modules=modules), self.assertRaises(ValueError):
                 camera.is_required(35, modules, camera.FOCUS)
 
@@ -405,7 +405,7 @@ class ModelFixture(unittest.TestCase):
         return [action for action in self.device.actions if action[:2] == ("shell", "settings")]
 
     def disposal(self, **overrides):
-        result = {"schema": "nativecmpkit.camera-fresh-guest.v1", "disposal_status": "passed", "errors": [],
+        result = {"schema": "nativra.camera-fresh-guest.v1", "disposal_status": "passed", "errors": [],
                   "roots_absent": True, "identity_confined_disposal": True, "engine_known_exited": True,
                   "owned_transport_absent": True, "clean_shutdown": True}
         return result | overrides
@@ -732,7 +732,7 @@ class ReporterModels(ModelFixture):
         self.assertEqual(self.device.actions, [])
 
     def test_wrong_classname_derived_package_metadata_refused(self):
-        self.metadata_data["applicationId"] = "io.github.apdelrahman1911.nativecmpkit.camerapicker.test"
+        self.metadata_data["applicationId"] = "io.github.nativra.camerapicker.test"
         self.metadata.write_text(json.dumps(self.metadata_data))
         self.model()
         with self.assertRaises(ValueError):
@@ -1051,7 +1051,7 @@ class ControllerOwnershipModels(unittest.TestCase):
         class Guest:
             def __init__(self, root, output, name, env):
                 self.output, self.launched = output, False
-                self.receipt = {"schema": "nativecmpkit.camera-fresh-guest.v1", "disposal_status": "not-started", "errors": []}
+                self.receipt = {"schema": "nativra.camera-fresh-guest.v1", "disposal_status": "not-started", "errors": []}
                 model.events.append("guest-acquired")
             def create(self):
                 (self.output / "avd").mkdir(mode=0o700)
@@ -1083,7 +1083,7 @@ class ControllerOwnershipModels(unittest.TestCase):
                 return dict(self.receipt)
         class Developer:
             def __init__(self, *args):
-                self.receipt = {"schema": "nativecmpkit.camera-developer-prerequisite.v1", "focus": camera.FOCUS, "api_level": 35,
+                self.receipt = {"schema": "nativra.camera-developer-prerequisite.v1", "focus": camera.FOCUS, "api_level": 35,
                     "prepare_status": "not-started", "cleanup_status": "not-started", "errors": [], "master1_observed": True,
                     "reporter_dispatch_attempted": False, "reporter_removed": True, "receiver_removed": True,
                     "pre_barrier_native_scalar_restored": True, "master_original_restored": True, "final_native_scalar_restored": True,
@@ -1129,7 +1129,7 @@ class ControllerOwnershipModels(unittest.TestCase):
             model.events.append("modeled-native-dispatch")
             return {"passed": model.native_pass, "totals": {"tests": 1}, "modules": []}
         lt = types.SimpleNamespace(safe_path=lambda root, relative: root / relative,
-            plan=lambda root, target, **kwargs: {"focus": kwargs.get("focus"), "expected": [{"project": ":nativecmpkit-camera-picker", "task": ":modeled"}],
+            plan=lambda root, target, **kwargs: {"focus": kwargs.get("focus"), "expected": [{"project": ":nativra-camera-picker", "task": ":modeled"}],
                 "complete_suite_requested": False, "explicit_module_subset": True, "test_bearing_modules_not_requested": [],
                 "finite_only_device_modules_not_requested": []},
             android_io_documents_required=lambda plan: False, android_permission_demo_required=lambda plan: False,

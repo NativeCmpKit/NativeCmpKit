@@ -30,7 +30,7 @@
           "before_fragment_sha256": "44bc6c82da70c7e9035e64be958f54c0a0f445d94eba90d2487b5a4779cbccf9"
         },
         {
-          "after": "/** One opt-in scene fixture only; invalid or forged modes are not a legacy fallback. */\ninternal fun ownedPopoverGeometryRequested(): Boolean {\n    check(NSThread.isMainThread)\n    val value = NSProcessInfo.processInfo.environment[\"NATIVECMPKIT_OWNED_POPOVER_GEOMETRY\"]\n    check(value == null || value == \"1\") { \"Unknown test-only scene mode\" }\n    return value == \"1\"\n}\n\ninternal fun <T> onApplicationMain(action: () -> T): T {",
+          "after": "/** One opt-in scene fixture only; invalid or forged modes are not a legacy fallback. */\ninternal fun ownedPopoverGeometryRequested(): Boolean {\n    check(NSThread.isMainThread)\n    val value = NSProcessInfo.processInfo.environment[\"NATIVRA_OWNED_POPOVER_GEOMETRY\"]\n    check(value == null || value == \"1\") { \"Unknown test-only scene mode\" }\n    return value == \"1\"\n}\n\ninternal fun <T> onApplicationMain(action: () -> T): T {",
           "after_fragment_sha256": "bfc69aa63008976f1acebb43b5ab10c6c9a2a191fec7135d4eda66b9499afb7f",
           "before": "internal fun <T> onApplicationMain(action: () -> T): T {",
           "before_fragment_sha256": "c58e463ee608f02f9d95bb46b3decd76f10f246f12b25e46c0d876cc77d4ed70"
@@ -144,7 +144,7 @@
           "before_fragment_sha256": "f74b5923b87f08b3bf7698e1a1567770b084b176e2cd6a1d09eb1b139ff649bd"
         },
         {
-          "after": "    if test_plan.get(\"explicit_test_focus\") in IOS_POPOVER_GEOMETRY_FOCUSES:\n        command.extend([\"--init-script\", \"scripts/ci/ios_popover_geometry_compile.init.gradle.kts\",\n                        \"-PnativecmpkitPopoverGeometryFocus=\" + test_plan[\"explicit_test_focus\"]])\n    if test_plan.get(\"explicit_test_focus\") in desktop_security_plan.FOCUSES:\n        command.extend([\"--init-script\", desktop_security_plan.INIT_SCRIPT,",
+          "after": "    if test_plan.get(\"explicit_test_focus\") in IOS_POPOVER_GEOMETRY_FOCUSES:\n        command.extend([\"--init-script\", \"scripts/ci/ios_popover_geometry_compile.init.gradle.kts\",\n                        \"-PnativraPopoverGeometryFocus=\" + test_plan[\"explicit_test_focus\"]])\n    if test_plan.get(\"explicit_test_focus\") in desktop_security_plan.FOCUSES:\n        command.extend([\"--init-script\", desktop_security_plan.INIT_SCRIPT,",
           "after_fragment_sha256": "dca6998b7f5fe7e57dd5ac125458947d7c03d418905c3e5abfb6d3d77e29ee71",
           "before": "    if test_plan.get(\"explicit_test_focus\") in desktop_security_plan.FOCUSES:\n        command.extend([\"--init-script\", desktop_security_plan.INIT_SCRIPT,",
           "before_fragment_sha256": "dc7b7beec0847a5c58d1123cbd92e46eecbe4c845dfb27cca33811bd562cc2bc"

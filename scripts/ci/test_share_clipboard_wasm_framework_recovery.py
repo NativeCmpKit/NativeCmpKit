@@ -14,13 +14,13 @@ import unittest
 import share_clipboard_wasm_framework_recovery as framework
 
 ROOT = Path(__file__).resolve().parents[2]
-FIXTURE = "nativecmpkit-share/karma.config.d/nativecmpkit-clipboard-fixture.js"
+FIXTURE = "nativra-share/karma.config.d/nativra-clipboard-fixture.js"
 NATIVE_PINS = {
-    "nativecmpkit-share/src/webTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/WebClipboardEnvironmentAcceptanceTest.kt":
+    "nativra-share/src/webTest/kotlin/io/github/nativra/share/WebClipboardEnvironmentAcceptanceTest.kt":
         "10bf06a15f4d840779aa494122d42c24ed6bbd76ec6926d72eedf982c7cebc60",
-    "nativecmpkit-share/src/jsTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/WebClipboardNativeHarness.js.kt":
+    "nativra-share/src/jsTest/kotlin/io/github/nativra/share/WebClipboardNativeHarness.js.kt":
         "9d33398d366466f41a3d4a46198a7c8e02e3c23fbfd73af1216aa6b0915ebc05",
-    "nativecmpkit-share/src/wasmJsTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/WebClipboardNativeHarness.wasmJs.kt":
+    "nativra-share/src/wasmJsTest/kotlin/io/github/nativra/share/WebClipboardNativeHarness.wasmJs.kt":
         "b24a367d8c3e45e896559f1ce7a44d627c8825023ebfd9e9f66c6eb34c64ba59",
 }
 FRAMEWORK_NAMES = ("Mocha", "mocha", "before", "after", "beforeEach", "afterEach", "run",
@@ -184,7 +184,7 @@ class ShareClipboardWasmFrameworkRecoveryTests(unittest.TestCase):
         for phrase in (
             "loaded() { if (++loaded !== 1) failed = true; release(); }",
             "error() { failed = true; release(); }", "failed || loaded !== 1 || !loadFinished",
-            "window.__karma__ !== karma", "window.__nativecmpkitClipboardNative !== h",
+            "window.__karma__ !== karma", "window.__nativraClipboardNative !== h",
             "frameworkDescriptors.every", "sameDescriptor(Object.getOwnPropertyDescriptor",
         ):
             self.assertIn(phrase, wasm)
@@ -199,14 +199,14 @@ class ShareClipboardWasmFrameworkRecoveryTests(unittest.TestCase):
         wasm = span(source, "  function wasmChildBootstrap(", "  const reply =")
         owned_restore = wasm[wasm.index("const ownedRestore ="):wasm.index("const load = async")]
         points = ["if (h.cleaned) return false;", "assertReady();",
-                  "h.restore !== ownedRestore || window.__nativecmpkitClipboardBoot !== ownedBoot",
+                  "h.restore !== ownedRestore || window.__nativraClipboardBoot !== ownedBoot",
                   "if (restore() !== true || h.cleaned !== true)", "assertFramework();",
                   "for (const [name, descriptor] of [...frameworkDescriptors].reverse())",
                   "sameDescriptor(Object.getOwnPropertyDescriptor(window, name), descriptor)",
                   "delete window[name];", "if (name in window)",
                   "delete window.__karma__;", "if ('__karma__' in window)",
                   "delete h.wasmSelectionDiagnostic;", "if ('wasmSelectionDiagnostic' in h)",
-                  "window.__nativecmpkitClipboardBoot = boot;", "h.restore = restore;"]
+                  "window.__nativraClipboardBoot = boot;", "h.restore = restore;"]
         positions = [owned_restore.index(item) for item in points]
         self.assertEqual(sorted(positions), positions)
         self.assertIn("actual.writable === expected.writable", wasm)
@@ -258,7 +258,7 @@ class ShareClipboardWasmFrameworkRecoveryTests(unittest.TestCase):
             "if (!detected) throw falseDetectorSentinel;",
             "return Reflect.apply(actual, receiver, args); // Original callback object",
             "bootstrap('a'.repeat(30), 'insecure', CHOSEN, ORIGIN, CLASS)",
-            "context.__nativecmpkitClipboardBoot = safetyBoot;",
+            "context.__nativraClipboardBoot = safetyBoot;",
             "callbackIdentitiesPreservedAndNeverInvokedByProbe: true",
             "originalPrivateSelectedCounterDirectlyRead: false",
             "originalKarmaFileListAcquired: false", "nativeAcceptance: false",

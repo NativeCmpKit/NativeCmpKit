@@ -39,8 +39,8 @@ PINS = {
     YARN_HOME / "lib/v8-compile-cache.js": "ec1d7229ff64232637f255f2f042daf9aeb59b3dd3c66db64e2c2b75cb4562d6",
     YARN_HOME / "package.json": "9533b84eaaeea708ab99bcf92772bc81c7389f90a04f8b0188c163f9b3b621c3",
 }
-PARENT = "nativecmpkit-fixture-parent"
-LEAF = "nativecmpkit-fixture-leaf"
+PARENT = "nativra-fixture-parent"
+LEAF = "nativra-fixture-leaf"
 ROOT_MARKER = "root-script-ran.txt"
 LEAF_MARKER = "dependency-script-ran.txt"
 FROZEN_ERROR = "Your lockfile needs to be updated, but yarn was run with `--frozen-lockfile`."
@@ -178,7 +178,7 @@ def tarball(files: dict[str, bytes]) -> bytes:
 def root_files(version: str = "1.0.0") -> dict[str, bytes]:
     require(version in {"1.0.0", "2.0.0"}, "Unknown root dependency version")
     return {
-        "package.json": json_bytes({"name": "nativecmpkit-raw-yarn-fixture", "version": "1.0.0",
+        "package.json": json_bytes({"name": "nativra-raw-yarn-fixture", "version": "1.0.0",
                                     "private": True, "license": "Apache-2.0",
                                     "dependencies": {PARENT: version},
                                     "scripts": {"postinstall": "node root-marker.js"}}),

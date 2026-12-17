@@ -21,9 +21,9 @@ class WebViewAndroidRunnerTest(unittest.TestCase):
                 manager.chmod(0o755)
                 env = dict(os.environ, RUNNER_TEMP=temp, ANDROID_HOME=str(sdk),
                            GITHUB_RUN_ID="1", GITHUB_RUN_ATTEMPT="1")
-                env.pop("NATIVECMPKIT_ANDROID_API_LEVEL", None)
+                env.pop("NATIVRA_ANDROID_API_LEVEL", None)
                 if level:
-                    env["NATIVECMPKIT_ANDROID_API_LEVEL"] = level
+                    env["NATIVRA_ANDROID_API_LEVEL"] = level
                 result = subprocess.run(["bash", RUNNER, "repo", "version", Path(temp) / "out"],
                                         cwd=ROOT, env=env, capture_output=True, text=True)
                 self.assertEqual(72, result.returncode, result.stderr)

@@ -10,8 +10,8 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests/consumer/android-permission-compatibility"
-KT = FIXTURE / "reporter/src/androidTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions"
-APP = FIXTURE / "helper/src/main/kotlin/io/github/apdelrahman1911/nativecmpkit/verification/permissioncompat"
+KT = FIXTURE / "reporter/src/androidTest/kotlin/io/github/nativra/permissions"
+APP = FIXTURE / "helper/src/main/kotlin/io/github/nativra/verification/permissioncompat"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 
@@ -147,10 +147,10 @@ class AndroidPermissionCompatibilitySourceTests(unittest.TestCase):
             self.assertIn('"' + row.profile + '" to (' + str(row.target) + ' to setOf(', gradle)
             self.assertIn('"' + row.profile + '" to Spec(' + str(row.api) + ', ' + str(row.target) + ', setOf(', native)
             self.assertIn('"' + row.method + '"', native)
-        for token in ('minSdk = 23', 'targetSdk = selected.first', 'variant.enable = role in selected.second && variant.buildType == "debug"', 'getByName("main").manifest.srcFile("src/main/AndroidManifest.xml")', 'providers.gradleProperty("nativecmpkitPermissionCompatProfile").get()'):
+        for token in ('minSdk = 23', 'targetSdk = selected.first', 'variant.enable = role in selected.second && variant.buildType == "debug"', 'getByName("main").manifest.srcFile("src/main/AndroidManifest.xml")', 'providers.gradleProperty("nativraPermissionCompatProfile").get()'):
             self.assertIn(token, gradle)
         settings = text(FIXTURE / "settings.gradle.kts")
-        for module in ("core", "location", "background-location", "camera"): self.assertIn("verification.nativecmpkit:unpublished-permission-" + module, settings)
+        for module in ("core", "location", "background-location", "camera"): self.assertIn("verification.nativra:unpublished-permission-" + module, settings)
         self.assertNotIn("maven-publish", settings + gradle)
         self.assertNotIn("overrideLibrary", "".join(text(p) for p in FIXTURE.rglob("*.xml")))
 

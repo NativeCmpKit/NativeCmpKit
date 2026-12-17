@@ -193,7 +193,7 @@ must run under this same shell; the suite PID comes from `$!`, not a guessed or
 globally discovered PID. Keep all source inputs frozen throughout.
 
 ```sh
-cd /root/projects/nativeCmpKit
+cd /root/projects/nativra
 # Do not start the suite after a failed source/checkpoint preflight. This guard
 # deliberately exits before entering the set+e section needed to collect both
 # original subprocess statuses. No silent checksum refresh is allowed.
@@ -211,10 +211,10 @@ set +e
 set -u
 set -o noclobber
 umask 077
-destination=/dev/shm/nativecmpkit-build007-fixtures-007
-witness=/dev/shm/nativecmpkit-build007-fixtures-007-runtime-witness.json
-suite_stdout=/dev/shm/nativecmpkit-build007-fixtures-007-suite-stdout.json
-witness_stdout=/dev/shm/nativecmpkit-build007-fixtures-007-witness-stdout.json
+destination=/dev/shm/nativra-build007-fixtures-007
+witness=/dev/shm/nativra-build007-fixtures-007-runtime-witness.json
+suite_stdout=/dev/shm/nativra-build007-fixtures-007-suite-stdout.json
+witness_stdout=/dev/shm/nativra-build007-fixtures-007-witness-stdout.json
 for path in "$destination" "$witness" "$suite_stdout" "$witness_stdout"; do
   if [ -e "$path" ] || [ -L "$path" ]; then
     printf '%s\n' 'Refusing to overwrite prior fixture/witness evidence.' >&2

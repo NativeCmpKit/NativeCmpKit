@@ -427,7 +427,7 @@ Android saves the pending output URI **and** owned path together before external
 launch. ActivityResult restoration binds to a new stable owner; result handling
 takes/clears that saved request once before callbacks. Terminal cancellation,
 failed capture and known launch/configuration failure clean only a canonical file
-under `cacheDir/nativecmpkit-camera/` named
+under `cacheDir/nativra-camera/` named
 `capture-*.jpg`; a forged/stale path outside that directory is not deleted.
 Successful capture requires a nonempty owned output. Following independent
 review, the owner now checks the **actual Activity**, not a navigation entry's
@@ -488,24 +488,24 @@ accept `androidFileProviderAuthority`; null preserves the legacy
 with the same authority. Configure narrow paths, for example:
 
 ```kotlin
-class NativeCmpkitFileProvider : androidx.core.content.FileProvider()
+class NativraFileProvider : androidx.core.content.FileProvider()
 ```
 
 ```xml
 <!-- Inside application; replace class name with the host's provider subclass. -->
 <provider
-    android:name=".NativeCmpkitFileProvider"
-    android:authorities="${applicationId}.nativecmpkit.files"
+    android:name=".NativraFileProvider"
+    android:authorities="${applicationId}.nativra.files"
     android:exported="false"
     android:grantUriPermissions="true">
     <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
-        android:resource="@xml/nativecmpkit_file_paths" />
+        android:resource="@xml/nativra_file_paths" />
 </provider>
 ```
 
 ```xml
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <cache-path name="camera" path="nativecmpkit-camera/" />
+    <cache-path name="camera" path="nativra-camera/" />
     <cache-path name="outgoing" path="outgoing-share/" />
 </paths>
 ```
@@ -632,8 +632,8 @@ and JNI declarations separately from this runtime extraction mechanism.
 
 ## Incomplete modules (035)
 
-`nativecmpkit-maps` remains a build-only module. The `nativecmpkit-media` and
-`nativecmpkit-notifications` experiments sit outside the Gradle project list and
+`nativra-maps` remains a build-only module. The `nativra-media` and
+`nativra-notifications` experiments sit outside the Gradle project list and
 produce zero release artifacts. Notification
 permission modules are a separate supported code path, not a scheduler. Enabling
 these experiments requires fresh design, build configuration, actual platform
@@ -956,8 +956,8 @@ JNI applicability for `com.mohamedrejeb.calf.share.platform.NativeShareBridgeTes
 `unsupportedHostRequestsAndCancellationNeverRetainNativeOwners` applies only to
 non-macOS; `macOsPickerCancellationReleasesRealMainThreadOwners` applies only to
 macOS. The exact opposite-host case is **N/A**, not passed. The designated macOS
-job must provide a graphical session and `NATIVECMPKIT_NATIVE_UI_TESTS=true`
-(or worker property `nativecmpkit.test.nativeUi=true`); a skip from missing GUI
+job must provide a graphical session and `NATIVRA_NATIVE_UI_TESTS=true`
+(or worker property `nativra.test.nativeUi=true`); a skip from missing GUI
 or opt-in is **not** an acceptable native check. The three applicable Linux JNI
 cases passed in the second JVM batch; the exact macOS-only case was N/A. This
 does not execute AppKit or prove the macOS ownership/cancellation path.

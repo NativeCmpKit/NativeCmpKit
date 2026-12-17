@@ -88,7 +88,7 @@ class DistributionTest(unittest.TestCase):
     def test_provenance_binds_patches_outputs_lock_and_all_five_receipts(self):
         value = dist.provenance(fx.all_pins())
         self.assertEqual(len(value['subject']), 82)
-        self.assertEqual(len(value['nativecmpkitEvidence']['historicalReceipts']), 5)
+        self.assertEqual(len(value['nativraEvidence']['historicalReceipts']), 5)
         materials = value['predicate']['buildDefinition']['resolvedDependencies']
         self.assertEqual(materials[0]['digest']['gitCommit'], '5497f2f46abff58bea405b310fb6c9670686709e')
         self.assertIn({'uri': 'source-sdk-lock.json', 'digest': {'sha256': fx.sha256(dist.LOCK)}}, materials)

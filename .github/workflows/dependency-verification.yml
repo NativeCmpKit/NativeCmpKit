@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nativecmpkit-five-host-dependency-verification
+  group: nativra-five-host-dependency-verification
   cancel-in-progress: false
 
 env:
@@ -126,7 +126,7 @@ jobs:
         run: |
           python3 -B scripts/development/generate_icon_catalogues.py --check
           mkdir -p "$RUNNER_TEMP/sf-symbols-availability"
-          cp -r nativecmpkit-cupertino-icons/src/commonMain/kotlin/io/github/apdelrahman1911/nativecmpkit/sf/symbols/. \
+          cp -r nativra-cupertino-icons/src/commonMain/kotlin/io/github/nativra/sf/symbols/. \
             "$RUNNER_TEMP/sf-symbols-availability/" 2>/dev/null || true
       - name: Upload Apple CoreGlyphs SF Symbols availability artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

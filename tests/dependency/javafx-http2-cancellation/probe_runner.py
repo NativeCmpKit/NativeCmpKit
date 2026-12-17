@@ -2,7 +2,7 @@
 """Explicit, nonactivated JavaFX dependency regression; not a library consumer.
 
 Only the exact pinned 21.0.13 dependency is patched in an owned test directory.
-Shared caches, NativeCmpKit dependencies and JavaFX route properties are untouched.
+Shared caches, Nativra dependencies and JavaFX route properties are untouched.
 """
 from __future__ import annotations
 
@@ -162,7 +162,7 @@ def run(args):
     commands = []
     result = {"schema_version": 1, "selected": selected, "classifier": target,
               "revision": os.environ.get("GITHUB_SHA"), "library_tests": 0, "unmodified_baseline_replayed": False,
-              "scope": "Explicit JavaFX dependency module patch; not NativeCmpKit/public Stop/consumer/security/release acceptance",
+              "scope": "Explicit JavaFX dependency module patch; not Nativra/public Stop/consumer/security/release acceptance",
               "started_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(), "passed": False}
 
     def write(name, value):

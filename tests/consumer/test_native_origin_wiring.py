@@ -6,7 +6,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 BUILD = ROOT / "tests/consumer/build.gradle.kts"
-NATIVE = ROOT / "tests/consumer/src/desktopTest/kotlin/nativecmpkit/consumer/PublishedNativeConsumerTest.kt"
+NATIVE = ROOT / "tests/consumer/src/desktopTest/kotlin/nativra/consumer/PublishedNativeConsumerTest.kt"
 
 
 class NativeOriginWiringTest(unittest.TestCase):
@@ -20,17 +20,17 @@ class NativeOriginWiringTest(unittest.TestCase):
             'configurations.getByName("desktopTestRuntimeClasspath").incoming.artifacts.artifacts',
             'for (module in listOf("file-picker", "share"))',
             'id is ModuleComponentIdentifier && id.group == candidateGroup &&',
-            'id.module == "nativecmpkit-$module-desktop" && id.version == candidateVersion',
+            'id.module == "nativra-$module-desktop" && id.version == candidateVersion',
             'check(selected.size == 1)',
             'val binding = bindCandidateArtifact(id, artifact.file)',
             'check(classpath.files.any { it.canonicalFile == artifact.file.canonicalFile })',
-            'systemProperty("nativecmpkit.expected.$module.name", artifact.file.name)',
-            'systemProperty("nativecmpkit.expected.$module.sha256", binding.getValue("sha256"))',
+            'systemProperty("nativra.expected.$module.name", artifact.file.name)',
+            'systemProperty("nativra.expected.$module.sha256", binding.getValue("sha256"))',
         ):
             with self.subTest(required=required):
                 self.assertIn(required, self.build)
         self.assertLess(self.build.index('val binding = bindCandidateArtifact(id, artifact.file)'),
-                        self.build.index('systemProperty("nativecmpkit.expected.$module.sha256"'))
+                        self.build.index('systemProperty("nativra.expected.$module.sha256"'))
 
     def test_loaded_class_and_payload_are_checked_before_native_initialization(self):
         ordered = (
@@ -39,7 +39,7 @@ class NativeOriginWiringTest(unittest.TestCase):
             'Class.forName(name, false, loader)',
             'assertEquals("file", origin.protocol',
             'assertTrue(Files.isRegularFile(jar)',
-            'System.getProperty("nativecmpkit.expected.$module.sha256")',
+            'System.getProperty("nativra.expected.$module.sha256")',
             'Files.newInputStream(jar).use',
             'assertEquals(expected, hash.digest()',
             'assertEquals(jar.toRealPath(), Path.of(resource.jarFileURL.toURI()).toRealPath()',
@@ -84,8 +84,8 @@ class NativeOriginWiringTest(unittest.TestCase):
         ):
             with self.subTest(required=required):
                 self.assertIn(required, self.native)
-        self.assertIn('"nativecmpkit_filepicker_native", "file-picker")', self.native)
-        self.assertIn('"nativecmpkit_share_native", "share")', self.native)
+        self.assertIn('"nativra_filepicker_native", "file-picker")', self.native)
+        self.assertIn('"nativra_share_native", "share")', self.native)
 
     def test_jni_checks_empty_system_library_path_and_serial_forks_are_retained(self):
         for required in (

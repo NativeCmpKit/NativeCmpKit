@@ -30,7 +30,7 @@ no default adoption or publication follows. Earlier failures below remain failed
 accepts4/4 genuine public JavaFX dependency cases on each x64 platform. Real EOF
 must precede peer cleanup, incomplete plain/gzip bodies are parsed natively, an
 independent request is not cancelled and the same engine recovers. Exact21.0.13
-source cancels its response future; public NativeCmpKit APIs are unchanged.
+source cancels its response future; public Nativra APIs are unchanged.
 The Windows process exits0/6.813s on Temurin17.0.20.1+1, with11 source/JAR and
 10 reported binary bindings qualified against exact Git/pins/retained Linux bytes.
 No accepted cases were rerun. **Zero library methods; patch not active by default.**

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drive one deterministic NativeCmpKit showcase smoke flow on a live session.
+"""Drive one deterministic Nativra showcase smoke flow on a live session.
 
 This is the first end-to-end proof used before the wider tour. It uses the
 pinned ui-test-actions Python client from the same commit as the runner.

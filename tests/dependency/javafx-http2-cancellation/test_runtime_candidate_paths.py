@@ -35,7 +35,7 @@ class CompiledRoot:
 
 class RuntimeCandidatePathTests(unittest.TestCase):
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix="nativecmpkit-candidate-paths-")
+        temporary = tempfile.TemporaryDirectory(prefix="nativra-candidate-paths-")
         self.addCleanup(temporary.cleanup)
         self.directory = Path(temporary.name)
         self.members = {}

@@ -18,7 +18,7 @@ UI_RESOURCE_REFUSAL_POST154_SHA256 = '03a0ebc37215c4b86043f253f4e83b7db39c7fd526
 
 class NamedSystemResourceRefusalControls(unittest.TestCase):
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix="nativecmpkit-io55-resource-refusal-")
+        temporary = tempfile.TemporaryDirectory(prefix="nativra-io55-resource-refusal-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         original = Path(__file__).resolve().parents[2]

@@ -13,7 +13,7 @@
       "convention-plugins/src/test/kotlin/PublicationCoordinatesTest.kt",
       "scripts/ci/webview_consumer.py",
       "tests/consumer/webview-desktop/build.gradle.kts",
-      "tests/consumer/webview-desktop/src/test/kotlin/nativecmpkit/consumer/PublishedWebViewConsumerTest.kt"
+      "tests/consumer/webview-desktop/src/test/kotlin/nativra/consumer/PublishedWebViewConsumerTest.kt"
     ],
     "tests": [
       {
@@ -325,8 +325,8 @@
       "tests/consumer/io-desktop/build.gradle.kts",
       "tests/consumer/io-desktop/settings.gradle.kts",
       "tests/consumer/io-desktop/gradle.properties",
-      "tests/consumer/io-desktop/src/test/kotlin/nativecmpkit/consumer/PublishedIoConsumerTest.kt",
-      "tests/consumer/io-desktop/src/test/kotlin/nativecmpkit/consumer/PublishedArtifactOriginTest.kt",
+      "tests/consumer/io-desktop/src/test/kotlin/nativra/consumer/PublishedIoConsumerTest.kt",
+      "tests/consumer/io-desktop/src/test/kotlin/nativra/consumer/PublishedArtifactOriginTest.kt",
       "scripts/ci/test_core_io_metadata_cache.py",
       "scripts/ci/dependency_cache_inputs.py",
       "scripts/ci/test_dependency_cache_inputs.py",
@@ -821,8 +821,8 @@
     "affected_paths": [
       "build.gradle.kts",
       "convention-plugins/src/main/kotlin/module.publication.gradle.kts",
-      "convention-plugins/src/main/kotlin/io/github/apdelrahman1911/nativecmpkit/buildlogic/PublicationVersionPolicy.kt",
-      "convention-plugins/src/test/kotlin/io/github/apdelrahman1911/nativecmpkit/buildlogic/PublicationVersionPolicyTest.kt",
+      "convention-plugins/src/main/kotlin/io/github/nativra/buildlogic/PublicationVersionPolicy.kt",
+      "convention-plugins/src/test/kotlin/io/github/nativra/buildlogic/PublicationVersionPolicyTest.kt",
       "scripts/ci/preview-boundary.init.gradle.kts",
       "scripts/development/test_preview_boundary_batch.py",
       "docs/roadmap/README.md"
@@ -1015,7 +1015,7 @@
           "docs/development/evidence/native-security-batch-important-20261029/direct-rustsec001/actual-scan-review.json",
           "docs/development/evidence/native-security-batch-important-20261029/direct-rustsec001/database-and-tool.json"
         ],
-        "result": "Two actual scans exit0:93picker/48share complete unions, zero vulnerabilities and warnings; no ignore/target/severity/stale filters, informational warnings included.5native inputs held and Git-bound to67539481; all1381loaded advisory markdowns (1361crate +20Rust-toolchain) match exact Git tree. Tool JSON commit/time fieldsnull; independent Git binding is explicit. Initial archive-review crate-only count assumption is preserved/corrected without replaying successful scans. Exact source install=0.22.2/--locked/Rust1.98 exit0/383.1s is compilation, not NativeCmpKit runtime testing. #147 remainsopen; functionality/security/release criteria are not promoted."
+        "result": "Two actual scans exit0:93picker/48share complete unions, zero vulnerabilities and warnings; no ignore/target/severity/stale filters, informational warnings included.5native inputs held and Git-bound to67539481; all1381loaded advisory markdowns (1361crate +20Rust-toolchain) match exact Git tree. Tool JSON commit/time fieldsnull; independent Git binding is explicit. Initial archive-review crate-only count assumption is preserved/corrected without replaying successful scans. Exact source install=0.22.2/--locked/Rust1.98 exit0/383.1s is compilation, not Nativra runtime testing. #147 remainsopen; functionality/security/release criteria are not promoted."
       },
       {
         "command": "./gradlew --continue --no-daemon --console=plain --no-configuration-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process -Pkotlin.native.jvmArgs=-Xmx2048m --init-script scripts/ci/fresh-tests.init.gradle.kts --init-script scripts/ci/daemon-jvm.init.gradle.kts :calf-file-picker:desktopTest --tests com.mohamedrejeb.calf.picker.NativeLinuxPortalFunctionalityTest.folderAndSaveDialogsReturnTheSelectedDirectoryAndExactEmptyAndBinaryFiles",

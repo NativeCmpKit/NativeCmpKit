@@ -9,12 +9,12 @@ The audit installed an isolated Python virtual environment (outside the reposito
 and ran:
 
 ```sh
-python3 -m venv /tmp/nativecmpkit-docs-venv
+python3 -m venv /tmp/nativra-docs-venv
 # Reproduce the recorded package versions, or deliberately review an update.
-/tmp/nativecmpkit-docs-venv/bin/pip install \
+/tmp/nativra-docs-venv/bin/pip install \
   -r docs/testing/evidence/documentation-toolchain.txt
-/tmp/nativecmpkit-docs-venv/bin/mkdocs build --strict \
-  --site-dir /tmp/nativecmpkit-site
+/tmp/nativra-docs-venv/bin/mkdocs build --strict \
+  --site-dir /tmp/nativra-site
 ```
 
 **Observed result:** strict build succeeded; see
@@ -84,7 +84,7 @@ misclassified as a passing suite, and DTD/entity declarations are rejected.
 ```sh
 python3 scripts/migration/verify_migration.py
 python3 scripts/migration/verify_migration.py --remote \
-  --output /tmp/nativecmpkit-verification.json
+  --output /tmp/nativra-verification.json
 ```
 
 The local verifier validates unchanged Apache licensing/identity constraints,
@@ -115,7 +115,7 @@ python3 scripts/migration/sync_github_issues.py
 python3 scripts/migration/sync_github_issues.py --apply
 # Read-only postcondition check:
 python3 scripts/migration/verify_github_issues.py \
-  --output /tmp/nativecmpkit-issues-verification.json
+  --output /tmp/nativra-issues-verification.json
 ```
 
 The [offline safety review](../migration/issue-sync-review.md) covers marker
@@ -137,10 +137,10 @@ The corrected single-writer run completed all **170 managed issues**. The origin
 post-sync check verified every marker, number, URL, body hash, expected label, new
 author, creation timestamp and recorded state: **167 open, three closed**, with no
 duplicates or unmanaged issues **at that observation**. The original receipt is
-preserved in [commit1160893](https://github.com/Apdelrahman1911/nativeCmpkit/blob/1160893ca17404891b312990bc829535cddb75a2/docs/migration/issues-verification.json).
+preserved in [commit1160893](https://github.com/Apdelrahman1911/nativra/blob/1160893ca17404891b312990bc829535cddb75a2/docs/migration/issues-verification.json).
 
 A later operational Pages follow-up,
-[#171](https://github.com/Apdelrahman1911/nativeCmpkit/issues/171), was created and
+[#171](https://github.com/Apdelrahman1911/nativra/issues/171), was created and
 independently read back as open; its
 [`pages-followup-issue.json`](../migration/pages-followup-issue.json) receipt is
 separate from the164 baseline findings and170 managed audit/history issues. The
@@ -175,7 +175,7 @@ To reproduce after restoring both bundles as documented in the migration guide:
 
 ```sh
 python3 scripts/audit/scan_git_secret_markers.py --include-supplemental \
-  --git-dir /tmp/nativecmpkit-upstream-recovery.git
+  --git-dir /tmp/nativra-upstream-recovery.git
 ```
 
 The scanner is read-only and prints no matched values. This remains a narrow

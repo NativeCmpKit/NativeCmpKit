@@ -94,7 +94,7 @@ def fixtures(count: int = 3) -> dict[str, object]:
 
 class ResolutionFixtures(unittest.TestCase):
     def setUp(self) -> None:
-        self.temporary = tempfile.TemporaryDirectory(prefix="nativecmpkit-resolution-fixture-")
+        self.temporary = tempfile.TemporaryDirectory(prefix="nativra-resolution-fixture-")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         self.data = fixtures()
@@ -346,7 +346,7 @@ class ResolutionFixtures(unittest.TestCase):
 
     def test_issue_urls_statuses_numbers_and_topic_mapping_are_validated(self) -> None:
         for index, key, value in ((0, "url", "https://github.com/other/repo/issues/1001"),
-                                  (0, "url", "https://github.com/NativeCmpKit/NativeCmpKit/issues/9999"),
+                                  (0, "url", "https://github.com/Nativra/Nativra/issues/9999"),
                                   (0, "number", True), (0, "number", 0), (0, "state", "done"),
                                   (0, "actual_state", "DONE"), (3, "finding_ids", ["FIX-001"]),
                                   (3, "key", "unexpected-topic:example")):
@@ -435,7 +435,7 @@ class ResolutionFixtures(unittest.TestCase):
                 self.assertEqual(f"[{path}]({relative})", validator.doc_link(path))
 
     def test_repository_links_keep_the_repository_root_relative_path(self) -> None:
-        for path in ("AGENTS.md", "scripts/development/validate_resolutions.py", "nativecmpkit-io/src/File.kt"):
+        for path in ("AGENTS.md", "scripts/development/validate_resolutions.py", "nativra-io/src/File.kt"):
             with self.subTest(path=path):
                 self.assertTrue(validator.doc_link(path).endswith(f"(../../{path})"))
 
@@ -537,7 +537,7 @@ class ResolutionFixtures(unittest.TestCase):
         self.assertEqual("Manual edit must not be overwritten by --check.\n", changed.read_text())
 
     def test_external_input_symlink_is_rejected(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="nativecmpkit-outside-fixture-") as outside:
+        with tempfile.TemporaryDirectory(prefix="nativra-outside-fixture-") as outside:
             external = Path(outside) / "ledger.json"
             external.write_bytes((self.root / LEDGER).read_bytes())
             (self.root / LEDGER).unlink()
@@ -546,7 +546,7 @@ class ResolutionFixtures(unittest.TestCase):
                 self.snapshot()
 
     def test_external_directory_symlink_is_rejected(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="nativecmpkit-outside-fixture-") as outside:
+        with tempfile.TemporaryDirectory(prefix="nativra-outside-fixture-") as outside:
             (self.root / LEDGER).unlink()
             (self.root / validator.LEDGER_DIR).rmdir()
             (self.root / validator.LEDGER_DIR).symlink_to(Path(outside), target_is_directory=True)
@@ -580,7 +580,7 @@ class ResolutionFixtures(unittest.TestCase):
 
 class CommandLineFixtures(unittest.TestCase):
     def setUp(self) -> None:
-        self.temporary = tempfile.TemporaryDirectory(prefix="nativecmpkit-resolution-cli-")
+        self.temporary = tempfile.TemporaryDirectory(prefix="nativra-resolution-cli-")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         for relative, data in fixtures(164).items():

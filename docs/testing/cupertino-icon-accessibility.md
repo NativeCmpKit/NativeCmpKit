@@ -6,7 +6,7 @@ is null. A labeled icon exposes its description and image role. An enclosing
 button keeps its click action and button role. Pass a null icon description when
 adjacent text already labels the button.
 
-The hosted Desktop suite can run `:nativecmpkit-cupertino-icons:desktopTest`.
+The hosted Desktop suite can run `:nativra-cupertino-icons:desktopTest`.
 `CupertinoIconSemanticsTest` covers standalone decorative and labeled icons, an
 explicitly labeled button with a decorative icon, and a labeled icon-only button.
 The icon-only case inspects merged and unmerged Compose semantics at font scales
@@ -28,4 +28,4 @@ scenario.
 Record the target, OS or browser, font scale, focus order, exact announcement
 and activation result. Compare the merged and unmerged Compose trees where
 available, and retain the browser accessibility tree separately.
-[Issue #97](https://github.com/NativeCmpKit/NativeCmpKit/issues/97)
+[Issue #97](https://github.com/Nativra/Nativra/issues/97)

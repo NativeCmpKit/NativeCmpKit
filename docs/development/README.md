@@ -1,6 +1,6 @@
-# NativeCmpKit development after the audit
+# Nativra development after the audit
 
-[Namespace migration and upstream PR review](nativecmpkit-identity-migration.md)
+[Namespace migration and upstream PR review](nativra-identity-migration.md)
 
 ## TASK-40 dependency graphs and iOS 26 customization — 2026-12-03
 
@@ -38,7 +38,7 @@ The real-repo Linux x64 acquisition used JDK 17 and Gradle 9.7.1.
 ```sh
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ANDROID_HOME=/opt/android-sdk \
   ANDROID_SDK_ROOT=/opt/android-sdk vps-build run --profile normal --memory-gib 5 \
-  --label NativeCmpKit-task40 -- python3 -B scripts/dependencies/five_host_verification.py \
+  --label Nativra-task40 -- python3 -B scripts/dependencies/five_host_verification.py \
   acquire --source . --host linux-x64 --scratch "$DISPOSABLE/work" --output "$DISPOSABLE/evidence"
 ```
 
@@ -52,14 +52,14 @@ reached the original configuration inventory guard after resolving its graph,
 which prompted the inventory capture change.
 
 The corrected focused run used the same acquisition driver and selected the two
-requested graph parts through `:nativeCmpkitVerificationGraphs`, excluding the
+requested graph parts through `:nativraVerificationGraphs`, excluding the
 other graph parts. It reused the private Gradle cache and a shared read-only
 dependency cache, with `--offline --continue` for the Gradle invocation.
 
 ```sh
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ANDROID_HOME=/opt/android-sdk \
   ANDROID_SDK_ROOT=/opt/android-sdk PYTHONPATH=scripts/dependencies \
-  vps-build run --profile normal --memory-gib 5 --label NativeCmpKit-task40-core-ui-retry \
+  vps-build run --profile normal --memory-gib 5 --label Nativra-task40-core-ui-retry \
   -- python3 -B "$DISPOSABLE/focused-retry.py"
 ```
 
@@ -95,7 +95,7 @@ loopback-only tab zoom, and owned PulseAudio socket cleanup.
 | `PYTHONPATH=scripts/ci python3 -B -m unittest test_desktop_media_context` | 0 | 12 mocked orchestration tests |
 | `python3 -B scripts/development/generate_icon_catalogues.py --check` | 0 | 3 generated outputs matched |
 | `python3 -B scripts/development/verify_namespace.py` | 0 | 1,937 files checked, 0 findings |
-| `node --check nativecmpkit-webview/src/webTest/browser-zoom-driver/zoom.js` | 0 | Syntax check |
+| `node --check nativra-webview/src/webTest/browser-zoom-driver/zoom.js` | 0 | Syntax check |
 
 A Linux JDK 17 fixture compiled `DesktopJavaFx.kt` and used offline Gradle
 9.7.1 to resolve six synthetic classifier artifacts. All six hashes matched
@@ -674,7 +674,7 @@ hold. Original public creation/typed values/off-on policy/callback identity/
 detached/cleanup assertions and strict isolated worker parser pass. No accepted
 TLS/cookie/graph replay or independent OS/sandbox/security/consumer inference.
 The remaining **Windows3/Linux ARM644** and actual host graphs were requested
-once in [41542403515](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/41542403515)
+once in [41542403515](https://github.com/Apdelrahman1911/nativra/actions/runs/41542403515)
 after both reservations freed; see the newer reviewed results above. #144/#64 remain open,97closed/
 75open/172total; solo/serial/8GiB/max2 including queued/development/read-only
 verification, with all publication/security/readiness restrictions unchanged.
@@ -1521,7 +1521,7 @@ integrates changes and owns immutable verification and immediate verified-subset
 closures. Local builds remain serial with8GiB reserve; at most two combined heavy
 requests, read-only verification tokens and all publishing/security gates remain.
 
-Camera restoration [41238298009](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/41238298009)
+Camera restoration [41238298009](https://github.com/Apdelrahman1911/nativra/actions/runs/41238298009)
 at61003963 requests only its four still-unverified API35 cases. Nonterminal request
 is not acceptance; #13 remains open pending source/results/original-criteria review.
 [Apple diagnostic observations](evidence/apple-launch-error-identities-20261031/README.md)
@@ -2339,7 +2339,7 @@ stale/target/severity filters.5native inputs held/Git-bound to67539481; clean DB
 40f5be6f/all1381advisories (1361crate+20Rust) independently Git/byte-bound.
 The tool's commit/time JSON fields areNULL; separate binding is explicit, and the
 initial crate-only archive-count review error is retained/corrected without scan
-replay. No NativeCmpKit runtime tests or full dependency/security/release gate.
+replay. No Nativra runtime tests or full dependency/security/release gate.
 #147 remainsOPEN/partially-verified with actual progress-comment readback;
 portal open/save/folder/multiple/cancellation/session-bus functionality is separate.
 69closed/103open/172;39implemented/51partial/67verified/seven unresolved.
@@ -2742,7 +2742,7 @@ not the later daemon attestation. **50 confirmed closed;52 implemented/58 partia
 [Date runtime003](evidence/date-bounds-important-20261028/README.md) failed6actual/2pass/4fail, Gradle1; three fixture readiness
 races and one unverified native-month timeout retained. No #120/#157 closure.
 Only four repaired failures plus three new replacement checks are combined once
-in [combined important run40716564702](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40716564702)
+in [combined important run40716564702](https://github.com/Apdelrahman1911/nativra/actions/runs/40716564702)
 at71b19242,793own-Git inputs; two passed backend methods not replayed. One separate
 [empty-batch native regression](evidence/permission-batch-important-20261028/README.md) runs40714635604 at9e872623,792inputs;
 throwing empty callback gets an owned SupervisorJob. Both native jobs remain
@@ -3271,7 +3271,7 @@ desktop method pass). Original UI-009 constructor/Saver scope is accepted after
 both-actual immutable review:84implemented/67partial/8unresolved/5verified; closure
 still needs pushed evidence/current preflight/readback. No broad gate passes.
 
-Earlier [NativeCmpKit name and original-acceptance checkpoint](checkpoint-identity-closures-20261027.md):
+Earlier [Nativra name and original-acceptance checkpoint](checkpoint-identity-closures-20261027.md):
 reviewed immutable consumer/UIKit failures are preserved, fixture repairs and
 720-input current-root KLIB compilation are distinct from native/consumer runtime.
 Four specific original criteria are accepted after lead source/Git/XML review;
@@ -3423,7 +3423,7 @@ gates. See [ADR 0005](../decisions/0005-verification-actions-policy.md).
 
 The owner initially reaffirmed single-agent containment on **2026-10-27**, then
 authorized up to two agents, closure of genuinely completed issues and the current
-library name **NativeCmpKit**. Those older agent limits and the 2026-10-31 parallel
+library name **Nativra**. Those older agent limits and the 2026-10-31 parallel
 amendment and 2026-11-02 solo instruction are superseded by the 2026-11-04
 overlapping-patch instruction; the lead owns
 integration/closures. Continue
@@ -3456,7 +3456,7 @@ bounded verification without lifting publication gates.
   reviewed7/7 partial consumer,120/121 failed UIKit with all12 application methods
   passing, safe failed-transport diagnostics, source-held KLIB-only evidence,
   four-runtime navigation/geo and original constructor/Saver-only acceptance.
-- [Current NativeCmpKit identity and four original-acceptance reviews](checkpoint-identity-closures-20261027.md):
+- [Current Nativra identity and four original-acceptance reviews](checkpoint-identity-closures-20261027.md):
   compatible display rename, actual121-case UIKit/zero-method consumer failures,
   owning fixture repairs, exact original requirements and bounded next profiles.
 - [Metadata/cache containment and actual Alert crash](checkpoint-consumer-metadata-alert-20261027.md):

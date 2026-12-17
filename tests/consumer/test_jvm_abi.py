@@ -10,16 +10,16 @@ from verify_artifacts import GROUP, InvalidArtifact
 
 
 SAMPLE = '''Compiled from "Example.kt"
-public final class io.github.apdelrahman1911.nativecmpkit.Example {
+public final class io.github.nativra.Example {
   public static final int FIELD = 3;
     descriptor: I
   public final java.lang.Object read(kotlin.coroutines.Continuation<? super byte[]>);
     descriptor: (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-  protected io.github.apdelrahman1911.nativecmpkit.Example();
+  protected io.github.nativra.Example();
     descriptor: ()V
 }
 Compiled from "Example.kt"
-final class io.github.apdelrahman1911.nativecmpkit.Hidden {
+final class io.github.nativra.Hidden {
   public final void hidden();
     descriptor: ()V
 }
@@ -28,13 +28,13 @@ final class io.github.apdelrahman1911.nativecmpkit.Hidden {
 
 class JvmAbiTest(unittest.TestCase):
     def snapshot(self):
-        return {"expected_source_revision": "1" * 40, "artifacts": {"nativecmpkit-core-desktop": {"classes": parse_javap(SAMPLE)}}}
+        return {"expected_source_revision": "1" * 40, "artifacts": {"nativra-core-desktop": {"classes": parse_javap(SAMPLE)}}}
 
     def test_extracts_public_and_protected_descriptors_and_constants(self):
         classes = parse_javap(SAMPLE)
-        self.assertEqual(["io.github.apdelrahman1911.nativecmpkit.Example"], list(classes))
-        self.assertEqual(3, len(classes["io.github.apdelrahman1911.nativecmpkit.Example"]["members"]))
-        self.assertTrue(any("FIELD = 3" in member["declaration"] for member in classes["io.github.apdelrahman1911.nativecmpkit.Example"]["members"]))
+        self.assertEqual(["io.github.nativra.Example"], list(classes))
+        self.assertEqual(3, len(classes["io.github.nativra.Example"]["members"]))
+        self.assertTrue(any("FIELD = 3" in member["declaration"] for member in classes["io.github.nativra.Example"]["members"]))
 
     def test_missing_descriptor_rejected(self):
         with self.assertRaises(InvalidArtifact):
@@ -46,16 +46,16 @@ class JvmAbiTest(unittest.TestCase):
 
     def test_snapshot_selects_the_current_namespace_from_staged_jar_entries(self):
         with TemporaryDirectory() as temporary:
-            jar = Path(temporary) / "nativecmpkit-core-desktop.jar"
+            jar = Path(temporary) / "nativra-core-desktop.jar"
             with ZipFile(jar, "w") as archive:
                 archive.writestr(GROUP.replace(".", "/") + "/Example.class", b"")
                 archive.writestr("outside/vendor/Foreign.class", b"")
             with patch("jvm_abi.subprocess.run", side_effect=[
                 CompletedProcess([], 0, stdout="17"), CompletedProcess([], 0, stdout=SAMPLE),
             ]) as javap:
-                result = snapshot_jars({"nativecmpkit-core-desktop": jar}, "1" * 40, "synthetic class entries")
+                result = snapshot_jars({"nativra-core-desktop": jar}, "1" * 40, "synthetic class entries")
         self.assertEqual([GROUP + ".Example"], javap.call_args.args[0][6:])
-        artifact = result["artifacts"]["nativecmpkit-core-desktop"]
+        artifact = result["artifacts"]["nativra-core-desktop"]
         self.assertEqual(1, artifact["class_count_inspected"])
         self.assertEqual(1, artifact["exported_class_count"])
 
@@ -71,27 +71,27 @@ class JvmAbiTest(unittest.TestCase):
 
     def test_removed_class_fails(self):
         after = self.snapshot()
-        after["artifacts"]["nativecmpkit-core-desktop"]["classes"].clear()
+        after["artifacts"]["nativra-core-desktop"]["classes"].clear()
         self.assertFalse(compare(self.snapshot(), after)["no_removed_or_changed_exported_surface"])
 
     def test_removed_method_fails(self):
         after = self.snapshot()
-        after["artifacts"]["nativecmpkit-core-desktop"]["classes"]["io.github.apdelrahman1911.nativecmpkit.Example"]["members"].pop()
+        after["artifacts"]["nativra-core-desktop"]["classes"]["io.github.nativra.Example"]["members"].pop()
         self.assertFalse(compare(self.snapshot(), after)["no_removed_or_changed_exported_surface"])
 
     def test_changed_descriptor_fails(self):
         after = self.snapshot()
-        after["artifacts"]["nativecmpkit-core-desktop"]["classes"]["io.github.apdelrahman1911.nativecmpkit.Example"]["members"][0]["descriptor"] = "J"
+        after["artifacts"]["nativra-core-desktop"]["classes"]["io.github.nativra.Example"]["members"][0]["descriptor"] = "J"
         self.assertFalse(compare(self.snapshot(), after)["no_removed_or_changed_exported_surface"])
 
     def test_changed_class_hierarchy_requires_review(self):
         after = self.snapshot()
-        after["artifacts"]["nativecmpkit-core-desktop"]["classes"]["io.github.apdelrahman1911.nativecmpkit.Example"]["declaration"] += " extends Other"
+        after["artifacts"]["nativra-core-desktop"]["classes"]["io.github.nativra.Example"]["declaration"] += " extends Other"
         self.assertFalse(compare(self.snapshot(), after)["no_removed_or_changed_exported_surface"])
 
     def test_additive_api_keeps_old_surface(self):
         after = self.snapshot()
-        after["artifacts"]["nativecmpkit-core-desktop"]["classes"]["io.github.apdelrahman1911.nativecmpkit.Example"]["members"].append({"declaration": "public void added();", "descriptor": "()V"})
+        after["artifacts"]["nativra-core-desktop"]["classes"]["io.github.nativra.Example"]["members"].append({"declaration": "public void added();", "descriptor": "()V"})
         result = compare(self.snapshot(), after)
         self.assertTrue(result["no_removed_or_changed_exported_surface"])
         self.assertEqual(1, len(result["additions"]))

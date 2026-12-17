@@ -25,12 +25,12 @@ Older paragraphs below retain their dated scope, not current pending requests.
 now accept **both macOS policy methods,2/2**. Never request the policy-only
 recovery or old macOS security pair on unchanged inputs. The remaining
 `webview-desktop-security-linux-arm64-windows-pair` was requested once in
-[41542403515](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/41542403515):
+[41542403515](https://github.com/Apdelrahman1911/nativra/actions/runs/41542403515):
 Windows3/Linux ARM644 plus both actual host graphs, reserving both allowed rows
 including queued. Its original results are pending; no duplicate dispatch.
 Later dated observations below retain their checkpoint scope.
 
-The first policy-only request [41538575328](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/41538575328)
+The first policy-only request [41538575328](https://github.com/Apdelrahman1911/nativra/actions/runs/41538575328)
 failed in two stale source-history readers before any native execution or graphs.
 [Owning397–401](evidence/current-platform-recovery-20261101/desktop-policy-tooling397-401/README.md)
 repairs both together,5/5 important source controls/46 passive checks, preserving
@@ -51,7 +51,7 @@ fresh isolated sequential workers, no graph capture. Then Windows/Linux7 after
 terminal review. Each pair reserves both allowed hosted slots including queued.
 Earlier pending/missing counts below retain their dated preparation scope.
 
-The first macOS security pair request [41531273049](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/41531273049)
+The first macOS security pair request [41531273049](https://github.com/Apdelrahman1911/nativra/actions/runs/41531273049)
 failed before any native execution at one stage-hash fixture. The
 [owning381–384 recovery](evidence/current-platform-recovery-20261101/desktop-security-tooling381-384/README.md)
 passes only failed1+NEW1 and preserves every old pin/native criterion. Both pair

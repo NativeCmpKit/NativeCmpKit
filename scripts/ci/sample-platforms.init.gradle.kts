@@ -1,4 +1,4 @@
-// NativeCmpKit SAMPLE graph evidence only. No publishing, signing or library-test replacement.
+// Nativra SAMPLE graph evidence only. No publishing, signing or library-test replacement.
 import org.gradle.api.NamedDomainObjectCollection
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.result.UnresolvedDependencyResult
@@ -11,7 +11,7 @@ import java.nio.file.StandardOpenOption
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
-val sampleRootFile = java.io.File(checkNotNull(System.getProperty("nativecmpkit.sampleProducerRoot")) {
+val sampleRootFile = java.io.File(checkNotNull(System.getProperty("nativra.sampleProducerRoot")) {
     "Sample verification requires an explicit producer-root binding"
 })
 check(sampleRootFile.isAbsolute && sampleRootFile.isDirectory)
@@ -37,8 +37,8 @@ fun sampleJson(value: Any?): String = when (value) {
 
 gradle.projectsEvaluated {
     if (rootProject.projectDir.canonicalFile != sampleRoot) return@projectsEvaluated
-    check(rootProject.name == "NativeCmpKit")
-    val mode = rootProject.providers.gradleProperty("nativecmpkitSampleMode").get()
+    check(rootProject.name == "Nativra")
+    val mode = rootProject.providers.gradleProperty("nativraSampleMode").get()
     val names = when (mode) {
         "linux" -> setOf("android", "desktop", "js", "wasmJs")
         "apple" -> setOf("iosArm64", "iosSimulatorArm64")
@@ -139,7 +139,7 @@ gradle.projectsEvaluated {
     val targets = kotlin.javaClass.getMethod("getTargets").invoke(kotlin) as NamedDomainObjectCollection<Any>
     val selected = targets.filter { target -> target.javaClass.getMethod("getName").invoke(target) in names }
     check(selected.size == names.size) { "Every actual selected sample target must exist" }
-    rootProject.tasks.register("nativecmpkitSampleCompileDependencies") {
+    rootProject.tasks.register("nativraSampleCompileDependencies") {
         group = "verification"
         description = "Record actual selected SAMPLE main compilation dependency graphs without publishing"
         doLast {
@@ -170,7 +170,7 @@ gradle.projectsEvaluated {
             output.parentFile.mkdirs()
             output.writeText(sampleJson(mapOf("schema_version" to 1, "mode" to mode, "project" to sample.path,
                 "sample_minSdk_lowered" to false, "compilations" to rows)) + "\n")
-            println("NATIVECMPKIT_SAMPLE_DEPENDENCIES mode=$mode targets=${rows.size}")
+            println("NATIVRA_SAMPLE_DEPENDENCIES mode=$mode targets=${rows.size}")
             check(rows.all { it["unresolved_dependencies"] == 0 }) { "Actual sample compilation dependencies unresolved" }
         }
     }

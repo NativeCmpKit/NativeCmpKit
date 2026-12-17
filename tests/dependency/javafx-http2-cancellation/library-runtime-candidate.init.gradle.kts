@@ -18,18 +18,18 @@ fun candidateDigest(file: java.io.File): String {
 }
 
 gradle.projectsEvaluated {
-    if (rootProject.name == "NativeCmpKit") {
-        val selected = "io.github.apdelrahman1911.nativecmpkit.ui.web.DesktopWebViewStopRedirectAcceptanceTest." +
+    if (rootProject.name == "Nativra") {
+        val selected = "io.github.nativra.ui.web.DesktopWebViewStopRedirectAcceptanceTest." +
             "publicStopCancelsOneHeldNativeRequestBeforeAnyResponseAndRecoversOnTheSameOwner"
         // Gradle9.7.1 getTaskNames flattens TaskExecutionRequest.args, including
         // task-specific --tests and its value; it is not a task-path-only list.
-        check(startParameter.taskNames == listOf(":nativecmpkit-webview:desktopTest", "--tests", selected)) {
+        check(startParameter.taskNames == listOf(":nativra-webview:desktopTest", "--tests", selected)) {
             "Private JavaFX candidate permits only the failed library Desktop Stop task"
         }
-        val project = rootProject.project(":nativecmpkit-webview")
-        val directory = project.providers.gradleProperty("nativecmpkitJavaFxCandidateRoot").get()
-        val expected = project.providers.gradleProperty("nativecmpkitJavaFxCandidateSha256").get()
-        val classifier = project.providers.gradleProperty("nativecmpkitJavaFxCandidateClassifier").orElse("win").get()
+        val project = rootProject.project(":nativra-webview")
+        val directory = project.providers.gradleProperty("nativraJavaFxCandidateRoot").get()
+        val expected = project.providers.gradleProperty("nativraJavaFxCandidateSha256").get()
+        val classifier = project.providers.gradleProperty("nativraJavaFxCandidateClassifier").orElse("win").get()
         val originalDigests = mapOf(
             "win" to "0f9bd11152b5b64c6753ba81db96ba9b6b6f16bbc5149a979bab18ef97540224",
             "linux-aarch64" to "762e3bd7dfbabb418e65e3107e48fcfe7bd43437afeadd641855708f109503af",
@@ -43,11 +43,11 @@ gradle.projectsEvaluated {
         check(root.toPath().startsWith(allowed.toPath()) && root != allowed) {
             "Candidate must belong to the owned verification output, not a dependency cache"
         }
-        val candidate = java.io.File(root, "javafx-web-21.0.13-nativecmpkit-cancel1-local-$classifier.jar")
+        val candidate = java.io.File(root, "javafx-web-21.0.13-nativra-cancel1-local-$classifier.jar")
         project.tasks.named("desktopTest", Test::class.java).configure {
             inputs.file(candidate)
-            inputs.property("nativecmpkitJavaFxCandidateSha256", expected)
-            inputs.property("nativecmpkitJavaFxCandidateClassifier", classifier)
+            inputs.property("nativraJavaFxCandidateSha256", expected)
+            inputs.property("nativraJavaFxCandidateClassifier", classifier)
             outputs.upToDateWhen { false }
             outputs.doNotCacheIf("Private dependency candidate requires actual fresh native execution") { true }
             maxParallelForks = 1
@@ -91,7 +91,7 @@ gradle.projectsEvaluated {
                 check(classpath.files.count { it == candidate } == 1 && original !in classpath.files) {
                     "Candidate replacement did not remove the original provider"
                 }
-                logger.lifecycle("NATIVECMPKIT_JAVAFX_CANDIDATE task=$path originalRemoved=1 candidateCount=1 " +
+                logger.lifecycle("NATIVRA_JAVAFX_CANDIDATE task=$path originalRemoved=1 candidateCount=1 " +
                     "originalSha256=$originalSha candidateSha256=$expected runtimeModulePatch=false privateRouteOverride=false")
             }
         }

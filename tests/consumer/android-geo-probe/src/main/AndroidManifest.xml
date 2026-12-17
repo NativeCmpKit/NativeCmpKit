@@ -4,12 +4,12 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <permission
-        android:name="io.github.apdelrahman1911.nativecmpkit.verification.geoprobe.BIND_PROBE"
+        android:name="io.github.nativra.verification.geoprobe.BIND_PROBE"
         android:protectionLevel="signature" />
-    <application android:allowBackup="false" android:label="NativeCmpKit owned geo verification">
+    <application android:allowBackup="false" android:label="Nativra owned geo verification">
         <activity android:name=".GeoProbeActivity" android:exported="true"
-            android:permission="io.github.apdelrahman1911.nativecmpkit.verification.geoprobe.BIND_PROBE" />
+            android:permission="io.github.nativra.verification.geoprobe.BIND_PROBE" />
         <service android:name=".GeoProbeService" android:exported="true"
-            android:permission="io.github.apdelrahman1911.nativecmpkit.verification.geoprobe.BIND_PROBE" />
+            android:permission="io.github.nativra.verification.geoprobe.BIND_PROBE" />
     </application>
 </manifest>

@@ -6,14 +6,14 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories { google(); mavenCentral() }
 }
-rootProject.name = "nativecmpkit-unpublished-navigation-geo-consumer"
+rootProject.name = "nativra-unpublished-navigation-geo-consumer"
 
 // Fixed explicit substitutions: no published candidate, mavenLocal or upstream fallback.
 includeBuild("../../..") {
     dependencySubstitution {
-        substitute(module("verification.nativecmpkit:unpublished-navigation"))
-            .using(project(":nativecmpkit-navigation"))
-        substitute(module("verification.nativecmpkit:unpublished-geo"))
-            .using(project(":nativecmpkit-geo"))
+        substitute(module("verification.nativra:unpublished-navigation"))
+            .using(project(":nativra-navigation"))
+        substitute(module("verification.nativra:unpublished-geo"))
+            .using(project(":nativra-geo"))
     }
 }

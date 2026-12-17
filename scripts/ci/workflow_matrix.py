@@ -251,219 +251,219 @@ PROFILES = {
     "tooling": (),
 }
 MODULE_SUBSETS = {
-    "android-permission-location-api35": "nativecmpkit-permissions/core",
-    "android-permission-lifecycle-grant-api35": "nativecmpkit-permissions/core",
-    "android-permission-lifecycle-revoke-api35": "nativecmpkit-permissions/core",
-    "android-io-permission-storage-api35": "nativecmpkit-io,nativecmpkit-permissions/core",
-    "android-permission-storage-api35-recovery": "nativecmpkit-permissions/core",
-    "android-permission-storage-compatibility": "nativecmpkit-permissions/core",
-    "android-media-selection-compatibility": "nativecmpkit-permissions/core",
-    "android-storage-compatibility": "nativecmpkit-permissions/core",
-    "android-storage-api28": "nativecmpkit-permissions/core",
-    "android-storage-api29-target28": "nativecmpkit-permissions/core",
-    "android-storage-api29-legacy": "nativecmpkit-permissions/core",
-    "android-storage-api29-scoped": "nativecmpkit-permissions/core",
-    "android-storage-api30-normal": "nativecmpkit-permissions/core",
-    "android-storage-api30-all-files": "nativecmpkit-permissions/core",
-    "android-storage-api35-normal": "nativecmpkit-permissions/core",
-    "android-storage-api35-all-files": "nativecmpkit-permissions/core",
-    "android-geo-ownership": "nativecmpkit-geo",
-    "android-geo-provider": "nativecmpkit-geo",
-    "android-geo-prerequisites": "nativecmpkit-geo",
-    "android-share-grants": "nativecmpkit-share",
-    "android-io-provider-lifecycle": "nativecmpkit-io",
-    "android-io-provider-unavailable": "nativecmpkit-io",
-    "android-io-default-decode": "nativecmpkit-io",
-    "android-io-named-system-providers": "nativecmpkit-io",
-    "android-io-named-external-storage": "nativecmpkit-io",
-    "android-io-reference-regressions": "nativecmpkit-io",
-    "android-io-controlled-remote": "nativecmpkit-io",
-    "android-io-controlled-remote-positive": "nativecmpkit-io",
-    "android-io-controlled-remote-cancel": "nativecmpkit-io",
-    "android-permission-demo": "nativecmpkit-permissions/core",
-    "android-permission-demo-call-denial-recovery": "nativecmpkit-permissions/core",
-    "android-permission-demo-denial-recovery": "nativecmpkit-permissions/core",
-    "android-media-selection-api33": "nativecmpkit-permissions/core",
-    "android-media-selection-api34": "nativecmpkit-permissions/core",
-    "android-camera-provider": "nativecmpkit-camera-picker",
-    "android-camera-provider-minimum": "nativecmpkit-camera-picker",
-    "android-camera-no-handler-minimum": "nativecmpkit-camera-picker",
-    "android-camera-restoration": "nativecmpkit-camera-picker",
-    "android-camera-restoration-dont-keep": "nativecmpkit-camera-picker",
-    "android-camera-callback-substitution": "nativecmpkit-camera-picker",
-    "android-navigation-back": "nativecmpkit-navigation",
-    "ios-webview-lifecycle": "nativecmpkit-webview",
-    "ios-webview-recovery": "nativecmpkit-webview",
-    "ios-webview-request-state": "nativecmpkit-webview",
-    "ios-webview-provisional-dns": "nativecmpkit-webview",
-    "ios-webview-request-dns": "nativecmpkit-webview",
-    "ios-secure-alert-input": "nativecmpkit-ui",
-    "ios-image-memory-darwin": "nativecmpkit-ui",
-    "ios-image-profile-recovery": "nativecmpkit-ui",
+    "android-permission-location-api35": "nativra-permissions/core",
+    "android-permission-lifecycle-grant-api35": "nativra-permissions/core",
+    "android-permission-lifecycle-revoke-api35": "nativra-permissions/core",
+    "android-io-permission-storage-api35": "nativra-io,nativra-permissions/core",
+    "android-permission-storage-api35-recovery": "nativra-permissions/core",
+    "android-permission-storage-compatibility": "nativra-permissions/core",
+    "android-media-selection-compatibility": "nativra-permissions/core",
+    "android-storage-compatibility": "nativra-permissions/core",
+    "android-storage-api28": "nativra-permissions/core",
+    "android-storage-api29-target28": "nativra-permissions/core",
+    "android-storage-api29-legacy": "nativra-permissions/core",
+    "android-storage-api29-scoped": "nativra-permissions/core",
+    "android-storage-api30-normal": "nativra-permissions/core",
+    "android-storage-api30-all-files": "nativra-permissions/core",
+    "android-storage-api35-normal": "nativra-permissions/core",
+    "android-storage-api35-all-files": "nativra-permissions/core",
+    "android-geo-ownership": "nativra-geo",
+    "android-geo-provider": "nativra-geo",
+    "android-geo-prerequisites": "nativra-geo",
+    "android-share-grants": "nativra-share",
+    "android-io-provider-lifecycle": "nativra-io",
+    "android-io-provider-unavailable": "nativra-io",
+    "android-io-default-decode": "nativra-io",
+    "android-io-named-system-providers": "nativra-io",
+    "android-io-named-external-storage": "nativra-io",
+    "android-io-reference-regressions": "nativra-io",
+    "android-io-controlled-remote": "nativra-io",
+    "android-io-controlled-remote-positive": "nativra-io",
+    "android-io-controlled-remote-cancel": "nativra-io",
+    "android-permission-demo": "nativra-permissions/core",
+    "android-permission-demo-call-denial-recovery": "nativra-permissions/core",
+    "android-permission-demo-denial-recovery": "nativra-permissions/core",
+    "android-media-selection-api33": "nativra-permissions/core",
+    "android-media-selection-api34": "nativra-permissions/core",
+    "android-camera-provider": "nativra-camera-picker",
+    "android-camera-provider-minimum": "nativra-camera-picker",
+    "android-camera-no-handler-minimum": "nativra-camera-picker",
+    "android-camera-restoration": "nativra-camera-picker",
+    "android-camera-restoration-dont-keep": "nativra-camera-picker",
+    "android-camera-callback-substitution": "nativra-camera-picker",
+    "android-navigation-back": "nativra-navigation",
+    "ios-webview-lifecycle": "nativra-webview",
+    "ios-webview-recovery": "nativra-webview",
+    "ios-webview-request-state": "nativra-webview",
+    "ios-webview-provisional-dns": "nativra-webview",
+    "ios-webview-request-dns": "nativra-webview",
+    "ios-secure-alert-input": "nativra-ui",
+    "ios-image-memory-darwin": "nativra-ui",
+    "ios-image-profile-recovery": "nativra-ui",
     # Public Compose/DOM picker lifetime only; no replay of unchanged IO/other suites.
-    "browser-picker": "nativecmpkit-file-picker",
-    "browser-coil-io": "nativecmpkit-file-picker-coil",
-    "browser-coil-io-js": "nativecmpkit-file-picker-coil",
-    "browser-coil-io-wasm": "nativecmpkit-file-picker-coil",
+    "browser-picker": "nativra-file-picker",
+    "browser-coil-io": "nativra-file-picker-coil",
+    "browser-coil-io-js": "nativra-file-picker-coil",
+    "browser-coil-io-wasm": "nativra-file-picker-coil",
     # Real public WebView/Compose viewport disposal on both browser backends only.
-    "webview-browser": "nativecmpkit-webview",
+    "webview-browser": "nativra-webview",
     # Two missing original iframe criteria methods only; accepted Browser004 stays reusable.
-    "webview-content-transitions": "nativecmpkit-webview",
-    "webview-request-state": "nativecmpkit-webview",
-    "webview-content-policy-linux": "nativecmpkit-webview",
-    "webview-content-policy-android": "nativecmpkit-webview",
-    "webview-content-policy-js": "nativecmpkit-webview",
-    "webview-content-policy-wasm": "nativecmpkit-webview",
-    "ios-webview-content-policy": "nativecmpkit-webview",
-    "webview-offline-destination": "nativecmpkit-webview",
-    "webview-desktop-request-state": "nativecmpkit-webview",
-    "webview-desktop-security-regressions": "nativecmpkit-webview",
-    "webview-desktop-request-state-linux-pair": "nativecmpkit-webview",
-    "webview-desktop-request-state-macos-pair": "nativecmpkit-webview",
-    "webview-desktop-request-state-windows-single": "nativecmpkit-webview",
-    "webview-desktop-stop-windows-recovery": "nativecmpkit-webview",
-    "webview-desktop-security-linux-arm64-windows-pair": "nativecmpkit-webview",
-    "webview-desktop-security-macos-pair": "nativecmpkit-webview",
-    "webview-desktop-policy-macos-recovery": "nativecmpkit-webview",
-    "webview-desktop-tls-windows-recovery": "nativecmpkit-webview",
+    "webview-content-transitions": "nativra-webview",
+    "webview-request-state": "nativra-webview",
+    "webview-content-policy-linux": "nativra-webview",
+    "webview-content-policy-android": "nativra-webview",
+    "webview-content-policy-js": "nativra-webview",
+    "webview-content-policy-wasm": "nativra-webview",
+    "ios-webview-content-policy": "nativra-webview",
+    "webview-offline-destination": "nativra-webview",
+    "webview-desktop-request-state": "nativra-webview",
+    "webview-desktop-security-regressions": "nativra-webview",
+    "webview-desktop-request-state-linux-pair": "nativra-webview",
+    "webview-desktop-request-state-macos-pair": "nativra-webview",
+    "webview-desktop-request-state-windows-single": "nativra-webview",
+    "webview-desktop-stop-windows-recovery": "nativra-webview",
+    "webview-desktop-security-linux-arm64-windows-pair": "nativra-webview",
+    "webview-desktop-security-macos-pair": "nativra-webview",
+    "webview-desktop-policy-macos-recovery": "nativra-webview",
+    "webview-desktop-tls-windows-recovery": "nativra-webview",
     # Recover a Wasm-only fixture/compiler failure without replaying accepted JS.
-    "webview-wasm": "nativecmpkit-webview",
+    "webview-wasm": "nativra-webview",
     # Share/clipboard callback boundaries only; unchanged Android results are reusable.
-    "share-browser": "nativecmpkit-share",
-    "share-clipboard-native": "nativecmpkit-share",
-    "share-clipboard-native-wasm": "nativecmpkit-share",
+    "share-browser": "nativra-share",
+    "share-clipboard-native": "nativra-share",
+    "share-clipboard-native-wasm": "nativra-share",
     # Four important public dialog transactions, not an unrelated UI suite replay.
-    "ui-date-browser": "nativecmpkit-ui",
-    "ui-date-js": "nativecmpkit-ui",
-    "ui-date-platforms": "nativecmpkit-ui",
-    "ui-date-wasm": "nativecmpkit-ui",
-    "ui-date-android": "nativecmpkit-ui",
-    "ui-dropdown-platforms": "nativecmpkit-ui",
-    "ui-dropdown-android-recovery": "nativecmpkit-ui",
+    "ui-date-browser": "nativra-ui",
+    "ui-date-js": "nativra-ui",
+    "ui-date-platforms": "nativra-ui",
+    "ui-date-wasm": "nativra-ui",
+    "ui-date-android": "nativra-ui",
+    "ui-dropdown-platforms": "nativra-ui",
+    "ui-dropdown-android-recovery": "nativra-ui",
     # Immutable portable argument/saver/numerical checks without repeating the
     # entire19-module browser suite. Does not change full browser/all coverage.
-    "navigation-geo": "nativecmpkit-navigation,nativecmpkit-geo",
+    "navigation-geo": "nativra-navigation,nativra-geo",
     # JVM-only allocation/work probes need an immutable desktop run, not replay
     # of unchanged JS/Wasm/Apple/geo or full-library results.
-    "navigation-desktop": "nativecmpkit-navigation",
+    "navigation-desktop": "nativra-navigation",
     # Real JavaFX/window cancellation and reattachment; never replay unrelated
     # passed platform, consumer, native-picker or shared UI suites.
-    "webview-desktop": "nativecmpkit-webview",
-    "webview-identity": "nativecmpkit-webview",
-    "webview-identity-linux": "nativecmpkit-webview",
-    "webview-identity-browser": "nativecmpkit-webview",
-    "webview-identity-wasm": "nativecmpkit-webview",
-    "webview-identity-android": "nativecmpkit-webview",
-    "webview-identity-recovery": "nativecmpkit-webview",
-    "webview-identity-remount-recovery": "nativecmpkit-webview",
-    "webview-identity-ios-remount-recovery": "nativecmpkit-webview",
-    "webview-lifetime": "nativecmpkit-webview",
-    "webview-lifetime-android": "nativecmpkit-webview",
-    "webview-lifetime-android-media": "nativecmpkit-webview",
-    "webview-lifetime-linux": "nativecmpkit-webview",
-    "webview-lifetime-macos-arm64": "nativecmpkit-webview",
-    "webview-lifetime-macos-x64": "nativecmpkit-webview",
-    "webview-lifetime-macos-media": "nativecmpkit-webview",
-    "webview-lifetime-windows": "nativecmpkit-webview",
-    "picker-batch": "nativecmpkit-file-picker",
-    "picker-batch-recovery": "nativecmpkit-file-picker",
-    "picker-batch-linux": "nativecmpkit-file-picker",
-    "picker-batch-macos": "nativecmpkit-file-picker",
-    "picker-batch-windows": "nativecmpkit-file-picker",
-    "picker-saver-state": "nativecmpkit-file-picker",
-    "picker-linux-portal": "nativecmpkit-file-picker",
-    "picker-linux-portal-save": "nativecmpkit-file-picker",
+    "webview-desktop": "nativra-webview",
+    "webview-identity": "nativra-webview",
+    "webview-identity-linux": "nativra-webview",
+    "webview-identity-browser": "nativra-webview",
+    "webview-identity-wasm": "nativra-webview",
+    "webview-identity-android": "nativra-webview",
+    "webview-identity-recovery": "nativra-webview",
+    "webview-identity-remount-recovery": "nativra-webview",
+    "webview-identity-ios-remount-recovery": "nativra-webview",
+    "webview-lifetime": "nativra-webview",
+    "webview-lifetime-android": "nativra-webview",
+    "webview-lifetime-android-media": "nativra-webview",
+    "webview-lifetime-linux": "nativra-webview",
+    "webview-lifetime-macos-arm64": "nativra-webview",
+    "webview-lifetime-macos-x64": "nativra-webview",
+    "webview-lifetime-macos-media": "nativra-webview",
+    "webview-lifetime-windows": "nativra-webview",
+    "picker-batch": "nativra-file-picker",
+    "picker-batch-recovery": "nativra-file-picker",
+    "picker-batch-linux": "nativra-file-picker",
+    "picker-batch-macos": "nativra-file-picker",
+    "picker-batch-windows": "nativra-file-picker",
+    "picker-saver-state": "nativra-file-picker",
+    "picker-linux-portal": "nativra-file-picker",
+    "picker-linux-portal-save": "nativra-file-picker",
     # Changed interruptible file-copy and no-open share policy: actual JVM tests
     # on all three desktop OS families, not unrelated browser/mobile/sample jobs.
-    "desktop-data-safety": "nativecmpkit-file-picker,nativecmpkit-share",
-    "android-resource-safety": "nativecmpkit-io,nativecmpkit-file-picker-coil",
+    "desktop-data-safety": "nativra-file-picker,nativra-share",
+    "android-resource-safety": "nativra-io,nativra-file-picker-coil",
     # Reuse unchanged accepted IO27 results; only the repaired Coil fixture runs.
-    "android-coil-resource": "nativecmpkit-file-picker-coil",
+    "android-coil-resource": "nativra-file-picker-coil",
     # Actual builtin cold initialization in both orders at SDK28/32/33; core
     # host tests consume Gallery production code without rerunning other suites.
-    "android-permission-alias": "nativecmpkit-permissions/core",
-    "permissions-unsupported": "nativecmpkit-permissions/core",
-    "permissions-unsupported-windows": "nativecmpkit-permissions/core",
-    "permissions-ios": "nativecmpkit-permissions/core",
-    "permissions-ios-safety": "nativecmpkit-permissions/core",
-    "permissions-ios-empty-batch": "nativecmpkit-permissions/core",
+    "android-permission-alias": "nativra-permissions/core",
+    "permissions-unsupported": "nativra-permissions/core",
+    "permissions-unsupported-windows": "nativra-permissions/core",
+    "permissions-ios": "nativra-permissions/core",
+    "permissions-ios-safety": "nativra-permissions/core",
+    "permissions-ios-empty-batch": "nativra-permissions/core",
     calendar_native.PROFILE: calendar_native.MODULE,
     macos_share_native.PROFILE: macos_share_native.MODULE,
     share_missing.PROFILE: share_missing.MODULE,
-    "permissions-completion-android": "nativecmpkit-permissions/core",
+    "permissions-completion-android": "nativra-permissions/core",
     # A changed common test requires its own JVM/browser/Native execution, not
     # reuse of the older source tests or repetition of unrelated UIKit/consumer
     # suites. The browser-only continuation remains a separate finite profile.
-    "navigation-geo-matrix": "nativecmpkit-navigation,nativecmpkit-geo",
-    "windows-cache": "nativecmpkit-file-picker,nativecmpkit-share",
+    "navigation-geo-matrix": "nativra-navigation,nativra-geo",
+    "windows-cache": "nativra-file-picker,nativra-share",
     # Preserve the accepted picker57; diagnose only the share read-only boundary.
-    "windows-share-loader": "nativecmpkit-share",
+    "windows-share-loader": "nativra-share",
     # Five real boundary methods only; preserve all38 accepted unrelated share
     # methods and picker57 rather than rerun version/DLL/application suites.
-    "windows-share-boundaries": "nativecmpkit-share",
-    "ios-ui": "nativecmpkit-ui",
-    "ios-ui-adaptive-pre26": "nativecmpkit-ui",
-    "ios-ui-adaptive-drag-shader-ios26plus": "nativecmpkit-ui",
-    "ios-ui-related-nine-ios26plus": "nativecmpkit-ui",
-    "ios-ui-adaptive-customization-ios26plus": "nativecmpkit-ui",
-    "ios-date-bounds": "nativecmpkit-ui",
-    "ios-date-replacement": "nativecmpkit-ui",
-    "ios-date-compact": "nativecmpkit-ui",
-    "ios-dates-important": "nativecmpkit-ui",
-    "ios-alert-date-important": "nativecmpkit-ui",
-    "ios-alert-important-recovery": "nativecmpkit-ui",
-    "ios-modal-ownership-batch": "nativecmpkit-ui",
-    "ios-modal-ownership-ipad": "nativecmpkit-ui",
-    "ios-modal-lifecycle-replacement": "nativecmpkit-ui",
-    "ios-modal-lifecycle-replacement-ipad": "nativecmpkit-ui",
-    "ios-modal-worker-memory-recovery": "nativecmpkit-ui",
-    "ios-sheet-cancellation-repeat": "nativecmpkit-ui",
-    "ios-modal-completion-cancellation": "nativecmpkit-ui",
-    "ios-modal-lifecycle-memory-recovery": "nativecmpkit-ui",
-    "ios-modal-xcui-batch": "nativecmpkit-ui",
-    "ios-modal-xcui-batch-ipad": "nativecmpkit-ui",
-    "ios-popover-anchor": "nativecmpkit-ui",
-    "ios-popover-anchor-ipad": "nativecmpkit-ui",
-    "ios-popover-bar-recovery": "nativecmpkit-ui",
-    "ios-popover-bar-ipad-recovery": "nativecmpkit-ui",
-    "ios-popover-geometry-iphone": "nativecmpkit-ui",
-    "ios-popover-geometry-ipad": "nativecmpkit-ui",
-    "ios-date-year-predicate-red": "nativecmpkit-ui",
+    "windows-share-boundaries": "nativra-share",
+    "ios-ui": "nativra-ui",
+    "ios-ui-adaptive-pre26": "nativra-ui",
+    "ios-ui-adaptive-drag-shader-ios26plus": "nativra-ui",
+    "ios-ui-related-nine-ios26plus": "nativra-ui",
+    "ios-ui-adaptive-customization-ios26plus": "nativra-ui",
+    "ios-date-bounds": "nativra-ui",
+    "ios-date-replacement": "nativra-ui",
+    "ios-date-compact": "nativra-ui",
+    "ios-dates-important": "nativra-ui",
+    "ios-alert-date-important": "nativra-ui",
+    "ios-alert-important-recovery": "nativra-ui",
+    "ios-modal-ownership-batch": "nativra-ui",
+    "ios-modal-ownership-ipad": "nativra-ui",
+    "ios-modal-lifecycle-replacement": "nativra-ui",
+    "ios-modal-lifecycle-replacement-ipad": "nativra-ui",
+    "ios-modal-worker-memory-recovery": "nativra-ui",
+    "ios-sheet-cancellation-repeat": "nativra-ui",
+    "ios-modal-completion-cancellation": "nativra-ui",
+    "ios-modal-lifecycle-memory-recovery": "nativra-ui",
+    "ios-modal-xcui-batch": "nativra-ui",
+    "ios-modal-xcui-batch-ipad": "nativra-ui",
+    "ios-popover-anchor": "nativra-ui",
+    "ios-popover-anchor-ipad": "nativra-ui",
+    "ios-popover-bar-recovery": "nativra-ui",
+    "ios-popover-bar-ipad-recovery": "nativra-ui",
+    "ios-popover-geometry-iphone": "nativra-ui",
+    "ios-popover-geometry-ipad": "nativra-ui",
+    "ios-date-year-predicate-red": "nativra-ui",
     # Foundation/guarded-copy/stream/Coil evidence without replaying unchanged
     # UIKit, picker-dialog, browser, Windows or packaged-consumer execution.
-    "ios-io": "nativecmpkit-io,nativecmpkit-file-picker-coil",
-    "ios-saver-write-failure": "nativecmpkit-file-picker",
-    "ios-picker-batch": "nativecmpkit-file-picker",
-    "ios-picker-recovery": "nativecmpkit-file-picker",
-    "ios-picker-admission": "nativecmpkit-file-picker",
-    "ios-picker-provider-cancellation": "nativecmpkit-file-picker",
-    "ios-camera-ownership-memory-callback": "nativecmpkit-camera-picker",
-    "ios-share-presentation-disposal": "nativecmpkit-share",
-    "ios-share-remembered-failure-observation": "nativecmpkit-share",
-    "ios-switch-cancellation": "nativecmpkit-ui",
-    "ios-switch-ownership": "nativecmpkit-ui",
-    "ios-slider-numeric": "nativecmpkit-ui",
-    "ios-ui-state": "nativecmpkit-ui",
-    "ios-time-state-recovery": "nativecmpkit-ui",
-    "ios-slider-lifecycle": "nativecmpkit-ui",
-    "ios-slider-remaining": "nativecmpkit-ui",
-    "ios-slider-structure": "nativecmpkit-ui",
-    "ios-slider-tap": "nativecmpkit-ui",
-    "ios-slider-pair-structure": "nativecmpkit-ui",
-    "ios-vector-theme": "nativecmpkit-ui",
-    "ios-vector-theme-recovery": "nativecmpkit-ui",
-    "ios-vector-rendering-recovery": "nativecmpkit-ui",
-    "ios-vector-rendering-iphone-recovery": "nativecmpkit-ui",
-    "ios-vector-native-screen-pair": "nativecmpkit-ui",
-    "ios-slider-recovery": "nativecmpkit-ui",
-    "ios-image-memory": "nativecmpkit-ui",
-    "android-webview": "nativecmpkit-webview",
-    "android-webview-popups": "nativecmpkit-webview",
-    "android-webview-request-state": "nativecmpkit-webview",
-    "android-webview-stop-redirect-recovery": "nativecmpkit-webview",
-    "android-io-oversize": "nativecmpkit-io",
-    "android-saver-identity": "nativecmpkit-file-picker",
-    "android-saver-identity-missing": "nativecmpkit-file-picker",
+    "ios-io": "nativra-io,nativra-file-picker-coil",
+    "ios-saver-write-failure": "nativra-file-picker",
+    "ios-picker-batch": "nativra-file-picker",
+    "ios-picker-recovery": "nativra-file-picker",
+    "ios-picker-admission": "nativra-file-picker",
+    "ios-picker-provider-cancellation": "nativra-file-picker",
+    "ios-camera-ownership-memory-callback": "nativra-camera-picker",
+    "ios-share-presentation-disposal": "nativra-share",
+    "ios-share-remembered-failure-observation": "nativra-share",
+    "ios-switch-cancellation": "nativra-ui",
+    "ios-switch-ownership": "nativra-ui",
+    "ios-slider-numeric": "nativra-ui",
+    "ios-ui-state": "nativra-ui",
+    "ios-time-state-recovery": "nativra-ui",
+    "ios-slider-lifecycle": "nativra-ui",
+    "ios-slider-remaining": "nativra-ui",
+    "ios-slider-structure": "nativra-ui",
+    "ios-slider-tap": "nativra-ui",
+    "ios-slider-pair-structure": "nativra-ui",
+    "ios-vector-theme": "nativra-ui",
+    "ios-vector-theme-recovery": "nativra-ui",
+    "ios-vector-rendering-recovery": "nativra-ui",
+    "ios-vector-rendering-iphone-recovery": "nativra-ui",
+    "ios-vector-native-screen-pair": "nativra-ui",
+    "ios-slider-recovery": "nativra-ui",
+    "ios-image-memory": "nativra-ui",
+    "android-webview": "nativra-webview",
+    "android-webview-popups": "nativra-webview",
+    "android-webview-request-state": "nativra-webview",
+    "android-webview-stop-redirect-recovery": "nativra-webview",
+    "android-io-oversize": "nativra-io",
+    "android-saver-identity": "nativra-file-picker",
+    "android-saver-identity-missing": "nativra-file-picker",
 }
 
 
@@ -471,11 +471,11 @@ def matrix(profile: str) -> dict:
     if profile not in PROFILES:
         raise ValueError("Unknown verification profile; arbitrary runner/task input is prohibited")
     if profile == "webview-desktop-stop-windows-recovery":
-        if PROFILES[profile] != ("desktop-windows-x64",) or MODULE_SUBSETS.get(profile) != "nativecmpkit-webview":
+        if PROFILES[profile] != ("desktop-windows-x64",) or MODULE_SUBSETS.get(profile) != "nativra-webview":
             raise ValueError("Windows Stop recovery requires its exact single Windows slot and WebView module")
         inherited = matrix("webview-desktop-request-state-windows-single")["include"]
         canonical = {"slot": "desktop-windows-x64", "suite": "desktop", "runner": "windows-2025",
-                     "arch": "x64", "python": "python", "test-modules": "nativecmpkit-webview",
+                     "arch": "x64", "python": "python", "test-modules": "nativra-webview",
                      "test-focus": "webview-desktop-request-state-stop"}
         if inherited != [canonical]:
             raise ValueError("Windows Stop recovery refuses canonical runner/architecture/suite/module/field drift")
@@ -483,19 +483,19 @@ def matrix(profile: str) -> dict:
         row["test-focus"] = "webview-desktop-stop-windows-recovery"
         return {"include": [row]}
     if profile == desktop_security_plan.WINDOWS_TLS_RECOVERY_PROFILE:
-        if PROFILES[profile] != ("desktop-windows-x64",) or MODULE_SUBSETS.get(profile) != "nativecmpkit-webview":
+        if PROFILES[profile] != ("desktop-windows-x64",) or MODULE_SUBSETS.get(profile) != "nativra-webview":
             raise ValueError("Windows TLS recovery requires its exact single host and WebView module")
         inherited = [row for row in matrix("webview-desktop-security-linux-arm64-windows-pair")["include"]
                      if row["slot"] == "desktop-windows-x64"]
         canonical = {"slot": "desktop-windows-x64", "suite": "desktop", "runner": "windows-2025",
-                     "arch": "x64", "python": "python", "test-modules": "nativecmpkit-webview",
+                     "arch": "x64", "python": "python", "test-modules": "nativra-webview",
                      "test-focus": "tls-rendering-cookies-policy"}
         if inherited != [canonical]:
             raise ValueError("Windows TLS recovery refuses runner/architecture/suite/module/field drift")
         return {"include": [dict(inherited[0], **{"test-focus": desktop_security_plan.WINDOWS_TLS_RECOVERY_FOCUS})]}
     if profile == desktop_security_plan.POLICY_RECOVERY_PROFILE:
         slots = ("desktop-macos-arm64", "desktop-macos-x64")
-        if PROFILES[profile] != slots or MODULE_SUBSETS.get(profile) != "nativecmpkit-webview":
+        if PROFILES[profile] != slots or MODULE_SUBSETS.get(profile) != "nativra-webview":
             raise ValueError("Policy recovery refuses host or module broadening")
         inherited = matrix("webview-desktop-security-macos-pair")["include"]
         if tuple(row["slot"] for row in inherited) != slots:
@@ -511,7 +511,7 @@ def matrix(profile: str) -> dict:
     }
     if profile in aliases:
         parent, slots = aliases[profile]
-        if PROFILES[profile] != slots or MODULE_SUBSETS.get(profile) != "nativecmpkit-webview":
+        if PROFILES[profile] != slots or MODULE_SUBSETS.get(profile) != "nativra-webview":
             raise ValueError("Finite Desktop alias requires its exact slot tuple and WebView module; no arbitrary subset")
         # Inherit every existing canonical row field/focus without narrowing its full branch.
         inherited = [row for row in matrix(parent)["include"] if row["slot"] in slots]
@@ -519,7 +519,7 @@ def matrix(profile: str) -> dict:
             raise ValueError("Finite Desktop alias requires its exact inherited row order; no omitted or added host")
         desktop_security_plan.validate_rows(desktop_security_plan.ROWS)
         required = {row["slot"]: row for row in desktop_security_plan.ROWS}
-        if any(row.get("suite") != "desktop" or row.get("test-modules") != "nativecmpkit-webview" or
+        if any(row.get("suite") != "desktop" or row.get("test-modules") != "nativra-webview" or
                any(row.get(key) != required[row["slot"]][key] for key in ("runner", "arch"))
                for row in inherited):
             raise ValueError("Finite Desktop alias runner/architecture/suite/module drift; no other-host fallback")
@@ -691,8 +691,8 @@ def matrix(profile: str) -> dict:
             row["test-focus"] = "permission-ios-empty-batch"
     if profile in {"ios-ui-adaptive-pre26", "ios-ui-adaptive-drag-shader-ios26plus"}:
         canonical = {"slot": "ios-iphone", "suite": "ios", "runner": "macos-26", "arch": "arm64",
-                     "python": "python3", "simulator-kind": "iphone", "test-modules": "nativecmpkit-ui"}
-        if PROFILES[profile] != ("ios-iphone",) or MODULE_SUBSETS.get(profile) != "nativecmpkit-ui" or rows != [canonical]:
+                     "python": "python3", "simulator-kind": "iphone", "test-modules": "nativra-ui"}
+        if PROFILES[profile] != ("ios-iphone",) or MODULE_SUBSETS.get(profile) != "nativra-ui" or rows != [canonical]:
             raise ValueError("Related adaptive UI verification requires its exact single iPhone native row")
         if profile == "ios-ui-adaptive-pre26":
             rows[0]["runner"] = "macos-15"
@@ -700,8 +700,8 @@ def matrix(profile: str) -> dict:
                                 "ui-native-adaptive-drag-shader-ios26plus")
     if profile in {"ios-ui-related-nine-ios26plus", "ios-ui-adaptive-customization-ios26plus"}:
         canonical = {"slot": "ios-iphone", "suite": "ios", "runner": "macos-26", "arch": "arm64",
-                     "python": "python3", "simulator-kind": "iphone", "test-modules": "nativecmpkit-ui"}
-        if PROFILES[profile] != ("ios-iphone",) or MODULE_SUBSETS.get(profile) != "nativecmpkit-ui" or rows != [canonical]:
+                     "python": "python3", "simulator-kind": "iphone", "test-modules": "nativra-ui"}
+        if PROFILES[profile] != ("ios-iphone",) or MODULE_SUBSETS.get(profile) != "nativra-ui" or rows != [canonical]:
             raise ValueError("Split UI650 verification requires its exact independent single iPhone native row")
         rows[0]["test-focus"] = ("ui-native-related-nine-ios26plus" if profile == "ios-ui-related-nine-ios26plus" else
                                 "ui-native-adaptive-customization-ios26plus")
@@ -744,84 +744,84 @@ def matrix(profile: str) -> dict:
         for row in rows:
             row["test-focus"] = "ui-native-important-dates"
     if profile in ("ios-alert-date-important", "ios-date-year-predicate-red"):
-        if (PROFILES[profile] != ("ios-iphone",) or MODULE_SUBSETS.get(profile) != "nativecmpkit-ui" or
+        if (PROFILES[profile] != ("ios-iphone",) or MODULE_SUBSETS.get(profile) != "nativra-ui" or
                 len(rows) != 1 or tuple(rows[0].get(key) for key in ("slot", "suite", "runner", "arch", "simulator-kind", "test-modules")) !=
-                ("ios-iphone", "ios", "macos-26", "arm64", "iphone", "nativecmpkit-ui")):
-            raise ValueError("Important alert/year profiles require the one fixed Arm64 iPhone host and nativecmpkit-ui module")
+                ("ios-iphone", "ios", "macos-26", "arm64", "iphone", "nativra-ui")):
+            raise ValueError("Important alert/year profiles require the one fixed Arm64 iPhone host and nativra-ui module")
         rows[0]["test-focus"] = ("ui-native-alert-date-important" if profile == "ios-alert-date-important" else
                                 "ui-native-date-year-predicate-red")
     if profile == "ios-alert-important-recovery":
         canonical = {"slot": "ios-iphone", "suite": "ios", "runner": "macos-26", "arch": "arm64",
-                     "python": "python3", "simulator-kind": "iphone", "test-modules": "nativecmpkit-ui"}
-        if (PROFILES[profile] != ("ios-iphone",) or MODULE_SUBSETS.get(profile) != "nativecmpkit-ui" or
+                     "python": "python3", "simulator-kind": "iphone", "test-modules": "nativra-ui"}
+        if (PROFILES[profile] != ("ios-iphone",) or MODULE_SUBSETS.get(profile) != "nativra-ui" or
                 rows != [canonical]):
-            raise ValueError("Important alert recovery requires the exact single Arm64 iPhone row and nativecmpkit-ui module")
+            raise ValueError("Important alert recovery requires the exact single Arm64 iPhone row and nativra-ui module")
         rows[0]["test-focus"] = "ui-native-alert-important-recovery"
     if profile in ("ios-modal-ownership-batch", "ios-modal-ownership-ipad"):
         kind = "iphone" if profile == "ios-modal-ownership-batch" else "ipad"
         canonical = {"slot": "ios-" + kind, "suite": "ios", "runner": "macos-26", "arch": "arm64",
-                     "python": "python3", "simulator-kind": kind, "test-modules": "nativecmpkit-ui"}
-        if PROFILES[profile] != ("ios-" + kind,) or MODULE_SUBSETS.get(profile) != "nativecmpkit-ui" or rows != [canonical]:
-            raise ValueError("Modal ownership batches require one fixed genuine Arm64 UIKit host and nativecmpkit-ui only")
+                     "python": "python3", "simulator-kind": kind, "test-modules": "nativra-ui"}
+        if PROFILES[profile] != ("ios-" + kind,) or MODULE_SUBSETS.get(profile) != "nativra-ui" or rows != [canonical]:
+            raise ValueError("Modal ownership batches require one fixed genuine Arm64 UIKit host and nativra-ui only")
         rows[0]["test-focus"] = "ui-native-modal-ownership-batch"
     if profile in ("ios-modal-lifecycle-replacement", "ios-modal-lifecycle-replacement-ipad"):
         kind = "iphone" if profile == "ios-modal-lifecycle-replacement" else "ipad"
         canonical = {"slot": "ios-" + kind, "suite": "ios", "runner": "macos-26", "arch": "arm64",
-                     "python": "python3", "simulator-kind": kind, "test-modules": "nativecmpkit-ui"}
-        if PROFILES[profile] != ("ios-" + kind,) or MODULE_SUBSETS.get(profile) != "nativecmpkit-ui" or rows != [canonical]:
-            raise ValueError("Modal lifecycle replacement requires one fixed genuine Arm64 UIKit host and nativecmpkit-ui only")
+                     "python": "python3", "simulator-kind": kind, "test-modules": "nativra-ui"}
+        if PROFILES[profile] != ("ios-" + kind,) or MODULE_SUBSETS.get(profile) != "nativra-ui" or rows != [canonical]:
+            raise ValueError("Modal lifecycle replacement requires one fixed genuine Arm64 UIKit host and nativra-ui only")
         rows[0]["test-focus"] = "ui-native-modal-lifecycle-replacement"
     if profile in ("ios-modal-xcui-batch", "ios-modal-xcui-batch-ipad"):
         kind = "iphone" if profile == "ios-modal-xcui-batch" else "ipad"
         canonical = {"slot": "ios-" + kind, "suite": "ios", "runner": "macos-26", "arch": "arm64",
-                     "python": "python3", "simulator-kind": kind, "test-modules": "nativecmpkit-ui"}
-        if PROFILES[profile] != ("ios-" + kind,) or MODULE_SUBSETS.get(profile) != "nativecmpkit-ui" or rows != [canonical]:
-            raise ValueError("Native modal XCTest batches require one fixed real Arm64 UIKit host and nativecmpkit-ui only")
+                     "python": "python3", "simulator-kind": kind, "test-modules": "nativra-ui"}
+        if PROFILES[profile] != ("ios-" + kind,) or MODULE_SUBSETS.get(profile) != "nativra-ui" or rows != [canonical]:
+            raise ValueError("Native modal XCTest batches require one fixed real Arm64 UIKit host and nativra-ui only")
         rows[0]["test-focus"] = "ui-native-modal-xcui-batch"
     if profile in ("ios-popover-anchor", "ios-popover-anchor-ipad"):
         kind = "iphone" if profile == "ios-popover-anchor" else "ipad"
         canonical = {"slot": "ios-" + kind, "suite": "ios", "runner": "macos-26", "arch": "arm64",
-                     "python": "python3", "simulator-kind": kind, "test-modules": "nativecmpkit-ui"}
-        if PROFILES[profile] != ("ios-" + kind,) or MODULE_SUBSETS.get(profile) != "nativecmpkit-ui" or rows != [canonical]:
-            raise ValueError("Popover anchor verification requires one fixed genuine Arm64 UIKit host and nativecmpkit-ui only")
+                     "python": "python3", "simulator-kind": kind, "test-modules": "nativra-ui"}
+        if PROFILES[profile] != ("ios-" + kind,) or MODULE_SUBSETS.get(profile) != "nativra-ui" or rows != [canonical]:
+            raise ValueError("Popover anchor verification requires one fixed genuine Arm64 UIKit host and nativra-ui only")
         rows[0]["test-focus"] = "ui-native-popover-anchor"
     if profile in ("ios-popover-bar-recovery", "ios-popover-bar-ipad-recovery"):
         kind = "iphone" if profile == "ios-popover-bar-recovery" else "ipad"
         canonical = {"slot": "ios-" + kind, "suite": "ios", "runner": "macos-26", "arch": "arm64",
-                     "python": "python3", "simulator-kind": kind, "test-modules": "nativecmpkit-ui"}
-        if PROFILES[profile] != ("ios-" + kind,) or MODULE_SUBSETS.get(profile) != "nativecmpkit-ui" or rows != [canonical]:
-            raise ValueError("Failed bar-anchor recovery requires one fixed genuine Arm64 UIKit host and nativecmpkit-ui only")
+                     "python": "python3", "simulator-kind": kind, "test-modules": "nativra-ui"}
+        if PROFILES[profile] != ("ios-" + kind,) or MODULE_SUBSETS.get(profile) != "nativra-ui" or rows != [canonical]:
+            raise ValueError("Failed bar-anchor recovery requires one fixed genuine Arm64 UIKit host and nativra-ui only")
         rows[0]["test-focus"] = "ui-native-popover-bar-recovery"
     if profile in ("ios-popover-geometry-iphone", "ios-popover-geometry-ipad"):
         kind = "iphone" if profile == "ios-popover-geometry-iphone" else "ipad"
         canonical = {"slot": "ios-" + kind, "suite": "ios", "runner": "macos-26", "arch": "arm64",
-                     "python": "python3", "simulator-kind": kind, "test-modules": "nativecmpkit-ui"}
-        if PROFILES[profile] != ("ios-" + kind,) or MODULE_SUBSETS.get(profile) != "nativecmpkit-ui" or rows != [canonical]:
-            raise ValueError("OS geometry requires one fixed genuine Arm64 UIKit host and nativecmpkit-ui only")
+                     "python": "python3", "simulator-kind": kind, "test-modules": "nativra-ui"}
+        if PROFILES[profile] != ("ios-" + kind,) or MODULE_SUBSETS.get(profile) != "nativra-ui" or rows != [canonical]:
+            raise ValueError("OS geometry requires one fixed genuine Arm64 UIKit host and nativra-ui only")
         rows[0]["test-focus"] = "ui-native-popover-portrait-traits" if kind == "iphone" else "ui-native-popover-os-rotation"
     if profile == "ios-modal-worker-memory-recovery":
         canonical = {"slot": "ios-iphone", "suite": "ios", "runner": "macos-26", "arch": "arm64",
-                     "python": "python3", "simulator-kind": "iphone", "test-modules": "nativecmpkit-ui"}
-        if PROFILES[profile] != ("ios-iphone",) or MODULE_SUBSETS.get(profile) != "nativecmpkit-ui" or rows != [canonical]:
-            raise ValueError("Worker ownership recovery requires one genuine iPhone nativecmpkit-ui host")
+                     "python": "python3", "simulator-kind": "iphone", "test-modules": "nativra-ui"}
+        if PROFILES[profile] != ("ios-iphone",) or MODULE_SUBSETS.get(profile) != "nativra-ui" or rows != [canonical]:
+            raise ValueError("Worker ownership recovery requires one genuine iPhone nativra-ui host")
         rows[0]["test-focus"] = "ui-native-modal-worker-memory-recovery"
     if profile == "ios-sheet-cancellation-repeat":
         canonical = {"slot": "ios-iphone", "suite": "ios", "runner": "macos-26", "arch": "arm64",
-                     "python": "python3", "simulator-kind": "iphone", "test-modules": "nativecmpkit-ui"}
-        if PROFILES[profile] != ("ios-iphone",) or MODULE_SUBSETS.get(profile) != "nativecmpkit-ui" or rows != [canonical]:
-            raise ValueError("Same-operation cancellation requires one genuine iPhone nativecmpkit-ui host")
+                     "python": "python3", "simulator-kind": "iphone", "test-modules": "nativra-ui"}
+        if PROFILES[profile] != ("ios-iphone",) or MODULE_SUBSETS.get(profile) != "nativra-ui" or rows != [canonical]:
+            raise ValueError("Same-operation cancellation requires one genuine iPhone nativra-ui host")
         rows[0]["test-focus"] = "ui-native-sheet-cancellation-repeat"
     if profile == "ios-modal-completion-cancellation":
         canonical = {"slot": "ios-iphone", "suite": "ios", "runner": "macos-26", "arch": "arm64",
-                     "python": "python3", "simulator-kind": "iphone", "test-modules": "nativecmpkit-ui"}
-        if PROFILES[profile] != ("ios-iphone",) or MODULE_SUBSETS.get(profile) != "nativecmpkit-ui" or rows != [canonical]:
-            raise ValueError("Combined completion/cancellation requires one genuine iPhone nativecmpkit-ui host")
+                     "python": "python3", "simulator-kind": "iphone", "test-modules": "nativra-ui"}
+        if PROFILES[profile] != ("ios-iphone",) or MODULE_SUBSETS.get(profile) != "nativra-ui" or rows != [canonical]:
+            raise ValueError("Combined completion/cancellation requires one genuine iPhone nativra-ui host")
         rows[0]["test-focus"] = "ui-native-modal-completion-cancellation"
     if profile == "ios-modal-lifecycle-memory-recovery":
         canonical = {"slot": "ios-iphone", "suite": "ios", "runner": "macos-26", "arch": "arm64",
-                     "python": "python3", "simulator-kind": "iphone", "test-modules": "nativecmpkit-ui"}
-        if PROFILES[profile] != ("ios-iphone",) or MODULE_SUBSETS.get(profile) != "nativecmpkit-ui" or rows != [canonical]:
-            raise ValueError("Failed-only modal memory recovery requires one genuine iPhone nativecmpkit-ui host")
+                     "python": "python3", "simulator-kind": "iphone", "test-modules": "nativra-ui"}
+        if PROFILES[profile] != ("ios-iphone",) or MODULE_SUBSETS.get(profile) != "nativra-ui" or rows != [canonical]:
+            raise ValueError("Failed-only modal memory recovery requires one genuine iPhone nativra-ui host")
         rows[0]["test-focus"] = "ui-native-modal-lifecycle-memory-recovery"
     if profile == "ios-saver-write-failure":
         for row in rows:
@@ -840,14 +840,14 @@ def matrix(profile: str) -> dict:
             row["test-focus"] = "picker-ios-provider-cancellation"
     if profile == "ios-camera-ownership-memory-callback":
         canonical = {"slot": "ios-iphone", "suite": "ios", "runner": "macos-26", "arch": "arm64",
-                     "python": "python3", "simulator-kind": "iphone", "test-modules": "nativecmpkit-camera-picker"}
-        if (PROFILES[profile] != ("ios-iphone",) or MODULE_SUBSETS.get(profile) != "nativecmpkit-camera-picker" or rows != [canonical]):
+                     "python": "python3", "simulator-kind": "iphone", "test-modules": "nativra-camera-picker"}
+        if (PROFILES[profile] != ("ios-iphone",) or MODULE_SUBSETS.get(profile) != "nativra-camera-picker" or rows != [canonical]):
             raise ValueError("Camera requires exactly one genuine iPhone library row; no alternate runner/module/host")
         rows[0]["test-focus"] = "ios-camera-ownership-memory-callback"
     if profile in ("ios-share-presentation-disposal", "ios-share-remembered-failure-observation"):
         canonical = {"slot": "ios-iphone", "suite": "ios", "runner": "macos-26", "arch": "arm64",
-                     "python": "python3", "simulator-kind": "iphone", "test-modules": "nativecmpkit-share"}
-        if (PROFILES[profile] != ("ios-iphone",) or MODULE_SUBSETS.get(profile) != "nativecmpkit-share" or
+                     "python": "python3", "simulator-kind": "iphone", "test-modules": "nativra-share"}
+        if (PROFILES[profile] != ("ios-iphone",) or MODULE_SUBSETS.get(profile) != "nativra-share" or
                 rows != [canonical]):
             raise ValueError("New Share disposal profile requires its exact single genuine iPhone library host")
         rows[0]["test-focus"] = ("share-ios-remembered-failure-observation"

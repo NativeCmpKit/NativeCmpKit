@@ -30,13 +30,13 @@ ROUTES = {
     "desktop-macos-x64": ("Darwin", "x64", "mac", "tls-rendering-cookies-policy"),
 }
 PROJECTS = (
-    ":nativecmpkit-camera-picker", ":nativecmpkit-core", ":nativecmpkit-cupertino-icons", ":nativecmpkit-file-picker",
-    ":nativecmpkit-file-picker-coil", ":nativecmpkit-geo", ":nativecmpkit-io", ":nativecmpkit-maps", ":nativecmpkit-navigation",
-    ":nativecmpkit-permissions",
-    *(":nativecmpkit-permissions:nativecmpkit-permissions-" + name for name in (
+    ":nativra-camera-picker", ":nativra-core", ":nativra-cupertino-icons", ":nativra-file-picker",
+    ":nativra-file-picker-coil", ":nativra-geo", ":nativra-io", ":nativra-maps", ":nativra-navigation",
+    ":nativra-permissions",
+    *(":nativra-permissions:nativra-permissions-" + name for name in (
         "background-location", "bluetooth", "calendar", "camera", "contacts", "core",
         "gallery", "location", "microphone", "notifications", "wifi")),
-    ":nativecmpkit-share", ":nativecmpkit-ui", ":nativecmpkit-webview",
+    ":nativra-share", ":nativra-ui", ":nativra-webview",
 )
 COLLECTORS = (
     {
@@ -56,7 +56,7 @@ COLLECTORS = (
         "scope": "All48 declared library desktopCompileClasspath/desktopTestRuntimeClasspath configurations; supplementary to separately preserved24 runtime graphs; external artifacts only. No Gradle/plugin/Android/Apple/npm/Cargo graph, independent trust, runtime correctness, publication or release certification.",
     },
 )
-TASK = "nativeCmpKitAuditDesktopDependencies"
+TASK = "nativraAuditDesktopDependencies"
 PRIVATE = "build/ci-verification/desktop-dependency-capture-private"
 FLAT = "build/ci-runtime/desktop-dependencies-"
 RUNTIME = "build/ci-runtime/actual.json"
@@ -176,7 +176,7 @@ def route(profile: str, slot: str, environment: dict) -> tuple:
     need(profile == PROFILE and slot in ROUTES, "Only four missing-host security graph routes are admitted")
     selected = ROUTES[slot]
     need((environment.get("SLOT"), environment.get("SUITE"), environment.get("TEST_MODULES"),
-          environment.get("TEST_FOCUS")) == (slot, "desktop", "nativecmpkit-webview", selected[3]),
+          environment.get("TEST_FOCUS")) == (slot, "desktop", "nativra-webview", selected[3]),
          "Foreign slot/suite/module/focus; no native or accepted-host fallback")
     arch = platform.machine().lower()
     arch = {"amd64": "x64", "x86_64": "x64", "aarch64": "arm64"}.get(arch, arch)
@@ -262,8 +262,8 @@ def graph(value: bytes, item: dict) -> dict:
 def markers(value: bytes, observed: dict) -> None:
     lines = value.decode("utf-8", errors="replace").splitlines()
     tasks = [(index, line) for index, line in enumerate(lines) if line.strip().startswith("> Task :" + TASK)]
-    summaries = [(index, line) for index, line in enumerate(lines) if line.strip().startswith("NATIVECMPKIT_DESKTOP_GRAPH")]
-    expected = ("NATIVECMPKIT_DESKTOP_GRAPH configurations=" + str(observed["configurations"]) +
+    summaries = [(index, line) for index, line in enumerate(lines) if line.strip().startswith("NATIVRA_DESKTOP_GRAPH")]
+    expected = ("NATIVRA_DESKTOP_GRAPH configurations=" + str(observed["configurations"]) +
                 " external-coordinates=" + str(observed["external_coordinates"]))
     need(len(tasks) == 1 and tasks[0][1] == "> Task :" + TASK and len(summaries) == 1 and
          summaries[0][1] == expected and tasks[0][0] < summaries[0][0], "Missing/duplicate/foreign graph task or summary marker")

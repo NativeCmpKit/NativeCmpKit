@@ -7,20 +7,20 @@ pluginManagement {
     }
 }
 
-rootProject.name = "nativecmpkit-min-sdk23-consumer"
+rootProject.name = "nativra-min-sdk23-consumer"
 
-val candidateRepository = providers.gradleProperty("nativecmpkitRepository").orNull
-    ?: error("Pass -PnativecmpkitRepository=/absolute/path/to/verification-repo")
-require(java.io.File(candidateRepository).isAbsolute) { "nativecmpkitRepository must be absolute" }
+val candidateRepository = providers.gradleProperty("nativraRepository").orNull
+    ?: error("Pass -PnativraRepository=/absolute/path/to/verification-repo")
+require(java.io.File(candidateRepository).isAbsolute) { "nativraRepository must be absolute" }
 val candidateDirectory = file(candidateRepository)
 require(candidateDirectory.isAbsolute && candidateDirectory.isDirectory) {
-    "nativecmpkitRepository must name an existing absolute local Maven repository directory"
+    "nativraRepository must name an existing absolute local Maven repository directory"
 }
 
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        // Missing candidate coordinates MUST fail, not resolve NativeCmpKit/a previous package remotely.
+        // Missing candidate coordinates MUST fail, not resolve Nativra/a previous package remotely.
         exclusiveContent {
             forRepository {
                 maven {
@@ -32,7 +32,7 @@ dependencyResolutionManagement {
                     }
                 }
             }
-            filter { includeGroup("io.github.nativecmpkit") }
+            filter { includeGroup("io.github.nativra") }
         }
         google()
         mavenCentral()

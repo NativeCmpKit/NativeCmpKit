@@ -77,7 +77,7 @@ class BinaryLinkageHelpersTest(_FileFixture):
 
     def test_compiled_classes_inventory_rejects_extra_class(self):
         directory = self.root / "classes"
-        path = directory / "nativecmpkit/consumer"
+        path = directory / "nativra/consumer"
         path.mkdir(parents=True)
         (path / "LegacyBinaryConsumer.class").write_bytes(b"synthetic-main")
         (path / "LegacyBinaryConsumer$1.class").write_bytes(b"synthetic-implementor")

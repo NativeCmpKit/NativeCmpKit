@@ -7,7 +7,7 @@ No finding is closed by this checkpoint.
 
 ## Android's first hosted device attempt failed before tests
 
-Run [40422019219](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40422019219)
+Run [40422019219](https://github.com/Apdelrahman1911/nativra/actions/runs/40422019219)
 at immutable `d849515b2a1f6048ed280e44e677f532a57d4f5f` failed. Tooling and APK
 assembly succeeded (264.08 seconds; 163 tasks, 154 executed / 9 cached). The owned
 API35/x86_64 emulator booted with SELinux Enforcing and shut down cleanly, exit0,
@@ -78,7 +78,7 @@ The additive archive newline/whitespace rule preserves development evidence's
 hashed bytes, matching existing migration/testing archive rules. It does not
 exclude production sources; the earlier staged-log whitespace failure remains.
 The [owned-output cleanup](evidence/owned-output-cleanup-20261027-001.json)
-removed only two prior nativeCmpkit-generated static documentation sites after
+removed only two prior nativra-generated static documentation sites after
 recording their file hashes. Source, logs, reports, dependencies, caches and
 other projects were not removed. Heavy local builds retain the8GiB reserve.
 
@@ -88,7 +88,7 @@ The owner reaffirmed single-agent containment on2026-10-27; no historical agent
 was resumed. Autonomous read-only verification remains authorized and publishing,
 release and Pages gates are unchanged.
 
-Run [40430738675](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40430738675)
+Run [40430738675](https://github.com/Apdelrahman1911/nativra/actions/runs/40430738675)
 at immutable `fa27c39fc307b51354d98e0a54a7f6e64e60c4fc` passes tooling, APK
 assembly and all three child-selector/XML/UTP/task-marker guards. Connected
 execution fails135.05s later with **zero XML / zero testcase evidence**. Actual

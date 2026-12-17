@@ -22,7 +22,7 @@ reduced-accuracy coverage and a pending Always prompt are NOT claimed.
 
 webview_xcui_source(bundle_id) emits the separate XCTest touch driver for the new
 WebView class. Build/run it using the existing owned XCUITest infrastructure with
-NATIVECMPKIT_WEBVIEW_XCUI=1 on the library UIKit host. It attaches to the already
+NATIVRA_WEBVIEW_XCUI=1 on the library UIKit host. It attaches to the already
 launched app; it does not launch/relaunch or infer a Kotlin pass from a swipe.
 """
 from __future__ import annotations
@@ -45,7 +45,7 @@ import uuid
 UUID = re.compile(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\Z")
 REVISION = re.compile(r"[0-9a-f]{40}\Z")
 NONCE = re.compile(r"[0-9a-f]{32}\Z")
-BUNDLE = re.compile(r"io\.github\.apdelrahman1911\.nativecmpkit\.verification\.ui\.r([0-9a-f]{12})\.t([0-9a-f]{32})\Z")
+BUNDLE = re.compile(r"io\.github\.nativra\.verification\.ui\.r([0-9a-f]{12})\.t([0-9a-f]{32})\Z")
 SERVICES = ("calendar", "calendar-add", "location", "location-always", "photos")
 PRIVACY_INFORMATION = {
     "NSCalendarsFullAccessUsageDescription": "Observe synthetic calendar full access in this disposable test app.",
@@ -54,7 +54,7 @@ PRIVACY_INFORMATION = {
     "NSLocationAlwaysAndWhenInUseUsageDescription": "Verify background authorization without collecting coordinates.",
     "NSPhotoLibraryUsageDescription": "Observe Photos authorization without reading any photo assets.",
 }
-PACKAGE = "io.github.apdelrahman1911.nativecmpkit.permissions."
+PACKAGE = "io.github.nativra.permissions."
 CALENDAR_CASE = (PACKAGE + "helper.IosCalendarConfiguredPrivacyTest", "configuredEventKitStateMatchesBothPublicCalendarCapabilities")
 LOCATION_CASE = (PACKAGE + "IosBackgroundLocationPrivacySequenceTest", "sameHelperObservesWhenInUseAlwaysAndRevocation")
 BATCH_CASE = (PACKAGE + "IosConfiguredPrivacyFlowTest", "configuredBatchCompletesAndResumeRefreshesRevocationInTheSameProcess")
@@ -224,7 +224,7 @@ class PrivacyProtocol:
             self._check_pid()
             self._advance_if_ready()
             return
-        if line.startswith("NATIVECMPKIT_PRIVACY"):
+        if line.startswith("NATIVRA_PRIVACY"):
             self._marker(line)
             return
         frame = self.parse_teamcity(line)
@@ -261,7 +261,7 @@ class PrivacyProtocol:
     def _marker(self, line):
         if not self.test_started or self.test_finished or self.test_failed:
             raise ValueError("Native readback outside the exact running testcase")
-        prefix = "NATIVECMPKIT_PRIVACY "
+        prefix = "NATIVRA_PRIVACY "
         if not line.startswith(prefix):
             raise ValueError("Malformed privacy marker")
         fields = {}
@@ -327,7 +327,7 @@ def acknowledge(data_container: Path, nonce: str, step: int):
     documents.mkdir(exist_ok=True)
     if documents.is_symlink() or documents.resolve() != documents:
         raise ValueError("Refuse escaped acknowledgement directory")
-    path = documents / f"nativecmpkit-privacy-{nonce}-{step}.ack"
+    path = documents / f"nativra-privacy-{nonce}-{step}.ack"
     # O_EXCL/O_NOFOLLOW: a stale marker or symlink cannot acknowledge a new step.
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, "w") as stream:
@@ -339,8 +339,8 @@ def launch_environment(scenario, nonce):
         raise ValueError("Unknown launch scenario")
     # Do not inherit caller-controlled SIMCTL_CHILD_* injection.
     environment = {key: value for key, value in os.environ.items() if not key.startswith("SIMCTL_CHILD_")}
-    environment.update(SIMCTL_CHILD_NATIVECMPKIT_SIMCTL_PRIVACY_STATE=scenario,
-                       SIMCTL_CHILD_NATIVECMPKIT_PRIVACY_NONCE=nonce)
+    environment.update(SIMCTL_CHILD_NATIVRA_SIMCTL_PRIVACY_STATE=scenario,
+                       SIMCTL_CHILD_NATIVRA_PRIVACY_NONCE=nonce)
     return environment
 
 
@@ -385,7 +385,7 @@ def assemble_app(binary: Path, directory: Path, bundle_id: str, transport):
     """Reuse existing Mach-O/plist validation, never compile or change the input binary."""
     import plistlib
     identity = transport.macho_simulator_identity(binary)
-    app = directory / "NativeCmpkitLibraryTests.app"
+    app = directory / "NativraLibraryTests.app"
     app.mkdir()
     executable = app / transport.APP_EXECUTABLE
     shutil.copyfile(binary, executable)
@@ -446,7 +446,7 @@ def run(binary: Path, simulator: str, scenario: str, receipt_path: Path):
     if not REVISION.fullmatch(revision):
         raise ValueError("Expected actual checkout revision")
     nonce = uuid.uuid4().hex
-    bundle = f"io.github.apdelrahman1911.nativecmpkit.verification.ui.r{revision[:12]}.t{nonce}"
+    bundle = f"io.github.nativra.verification.ui.r{revision[:12]}.t{nonce}"
     receipt = {"schema_version": 1, "scenario": scenario, "source_revision": revision, "session_nonce": nonce,
         "simulator_udid": simulator, "bundle_id": bundle, "passed": False, "testcase": None,
         "observations": [], "commands": [], "user_consent_verified": False, "settings_ui_verified": False,
@@ -466,7 +466,7 @@ def run(binary: Path, simulator: str, scenario: str, receipt_path: Path):
             preexisting = transport.execute_control(["/usr/bin/xcrun", "simctl", "get_app_container", simulator, bundle, "app"])
             if not transport.missing_app(preexisting):
                 raise ValueError("Refuse an existing or ambiguously absent bundle")
-            with tempfile.TemporaryDirectory(prefix="nativecmpkit-privacy-") as temporary:
+            with tempfile.TemporaryDirectory(prefix="nativra-privacy-") as temporary:
                 app, signed, plist = assemble_app(binary, Path(temporary), bundle, transport)
                 receipt.update(signed_application_executable_sha256=signed, application_plist_sha256=plist)
                 lease = OwnedPrivacyLease(simulator=simulator, bundle_id=bundle, revision=revision, nonce=nonce,
@@ -538,11 +538,11 @@ def webview_xcui_source(bundle_id: str) -> str:
         raise ValueError("Expected exact owned UIKit bundle")
     return '''import XCTest
 
-final class NativeCmpKitWebViewTouchDriver: XCTestCase {
+final class NativraWebViewTouchDriver: XCTestCase {
     private let app = XCUIApplication(bundleIdentifier: "''' + bundle_id + '''")
 
     private func signal(_ id: String) -> XCUIElement {
-        let button = app.buttons["nativecmpkit-driver-" + id]
+        let button = app.buttons["nativra-driver-" + id]
         XCTAssertTrue(button.waitForExistence(timeout: 45), "Missing library handshake: " + id)
         XCTAssertEqual(app.state, .runningForeground)
         return button

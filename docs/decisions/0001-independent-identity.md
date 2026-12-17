@@ -5,12 +5,12 @@
 - Upstream baseline: `af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6`
 
 **Later name amendment:** [ADR 0008](0008-library-display-name.md) adopts
-**NativeCmpKit** for the current display/root/POM identity on2026-10-27.
+**Nativra** for the current display/root/POM identity on2026-10-27.
 This migration decision and its historical observations retain their original text.
 
 ## Context
 
-The owner requested an independent `nativeCmpkit` repository based on Calf, with
+The owner requested an independent `nativra` repository based on Calf, with
 complete accessible history, Apache attribution and maximum practical backwards
 compatibility. Globally renaming `Calf` / `com.mohamedrejeb.calf` would break Kotlin
 imports, experimental opt-ins, Swift exports, Android resource classes, JNI symbol
@@ -19,12 +19,12 @@ would also destroy hashes, signed-commit validity and original authorship.
 
 ## Decision
 
-1. Create `Apdelrahman1911/nativeCmpkit` with GitHub **fork=false**, not through the
+1. Create `Apdelrahman1911/nativra` with GitHub **fork=false**, not through the
    fork API. Mirror all advertised branches/tags without force-pushing; append
    migration commits on `main`. Keep original PR refs in a complete Git bundle.
-2. Rename the root Gradle project and live documentation to **nativeCmpkit**.
-   Prospective group: `io.github.apdelrahman1911.nativecmpkit`; artifact IDs map
-   `calf-*` → `nativecmpkit-*`. New development line: `0.1.0-SNAPSHOT`. These
+2. Rename the root Gradle project and live documentation to **nativra**.
+   Prospective group: `io.github.nativra`; artifact IDs map
+   `calf-*` → `nativra-*`. New development line: `0.1.0-SNAPSHOT`. These
    coordinates are **not published**, and namespace ownership is not yet verified.
 3. Retain existing public Kotlin/Java packages, opt-in annotations, Gradle module
    directory / project names, JNI names, native library filenames and cache paths.
@@ -57,7 +57,7 @@ would also destroy hashes, signed-commit validity and original authorship.
   artifacts. Publication POM/module metadata must be checked on every platform;
   the new group alone does not prove all variant coordinates are correct.
 - Historical Calf tags/release descriptions retain their identities and dates.
-  Recreating them as nativeCmpkit releases would misrepresent the release history
+  Recreating them as nativra releases would misrepresent the release history
   and is disallowed. Original issues/reviews are archived, not impersonated.
 - Source independence means the new repository contains source, history, docs,
   native bridge code and metadata without requiring Calf to remain online. It does

@@ -21,7 +21,7 @@ python3 -B scripts/development/generate_icon_catalogues.py --verify-sf-availabil
 python3 -B scripts/development/generate_icon_catalogues.py --write
 python3 -B scripts/development/generate_icon_catalogues.py --check
 git diff -- tools/icon-catalogues/manifest.json tools/icon-catalogues/sf-symbols.json \
-  nativecmpkit-ui/src/commonMain/kotlin/io/github/apdelrahman1911/nativecmpkit/sf/symbols/SFSymbol.kt
+  nativra-ui/src/commonMain/kotlin/io/github/nativra/sf/symbols/SFSymbol.kt
 ```
 
 Keep the Apple files on the source host. Import writes the derived JSON and a
@@ -92,7 +92,7 @@ uses a test-only rename record until the checked-in Apple import is available.
 ```sh
 xcrun simctl list runtimes
 xcrun simctl list devices available
-./gradlew :nativecmpkit-ui:iosSimulatorArm64Test --device "$SF_SIMULATOR_UDID" \
+./gradlew :nativra-ui:iosSimulatorArm64Test --device "$SF_SIMULATOR_UDID" \
   --tests '*SFSymbol*' --no-configuration-cache
 ```
 
@@ -103,12 +103,12 @@ Xcode host. Kotlin 2.4's default minimum is iOS 15.
 Record missing simulator runtimes as coverage gaps. The iOS 13 entries
 describe UIKit name history. They carry no library deployment promise.
 Use the test XML under
-`nativecmpkit-ui/build/test-results/iosSimulatorArm64Test/` to confirm four
+`nativra-ui/build/test-results/iosSimulatorArm64Test/` to confirm four
 common tests and five UIKit tests ran for each device. Record the source
 revision, Xcode, runtime build, simulator UUID, exit status and counts.
 For hosted evidence, record the run, attempt, job and artifact.
 
-[Issue #98](https://github.com/NativeCmpKit/NativeCmpKit/issues/98)
+[Issue #98](https://github.com/Nativra/Nativra/issues/98)
 also calls for rendering evidence. Capture representative primary and fallback
 glyphs in the consuming UI on both runtimes. Check alignment and tint, and
 verify the accessibility label still describes the action when the image falls
@@ -131,7 +131,7 @@ The exact desktop command was
 
 ```sh
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 vps-build run --profile normal \
-  --memory-gib 5 --label nativecmpkit-task30 -- ./gradlew :nativecmpkit-ui:desktopTest \
+  --memory-gib 5 --label nativra-task30 -- ./gradlew :nativra-ui:desktopTest \
   --tests '*SFSymbol*' '-Dorg.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8' \
   --max-workers=1 --no-configuration-cache
 ```

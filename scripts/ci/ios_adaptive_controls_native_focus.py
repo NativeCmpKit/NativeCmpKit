@@ -11,13 +11,13 @@ from pathlib import Path
 import re
 
 FOCUSES = ("ui-native-adaptive-pre26", "ui-native-adaptive-ios26plus")
-MODULE = "nativecmpkit-ui"
+MODULE = "nativra-ui"
 TASK_NAME = "iosSimulatorArm64ApplicationTest"
-TASK = ":nativecmpkit-ui:" + TASK_NAME
+TASK = ":nativra-ui:" + TASK_NAME
 INIT_SCRIPT = "scripts/ci/ios_adaptive_controls_native.init.gradle.kts"
-FOCUS_PROPERTY = "nativecmpkitAdaptiveControlsFocus"
-PREFIX = "io.github.apdelrahman1911.nativecmpkit.ui."
-BASE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/"
+FOCUS_PROPERTY = "nativraAdaptiveControlsFocus"
+PREFIX = "io.github.nativra.ui."
+BASE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/"
 SLIDER_CLASS = PREFIX + "slider.AdaptiveSliderNativeMatrixTest"
 CUSTOM_CLASS = PREFIX + "controls.AdaptiveControlCustomizationMatrixTest"
 TOOLBAR_CLASS = PREFIX + "toolbar.AdaptiveToolbarFallbackNativeTest"

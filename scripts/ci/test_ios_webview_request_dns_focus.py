@@ -34,9 +34,9 @@ from test_ios_webview_request_focus import synthetic_request_receipt
 PROFILE = "ios-webview-request-dns"
 FOCUS = "webview-ios-native-request-dns"
 NATIVE_PINS = {
-    "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosWebViewRequestAcceptanceTest.kt":
+    "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosWebViewRequestAcceptanceTest.kt":
         "9cd9c99eae68a83d5eb824295f2b48f086846780304333f37c8120a925cead60",
-    "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosWebViewProvisionalDnsAcceptanceTest.kt":
+    "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosWebViewProvisionalDnsAcceptanceTest.kt":
         "499300428daa27ebdf2eac6ddbe7d164ba8338f3ad8c6a21bb9f5dd841e1e7b3",
     "scripts/ci/ios_webview_request_fixture.py":
         "caa5842043e012622d8ab05ffdfc61e4382238c5760a3b18db81639908dd4649",
@@ -45,7 +45,7 @@ NATIVE_PINS = {
 
 class IosWebViewRequestDnsFocusTests(unittest.TestCase):
     def plan(self, root=lt.ROOT):
-        return lt.plan(root, "ios", only_modules=("nativecmpkit-webview",), focus=FOCUS)
+        return lt.plan(root, "ios", only_modules=("nativra-webview",), focus=FOCUS)
 
     def groups(self):
         return (lt.IOS_WEBVIEW_REQUEST_GROUP, lt.IOS_WEBVIEW_DNS_GROUP)
@@ -61,7 +61,7 @@ class IosWebViewRequestDnsFocusTests(unittest.TestCase):
         self.assertEqual(set(matrix.PROFILES), set(options))
         self.assertEqual(1, options.count(PROFILE))
         row, = matrix.matrix(PROFILE)["include"]
-        self.assertEqual(("ios-iphone", "ios", "macos-26", "arm64", "iphone", "nativecmpkit-webview", FOCUS),
+        self.assertEqual(("ios-iphone", "ios", "macos-26", "arm64", "iphone", "nativra-webview", FOCUS),
                          tuple(row[k] for k in ("slot", "suite", "runner", "arch", "simulator-kind", "test-modules", "test-focus")))
         self.assertNotIn("serial-test-focus", row)
         self.assertNotIn("android-batch", row)
@@ -79,7 +79,7 @@ class IosWebViewRequestDnsFocusTests(unittest.TestCase):
         self.assertFalse(selected_ids & accepted_ids)
         self.assertEqual(full, selected_ids | accepted_ids)
         plan = self.plan(); selected, = plan["expected"]
-        self.assertEqual(":nativecmpkit-webview:" + lt.IOS_APPLICATION_TASK, selected["task"])
+        self.assertEqual(":nativra-webview:" + lt.IOS_APPLICATION_TASK, selected["task"])
         self.assertEqual("genuine-uikit-application", selected["native_test_host"])
         self.assertEqual(3, len(selected["required_testcases"]))
         self.assertEqual(3, lt.gradle_command("ios", plan, simulator=runtime_fixture.DEVICE).count("--tests"))
@@ -95,7 +95,7 @@ class IosWebViewRequestDnsFocusTests(unittest.TestCase):
     def test_generic_plan_and_router_accept_only_exact_three_identity_union_for_this_owner(self):
         plan = self.plan(); selected, = plan["expected"]
         self.assertFalse(plan["complete_suite_requested"])
-        self.assertEqual(["nativecmpkit-webview"], plan["explicit_module_subset"])
+        self.assertEqual(["nativra-webview"], plan["explicit_module_subset"])
         self.assertTrue(lt.validate_test_focus(plan))
         patterns = selected["test_filter"].split(",")
         self.assertEqual(3, len(patterns))
@@ -117,24 +117,24 @@ class IosWebViewRequestDnsFocusTests(unittest.TestCase):
                 app.application_test_focus(arguments + ["--ktest_gradle_filter=" + text])
         with self.assertRaises(ValueError):
             app.application_test_focus(arguments + ["--ktest_gradle_filter=" + ",".join(patterns), "--ktest_gradle_filter=*"])
-        binary = app.APPLICATION_HOSTS["nativecmpkit-webview"]["binary_directory"] + "/test.kexe"
-        self.assertEqual("nativecmpkit-webview", app.application_host(binary, FOCUS)["module"])
-        for changed in (binary.replace("nativecmpkit-webview", "nativecmpkit-ui"), binary.replace("applicationDebugTest", "debugTest")):
+        binary = app.APPLICATION_HOSTS["nativra-webview"]["binary_directory"] + "/test.kexe"
+        self.assertEqual("nativra-webview", app.application_host(binary, FOCUS)["module"])
+        for changed in (binary.replace("nativra-webview", "nativra-ui"), binary.replace("applicationDebugTest", "debugTest")):
             with self.assertRaises(ValueError): app.application_host(changed, FOCUS)
-        for suite, modules in (("desktop", ("nativecmpkit-webview",)), ("js", ("nativecmpkit-webview",)),
-                               ("wasm", ("nativecmpkit-webview",)), ("android-device", ("nativecmpkit-webview",)),
-                               ("ios", ("nativecmpkit-ui",)), ("ios", ("nativecmpkit-file-picker",)), ("ios", None)):
+        for suite, modules in (("desktop", ("nativra-webview",)), ("js", ("nativra-webview",)),
+                               ("wasm", ("nativra-webview",)), ("android-device", ("nativra-webview",)),
+                               ("ios", ("nativra-ui",)), ("ios", ("nativra-file-picker",)), ("ios", None)):
             with self.subTest(suite=suite, modules=modules), self.assertRaises(ValueError):
                 lt.plan(lt.ROOT, suite, only_modules=modules, focus=FOCUS)
         for key, value in (("test_filter", "*"), ("required_testcases", selected["required_testcases"][:2]),
-                           ("native_test_host", "command-line"), ("task", ":nativecmpkit-webview:publish"),
+                           ("native_test_host", "command-line"), ("task", ":nativra-webview:publish"),
                            ("test_source_files", [])):
             changed = copy.deepcopy(plan); changed["expected"][0][key] = value
             with self.assertRaises(ValueError): lt.validate_test_focus(changed)
         changed = copy.deepcopy(plan); changed["complete_suite_requested"] = True
         with self.assertRaises(ValueError): lt.validate_test_focus(changed)
         stream = io.StringIO()
-        with patch("sys.argv", ["library_tests.py", "plan", "--suite", "ios", "--module", "nativecmpkit-webview", "--focus", FOCUS]), \
+        with patch("sys.argv", ["library_tests.py", "plan", "--suite", "ios", "--module", "nativra-webview", "--focus", FOCUS]), \
              patch("sys.stdout", stream):
             self.assertEqual(0, lt.main())  # In-process source parser only; no subprocess/preflight/SDK.
         self.assertEqual(plan, json.loads(stream.getvalue()))
@@ -164,7 +164,7 @@ class IosWebViewRequestDnsFocusTests(unittest.TestCase):
                            ("test_source_files", [p for p in selected["test_source_files"] if p != requests.SOURCE])):
             changed = copy.deepcopy(plan); changed["expected"][0][key] = value
             with self.assertRaises(ValueError): lt.validate_test_focus(changed)
-        dns = lt.plan(lt.ROOT, "ios", only_modules=("nativecmpkit-webview",), focus=lt.IOS_WEBVIEW_DNS_FOCUS)
+        dns = lt.plan(lt.ROOT, "ios", only_modules=("nativra-webview",), focus=lt.IOS_WEBVIEW_DNS_FOCUS)
         self.assertNotIn("ios_webview_request_fixture", dns["expected"][0])
         self.assertNotIn(requests.SOURCE, dns["expected"][0]["test_source_files"])
         fixture = self.fixture(); path = fixture.root / requests.SOURCE; original = path.read_bytes()
@@ -268,16 +268,16 @@ class IosWebViewRequestDnsFocusTests(unittest.TestCase):
             "test_owned_only_install_launch_readback_uninstall_and_local_cleanup")
         helper.setUp()
         try:
-            binary = helper.root / app.APPLICATION_HOSTS["nativecmpkit-webview"]["binary_directory"] / "test.kexe"
+            binary = helper.root / app.APPLICATION_HOSTS["nativra-webview"]["binary_directory"] / "test.kexe"
             binary.parent.mkdir(parents=True); binary.write_bytes(helper.binary.read_bytes()); binary.chmod(0o700)
             helper.binary = binary
             for source in NATIVE_PINS:
                 destination = helper.root / source; destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_bytes((source_root / source).read_bytes())
             events = []; leases = []; plists = []
-            environment = {"SIMCTL_CHILD_NATIVECMPKIT_WEBVIEW_REQUEST_TOKEN": "f" * 32,
-                           "SIMCTL_CHILD_NATIVECMPKIT_WEBVIEW_REQUEST_HTTP_PORT": "20001",
-                           "SIMCTL_CHILD_NATIVECMPKIT_WEBVIEW_REQUEST_TLS_PORT": "20002"}
+            environment = {"SIMCTL_CHILD_NATIVRA_WEBVIEW_REQUEST_TOKEN": "f" * 32,
+                           "SIMCTL_CHILD_NATIVRA_WEBVIEW_REQUEST_HTTP_PORT": "20001",
+                           "SIMCTL_CHILD_NATIVRA_WEBVIEW_REQUEST_TLS_PORT": "20002"}
             class FakeLease:
                 def __init__(self, root, bundle_id, signed_hash, plist_hash):
                     self.root = root; self.receipt = {}; self.prepared = False
@@ -324,7 +324,7 @@ class IosWebViewRequestDnsFocusTests(unittest.TestCase):
             after = copy.deepcopy(helper.before)
             if runtime_failure: after["source_revision"] = "e" * 40
             arguments = [*sorted(app.TEST_ARGUMENTS), "--ktest_gradle_filter=" + lt.ui_application_focus_filter(focus), NATIVE_EXCLUSION]
-            with patch.dict(os.environ, {"NATIVECMPKIT_UIKIT_RESULT_ROOT": "build/ci-verification/fixture/native-webview-application"}), \
+            with patch.dict(os.environ, {"NATIVRA_UIKIT_RESULT_ROOT": "build/ci-verification/fixture/native-webview-application"}), \
                  patch.object(app.runtime, "capture", side_effect=[helper.before, after]), \
                  patch.object(app, "execute_control", side_effect=control), \
                  patch.object(app, "forward_application", side_effect=launch), \

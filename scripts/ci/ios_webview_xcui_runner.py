@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Run IosWebViewGestureAndMediaAcceptanceTest with the attach-only XCTest touch driver.
 
-Reuses the prelinked nativecmpkit-webview applicationDebugTest Mach-O binary,
+Reuses the prelinked nativra-webview applicationDebugTest Mach-O binary,
 assembles a disposable nonce-bound signed UIKit app, compiles the attach-only
 XCTest driver emitted by ios_privacy_simctl_fixture.webview_xcui_source, and
 executes one exact Kotlin acceptance method paired with its exact Swift driver
@@ -32,8 +32,8 @@ import ios_privacy_simctl_fixture as privacy
 import native_ui_input
 
 ROOT = Path(__file__).resolve().parents[2]
-WEBVIEW_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.web.IosWebViewGestureAndMediaAcceptanceTest"
-SWIFT_CLASS = "NativeCmpKitWebViewTouchDriver"
+WEBVIEW_CLASS = "io.github.nativra.ui.web.IosWebViewGestureAndMediaAcceptanceTest"
+SWIFT_CLASS = "NativraWebViewTouchDriver"
 XCODE_FILES = (native_ui_input.PROJECT, native_ui_input.SCHEME)
 UUID = privacy.UUID
 REVISION = privacy.REVISION
@@ -75,7 +75,7 @@ def prepare_webview_xctestrun(document: dict, swift_method: str) -> dict:
     if type(targets) is not list or len(targets) != 1 or type(targets[0]) is not dict:
         raise ValueError("One owned XCTest target required")
     target = targets[0]
-    if target.get("IsUITestBundle") is not True or target.get("BlueprintName") != "NativeCmpKitInputTests":
+    if target.get("IsUITestBundle") is not True or target.get("BlueprintName") != "NativraInputTests":
         raise ValueError("Only the independent native-input UI target is allowed")
     if target.get("UITargetAppPath") or target.get("UITargetAppBundleIdentifier"):
         raise ValueError("XCTest must not own or launch a second target application")
@@ -110,10 +110,10 @@ class WebViewXcuiProtocol:
                 raise ValueError("Invalid or repeated launch PID")
             self.pid = int(match[1])
             return
-        if line.startswith("NATIVECMPKIT_UIKIT_ACTIVE "):
+        if line.startswith("NATIVRA_UIKIT_ACTIVE "):
             self.uikit_active = True
             return
-        if line == "NATIVECMPKIT_UIKIT_COMPLETED runnerExit=0 workerTerminated=true":
+        if line == "NATIVRA_UIKIT_COMPLETED runnerExit=0 workerTerminated=true":
             self.uikit_completed = True
             return
         frame = self.parse_teamcity(line)
@@ -188,15 +188,15 @@ def build_xcui_project(root: Path, scratch: Path, bundle_id: str, token: str) ->
             raw = raw.replace(b"NCK_RUN_TOKEN", token.encode("ascii"))
         target.write_bytes(raw)
     swift_source = privacy.webview_xcui_source(bundle_id).encode("utf-8")
-    swift_target = project_root / "NativeCmpKitInputTests.swift"
+    swift_target = project_root / "NativraInputTests.swift"
     swift_target.write_bytes(swift_source)
-    source_hashes["generated:NativeCmpKitWebViewTouchDriver.swift"] = hashlib.sha256(swift_source).hexdigest()
+    source_hashes["generated:NativraWebViewTouchDriver.swift"] = hashlib.sha256(swift_source).hexdigest()
     return project_root, source_hashes
 
 
 def assemble_webview_app(binary: Path, directory: Path, bundle_id: str, transport):
     identity = transport.macho_simulator_identity(binary)
-    app = directory / "NativeCmpkitLibraryTests.app"
+    app = directory / "NativraLibraryTests.app"
     app.mkdir()
     executable = app / transport.APP_EXECUTABLE
     shutil.copyfile(binary, executable)
@@ -225,7 +225,7 @@ def run(binary: Path, simulator: str, scenario: str, receipt_path: Path, *, root
     if not REVISION.fullmatch(revision):
         raise ValueError("Repository revision unavailable")
     token = secrets.token_hex(16)
-    bundle_id = f"io.github.apdelrahman1911.nativecmpkit.verification.ui.r{revision[:12]}.t{token}"
+    bundle_id = f"io.github.nativra.verification.ui.r{revision[:12]}.t{token}"
     spec = SCENARIOS[scenario]
     receipt = {
         "schema_version": 1,
@@ -271,8 +271,8 @@ def run(binary: Path, simulator: str, scenario: str, receipt_path: Path, *, root
                 build_proc = subprocess.Popen(
                     [
                         "/usr/bin/xcodebuild", "build-for-testing",
-                        "-project", str(project_root / "NativeCmpKitInput.xcodeproj"),
-                        "-scheme", "NativeCmpKitInput",
+                        "-project", str(project_root / "NativraInput.xcodeproj"),
+                        "-scheme", "NativraInput",
                         "-destination", "id=" + simulator,
                         "-derivedDataPath", str(derived),
                         "-parallel-testing-enabled", "NO", "-jobs", "1",
@@ -294,7 +294,7 @@ def run(binary: Path, simulator: str, scenario: str, receipt_path: Path, *, root
             )
             xctestruns[0].write_bytes(plistlib.dumps(configuration, sort_keys=True))
 
-            runners = list((derived / "Build/Products").glob("*-iphonesimulator/NativeCmpKitInputTests-Runner.app"))
+            runners = list((derived / "Build/Products").glob("*-iphonesimulator/NativraInputTests-Runner.app"))
             if len(runners) != 1 or runners[0].is_symlink():
                 raise ValueError("One owned UI-test runner application required")
             runner_info = plistlib.loads(native_ui_input.read_ordinary(runners[0] / "Info.plist", 256 * 1024))
@@ -306,7 +306,7 @@ def run(binary: Path, simulator: str, scenario: str, receipt_path: Path, *, root
             if not transport.missing_app(prior):
                 raise ValueError("Do not overwrite a foreign XCTest runner")
 
-            with tempfile.TemporaryDirectory(prefix="nativecmpkit-webview-app-") as temporary:
+            with tempfile.TemporaryDirectory(prefix="nativra-webview-app-") as temporary:
                 app, signed_hash, plist_hash = assemble_webview_app(binary.resolve(), Path(temporary), bundle_id, transport)
                 receipt.update(signed_application_executable_sha256=signed_hash, application_plist_sha256=plist_hash)
                 install_attempted = True
@@ -334,7 +334,7 @@ def run(binary: Path, simulator: str, scenario: str, receipt_path: Path, *, root
                 )
 
                 env = os.environ.copy()
-                env["SIMCTL_CHILD_NATIVECMPKIT_WEBVIEW_XCUI"] = "1"
+                env["SIMCTL_CHILD_NATIVRA_WEBVIEW_XCUI"] = "1"
                 protocol = WebViewXcuiProtocol(
                     scenario=scenario, bundle_id=bundle_id, parse_teamcity=transport.teamcity_fields
                 )
@@ -361,7 +361,7 @@ def run(binary: Path, simulator: str, scenario: str, receipt_path: Path, *, root
                     "exit_code": xcui_exit,
                     "elapsed_seconds": round(time.monotonic() - xcui_started, 3),
                     "swift_method_passed_marker": (
-                        f"Test Case '-[NativeCmpKitInputTests.{SWIFT_CLASS} {spec.swift_method}]' passed" in log_text
+                        f"Test Case '-[NativraInputTests.{SWIFT_CLASS} {spec.swift_method}]' passed" in log_text
                         or f"Test Case '-[{SWIFT_CLASS} {spec.swift_method}]' passed" in log_text
                         or f"Test Case '{SWIFT_CLASS}.{spec.swift_method}' passed" in log_text
                     ),

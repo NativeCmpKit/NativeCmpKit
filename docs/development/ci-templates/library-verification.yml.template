@@ -1,7 +1,7 @@
 # DESIGN TEMPLATE, not an execution receipt. Owner authorized verification CI
 # on 2026-10-26 (all actions allowed, no mandatory SHA pinning; no subagents).
 # Integrate reviewed verification only; publishing and deployment remain gated.
-name: nativeCmpkit fresh library verification
+name: nativra fresh library verification
 
 on:
   workflow_dispatch:
@@ -10,12 +10,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: nativecmpkit-library-${{ github.ref }}
+  group: nativra-library-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   tooling:
-    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch'
+    if: github.repository == 'Nativra/Nativra' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -58,7 +58,7 @@ jobs:
       SIMULATOR_KIND: ${{ matrix.simulator-kind }}
       # These macOS desktop slots REQUIRE real AppKit GUI/cancellation execution.
       # A headless/assumption skip is failure, never an eligible N/A or UI pass.
-      NATIVECMPKIT_NATIVE_UI_TESTS: ${{ matrix.native-ui || 'false' }}
+      NATIVRA_NATIVE_UI_TESTS: ${{ matrix.native-ui || 'false' }}
       CARGO_BUILD_JOBS: '2'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -136,7 +136,7 @@ jobs:
           # No prefix restore keys, project outputs, native target dirs, build-cache
           # entries, test XML or configuration caches. Hash verification/locks still
           # need independent trust review; a cache is never build provenance.
-          key: nativecmpkit-deps-v1-${{ runner.os }}-${{ runner.arch }}-${{ matrix.slot }}-${{ github.sha }}-${{ steps.runtime.outputs.fingerprint }}
+          key: nativra-deps-v1-${{ runner.os }}-${{ runner.arch }}-${{ matrix.slot }}-${{ github.sha }}-${{ steps.runtime.outputs.fingerprint }}
           enableCrossOsArchive: false
           path: |
             ~/.gradle/wrapper/dists
@@ -153,9 +153,9 @@ jobs:
           import json, os
           plan = json.load(open("build/ci-plan/plan.json"))
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              output.write("reports<<NATIVECMPKIT_REPORTS\n")
+              output.write("reports<<NATIVRA_REPORTS\n")
               output.write("\n".join(item["report_directory"] + "/TEST-*.xml" for item in plan["expected"]))
-              output.write("\nNATIVECMPKIT_REPORTS\n")
+              output.write("\nNATIVRA_REPORTS\n")
           PY
       - name: Fresh actual library suite with strict nonzero receipts
         env:

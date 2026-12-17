@@ -11,22 +11,22 @@ class TagPreflightTests(unittest.TestCase):
         roots = publication_roots(ROOT)
         self.assertEqual(23, len(roots))
         for module in ("core", "file-picker", "geo", "navigation", "permissions-location", "share", "webview"):
-            self.assertIn(f"{MAVEN_GROUP}:nativecmpkit-{module}", roots)
-        self.assertNotIn(f"{MAVEN_GROUP}:nativecmpkit-maps", roots)
+            self.assertIn(f"{MAVEN_GROUP}:nativra-{module}", roots)
+        self.assertNotIn(f"{MAVEN_GROUP}:nativra-maps", roots)
 
     def test_configured_root_drift_refuses_even_if_the_manifest_is_valid(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "settings.gradle.kts").write_text('rootProject.name = "NativeCmpKit"\ninclude(\n    ":nativecmpkit-core",\n)\n')
+            (root / "settings.gradle.kts").write_text('rootProject.name = "Nativra"\ninclude(\n    ":nativra-core",\n)\n')
             manifest = root / "docs/migration/current-identity.json"
             manifest.parent.mkdir(parents=True)
             manifest.write_text(json.dumps({
-                "github_repository": "NativeCmpKit/NativeCmpKit",
+                "github_repository": "Nativra/Nativra",
                 "maven_group": MAVEN_GROUP,
-                "modules": [{"new_artifact": "nativecmpkit-core", "source_directory": "nativecmpkit-core",
-                             "new_group": MAVEN_GROUP, "gradle_project": ":nativecmpkit-core"}],
+                "modules": [{"new_artifact": "nativra-core", "source_directory": "nativra-core",
+                             "new_group": MAVEN_GROUP, "gradle_project": ":nativra-core"}],
             }))
-            for name in ("nativecmpkit-core", "nativecmpkit-extra"):
+            for name in ("nativra-core", "nativra-extra"):
                 project = root / name
                 project.mkdir()
                 (project / "build.gradle.kts").write_text('plugins { id("module.publication") }')
@@ -36,30 +36,30 @@ class TagPreflightTests(unittest.TestCase):
     def test_publication_root_with_a_build_file_must_still_be_included(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "settings.gradle.kts").write_text('include(\n    ":sample:android",\n    // ":nativecmpkit-geo",\n)\n')
+            (root / "settings.gradle.kts").write_text('include(\n    ":sample:android",\n    // ":nativra-geo",\n)\n')
             manifest = root / "docs/migration/current-identity.json"
             manifest.parent.mkdir(parents=True)
             manifest.write_text(json.dumps({
-                "github_repository": "NativeCmpKit/NativeCmpKit",
+                "github_repository": "Nativra/Nativra",
                 "maven_group": MAVEN_GROUP,
-                "modules": [{"new_artifact": "nativecmpkit-geo", "source_directory": "nativecmpkit-geo",
-                             "new_group": MAVEN_GROUP, "gradle_project": ":nativecmpkit-geo"}],
+                "modules": [{"new_artifact": "nativra-geo", "source_directory": "nativra-geo",
+                             "new_group": MAVEN_GROUP, "gradle_project": ":nativra-geo"}],
             }))
-            project = root / "nativecmpkit-geo"
+            project = root / "nativra-geo"
             project.mkdir()
             (project / "build.gradle.kts").write_text('plugins { id("module.publication") }')
-            with self.assertRaisesRegex(ValueError, "missing from Gradle settings: :nativecmpkit-geo"):
+            with self.assertRaisesRegex(ValueError, "missing from Gradle settings: :nativra-geo"):
                 publication_roots(root)
 
     def test_joint_inventory_omission_fails_the_fixed_root_count(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            name = "nativecmpkit-core"
+            name = "nativra-core"
             (root / "settings.gradle.kts").write_text(f'include(\n    ":{name}",\n)\n')
             manifest = root / "docs/migration/current-identity.json"
             manifest.parent.mkdir(parents=True)
             manifest.write_text(json.dumps({
-                "github_repository": "NativeCmpKit/NativeCmpKit",
+                "github_repository": "Nativra/Nativra",
                 "maven_group": MAVEN_GROUP,
                 "modules": [{"new_artifact": name, "source_directory": name,
                              "new_group": MAVEN_GROUP, "gradle_project": f":{name}"}],
@@ -67,7 +67,7 @@ class TagPreflightTests(unittest.TestCase):
             project = root / name
             project.mkdir()
             (project / "build.gradle.kts").write_text('plugins { id("module.publication") }')
-            with self.assertRaisesRegex(ValueError, "Expected 23 NativeCmpKit publication roots, found 1"):
+            with self.assertRaisesRegex(ValueError, "Expected 23 Nativra publication roots, found 1"):
                 publication_roots(root)
 
     def test_only_non_snapshot_release_tag_refs_are_admitted(self):

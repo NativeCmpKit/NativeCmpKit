@@ -117,7 +117,7 @@ cache was relocated losslessly to owned tmpfs; all20,953 entries/130,983,972 fil
 bytes match before/after. Its root path remains a local symlink. No source,
 archives, other projects or unrelated caches were removed. Capacity was rechecked
 before the fresh compile; the8GiB reserve held at completion. Relocation receipt
-remains local in `/dev/shm/nativecmpkit-owned-docs-cache-relocation-20261027/`.
+remains local in `/dev/shm/nativra-owned-docs-cache-relocation-20261027/`.
 
 The ledger stays **87 implemented /69 partially-verified /8 unresolved /
 0 verified**. No original acceptance requirement is dropped and no issue is

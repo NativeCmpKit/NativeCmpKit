@@ -61,8 +61,8 @@ permission, lifecycle, or content-provider test on an API23 device.
 
 ```sh
 python3 -B tests/consumer/compare_swift_framework_api.py \
-  --baseline /absolute/baseline/NativeCmpKit.framework \
-  --candidate /absolute/candidate/NativeCmpKit.framework \
+  --baseline /absolute/baseline/Nativra.framework \
+  --candidate /absolute/candidate/Nativra.framework \
   --arch arm64 --output /absolute/evidence/swift-api.json
 ```
 

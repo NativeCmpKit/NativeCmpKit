@@ -19,7 +19,7 @@ from test_ios_io_profile import profile_options
 import workflow_matrix as matrix
 
 
-ANNOTATION = "io.github.apdelrahman1911.nativecmpkit.ui.web.AndroidWebViewRequestVerification"
+ANNOTATION = "io.github.nativra.ui.web.AndroidWebViewRequestVerification"
 ANNOTATION_NAME = ANNOTATION.rsplit(".", 1)[1]
 ORIGINAL_TWO_METHOD_SOURCE_SHA256 = "84018856aee7c6e223d32465d2eef76a9b705ebbaf6f232513fd34c8b152b326"
 HELD_START_DIAGNOSTIC_TWO_METHOD_SOURCE_SHA256 = "0afe3cdee0d353bb8a531606c892ac2b317f1ebf848bb84bef8bc212e6790a3f"
@@ -81,12 +81,12 @@ class AndroidWebViewRequestSelectorModels(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()
-        (self.root / "settings.gradle.kts").write_text('include(\n    ":nativecmpkit-webview",\n)\n')
-        module = self.root / "nativecmpkit-webview"
+        (self.root / "settings.gradle.kts").write_text('include(\n    ":nativra-webview",\n)\n')
+        module = self.root / "nativra-webview"
         module.mkdir()
         (module / "build.gradle.kts").write_text("// Synthetic discovery only; never built\n")
         for source_set in r.SUITES["android-device"][1]:
-            for original in r.source_files(r.ROOT, "nativecmpkit-webview/src/" + source_set):
+            for original in r.source_files(r.ROOT, "nativra-webview/src/" + source_set):
                 relative = original.relative_to(r.ROOT)
                 target = self.root / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -95,7 +95,7 @@ class AndroidWebViewRequestSelectorModels(unittest.TestCase):
         self.source = self.source_path.read_text()
 
     def plan(self):
-        return r.plan(self.root, "android-device", only_modules=("nativecmpkit-webview",),
+        return r.plan(self.root, "android-device", only_modules=("nativra-webview",),
                       focus=r.ANDROID_WEBVIEW_REQUEST_FOCUS)
 
     def command(self, plan=None):
@@ -126,7 +126,7 @@ class AndroidWebViewRequestSelectorModels(unittest.TestCase):
         self.assertFalse(plan["complete_suite_requested"])
         self.assertEqual(2, len(item["required_testcases"]))
         self.assertNotIn("--tests", self.command(plan))
-        self.assertEqual(":nativecmpkit-webview:connectedAndroidDeviceTest", self.command(plan)[-1])
+        self.assertEqual(":nativra-webview:connectedAndroidDeviceTest", self.command(plan)[-1])
 
     def test_exact_agp_ate_map_model_drops_old_second_class_method_but_retains_annotation(self):
         legacy = ",".join(r.ANDROID_WEBVIEW_REQUEST_CLASS + "#" + method
@@ -234,7 +234,7 @@ class AndroidWebViewRequestSelectorModels(unittest.TestCase):
 
     def test_foreign_common_or_device_annotation_uses_imports_or_declarations_refuse(self):
         for source_set in ("commonTest", "androidDeviceTest"):
-            relative = "nativecmpkit-webview/src/" + source_set + "/kotlin/ForeignSelection.kt"
+            relative = "nativra-webview/src/" + source_set + "/kotlin/ForeignSelection.kt"
             path = self.root / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             for label, text in (
@@ -283,7 +283,7 @@ class AndroidWebViewRequestSelectorModels(unittest.TestCase):
 
     def test_annotation_plan_cli_is_pure_and_keeps_exact_two_source_bound_cases(self):
         stream = io.StringIO()
-        argv = ["library_tests.py", "plan", "--suite", "android-device", "--module", "nativecmpkit-webview",
+        argv = ["library_tests.py", "plan", "--suite", "android-device", "--module", "nativra-webview",
                 "--focus", r.ANDROID_WEBVIEW_REQUEST_FOCUS]
         with patch.object(r, "ROOT", self.root), patch("sys.argv", argv), patch("sys.stdout", stream), \
                 patch.object(r.subprocess, "Popen", side_effect=AssertionError("No external command is allowed")):
@@ -300,7 +300,7 @@ class AndroidWebViewRequestSelectorModels(unittest.TestCase):
         connected = init[init.index('tasks.matching { it.name == "connectedAndroidDeviceTest"'):]
         comma_guard = "check(requestedSelectors.values.none { ',' in it })"
         effective_guard = "check(runnerArguments.filterKeys { it in selectorKeys } == requestedSelectors)"
-        marker = 'logger.lifecycle("NATIVECMPKIT_TEST_RUNTIME task=$path'
+        marker = 'logger.lifecycle("NATIVRA_TEST_RUNTIME task=$path'
         self.assertEqual(1, connected.count(comma_guard))
         self.assertEqual(1, connected.count(effective_guard))
         self.assertLess(connected.index(comma_guard), connected.index(marker))
@@ -341,7 +341,7 @@ class AndroidWebViewRequestSelectorModels(unittest.TestCase):
 
     def test_annotation_profile_stays_existing_api35_slot_and_does_not_change_all_full_slots(self):
         row, = matrix.matrix(r.ANDROID_WEBVIEW_REQUEST_FOCUS)["include"]
-        self.assertEqual(("android-device-api35", "android-device", "35", "nativecmpkit-webview"),
+        self.assertEqual(("android-device-api35", "android-device", "35", "nativra-webview"),
                          (row["slot"], row["suite"], row["emulator-api"], row["test-modules"]))
         self.assertEqual(r.ANDROID_WEBVIEW_REQUEST_FOCUS, row["test-focus"])
         self.assertFalse(any(key.startswith("serial-") for key in row))

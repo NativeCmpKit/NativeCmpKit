@@ -305,7 +305,7 @@ class OfflineToolingProvenanceControls(unittest.TestCase):
                 run, page1, page2, selected, artifact = copy.deepcopy(values)
                 if case == "run-id": run["id"] = 999
                 elif case == "attempt": run["run_attempt"] = 2
-                elif case == "fork": run["head_repository"]["full_name"] = "fixture-fork/nativeCmpkit"
+                elif case == "fork": run["head_repository"]["full_name"] = "fixture-fork/nativra"
                 elif case == "run-pending": run["status"] = "in_progress"
                 elif case == "boolean-count": page1["total_count"] = True
                 elif case == "total-drift": page2["total_count"] = 102
@@ -483,7 +483,7 @@ class OfflineToolingProvenanceControls(unittest.TestCase):
             "/actions-results/a%5cfixture.zip", "/actions-results/a\\fixture.zip",
             "/actions-results/a%00fixture.zip", "/actions-results/a%3ffixture.zip", "/actions-results/a%ZZ.zip",
         )
-        with patch.dict(os.environ, {"NATIVECMPKIT_STORAGE_HOST": STORAGE, "NATIVECMPKIT_REVIEWED_STORAGE_HOSTS": STORAGE}):
+        with patch.dict(os.environ, {"NATIVRA_STORAGE_HOST": STORAGE, "NATIVRA_REVIEWED_STORAGE_HOSTS": STORAGE}):
             for origin in origins:
                 with self.subTest(unreviewed_origin=origin), self.assertRaises(ValueError):
                     driver.HTTPSAcquirer.storage_target("https://" + origin + path + "?" + SIGNED_QUERY)

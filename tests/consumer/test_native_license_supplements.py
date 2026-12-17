@@ -21,7 +21,7 @@ from _native_test_fixtures import metadata_fixture
 
 
 class VcsLicenseSupplementTest(unittest.TestCase):
-    # Independent synthetic NativeCmpKit producer identity, not the dependency's
+    # Independent synthetic Nativra producer identity, not the dependency's
     # VCS revision or proof of a real Git/native build. This fixture checks notices.
     NATIVE_FIXTURE_REVISION = "c" * 40
 
@@ -67,12 +67,12 @@ class VcsLicenseSupplementTest(unittest.TestCase):
         self.add_file("license_files", "LICENSE-MIT", "LICENSE-MIT", self.license)
         self.save_catalog()
         (self.source / "docs/migration").mkdir(parents=True)
-        (self.source / "docs/migration/current-identity.json").write_text(json.dumps({"modules": [{"new_artifact": "nativecmpkit-file-picker"}]}))
+        (self.source / "docs/migration/current-identity.json").write_text(json.dumps({"modules": [{"new_artifact": "nativra-file-picker"}]}))
         for name in ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"):
             (self.source / name).write_text("Project notice synthetic fixture " + name)
-        native = self.source / "nativecmpkit-file-picker/native"
+        native = self.source / "nativra-file-picker/native"
         native.mkdir(parents=True)
-        (native / "Cargo.toml").write_text('[package]\nname="nativecmpkit-filepicker-native"\nversion="0.1.0"\n')
+        (native / "Cargo.toml").write_text('[package]\nname="nativra-filepicker-native"\nversion="0.1.0"\n')
         self.metadata_path = self.root / "metadata.json"
         self.save_metadata()
 
@@ -119,10 +119,10 @@ class VcsLicenseSupplementTest(unittest.TestCase):
         (self.entry / "manifest.json").write_text(json.dumps(self.data, indent=2, sort_keys=True) + "\n")
 
     def save_metadata(self):
-        native = self.source / "nativecmpkit-file-picker/native"
+        native = self.source / "nativra-file-picker/native"
         lock = native / "Cargo.lock"
         checksum = gate.sha256(self.archive)
-        lock.write_text('version = 4\n[[package]]\nname="nativecmpkit-filepicker-native"\nversion="0.1.0"\n'
+        lock.write_text('version = 4\n[[package]]\nname="nativra-filepicker-native"\nversion="0.1.0"\n'
                         '[[package]]\nname="example"\nversion="1.0.0"\n'
                         'source="registry+https://github.com/rust-lang/crates.io-index"\nchecksum="' + checksum + '"\n')
         self.metadata = metadata_fixture(checksum=checksum, manifest_hash=gate.sha256(native / "Cargo.toml"), lock_hash=gate.sha256(lock))
@@ -166,11 +166,11 @@ class VcsLicenseSupplementTest(unittest.TestCase):
         verifier = gate.ArtifactVerifier(self.source, repository, "0.1.0-preview.1", targets=["desktop"], native_platforms=["linux-x64"],
                                          expected_native_revision=self.NATIVE_FIXTURE_REVISION)
         with zipfile.ZipFile(io.BytesIO(memory.getvalue())) as archive:
-            verifier.native_notices(archive, gate.archive_names(archive), "nativecmpkit-file-picker", "fixture")
+            verifier.native_notices(archive, gate.archive_names(archive), "nativra-file-picker", "fixture")
         return verifier.checks
 
     def report_entry(self, entries):
-        name = "META-INF/nativecmpkit/native-dependencies/nativecmpkit-file-picker/licenses-report.json"
+        name = "META-INF/nativra/native-dependencies/nativra-file-picker/licenses-report.json"
         return name, json.loads(entries[name])
 
     def assert_gate_fails(self, entries, part):
@@ -522,7 +522,7 @@ class VcsLicenseSupplementTest(unittest.TestCase):
 
     def test_notice_gate_rejects_unrecorded_stale_provenance_material(self):
         entries = self.actual_entries()
-        entries["META-INF/nativecmpkit/native-dependencies/nativecmpkit-file-picker/example-1.0.0/provenance/stale.json"] = b"{}"
+        entries["META-INF/nativra/native-dependencies/nativra-file-picker/example-1.0.0/provenance/stale.json"] = b"{}"
         self.assert_gate_fails(entries, "native-license-no-stale-material")
 
     def test_notice_gate_retains_fail_closed_missing_text_requirement(self):
@@ -549,7 +549,7 @@ class VcsLicenseSupplementTest(unittest.TestCase):
         }
         loaded = supplements.load_supplement(catalog, package)
         self.assertIsNotNone(loaded)
-        prefix = "META-INF/nativecmpkit/native-dependencies/nativecmpkit-file-picker/r-efi-5.3.0/"
+        prefix = "META-INF/nativra/native-dependencies/nativra-file-picker/r-efi-5.3.0/"
         entries = loaded.license_entries(prefix)
         self.assertEqual(1, len(entries))
         self.assertEqual(prefix + "LICENSE-r-efi-AUTHORS.txt", entries[0]["path"])

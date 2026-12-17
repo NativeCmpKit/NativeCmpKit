@@ -30,7 +30,7 @@ class OwnedHeapFixtures(unittest.TestCase):
         source.write_text("// Synthetic profiler source, never compiled\n")
         self.process = Mock()
         self.process.poll.return_value = None
-        self.name = "nativecmpkit-api35-0123456789ab"
+        self.name = "nativra-api35-0123456789ab"
         self.owner = Mock(return_value=self.name)
         self.heap = h.OwnedHeap(self.root, self.output, self.home, "emulator-5588", self.process, self.name, self.owner)
         self.payload = b"Synthetic private HPROF bytes; not a real heap"

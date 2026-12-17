@@ -42,7 +42,7 @@ class DesktopPolicyHistoryReaderControls(unittest.TestCase):
                 return bad if file == owned.SCRIPT else ordinary_read(file)
             with self.subTest(bytes=len(bad)), patch.object(type(owned.SCRIPT), "read_bytes", autospec=True, side_effect=substituted), self.assertRaisesRegex(ValueError, "historical image"):
                 owned.current_owned_script_for_history()
-        for old, new in (('rootProject.name == "NativeCmpKit"', 'true'),
+        for old, new in (('rootProject.name == "Nativra"', 'true'),
                          ('forkEvery == 1L', 'forkEvery >= 1L'),
                          ('maxParallelForks == 1', 'maxParallelForks >= 1')):
             with self.subTest(criterion=old), self.assertRaises(ValueError):

@@ -15,7 +15,7 @@ spec.loader.exec_module(summary)
 
 class JUnitSummaryTests(unittest.TestCase):
     def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory(prefix="nativecmpkit-junit-fixture-")
+        self.temporary = tempfile.TemporaryDirectory(prefix="nativra-junit-fixture-")
         self.root = Path(self.temporary.name)
 
     def tearDown(self):
@@ -68,23 +68,23 @@ class JUnitSummaryTests(unittest.TestCase):
         self.assertEqual(json.dumps(summary.summarize(self.root)), json.dumps(summary.summarize(self.root)))
 
     def test_fresh_run_excludes_archives_and_caches(self):
-        self.report("nativecmpkit-ui", "desktopTest", "current", '<testsuite tests="1"/>')
-        for directory in ["docs/testing/evidence/old/nativecmpkit-ui", "site/evidence/nativecmpkit-ui",
+        self.report("nativra-ui", "desktopTest", "current", '<testsuite tests="1"/>')
+        for directory in ["docs/testing/evidence/old/nativra-ui", "site/evidence/nativra-ui",
                           ".git/fixture", ".gradle/fixture", "node_modules/dependency",
-                          "nativecmpkit-ui/node_modules/dependency"]:
+                          "nativra-ui/node_modules/dependency"]:
             self.report(directory, "desktopTest", "archived", '<testsuite tests="20"/>')
         result = summary.summarize(self.root)
         self.assertEqual(result["report_files"], 1)
         self.assertEqual(result["totals"]["tests"], 1)
-        self.assertEqual(result["reports"][0]["module"], "nativecmpkit-ui")
+        self.assertEqual(result["reports"][0]["module"], "nativra-ui")
 
     def test_explicit_artifact_root_can_inspect_archived_reports(self):
-        self.report("docs/testing/evidence/old/nativecmpkit-ui", "desktopTest", "archived", '<testsuite tests="20"/>')
+        self.report("docs/testing/evidence/old/nativra-ui", "desktopTest", "archived", '<testsuite tests="20"/>')
         artifact_root = self.root / "docs/testing/evidence/old"
         result = summary.summarize(artifact_root)
         self.assertEqual(result["report_files"], 1)
         self.assertEqual(result["totals"]["tests"], 20)
-        self.assertEqual(result["reports"][0]["module"], "nativecmpkit-ui")
+        self.assertEqual(result["reports"][0]["module"], "nativra-ui")
 
 
 if __name__ == "__main__":

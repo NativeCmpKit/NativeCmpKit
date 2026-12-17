@@ -173,11 +173,11 @@ class OwnedLaunchReadinessObservationTests(unittest.TestCase):
         self.context = self.make_context("b" * 32)
 
     def make_context(self, token):
-        bundle = "io.github.apdelrahman1911.nativecmpkit.verification.ui.r" + REVISION[:12] + ".t" + token
+        bundle = "io.github.nativra.verification.ui.r" + REVISION[:12] + ".t" + token
         output = self.root / "build/ci-verification/synthetic-ios/native-ui-application" / token
         output.mkdir(parents=True)
-        installed = self.root / "synthetic-installed" / token / "NativeCmpkitLibraryTests.app"
-        local = output / "NativeCmpkitLibraryTests.app"
+        installed = self.root / "synthetic-installed" / token / "NativraLibraryTests.app"
+        local = output / "NativraLibraryTests.app"
         body = b"Synthetic signed bytes only; not native executable\n"
         info = plistlib.dumps(application.app_information(bundle, "15.0.0"), sort_keys=True)
         for directory in (installed, local):

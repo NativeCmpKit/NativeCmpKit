@@ -32,12 +32,12 @@ MACOS_METHODS = (
     "macos_domain::controlled_unrepresentable_save_path_never_overwrites_real_peer",
     "macos_domain::controlled_mid_array_failure_releases_actual_jni_frames_with_a_real_prefix",
 )
-MACOS_DOMAIN_MARKER = "NATIVECMPKIT_MACOS_FILENAME_DOMAIN rejected_invalid_file=EILSEQ92 rejected_invalid_directory=EILSEQ92 peer_bytes_preserved=true"
+MACOS_DOMAIN_MARKER = "NATIVRA_MACOS_FILENAME_DOMAIN rejected_invalid_file=EILSEQ92 rejected_invalid_directory=EILSEQ92 peer_bytes_preserved=true"
 MACOS_CONTROLLED_MARKERS = tuple(
-    f"NATIVECMPKIT_MACOS_JNI_CONTROLLED method={method.split('::', 1)[1]} real_invalid_entry=false"
+    f"NATIVRA_MACOS_JNI_CONTROLLED method={method.split('::', 1)[1]} real_invalid_entry=false"
     for method in MACOS_METHODS[1:]
 )
-JVM_MARKER = "NATIVECMPKIT_ACTUAL_PATH_JVM major=17 checked_jni=true real_filesystem=true"
+JVM_MARKER = "NATIVRA_ACTUAL_PATH_JVM major=17 checked_jni=true real_filesystem=true"
 METHOD_LINE = re.compile(r"^test jni_path_tests::([a-z0-9_:]+) \.\.\. (.*)$")
 
 
@@ -94,7 +94,7 @@ def review_log(log: str, host: str, focus: str = "all") -> dict:
                 raise ValueError("Cargo message must be a JSON object")
             if entry.get("reason") == "build-finished":
                 finished.append(entry.get("success"))
-            if (entry.get("reason") == "compiler-artifact" and entry.get("target", {}).get("name") == "nativecmpkit_filepicker_native"
+            if (entry.get("reason") == "compiler-artifact" and entry.get("target", {}).get("name") == "nativra_filepicker_native"
                     and entry.get("profile", {}).get("test") is True and entry.get("executable")):
                 artifacts.append(entry)
         match = METHOD_LINE.match(line)
@@ -117,8 +117,8 @@ def review_log(log: str, host: str, focus: str = "all") -> dict:
         raise ValueError("Actual nonzero Rust method outcomes/compiler executable do not match the finite JNI scope")
     if log.count(JVM_MARKER) != 1 or re.search(r"WARNING in native method|JNI DETECTED ERROR|FATAL ERROR in native method|JNI local refs:", log):
         raise ValueError("Actual JDK17/checked-JNI marker missing/duplicate or native checker reports errors")
-    observed_domain = re.findall(r"NATIVECMPKIT_MACOS_FILENAME_DOMAIN[^\n]*", log)
-    observed_controlled = re.findall(r"NATIVECMPKIT_MACOS_JNI_CONTROLLED[^\n]*", log)
+    observed_domain = re.findall(r"NATIVRA_MACOS_FILENAME_DOMAIN[^\n]*", log)
+    observed_controlled = re.findall(r"NATIVRA_MACOS_JNI_CONTROLLED[^\n]*", log)
     if (observed_domain != ([MACOS_DOMAIN_MARKER] if host == "Darwin" else []) or
             sorted(observed_controlled) != (sorted(MACOS_CONTROLLED_MARKERS) if host == "Darwin" else [])):
         raise ValueError("Actual filesystem-domain/controlled-input markers must match exactly; no invalid-entry or skipped-test substitution")
@@ -160,7 +160,7 @@ def main() -> int:
         raise ValueError("Source revision changed while capturing actual JNI runtime")
     library.write_json(output / "runtime.json", context)
     method_filter = "jni_path_tests::macos_domain" if args.focus == "macos-domain" else "jni_path_tests"
-    command = ["cargo", "test", "--manifest-path", "nativecmpkit-file-picker/native/Cargo.toml", "--locked", "--jobs", "1",
+    command = ["cargo", "test", "--manifest-path", "nativra-file-picker/native/Cargo.toml", "--locked", "--jobs", "1",
                "--message-format=json", method_filter, "--", "--test-threads=1", "--nocapture"]
     execution = library.execute(root, command, output / "cargo.private.log", 600, 8192)
     after = library.snapshot_inputs(root)
@@ -183,7 +183,7 @@ def main() -> int:
         artifact = result.pop("compiler_artifact")
         declared_executable = Path(artifact["executable"])
         executable = declared_executable.resolve(strict=True)
-        if (not executable.is_relative_to(root / "nativecmpkit-file-picker/native/target") or
+        if (not executable.is_relative_to(root / "nativra-file-picker/native/target") or
                 any(p.is_symlink() for p in (declared_executable, *declared_executable.parents))):
             raise ValueError("Actual test executable must remain within this crate's owned target tree")
         result["native_test_executable_sha256"] = library.sha256(executable)

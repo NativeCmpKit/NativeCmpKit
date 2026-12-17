@@ -12,7 +12,7 @@ Strict Gradle verification rejected a one-byte change to a verified JAR. Fresh
 frozen Yarn and hash-locked Python installations passed, and all seven active
 workflows use the repository's read-only, SHA-pinned policy. OSV returned matches
 for 25 versioned components. Independent provenance, license gaps and advisory
-disposition remain open on [issue #40](https://github.com/NativeCmpKit/NativeCmpKit/issues/40).
+disposition remain open on [issue #40](https://github.com/Nativra/Nativra/issues/40).
 
 ## Gradle tamper fixture
 
@@ -147,7 +147,7 @@ The standalone XML SHA-256 is
 [Root metadata](../../gradle/verification-metadata.xml) ·
 [Standalone metadata](../../convention-plugins/gradle/verification-metadata.xml)
 
-Read the strict replay graphs from [run 47066445412, attempt 1](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/47066445412)
+Read the strict replay graphs from [run 47066445412, attempt 1](https://github.com/Nativra/Nativra/actions/runs/47066445412)
 at `2bcb566b15dd42fa0821310c84e29fb5e374e4f8`. The only dependency input
 difference in Gradle, the convention build, Yarn and the two native Cargo locks
 between that revision and the reviewed input is additive root verification
@@ -1797,8 +1797,8 @@ libloading | 0.8.9 | transitive | ISC
 linux-raw-sys | 0.12.1 | transitive | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 log | 0.4.34 | transitive | MIT OR Apache-2.0
 memchr | 2.8.3 | transitive | Unlicense OR MIT
-nativecmpkit-filepicker-native | 0.1.0 | local root | Apache-2.0
-nativecmpkit-share-native | 0.1.0 | local root | Apache-2.0
+nativra-filepicker-native | 0.1.0 | local root | Apache-2.0
+nativra-share-native | 0.1.0 | local root | Apache-2.0
 objc2 | 0.6.5 | direct | MIT
 objc2-app-kit | 0.3.2 | direct | Zlib OR Apache-2.0 OR MIT
 objc2-cloud-kit | 0.3.2 | transitive | Zlib OR Apache-2.0 OR MIT

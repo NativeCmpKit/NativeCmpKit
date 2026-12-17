@@ -9,7 +9,7 @@ audited build from corresponding OpenJFX 21u source. Its five-host verification
 candidate has passed the cancellation and independent consumer checks. A
 redistributable dependency, production resolution and package verification are
 still required for the Desktop Stop portion of #64.
-[Issue #64](https://github.com/NativeCmpKit/NativeCmpKit/issues/64) ·
+[Issue #64](https://github.com/Nativra/Nativra/issues/64) ·
 [Private candidate decision](../decisions/0013-private-javafx-cancellation-candidate.md)
 
 ## Upstream status
@@ -84,7 +84,7 @@ distributed 21.0.13+ SDK downloads use Oracle's OTN terms.
    runtime and application package. Review the Microsoft CRT/UCRT, WebKit,
    Media and other third-party components against their own terms. A Maven
    Java sources JAR alone lacks the native corresponding source. The
-   NativeCmpKit test tooling retains its Apache-2.0 license. Have the
+   Nativra test tooling retains its Apache-2.0 license. Have the
    distributor review and approve the actual source and notice package before
    release. [Patch NOTICE](../../tests/dependency/javafx-http2-cancellation/NOTICE.md) ·
    [Pinned upstream license](https://github.com/openjdk/jfx21u/blob/5497f2f46abff58bea405b310fb6c9670686709e/LICENSE)
@@ -101,23 +101,23 @@ and installation instructions together. Select the application's target
 classifier explicitly for cross-packaging. Use one immutable group/version
 across all six modules. For an owned distribution restrict the app repository
 to its owned group and reject a resolved classpath containing both stock and
-owned JavaFX modules. Confirm that the published NativeCmpKit POM and Gradle
+owned JavaFX modules. Confirm that the published Nativra POM and Gradle
 module metadata carry no producer-host JavaFX dependency. Use clean,
 artifact-only consumer projects with ordinary JavaFX resolution for the final
 gate. Resolve JavaFX from its release repository without the disposable
 JavaFX verification repository, init-script override or module injection.
 [Version catalog](../../gradle/libs.versions.toml) ·
 [Classifier helper](../../convention-plugins/src/main/kotlin/DesktopJavaFx.kt) ·
-[WebView build](../../nativecmpkit-webview/build.gradle.kts) ·
+[WebView build](../../nativra-webview/build.gradle.kts) ·
 [Independent consumer](../../tests/consumer/webview-desktop/build.gradle.kts)
 
 | Host | Classifier | Native ABI ceiling from stock 21.0.13 | Retained verification run, attempt, job and artifact |
 | --- | --- | --- | --- |
-| Linux x64 | `linux` | glibc 2.17 | 46234408524 / 1 / 141257149169 / [15307571342](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46234408524/artifacts/15307571342) |
-| Linux ARM64 | `linux-aarch64` | glibc 2.38 (candidate measured 2.35) | 46255812825 / 1 / 141324053900 / [15316275200](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46255812825/artifacts/15316275200) |
-| macOS Intel | `mac` | macOS deployment target 11.0 | 46296045109 / 1 / 141450157452 / [15332822126](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46296045109/artifacts/15332822126) |
-| macOS ARM64 | `mac-aarch64` | macOS deployment target 11.0 | 46279064473 / 1 / 141396867404 / [15323206044](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46279064473/artifacts/15323206044) |
-| Windows x64 | `win` | PE subsystem 10.0 | 46388718224 / 1 / 141745512654 / [15375791436](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46388718224/artifacts/15375791436) |
+| Linux x64 | `linux` | glibc 2.17 | 46234408524 / 1 / 141257149169 / [15307571342](https://github.com/Nativra/Nativra/actions/runs/46234408524/artifacts/15307571342) |
+| Linux ARM64 | `linux-aarch64` | glibc 2.38 (candidate measured 2.35) | 46255812825 / 1 / 141324053900 / [15316275200](https://github.com/Nativra/Nativra/actions/runs/46255812825/artifacts/15316275200) |
+| macOS Intel | `mac` | macOS deployment target 11.0 | 46296045109 / 1 / 141450157452 / [15332822126](https://github.com/Nativra/Nativra/actions/runs/46296045109/artifacts/15332822126) |
+| macOS ARM64 | `mac-aarch64` | macOS deployment target 11.0 | 46279064473 / 1 / 141396867404 / [15323206044](https://github.com/Nativra/Nativra/actions/runs/46279064473/artifacts/15323206044) |
+| Windows x64 | `win` | PE subsystem 10.0 | 46388718224 / 1 / 141745512654 / [15375791436](https://github.com/Nativra/Nativra/actions/runs/46388718224/artifacts/15375791436) |
 
 The retained SDK and staged consumer jobs succeeded. Each host recorded four
 HTTP/1 cancellation cases, one multiplexed HTTP/2 reset with code `CANCEL`,
@@ -165,8 +165,8 @@ attempt 1, job 141745512654 at `44537385200df73cf45eab1cec71a7ab76513019`.
 Their preflight digests are, respectively,
 `b5a94c2daa16b27ff39e23f47c1533f068d89ac41151b51664231f7e323a3c30` and
 `36824084becef2bf938479b7938b2b467bb28e8abf7be36f56dff71cd126e7ef`.
-[First artifact](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46375895941/artifacts/15361262691) ·
-[Second artifact](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46388718224/artifacts/15375791436)
+[First artifact](https://github.com/Nativra/Nativra/actions/runs/46375895941/artifacts/15361262691) ·
+[Second artifact](https://github.com/Nativra/Nativra/actions/runs/46388718224/artifacts/15375791436)
 
 ## NATIVE-018 (#75) read-only audit
 
@@ -182,8 +182,8 @@ already disposed owner and releases listeners, worker and scene on disposal.
 without initialising JavaFX. A constructor failure becomes an
 `IllegalStateException` from the launch effect. The capability probe cannot
 detect a broken native SDK or graphics startup on a graphical host.
-[Issue #75](https://github.com/NativeCmpKit/NativeCmpKit/issues/75) ·
-[Desktop source](../../nativecmpkit-webview/src/desktopMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.desktop.kt#L20)
+[Issue #75](https://github.com/Nativra/Nativra/issues/75) ·
+[Desktop source](../../nativra-webview/src/desktopMain/kotlin/io.github.nativra/ui/web/WebView.desktop.kt#L20)
 
 The remaining acceptance gap is a fresh-process test of the first public mount
 triggered by Compose recomposition with JavaFX initially untouched. The
@@ -198,7 +198,7 @@ result and actionable mount error. Exercise a broken native or graphical
 startup to confirm whether the current exception is observable by the host or
 a dedicated error path is needed. These checks close the gap between the
 source change and the issue's runtime acceptance criteria.
-[Public identity tests](../../nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/DesktopWebViewIdentityAcceptanceTest.kt#L19)
+[Public identity tests](../../nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopWebViewIdentityAcceptanceTest.kt#L19)
 
 ## Local checks
 

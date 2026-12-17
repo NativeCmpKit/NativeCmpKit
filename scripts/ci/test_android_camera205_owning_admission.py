@@ -16,7 +16,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-TREE = Path(os.environ.get("NATIVECMPKIT_CAMERA205_SOURCE_TREE", Path(__file__).resolve().parents[2])).resolve()
+TREE = Path(os.environ.get("NATIVRA_CAMERA205_SOURCE_TREE", Path(__file__).resolve().parents[2])).resolve()
 HELPER = "scripts/ci/android_camera_developer_prerequisite.py"
 SCALAR = "scripts/ci/test_android_camera_scalar_control_refusal.py"
 FAILFAST = "scripts/ci/test_android_camera_pre_reporter_fail_fast.py"
@@ -203,7 +203,7 @@ class Camera205OwningAdmissionNewOnlyTests(unittest.TestCase):
         for owner in (SCALAR, FAILFAST):
             inputs = {HELPER: EXPECTED_SHA256[HELPER]} if owner == SCALAR else literal(self.sources[FAILFAST], "EXPECTED_INPUT_SHA256")
             # At most seven owning inputs plus one synthetic symlink target; no ModelFixture or source-tree write.
-            with tempfile.TemporaryDirectory(prefix="nativecmpkit-camera205-source-boundary-") as name:
+            with tempfile.TemporaryDirectory(prefix="nativra-camera205-source-boundary-") as name:
                 scratch = Path(name)
                 self.assertFalse(scratch.is_relative_to(TREE) or TREE.is_relative_to(scratch))
                 for relative in inputs:

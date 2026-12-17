@@ -1,40 +1,40 @@
-<!-- Modified for NativeCmpKit migration (2026-10-24). -->
+<!-- Modified for Nativra migration (2026-10-24). -->
 # Installation and source development
 
 ## Publication status
 
-NativeCmpKit **`0.1.0-alpha.2`** (early preview) is published on **Maven Central** under group
-`io.github.nativecmpkit` across all 23 multiplatform modules (`android`, `desktop`, `js`, `wasmJs`,
+Nativra **`0.1.0-alpha.1`** (early preview) publishes to **Maven Central** under group
+`io.github.nativra` across all 23 multiplatform modules (`android`, `desktop`, `js`, `wasmJs`,
 `iosArm64`, `iosSimulatorArm64`). Branch snapshots (`0.1.0-SNAPSHOT` on `development/preview-hardening`)
 remain unpublished. (For the older superseded Kira preview, see the
-[installation instructions for v0.1.0-preview.1](https://github.com/NativeCmpKit/NativeCmpKit/blob/v0.1.0-preview.1/docs/installation.md).)
+[installation instructions for v0.1.0-preview.1](https://github.com/Nativra/Nativra/blob/v0.1.0-preview.1/docs/installation.md).)
 
 ```kotlin
-// Live Maven Central early-preview coordinates (0.1.0-alpha.2):
-implementation("io.github.nativecmpkit:nativecmpkit-ui:0.1.0-alpha.2")
-implementation("io.github.nativecmpkit:nativecmpkit-file-picker:0.1.0-alpha.2")
-implementation("io.github.nativecmpkit:nativecmpkit-permissions-camera:0.1.0-alpha.2")
-implementation("io.github.nativecmpkit:nativecmpkit-navigation:0.1.0-alpha.2")
-implementation("io.github.nativecmpkit:nativecmpkit-geo:0.1.0-alpha.2")
+// Maven Central early-preview coordinates (0.1.0-alpha.1):
+implementation("io.github.nativra:nativra-ui:0.1.0-alpha.1")
+implementation("io.github.nativra:nativra-file-picker:0.1.0-alpha.1")
+implementation("io.github.nativra:nativra-permissions-camera:0.1.0-alpha.1")
+implementation("io.github.nativra:nativra-navigation:0.1.0-alpha.1")
+implementation("io.github.nativra:nativra-geo:0.1.0-alpha.1")
 ```
 
 A future publication requires owner authorization, namespace verification,
 license packaging, signing, native artifact completeness and release-gate tests.
 See [the roadmap](roadmap/README.md). Historical Calf Maven coordinates and tags
-do **not** designate NativeCmpKit builds; their history is [archived](migration/legacy/installation.upstream.md).
+do **not** designate Nativra builds; their history is [archived](migration/legacy/installation.upstream.md).
 
 ## Work with the checked-in source
 
 Clone this independent repository and use its sample projects / Gradle project
-dependencies (`projects.nativecmpkitUi`, `projects.nativecmpkitFilePicker`, etc.). This avoids any
+dependencies (`projects.nativraUi`, `projects.nativraFilePicker`, etc.). This avoids any
 runtime or source-fetch dependency on the original repository.
 
 ```sh
-git clone https://github.com/NativeCmpKit/NativeCmpKit.git
-cd NativeCmpKit
+git clone https://github.com/Nativra/Nativra.git
+cd Nativra
 # All tracked paths on main/development are kept <=180 chars for Windows out-of-the-box clones.
 # Pass `-c core.longpaths=true` on Windows only if checking out older historical tags.
-./gradlew :nativecmpkit-io:desktopTest :nativecmpkit-file-picker:desktopTest
+./gradlew :nativra-io:desktopTest :nativra-file-picker:desktopTest
 # These require an appropriate local graphical / Android / browser environment:
 ./gradlew :sample:desktop:run
 ./gradlew :sample:android:assembleDebug
@@ -53,7 +53,7 @@ attempts, overrides, results and blocked checks are in [testing](testing/README.
 ## Desktop WebView and JavaFX
 
 The source builds and desktop sample use OpenJFX `21.0.13` from Maven Central by
-default. A published NativeCmpKit WebView uses JavaFX as `compileOnly`. Desktop
+default. A published Nativra WebView uses JavaFX as `compileOnly`. Desktop
 apps provide all six JavaFX modules (`base`, `graphics`, `controls`, `media`,
 `web`, `swing`) at one group and version for their target. Choose `linux`,
 `linux-aarch64`, `mac`, `mac-aarch64` or `win`. In the checked upstream 21u
@@ -66,8 +66,8 @@ source-built JARs and their notices using the
 Select the resulting host-specific local Maven repository in the source build.
 
 ```bash
-./gradlew :nativecmpkit-webview:desktopTest -PnativecmpkitJavaFxFallbackRepository=/path/to/private-javafx
-./gradlew :sample:desktop:run -PnativecmpkitJavaFxFallbackRepository=/path/to/private-javafx
+./gradlew :nativra-webview:desktopTest -PnativraJavaFxFallbackRepository=/path/to/private-javafx
+./gradlew :sample:desktop:run -PnativraJavaFxFallbackRepository=/path/to/private-javafx
 ```
 
 The Gradle helper checks the SHA-256 pins and required notice files before
@@ -90,12 +90,12 @@ has limits. See the
 
 ## Project names and imports
 
-Use `io.github.apdelrahman1911.nativecmpkit.*` imports and `:nativecmpkit-*`
+Use `io.github.nativra.*` imports and `:nativra-*`
 Gradle paths. The [identity manifest](migration/current-identity.json) lists the
 projects with Maven publication configuration.
 
-iOS consumers of native UI must export `projects.nativecmpkitUi` from their
+iOS consumers of native UI must export `projects.nativraUi` from their
 shared framework, as the sample does. The sample generates and imports the
-`NativeCmpKit` framework.
+`Nativra` framework.
 
 The historical Calf API remains documented in the migration archive.

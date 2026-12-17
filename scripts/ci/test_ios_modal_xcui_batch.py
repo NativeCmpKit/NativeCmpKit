@@ -37,28 +37,28 @@ class IosModalXcuiBatchControls(unittest.TestCase):
         self.assertNotRegex(source, r"@(Ignore|Disabled|IgnoredTest)\b")
         compiler = (ROOT / COMPILER).read_text()
         self.assertEqual([library.IOS_MODAL_XCUI_SOURCE, input_driver.NATIVE,
-            "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiApplicationHost.kt",
-            "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeObjectIdentity.kt"],
-            re.findall(r'"(nativecmpkit-ui/src/iosTest/[^"\n]+\.kt)"', compiler))
-        plan = library.plan(ROOT, "ios", only_modules=("nativecmpkit-ui",), focus=library.IOS_MODAL_XCUI_FOCUS)
+            "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiApplicationHost.kt",
+            "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeObjectIdentity.kt"],
+            re.findall(r'"(nativra-ui/src/iosTest/[^"\n]+\.kt)"', compiler))
+        plan = library.plan(ROOT, "ios", only_modules=("nativra-ui",), focus=library.IOS_MODAL_XCUI_FOCUS)
         command = library.gradle_command("ios", plan, SIMULATOR)
-        self.assertEqual(native_request(compiler, "applicationRequest"), command[command.index(":nativecmpkit-ui:iosSimulatorArm64ApplicationTest"):])
+        self.assertEqual(native_request(compiler, "applicationRequest"), command[command.index(":nativra-ui:iosSimulatorArm64ApplicationTest"):])
         self.assertEqual(1, command.count(COMPILER))
         self.assertEqual(7, len(plan["expected"][0]["required_testcases"]))
         self.assertTrue(input_driver.validate_sources(ROOT))
         for profile, kind in (("ios-modal-xcui-batch", "iphone"), ("ios-modal-xcui-batch-ipad", "ipad")):
             self.assertEqual({"include": [{"slot": "ios-" + kind, "suite": "ios", "runner": "macos-26", "arch": "arm64",
-                "python": "python3", "simulator-kind": kind, "test-modules": "nativecmpkit-ui", "test-focus": library.IOS_MODAL_XCUI_FOCUS}]},
+                "python": "python3", "simulator-kind": kind, "test-modules": "nativra-ui", "test-focus": library.IOS_MODAL_XCUI_FOCUS}]},
                 workflow.matrix(profile))
-            for module in ("nativecmpkit-share", "nativecmpkit-io"):
+            for module in ("nativra-share", "nativra-io"):
                 with patch.dict(workflow.MODULE_SUBSETS, {profile: module}), self.assertRaises(ValueError): workflow.matrix(profile)
             with patch.dict(workflow.PROFILES, {profile: ("ios-iphone", "ios-ipad")}), self.assertRaises(ValueError): workflow.matrix(profile)
 
     def test_failed_only_memory_request_keeps_original_three_bodies_and_excludes_every_accepted_method(self):
         self.assertEqual(LIFECYCLE_SHA256, hashlib.sha256((ROOT / library.IOS_MODAL_LIFECYCLE_SOURCE).read_bytes()).hexdigest())
-        host = ROOT / "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiApplicationHost.kt"
+        host = ROOT / "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiApplicationHost.kt"
         self.assertEqual(HOST_SHA256, hashlib.sha256(host.read_bytes()).hexdigest())
-        plan = library.plan(ROOT, "ios", only_modules=("nativecmpkit-ui",), focus=library.IOS_MODAL_LIFECYCLE_MEMORY_FOCUS)
+        plan = library.plan(ROOT, "ios", only_modules=("nativra-ui",), focus=library.IOS_MODAL_LIFECYCLE_MEMORY_FOCUS)
         required = plan["expected"][0]["required_testcases"]
         self.assertEqual({method + "[iosSimulatorArm64]" for method in library.IOS_MODAL_LIFECYCLE_MEMORY_METHODS}, {c["name"] for c in required})
         self.assertNotIn(library.IOS_MODAL_LIFECYCLE_METHODS[1] + "[iosSimulatorArm64]", {c["name"] for c in required})
@@ -66,11 +66,11 @@ class IosModalXcuiBatchControls(unittest.TestCase):
         script = "scripts/ci/ios_modal_focused_compile.init.gradle.kts"
         source = (ROOT / script).read_text(); expected = native_request(source, "memoryRecoveryRequest")
         command = library.gradle_command("ios", plan, SIMULATOR)
-        self.assertEqual(expected, command[command.index(":nativecmpkit-ui:iosSimulatorArm64ApplicationTest"):])
+        self.assertEqual(expected, command[command.index(":nativra-ui:iosSimulatorArm64ApplicationTest"):])
         self.assertEqual(5, len(expected)); self.assertIn("        memoryRecoveryRequest,\n", source)
         self.assertIn("check(gradle.startParameter.taskNames in permittedTasks)", source)
         self.assertEqual({"include": [{"slot": "ios-iphone", "suite": "ios", "runner": "macos-26", "arch": "arm64",
-            "python": "python3", "simulator-kind": "iphone", "test-modules": "nativecmpkit-ui", "test-focus": library.IOS_MODAL_LIFECYCLE_MEMORY_FOCUS}]},
+            "python": "python3", "simulator-kind": "iphone", "test-modules": "nativra-ui", "test-focus": library.IOS_MODAL_LIFECYCLE_MEMORY_FOCUS}]},
             workflow.matrix("ios-modal-lifecycle-memory-recovery"))
 
     def test_source_planning_refuses_disabled_declarations_and_a_missing_or_test_bearing_input_helper(self):
@@ -81,13 +81,13 @@ class IosModalXcuiBatchControls(unittest.TestCase):
             original = library.safe_path
             def selected(root, relative): return altered if relative == library.IOS_MODAL_XCUI_SOURCE else original(root, relative)
             with patch.object(library, "safe_path", selected), self.assertRaisesRegex(ValueError, "enabled native declarations"):
-                library.plan(ROOT, "ios", only_modules=("nativecmpkit-ui",), focus=library.IOS_MODAL_XCUI_FOCUS)
+                library.plan(ROOT, "ios", only_modules=("nativra-ui",), focus=library.IOS_MODAL_XCUI_FOCUS)
         read = input_driver.read_ordinary
         def annotated(path, limit=input_driver.MAX_BYTES):
             raw = read(path, limit)
             return raw + b"\n@Ignore\n" if path == ROOT / input_driver.NATIVE else raw
         with patch.object(input_driver, "read_ordinary", side_effect=annotated), self.assertRaisesRegex(ValueError, "zero-test"):
-            library.plan(ROOT, "ios", only_modules=("nativecmpkit-ui",), focus=library.IOS_MODAL_XCUI_FOCUS)
+            library.plan(ROOT, "ios", only_modules=("nativra-ui",), focus=library.IOS_MODAL_XCUI_FOCUS)
         with tempfile.TemporaryDirectory() as temporary, self.assertRaises(OSError): input_driver.validate_sources(Path(temporary))
 
     def test_public_input_has_no_launch_private_activation_callback_fallback_or_sample_substitution(self):
@@ -108,7 +108,7 @@ class IosModalXcuiBatchControls(unittest.TestCase):
         self.assertNotIn("sample/", native)
         app = (ROOT / "scripts/ci/ios_ui_application.py").read_text()
         app_flow = " ".join(app.split())
-        self.assertIn('if host["module"] == "nativecmpkit-ui" and '
+        self.assertIn('if host["module"] == "nativra-ui" and '
                       '(focus in (lt.IOS_MODAL_XCUI_FOCUS, lt.IOS_DEFAULT_ACTION_SHEET_FOCUS) or '
                       'focus == lt.IOS_POPOVER_ROTATION_FOCUS):', app_flow)
         self.assertIn('if (focus == lt.IOS_MODAL_XCUI_FOCUS or '
@@ -119,7 +119,7 @@ class IosModalXcuiBatchControls(unittest.TestCase):
         self.assertIn("native_ui_input.validate_receipt(document.get(\"native_xctest_input\")", collector)
 
     def test_terminal_sheet_release_invalidates_content_and_breaks_native_delegate_edges_without_changing_intent_or_animation_waiters(self):
-        relative = "nativecmpkit-ui/src/iosMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/sheet/BottomSheetManager.kt"
+        relative = "nativra-ui/src/iosMain/kotlin/io/github/nativra/ui/sheet/BottomSheetManager.kt"
         source = (ROOT / relative).read_text()
         for start, end, original in (
             ("    private suspend fun awaitVisibility", "    private fun publishState",

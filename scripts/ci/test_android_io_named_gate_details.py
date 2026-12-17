@@ -37,7 +37,7 @@ def historical_literals():
 
 class NamedSystemIoGateDetailImportantControls(unittest.TestCase):
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix="nativecmpkit-gate-detail-important-")
+        temporary = tempfile.TemporaryDirectory(prefix="nativra-gate-detail-important-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         for relative in source.SOURCE_FILES:

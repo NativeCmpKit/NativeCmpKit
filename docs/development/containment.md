@@ -2,7 +2,7 @@
 
 ## Current verification policy — 2026-11-28
 
-`NativeCmpKit/NativeCmpKit` uses a selected Actions allowlist and requires full
+`Nativra/Nativra` uses a selected Actions allowlist and requires full
 commit SHA pins. Verification jobs use minimum read-only permissions and
 disable persisted checkout credentials. Run Gradle and native builds on GitHub
 Actions and coordinate at most two combined hosted-heavy reservations, including
@@ -76,7 +76,7 @@ instructions required **contained single-agent execution**, superseded by the
 
 On **2026-10-27** the owner first reaffirmed single-agent containment, then
 explicitly permitted **up to two agents if useful**, asked to close completed
-issues, and requested the library spelling **NativeCmpKit**. The subsequently
+issues, and requested the library spelling **Nativra**. The subsequently
 supplied instructions for this continuation require no spawning/resuming/delegation;
 the optional two-agent amendment is retained as history, not current authority.
 The lead owns integration, evidence acceptance and Git/GitHub operations.

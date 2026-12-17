@@ -4,20 +4,20 @@ set -euo pipefail
 candidate_repo=$1
 version=$2
 output=$3
-android_api=${NATIVECMPKIT_ANDROID_API_LEVEL:-23}
+android_api=${NATIVRA_ANDROID_API_LEVEL:-23}
 case "$android_api" in
     23|35) ;;
     *) echo "Expected Android API level 23 or 35" >&2; exit 2 ;;
 esac
-consumer="$RUNNER_TEMP/nativecmpkit-webview-android"
+consumer="$RUNNER_TEMP/nativra-webview-android"
 test ! -e "$consumer"
 cp -R tests/consumer/webview-android "$consumer"
 mkdir -p "$output"
-export ANDROID_AVD_HOME="$RUNNER_TEMP/nativecmpkit-webview-avd"
-export ANDROID_USER_HOME="$RUNNER_TEMP/nativecmpkit-webview-android-user"
+export ANDROID_AVD_HOME="$RUNNER_TEMP/nativra-webview-avd"
+export ANDROID_USER_HOME="$RUNNER_TEMP/nativra-webview-android-user"
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 mkdir "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
-avd="nativecmpkit-webview-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+avd="nativra-webview-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
 device=emulator-5574
 sdk_tools="$ANDROID_HOME/cmdline-tools/latest/bin"
 test -x "$sdk_tools/avdmanager"
@@ -57,7 +57,7 @@ timeout 10 adb shell dumpsys webviewupdate > "$output/webview-provider.txt" || t
 
 status=0
 ./gradlew -p "$consumer" verifyPublishedWebViewBinding connectedDebugAndroidTest \
-  -PnativecmpkitRepository="$candidate_repo" -PnativecmpkitVersion="$version" \
+  -PnativraRepository="$candidate_repo" -PnativraVersion="$version" \
   --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache || status=$?
 printf '%s\n' "$status" > "$output/gradle-exit.txt"
 shopt -s globstar nullglob
@@ -76,7 +76,7 @@ from xml.etree.ElementTree import parse
 reports, output, serial, version = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4]
 files = sorted(reports.rglob('TEST-*.xml'))
 cases = [case for path in files for case in parse(path).getroot().iter('testcase')]
-expected = 'io.github.apdelrahman1911.nativecmpkit.consumer.androidwebview.PublishedAndroidWebViewTest'
+expected = 'io.github.nativra.consumer.androidwebview.PublishedAndroidWebViewTest'
 if len(files) != 1 or len(cases) != 1 or cases[0].get('classname') != expected or cases[0].get('name') != 'loadsOwnedHtmlAndDisposesPublishedWebView':
     raise SystemExit('Missing exact packaged Android WebView testcase')
 if any(child.tag in ('skipped', 'failure', 'error') for child in cases[0]):

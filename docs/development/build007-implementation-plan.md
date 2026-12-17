@@ -261,13 +261,13 @@ project artifact dependency cannot silently turn acquisition into a native build
 
 ### Owner-task execution and missing gates
 
-- Proposed `nativeCmpkitDependencyInventory` writes the complete inventory
+- Proposed `nativraDependencyInventory` writes the complete inventory
   without intentionally resolving library artifacts. Initialization/plugin
   resolution can still occur. An inventory-only exit0 is not graph completeness.
-- Proposed `nativeCmpkitDependencyGraphPart` executes in each owner project,
+- Proposed `nativraDependencyGraphPart` executes in each owner project,
   accesses only that project's configurations, collects result components/edges
   and external artifacts, and writes a receipt even for resolution failures.
-- Proposed `nativeCmpkitDependencyGraph` aggregates only current-run part files.
+- Proposed `nativraDependencyGraph` aggregates only current-run part files.
   For the root composite it explicitly depends on/collects convention build
   parts. Prove init-script task registration and included-build invocation;
   standalone evidence alone is not proof the composite used the same graph.
@@ -364,37 +364,37 @@ Commands must run sequentially with8GiB reserve, bounded time and two workers.
 python3 "$CANDIDATE/scripts/audit/run_bounded_build.py" \
   --cwd "$CANDIDATE" --log "$RUN/convention-inventory.log" \
   --timeout 600 --reserve-mib 8192 -- \
-  ./gradlew -p convention-plugins nativeCmpkitDependencyInventory \
+  ./gradlew -p convention-plugins nativraDependencyInventory \
   --init-script "$CANDIDATE/scripts/dependencies/resolve-graphs.init.gradle" \
-  -PnativecmpkitDependencyRun=linux001-convention-inventory \
+  -PnativraDependencyRun=linux001-convention-inventory \
   --no-daemon --no-configuration-cache --max-workers=2 --console=plain
 
 python3 "$CANDIDATE/scripts/audit/run_bounded_build.py" \
   --cwd "$CANDIDATE" --log "$RUN/root-inventory.log" \
   --timeout 600 --reserve-mib 8192 -- \
-  ./gradlew nativeCmpkitDependencyInventory \
+  ./gradlew nativraDependencyInventory \
   --init-script "$CANDIDATE/scripts/dependencies/resolve-graphs.init.gradle" \
-  -PnativecmpkitDependencyRun=linux001-root-inventory \
+  -PnativraDependencyRun=linux001-root-inventory \
   --no-daemon --no-configuration-cache --max-workers=2 --console=plain
 
 # Explicitly mutating acquisition, only in the candidate snapshot.
 python3 "$CANDIDATE/scripts/audit/run_bounded_build.py" \
   --cwd "$CANDIDATE" --log "$RUN/convention-acquire.log" \
   --timeout 900 --reserve-mib 8192 -- \
-  ./gradlew -p convention-plugins nativeCmpkitDependencyGraph \
+  ./gradlew -p convention-plugins nativraDependencyGraph \
   --init-script "$CANDIDATE/scripts/dependencies/resolve-graphs.init.gradle" \
-  -PnativecmpkitDependencyRun=linux001-convention-acquire \
-  -PnativecmpkitDependencyMode=bootstrap \
+  -PnativraDependencyRun=linux001-convention-acquire \
+  -PnativraDependencyMode=bootstrap \
   --write-locks --write-verification-metadata sha256 \
   --no-daemon --no-configuration-cache --max-workers=2 --console=plain
 
 python3 "$CANDIDATE/scripts/audit/run_bounded_build.py" \
   --cwd "$CANDIDATE" --log "$RUN/root-acquire.log" \
   --timeout 900 --reserve-mib 8192 -- \
-  ./gradlew nativeCmpkitDependencyGraph \
+  ./gradlew nativraDependencyGraph \
   --init-script "$CANDIDATE/scripts/dependencies/resolve-graphs.init.gradle" \
-  -PnativecmpkitDependencyRun=linux001-root-acquire \
-  -PnativecmpkitDependencyMode=bootstrap \
+  -PnativraDependencyRun=linux001-root-acquire \
+  -PnativraDependencyMode=bootstrap \
   --write-locks --write-verification-metadata sha256 \
   --no-daemon --no-configuration-cache --max-workers=2 --console=plain
 ```
@@ -422,7 +422,7 @@ no blind retry or fallback to a live-checkout acquisition. The owner's 2026-10-2
 [CI decision](containment.md) authorizes routine verification/dependency work
 without further approval; this does not waive these technical prerequisites.
 
-Proposed fresh candidate: `/root/nativecmpkit-build007-source-001`, outside every
+Proposed fresh candidate: `/root/nativra-build007-source-001`, outside every
 Git worktree. No snapshot has been created by this proposal. Use the **current
 dirty source**, not `git archive HEAD`; the observed origin revision/dirty flag
 is not a claim that the resulting source snapshot is a commit.
@@ -449,22 +449,22 @@ The implemented copy selection is explicit:
 ```sh
 # Stage 0: copy only, after the lead grants the short source-freeze window.
 python3 scripts/dependencies/integrity.py snapshot \
-  --source /root/projects/nativeCmpKit \
-  --destination /root/nativecmpkit-build007-source-001
+  --source /root/projects/nativra \
+  --destination /root/nativra-build007-source-001
 
 # Stage 1: one separately scheduled standalone-convention acquisition.
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
 ANDROID_HOME=/opt/android-sdk ANDROID_SDK_ROOT=/opt/android-sdk \
-python3 /root/nativecmpkit-build007-source-001/scripts/dependencies/integrity.py run \
-  --workspace /root/nativecmpkit-build007-source-001 \
+python3 /root/nativra-build007-source-001/scripts/dependencies/integrity.py run \
+  --workspace /root/nativra-build007-source-001 \
   --build convention-plugins --mode bootstrap \
   --run-id convention-bootstrap-001 --timeout 900 --reserve-mib 8192
 
 # Stage 2: a different, explicitly scheduled root/composite acquisition window.
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
 ANDROID_HOME=/opt/android-sdk ANDROID_SDK_ROOT=/opt/android-sdk \
-python3 /root/nativecmpkit-build007-source-001/scripts/dependencies/integrity.py run \
-  --workspace /root/nativecmpkit-build007-source-001 \
+python3 /root/nativra-build007-source-001/scripts/dependencies/integrity.py run \
+  --workspace /root/nativra-build007-source-001 \
   --build . --mode bootstrap \
   --run-id root-bootstrap-001 --timeout 900 --reserve-mib 8192
 ```
@@ -553,17 +553,17 @@ again with normal locking and explicit strict verification:
 
 ```sh
 # Same bounded wrapper/SDK/JDK context as above, unique new log and invocation ID.
-./gradlew -p convention-plugins nativeCmpkitDependencyGraph \
+./gradlew -p convention-plugins nativraDependencyGraph \
   --init-script "$CANDIDATE/scripts/dependencies/resolve-graphs.init.gradle" \
-  -PnativecmpkitDependencyMode=verify \
-  -PnativecmpkitDependencyRun=linux001-convention-strict \
+  -PnativraDependencyMode=verify \
+  -PnativraDependencyRun=linux001-convention-strict \
   --dependency-verification strict --offline \
   --no-daemon --no-configuration-cache --max-workers=2 --console=plain
 
-./gradlew nativeCmpkitDependencyGraph \
+./gradlew nativraDependencyGraph \
   --init-script "$CANDIDATE/scripts/dependencies/resolve-graphs.init.gradle" \
-  -PnativecmpkitDependencyMode=verify \
-  -PnativecmpkitDependencyRun=linux001-root-strict \
+  -PnativraDependencyMode=verify \
+  -PnativraDependencyRun=linux001-root-strict \
   --dependency-verification strict --offline \
   --no-daemon --no-configuration-cache --max-workers=2 --console=plain
 ```

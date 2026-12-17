@@ -1,38 +1,38 @@
-# NativeCmpKit publication qualification, 2026-12-02
+# Nativra publication qualification, 2026-12-02
 
 TASK-04 / NC-P0-04 covers issues #2, #3, #38, and #40. The task branch starts from `814f2d7961ef2f520f72f445776144270c0d680e` on `development/preview-hardening`. Local evidence covers the task changes in this report's commit. Hosted execution, issue closure, release authorization, signing, and publication remain pending.
 
 ## Publication inventory
 
-The checked-out identity manifest, Gradle settings, and convention applications agree on 23 roots under `io.github.apdelrahman1911.nativecmpkit`. A read-only comparison against `origin/main` at `a2c48c0b9ebf3524192e680ecd4becc1f2880bb8`, with the historical `kira-` prefix translated and the nested permissions paths flattened, found 23 matches, zero missing roots, and zero extras. The tag preflight now refuses inventory drift even if the manifest and Gradle configuration omit the same root. Media, Notifications, and Maps prototype modules remain outside the configured publication inventory. The published Permissions Notifications submodule is included.
+The checked-out identity manifest, Gradle settings, and convention applications agree on 23 roots under `io.github.nativra`. A read-only comparison against `origin/main` at `a2c48c0b9ebf3524192e680ecd4becc1f2880bb8`, with the historical `kira-` prefix translated and the nested permissions paths flattened, found 23 matches, zero missing roots, and zero extras. The tag preflight now refuses inventory drift even if the manifest and Gradle configuration omit the same root. Media, Notifications, and Maps prototype modules remain outside the configured publication inventory. The published Permissions Notifications submodule is included.
 
 Each entry in the table has a source-level match. Artifact evidence is pending for every entry. The verification staging tasks select metadata and desktop for `desktop`, and metadata, Android, desktop, JS, WasmJS, iOS arm64, and iOS Simulator arm64 for `all`. This gives 46 coordinates in desktop staging and 161 in all-target staging. The same publication convention supplies the POM, checks generated GMM identities and redirect paths, attaches reproducible companion notices, and embeds module-scoped notices in JVM artifacts and AARs. The two JNI roots additionally require exact native resource and crate notice checks.
 
 | Artifact ID | Gradle project | Source match |
 | --- | --- | --- |
-| `nativecmpkit-camera-picker` | `:nativecmpkit-camera-picker` | Yes |
-| `nativecmpkit-core` | `:nativecmpkit-core` | Yes |
-| `nativecmpkit-cupertino-icons` | `:nativecmpkit-cupertino-icons` | Yes |
-| `nativecmpkit-file-picker` | `:nativecmpkit-file-picker` | Yes, JNI |
-| `nativecmpkit-file-picker-coil` | `:nativecmpkit-file-picker-coil` | Yes |
-| `nativecmpkit-geo` | `:nativecmpkit-geo` | Yes |
-| `nativecmpkit-io` | `:nativecmpkit-io` | Yes |
-| `nativecmpkit-navigation` | `:nativecmpkit-navigation` | Yes |
-| `nativecmpkit-permissions` | `:nativecmpkit-permissions` | Yes |
-| `nativecmpkit-permissions-background-location` | `:nativecmpkit-permissions:nativecmpkit-permissions-background-location` | Yes |
-| `nativecmpkit-permissions-bluetooth` | `:nativecmpkit-permissions:nativecmpkit-permissions-bluetooth` | Yes |
-| `nativecmpkit-permissions-calendar` | `:nativecmpkit-permissions:nativecmpkit-permissions-calendar` | Yes |
-| `nativecmpkit-permissions-camera` | `:nativecmpkit-permissions:nativecmpkit-permissions-camera` | Yes |
-| `nativecmpkit-permissions-contacts` | `:nativecmpkit-permissions:nativecmpkit-permissions-contacts` | Yes |
-| `nativecmpkit-permissions-core` | `:nativecmpkit-permissions:nativecmpkit-permissions-core` | Yes |
-| `nativecmpkit-permissions-gallery` | `:nativecmpkit-permissions:nativecmpkit-permissions-gallery` | Yes |
-| `nativecmpkit-permissions-location` | `:nativecmpkit-permissions:nativecmpkit-permissions-location` | Yes |
-| `nativecmpkit-permissions-microphone` | `:nativecmpkit-permissions:nativecmpkit-permissions-microphone` | Yes |
-| `nativecmpkit-permissions-notifications` | `:nativecmpkit-permissions:nativecmpkit-permissions-notifications` | Yes |
-| `nativecmpkit-permissions-wifi` | `:nativecmpkit-permissions:nativecmpkit-permissions-wifi` | Yes |
-| `nativecmpkit-share` | `:nativecmpkit-share` | Yes, JNI |
-| `nativecmpkit-ui` | `:nativecmpkit-ui` | Yes |
-| `nativecmpkit-webview` | `:nativecmpkit-webview` | Yes |
+| `nativra-camera-picker` | `:nativra-camera-picker` | Yes |
+| `nativra-core` | `:nativra-core` | Yes |
+| `nativra-cupertino-icons` | `:nativra-cupertino-icons` | Yes |
+| `nativra-file-picker` | `:nativra-file-picker` | Yes, JNI |
+| `nativra-file-picker-coil` | `:nativra-file-picker-coil` | Yes |
+| `nativra-geo` | `:nativra-geo` | Yes |
+| `nativra-io` | `:nativra-io` | Yes |
+| `nativra-navigation` | `:nativra-navigation` | Yes |
+| `nativra-permissions` | `:nativra-permissions` | Yes |
+| `nativra-permissions-background-location` | `:nativra-permissions:nativra-permissions-background-location` | Yes |
+| `nativra-permissions-bluetooth` | `:nativra-permissions:nativra-permissions-bluetooth` | Yes |
+| `nativra-permissions-calendar` | `:nativra-permissions:nativra-permissions-calendar` | Yes |
+| `nativra-permissions-camera` | `:nativra-permissions:nativra-permissions-camera` | Yes |
+| `nativra-permissions-contacts` | `:nativra-permissions:nativra-permissions-contacts` | Yes |
+| `nativra-permissions-core` | `:nativra-permissions:nativra-permissions-core` | Yes |
+| `nativra-permissions-gallery` | `:nativra-permissions:nativra-permissions-gallery` | Yes |
+| `nativra-permissions-location` | `:nativra-permissions:nativra-permissions-location` | Yes |
+| `nativra-permissions-microphone` | `:nativra-permissions:nativra-permissions-microphone` | Yes |
+| `nativra-permissions-notifications` | `:nativra-permissions:nativra-permissions-notifications` | Yes |
+| `nativra-permissions-wifi` | `:nativra-permissions:nativra-permissions-wifi` | Yes |
+| `nativra-share` | `:nativra-share` | Yes, JNI |
+| `nativra-ui` | `:nativra-ui` | Yes |
+| `nativra-webview` | `:nativra-webview` | Yes |
 
 ## Main and BUILD branch reconciliation
 
@@ -40,13 +40,13 @@ Read-only references reviewed with `git show`.
 
 | Reference | Finding |
 | --- | --- |
-| `80584cc67fa085e1e7095216920863f204cc6b22` | The task branch already translates main's modular roots, convention group and Android namespaces to the NativeCmpKit identity. POMs retain both authors and point to the transferred repository. The shared convention supplies LICENSE, NOTICE and third-party materials to all roots and now includes the README in Javadoc JARs as main does. |
+| `80584cc67fa085e1e7095216920863f204cc6b22` | The task branch already translates main's modular roots, convention group and Android namespaces to the Nativra identity. POMs retain both authors and point to the transferred repository. The shared convention supplies LICENSE, NOTICE and third-party materials to all roots and now includes the README in Javadoc JARs as main does. |
 | `ede70d74fd7bbf979e720ba3f4f7e130eb7bbf0a` | Both JNI Cargo lockfiles are tracked. The JavaFX convention selects the same five host classifiers, using the task branch's catalogue pin. The published WebView metadata contract remains host-neutral and requires staged-artifact inspection. |
 | `7bce64361b4d3bf0d99cf1440fea5892ff141e7f` | Main excludes its `licenses/native-cargo` tree from companion notices and uses its own native notice collection layout. The task branch's consumer verifies every checked-in file under `licenses/` and separately verifies the module-owned native notice report and contents. Excluding that subtree here would create missing required bytes. The archive layout and inputs therefore differ from main. Main also pins native byte inputs to LF in `.gitattributes`. The task branch's identity workflow sets `core.autocrlf=false` before checkout. Cross-host exact source byte parity still needs a full assembly receipt. |
 | `6fac2815a6e3e7cdb1d1d5dd5259ac59e8663eaa` | Tag and source revision POM fields are available for the paired properties `release.tag` and `release.revision`. The convention requires a matching non-snapshot version, existing tag and checked-out commit. Automatic Central release is explicitly disabled. Main's tag-triggered publisher and Maven-local staging are outside this branch's verification-only workflow contract. |
 | `task/build003-main-native-validation` at `b720dd61803ed7970ed70167f8c5cf2e79967466` | Exact per-module manifest, binary set, ABI, version, and source checks were present. This task restores repeat non-cacheable preparation, the strict `copyNativeLib` alias, and refusal of the missing Cargo compiler override aliases. The read-only comparison also found differences in the Python implementation. This branch uses whole-checkout dirtiness, observed symlink checks, a separate materialized source inventory, and mandatory existing lockfiles. The reference additionally checks tracked source paths and uses regular-file opens with no-follow where supported. Those Python differences are outside the allowed implementation paths. |
 
-Source inspection confirms the existing root `PublishToMavenLocal` hard failure and the two explicit remote publication requirements `-PnativeCmpkit.allowPublishing=true` and `-PnativecmpkitNativeMode=release`. The convention now applies the release-mode requirement to its standalone Central tasks as well. Verification staging still uses the named, canonical file repository at `build/verification-repo`, requires `-PnativecmpkitVerification=true`, and rejects arbitrary or remote repository targets in that mode. Settings retain `FAIL_ON_PROJECT_REPOS`. Gradle execution is required to qualify the changed convention.
+Source inspection confirms the existing root `PublishToMavenLocal` hard failure and the two explicit remote publication requirements `-Pnativra.allowPublishing=true` and `-PnativraNativeMode=release`. The convention now applies the release-mode requirement to its standalone Central tasks as well. Verification staging still uses the named, canonical file repository at `build/verification-repo`, requires `-PnativraVerification=true`, and rejects arbitrary or remote repository targets in that mode. Settings retain `FAIL_ON_PROJECT_REPOS`. Gradle execution is required to qualify the changed convention.
 
 ## Issues
 
@@ -78,7 +78,7 @@ The first dependency suite run detected that an earlier implementation attempt c
 Resolve the integrated candidate to a full SHA and dispatch its matching branch ref. Verify the run's `headSha` equals the frozen SHA. The dispatches below are for the lead to run after integration and capacity coordination. Use the smallest applicable profile and keep at most two queued, reserved, or running heavy jobs.
 
 ```sh
-repo=NativeCmpKit/NativeCmpKit
+repo=Nativra/Nativra
 ref=development/preview-hardening
 # Set profile to one row from the table and repeat within the capacity limit.
 gh workflow run build-native-libs.yml --repo "$repo" --ref "$ref" -f "profile=$profile"
@@ -106,8 +106,8 @@ The package profiles collect native crate notices before staging. The all-target
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 version=0.1.0-preview.1
 ./gradlew stageVerificationPublications \
-  -PnativecmpkitVerification=true -PnativecmpkitVerificationTargets=all \
-  -PnativeCmpkit.version="$version" \
+  -PnativraVerification=true -PnativraVerificationTargets=all \
+  -Pnativra.version="$version" \
   --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
 python3 -B tests/consumer/verify_artifacts.py \
   --repository build/verification-repo --version "$version" \
@@ -118,18 +118,18 @@ python3 -B tests/consumer/verify_artifacts.py \
 The current identity package profiles stage one native host at a time. For full-matrix qualification, collect the output of the following command from each of the five clean producer checkouts at the same SHA and version.
 
 ```sh
-./gradlew :nativecmpkit-file-picker:prepareNativeResources :nativecmpkit-share:prepareNativeResources \
-  -PnativeCmpkit.version="$version" \
+./gradlew :nativra-file-picker:prepareNativeResources :nativra-share:prepareNativeResources \
+  -Pnativra.version="$version" \
   --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
 ```
 
-Add the Linux ARM64 Kotlin host option there as well. Retain the producing run, attempt, job and artifact IDs and exact module-specific `build/native-libs` trees. Assemble the disjoint host entries under `$prebuilt/nativecmpkit-file-picker` and `$prebuilt/nativecmpkit-share`, preserving `native/<platform>/` paths. On a fresh macOS ARM64 verification runner with the same frozen checkout and collected native notices, run:
+Add the Linux ARM64 Kotlin host option there as well. Retain the producing run, attempt, job and artifact IDs and exact module-specific `build/native-libs` trees. Assemble the disjoint host entries under `$prebuilt/nativra-file-picker` and `$prebuilt/nativra-share`, preserving `native/<platform>/` paths. On a fresh macOS ARM64 verification runner with the same frozen checkout and collected native notices, run:
 
 ```sh
 ./gradlew stageVerificationPublications \
-  -PnativecmpkitVerification=true -PnativecmpkitVerificationTargets=all \
-  -PnativeCmpkit.version="$version" -PnativecmpkitNativeMode=release \
-  -PnativecmpkitNativePrebuiltDir="$prebuilt" \
+  -PnativraVerification=true -PnativraVerificationTargets=all \
+  -Pnativra.version="$version" -PnativraNativeMode=release \
+  -PnativraNativePrebuiltDir="$prebuilt" \
   --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
 python3 -B tests/consumer/verify_artifacts.py \
   --repository build/verification-repo --version "$version" \
@@ -142,11 +142,11 @@ Omitting the platform selector makes the last command require all five payload s
 For #2, use a fresh disposable prebuilt input on a hosted runner. The following command must fail in native validation because the explicit nonempty module input contains junk and lacks the required native binary and manifest.
 
 ```sh
-invalid=$(mktemp -d "$RUNNER_TEMP/nativecmpkit-invalid.XXXXXX")
-mkdir "$invalid/nativecmpkit-file-picker"
-printf 'invalid\n' > "$invalid/nativecmpkit-file-picker/junk"
-./gradlew :nativecmpkit-file-picker:prepareNativeResources \
-  -PnativeCmpkit.version="$version" -PnativecmpkitNativePrebuiltDir="$invalid" \
+invalid=$(mktemp -d "$RUNNER_TEMP/nativra-invalid.XXXXXX")
+mkdir "$invalid/nativra-file-picker"
+printf 'invalid\n' > "$invalid/nativra-file-picker/junk"
+./gradlew :nativra-file-picker:prepareNativeResources \
+  -Pnativra.version="$version" -PnativraNativePrebuiltDir="$invalid" \
   --max-workers=1 --no-parallel --no-configuration-cache --no-build-cache
 ```
 

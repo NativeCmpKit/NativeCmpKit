@@ -1,12 +1,12 @@
 # Native file preview for Issue #169
 
-`nativecmpkit-share` exposes an experimental file-preview launcher in
-`io.github.apdelrahman1911.nativecmpkit.share`. The existing share entry
+`nativra-share` exposes an experimental file-preview launcher in
+`io.github.nativra.share`. The existing share entry
 points and native bridges continue to use their existing contracts.
-[Issue #169](https://github.com/NativeCmpKit/NativeCmpKit/issues/169)
+[Issue #169](https://github.com/Nativra/Nativra/issues/169)
 
 ```kotlin
-@OptIn(ExperimentalNativeCmpKitApi::class)
+@OptIn(ExperimentalNativraApi::class)
 @Composable
 fun PreviewButton(file: KmpFile, onResult: (PreviewResult) -> Unit) {
     val launcher = rememberFilePreviewLauncher(onResult)
@@ -114,8 +114,8 @@ started because of VPS memory admission.
 
 ```sh
 vps-build run --profile normal --label task43-preview --memory-gib 5 --max-wait 180 -- \
-  ./gradlew :nativecmpkit-share:desktopTest :nativecmpkit-share:testAndroidHostTest \
-  :nativecmpkit-share:jsBrowserTest :nativecmpkit-share:wasmJsBrowserTest \
+  ./gradlew :nativra-share:desktopTest :nativra-share:testAndroidHostTest \
+  :nativra-share:jsBrowserTest :nativra-share:wasmJsBrowserTest \
   --max-workers=2 --no-configuration-cache --continue --console=plain
 ```
 
@@ -127,9 +127,9 @@ not list `com.android.tools.build:aapt2:9.4.0-15978811` for Linux.
 
 ```sh
 vps-build run --profile normal --label task43-preview --memory-gib 5 --max-wait 180 -- \
-  ./gradlew :nativecmpkit-share:desktopTest :nativecmpkit-share:testAndroidHostTest \
-  :nativecmpkit-share:jsBrowserTest :nativecmpkit-share:wasmJsBrowserTest \
-  :nativecmpkit-share:compileKotlinIosArm64 :nativecmpkit-share:compileTestKotlinIosSimulatorArm64 \
+  ./gradlew :nativra-share:desktopTest :nativra-share:testAndroidHostTest \
+  :nativra-share:jsBrowserTest :nativra-share:wasmJsBrowserTest \
+  :nativra-share:compileKotlinIosArm64 :nativra-share:compileTestKotlinIosSimulatorArm64 \
   -Pkotlin.native.enableKlibsCrossCompilation=true \
   --max-workers=2 --no-configuration-cache --continue --console=plain
 ```
@@ -142,9 +142,9 @@ gate exited 75 before Gradle started with 7.7 GiB available against a
 
 ```sh
 vps-build run --profile normal --label task43-preview --memory-gib 5 --max-wait 180 -- \
-  ./gradlew :nativecmpkit-share:desktopTest :nativecmpkit-share:testAndroidHostTest \
-  :nativecmpkit-share:jsBrowserTest :nativecmpkit-share:wasmJsBrowserTest \
-  :nativecmpkit-share:compileKotlinIosArm64 :nativecmpkit-share:compileTestKotlinIosSimulatorArm64 \
+  ./gradlew :nativra-share:desktopTest :nativra-share:testAndroidHostTest \
+  :nativra-share:jsBrowserTest :nativra-share:wasmJsBrowserTest \
+  :nativra-share:compileKotlinIosArm64 :nativra-share:compileTestKotlinIosSimulatorArm64 \
   -Pkotlin.native.enableKlibsCrossCompilation=true \
   -Pkotlin.native.home=/root/.konan/kotlin-native-prebuilt-linux-x86_64-2.4.20 \
   -Pandroid.aapt2FromMavenOverride=/opt/android-sdk/build-tools/36.0.0/aapt2 \

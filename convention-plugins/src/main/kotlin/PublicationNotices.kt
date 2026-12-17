@@ -17,7 +17,7 @@ import org.gradle.kotlin.dsl.withType
 fun Project.configurePublicationNotices() {
     val moduleName = name
     val root = rootProject.layout.projectDirectory
-    val isNative = moduleName in setOf("nativecmpkit-file-picker", "nativecmpkit-share")
+    val isNative = moduleName in setOf("nativra-file-picker", "nativra-share")
     val nativeNotices = rootProject.layout.buildDirectory.dir("native-notices/$moduleName")
     val embedded = layout.buildDirectory.dir("publication-notices/embedded")
     val javadocStub = layout.buildDirectory.dir("publication-notices/javadoc-stub")
@@ -27,11 +27,11 @@ fun Project.configurePublicationNotices() {
         group = "verification"
         description = "Prepare lightweight module-scoped legal notices for JVM/AAR/sources archives."
         into(embedded)
-        from(rootNotices) { into("META-INF/nativecmpkit/$moduleName") }
+        from(rootNotices) { into("META-INF/nativra/$moduleName") }
         from(root.dir("licenses")) {
             // Historical research/correspondence JSON archives remain in Git; never bloat published JARs.
             exclude("native-dependency-supplements/**")
-            into("META-INF/nativecmpkit/$moduleName/licenses")
+            into("META-INF/nativra/$moduleName/licenses")
         }
         duplicatesStrategy = DuplicatesStrategy.FAIL
     }
@@ -45,13 +45,13 @@ fun Project.configurePublicationNotices() {
             outDir.mkdirs()
             outDir.resolve("README.txt").writeText(
                 """
-                NativeCmpKit ($moduleName) — Kotlin Multiplatform API Documentation
+                Nativra ($moduleName) — Kotlin Multiplatform API Documentation
 
                 This minimal Javadoc stub satisfies Maven Central publication requirements
                 without duplicating multi-megabyte assets across 161 KMP target coordinates.
 
                 Documentation and source repository:
-                  https://github.com/NativeCmpKit/NativeCmpKit
+                  https://github.com/Nativra/Nativra
                 License: Apache-2.0
                 """.trimIndent() + "\n",
                 Charsets.UTF_8,
@@ -84,7 +84,7 @@ fun Project.configurePublicationNotices() {
             rootNotices.forEach { check(it.asFile.isFile) { "A required project notice is missing" } }
             if (isNative) {
                 val report = nativeNotices.get().file(
-                    "META-INF/nativecmpkit/native-dependencies/$moduleName/licenses-report.json"
+                    "META-INF/nativra/native-dependencies/$moduleName/licenses-report.json"
                 ).asFile
                 check(report.isFile) {
                     "Collect checksum-verified native crate license materials before staging/publication; see tests/consumer/collect_native_licenses.py."

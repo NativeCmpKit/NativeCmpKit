@@ -21,9 +21,9 @@ to embed a private filesystem path.
 
 | Configuration | Result |
 | --- | --- |
-| `-PnativecmpkitJavaFxRepositoryUrl=https://YOUR-HOST/maven/` | Adopted, HTTPS plus pinned artifact/legal preflight |
-| `-PnativecmpkitJavaFxFallbackRepository=stage/repository` (also `file:` URI) | Adopted, local immutable verified snapshot; exact one-host or five-host stage |
-| `-PnativecmpkitJavaFxDistribution=adopted` alone | Adopted from Maven Central, once authorized and published |
+| `-PnativraJavaFxRepositoryUrl=https://YOUR-HOST/maven/` | Adopted, HTTPS plus pinned artifact/legal preflight |
+| `-PnativraJavaFxFallbackRepository=stage/repository` (also `file:` URI) | Adopted, local immutable verified snapshot; exact one-host or five-host stage |
+| `-PnativraJavaFxDistribution=adopted` alone | Adopted from Maven Central, once authorized and published |
 | No distribution/repository properties, or explicit `stock-prepublication` alone | Visible development compatibility warning; historical `org.openjfx:21.0.13` for offline/strict-verification builds |
 | Stock mode with adopted repository, or both repository properties | Configuration error |
 
@@ -97,11 +97,11 @@ attestation. Real packaging additionally binds the source archive digest;
 
 | Classifier | Run / attempt / job | Artifact | Archive SHA-256 |
 | --- | --- | --- | --- |
-| `linux` | 46234408524 / 1 / 141257149169 | [15307571342](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46234408524/artifacts/15307571342) | `d00c2530b09016e6b76161c59c737fba902ee06ebb4f18a787a52da12d8a39a8` |
-| `linux-aarch64` | 46255812825 / 1 / 141324053900 | [15316275200](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46255812825/artifacts/15316275200) | `323e2febc14fbf23122f0800f6b8613939e24ce927673a6de34f1642d6d4104c` |
-| `mac` | 46296045109 / 1 / 141450157452 | [15332822126](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46296045109/artifacts/15332822126) | `43334c2b0f5a08705506d4f1ec26cc46a0fcf0035eddf3c81988879484dbc3f2` |
-| `mac-aarch64` | 46279064473 / 1 / 141396867404 | [15323206044](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46279064473/artifacts/15323206044) | `0c564eed837505b61722d360165438d659cc5c62912752e169f9c5991d01d4d3` |
-| `win` | 46388718224 / 1 / 141745512654 | [15375791436](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46388718224/artifacts/15375791436) | `0b5154557198638d15be24282abd520619218308c73e2ef9dc52c9a5f7abcedd` |
+| `linux` | 46234408524 / 1 / 141257149169 | [15307571342](https://github.com/Nativra/Nativra/actions/runs/46234408524/artifacts/15307571342) | `d00c2530b09016e6b76161c59c737fba902ee06ebb4f18a787a52da12d8a39a8` |
+| `linux-aarch64` | 46255812825 / 1 / 141324053900 | [15316275200](https://github.com/Nativra/Nativra/actions/runs/46255812825/artifacts/15316275200) | `323e2febc14fbf23122f0800f6b8613939e24ce927673a6de34f1642d6d4104c` |
+| `mac` | 46296045109 / 1 / 141450157452 | [15332822126](https://github.com/Nativra/Nativra/actions/runs/46296045109/artifacts/15332822126) | `43334c2b0f5a08705506d4f1ec26cc46a0fcf0035eddf3c81988879484dbc3f2` |
+| `mac-aarch64` | 46279064473 / 1 / 141396867404 | [15323206044](https://github.com/Nativra/Nativra/actions/runs/46279064473/artifacts/15323206044) | `0c564eed837505b61722d360165438d659cc5c62912752e169f9c5991d01d4d3` |
+| `win` | 46388718224 / 1 / 141745512654 | [15375791436](https://github.com/Nativra/Nativra/actions/runs/46388718224/artifacts/15375791436) | `0b5154557198638d15be24282abd520619218308c73e2ef9dc52c9a5f7abcedd` |
 
 ### Exact classified artifact SHA-256s
 
@@ -157,7 +157,7 @@ reviewed candidate/version, not silently updated acceptance evidence.
 | Public distribution | No upload, signing, release or approval performed; final compliance review and authorization still required |
 
 The Classpath Exception is not a blanket exception for every bundled native
-component. NativeCmpKit's Apache-2.0 license does not relicense OpenJFX, WebKit
+component. Nativra's Apache-2.0 license does not relicense OpenJFX, WebKit
 or Media. Java sources JARs alone do not satisfy the full corresponding-source
 preparation. This engineering checklist is not a legal certification.
 
@@ -269,7 +269,7 @@ Final command (JDK 17 `bin` and Cargo `bin` first on PATH, installed JDK 17 as
 `JAVA_HOME`):
 
 ```sh
-vps-build run --profile light --project-lock /root/.local/state/vps-build/nativeCmpKit.lock --label nativecmpkit-task104-light -- xvfb-run -a ./gradlew :convention-plugins:test --tests DesktopJavaFxTest :nativecmpkit-webview:compileKotlinDesktop :nativecmpkit-webview:desktopTest --tests '*WebViewNavigatorTest*' :sample:desktop:compileKotlinJvm '-Dorg.gradle.jvmargs=-Xmx1536m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8' --max-workers=1 --no-daemon --no-configuration-cache
+vps-build run --profile light --project-lock /root/.local/state/vps-build/nativra.lock --label nativra-task104-light -- xvfb-run -a ./gradlew :convention-plugins:test --tests DesktopJavaFxTest :nativra-webview:compileKotlinDesktop :nativra-webview:desktopTest --tests '*WebViewNavigatorTest*' :sample:desktop:compileKotlinJvm '-Dorg.gradle.jvmargs=-Xmx1536m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8' --max-workers=1 --no-daemon --no-configuration-cache
 ```
 
 The final convention JUnit report records **five executed, five passed, zero

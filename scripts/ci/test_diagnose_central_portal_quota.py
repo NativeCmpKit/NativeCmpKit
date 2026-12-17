@@ -54,8 +54,8 @@ class DiagnoseCentralPortalQuotaTest(unittest.TestCase):
             raise AssertionError(f"Unexpected request: {request.get_method()} {url}")
 
         report = diag.diagnose(
-            namespace="io.github.nativecmpkit",
-            artifact="nativecmpkit-core",
+            namespace="io.github.nativra",
+            artifact="nativra-core",
             versions=["0.1.0-alpha.1", "0.1.0-alpha.3"],
             deployment_ids=["dep-pub", "dep-fail", "dep-val"],
             username="user-secret",

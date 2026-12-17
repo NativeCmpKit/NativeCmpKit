@@ -8,11 +8,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 import xml.etree.ElementTree as ET
 
-MODULES = ("nativecmpkit-permissions/core", "nativecmpkit-permissions/location", "nativecmpkit-permissions/background-location", "nativecmpkit-permissions/camera")
+MODULES = ("nativra-permissions/core", "nativra-permissions/location", "nativra-permissions/background-location", "nativra-permissions/camera")
 FIXTURE = "tests/consumer/android-permission-compatibility"
-PACKAGE = "io.github.apdelrahman1911.nativecmpkit.verification.permissioncompat"
+PACKAGE = "io.github.nativra.verification.permissioncompat"
 REPORTER = PACKAGE + ".reporter"
-CLASS = "io.github.apdelrahman1911.nativecmpkit.permissions.AndroidPermissionCompatibilityDeviceTest"
+CLASS = "io.github.nativra.permissions.AndroidPermissionCompatibilityDeviceTest"
 NAMESPACE = "{http://schemas.android.com/apk/res/android}"
 MIN_SDK = 23
 CURRENT_TARGET = 37
@@ -85,7 +85,7 @@ def proposed_plan(profile: str) -> dict:
         "helper_roles": list(row.roles),
         "helper_packages": [PACKAGE + "." + role for role in row.roles],
         "helper_tasks": [":helper:assemble" + role.title() + "Debug" for role in row.roles],
-        "helper_gradle_property": "nativecmpkitPermissionCompatProfile=" + row.profile,
+        "helper_gradle_property": "nativraPermissionCompatProfile=" + row.profile,
         "reporter_task": ":reporter:connectedDebugAndroidTest",
         "native_filter": CLASS + "#" + row.method,
         "required_xml": [{"classname": CLASS, "name": row.method, "skipped_allowed": False}],

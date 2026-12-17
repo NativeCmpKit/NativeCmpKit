@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 TOKEN = "b" * 32
 AUTH = "c" * 32
 DEVICE = "726D52AF-426A-408A-974D-CA8B9BE8A479"
-BUNDLE = "io.github.apdelrahman1911.nativecmpkit.verification.ui.r" + "a" * 12 + ".t" + TOKEN
+BUNDLE = "io.github.nativra.verification.ui.r" + "a" * 12 + ".t" + TOKEN
 HASH = "a" * 64
 CASE = library.IOS_MODAL_XCUI_METHODS[0]
 
@@ -196,34 +196,34 @@ class NativeUiInputControls(unittest.TestCase):
         with self.assertRaises(ValueError): native.validate_request(request(sequence=97), 97)
 
     def test_two_xctestrun_formats_are_typed_single_targets_with_private_separate_configuration(self):
-        target = {"IsUITestBundle": True, "BlueprintName": "NativeCmpKitInputTests",
+        target = {"IsUITestBundle": True, "BlueprintName": "NativraInputTests",
                   "EnvironmentVariables": {"OWNED": "retained"},
                   "TestingEnvironmentVariables": {"DYLD_FRAMEWORK_PATH": "__TESTROOT__/Debug-iphonesimulator"}}
-        old = {"NativeCmpKitInputTests": target, "__xctestrun_metadata__": {"FormatVersion": 1}}
+        old = {"NativraInputTests": target, "__xctestrun_metadata__": {"FormatVersion": 1}}
         new = {"TestConfigurations": [{"TestTargets": [target]}], "__xctestrun_metadata__": {"FormatVersion": 2}}
         for document in (old, new):
             document = plistlib.loads(plistlib.dumps(document))
             prepared = native.prepare_xctestrun(document, "http://127.0.0.1:49123", TOKEN, BUNDLE, AUTH)
             selected = (prepared["TestConfigurations"][0]["TestTargets"][0] if "TestConfigurations" in prepared
-                        else prepared["NativeCmpKitInputTests"])
-            self.assertEqual(["NativeCmpKitInputTests/testDeliverOnlyOwnedLibraryNativeInput"], selected["OnlyTestIdentifiers"])
+                        else prepared["NativraInputTests"])
+            self.assertEqual(["NativraInputTests/testDeliverOnlyOwnedLibraryNativeInput"], selected["OnlyTestIdentifiers"])
             environment = selected["EnvironmentVariables"]
-            self.assertEqual(AUTH, environment["NATIVECMPKIT_INPUT_AUTH"])
-            self.assertNotEqual(TOKEN, environment["NATIVECMPKIT_INPUT_AUTH"])
+            self.assertEqual(AUTH, environment["NATIVRA_INPUT_AUTH"])
+            self.assertNotEqual(TOKEN, environment["NATIVRA_INPUT_AUTH"])
             self.assertEqual("retained", environment["OWNED"])
             self.assertEqual(target["TestingEnvironmentVariables"], selected["TestingEnvironmentVariables"])
         for malformed in ({}, {"TestConfigurations": []}, {"TestConfigurations": [{}, {}]},
                           {"TestConfigurations": [{"TestTargets": [target, target]}]},
-                          {"NativeCmpKitInputTests": dict(target, IsUITestBundle=1)},
-                          {"NativeCmpKitInputTests": dict(target, BlueprintName="Foreign")},
-                          {"NativeCmpKitInputTests": dict(target, TestingEnvironmentVariables={"x": 1})}):
+                          {"NativraInputTests": dict(target, IsUITestBundle=1)},
+                          {"NativraInputTests": dict(target, BlueprintName="Foreign")},
+                          {"NativraInputTests": dict(target, TestingEnvironmentVariables={"x": 1})}):
             with self.assertRaises(ValueError):
                 native.prepare_xctestrun(malformed, "http://127.0.0.1:49123", TOKEN, BUNDLE, AUTH)
 
     def test_foreign_app_launch_remote_endpoint_and_shared_credential_are_refused_before_configuration_mutation(self):
-        base = {"NativeCmpKitInputTests": {"IsUITestBundle": True, "BlueprintName": "NativeCmpKitInputTests"}}
+        base = {"NativraInputTests": {"IsUITestBundle": True, "BlueprintName": "NativraInputTests"}}
         for key in ("UITargetAppPath", "UITargetAppBundleIdentifier"):
-            document = copy.deepcopy(base); document["NativeCmpKitInputTests"][key] = "foreign"
+            document = copy.deepcopy(base); document["NativraInputTests"][key] = "foreign"
             original = copy.deepcopy(document)
             with self.assertRaises(ValueError): native.prepare_xctestrun(document, "http://127.0.0.1:1", TOKEN, BUNDLE, AUTH)
             self.assertEqual(original, document)
@@ -231,7 +231,7 @@ class NativeUiInputControls(unittest.TestCase):
                          "http://127.0.0.1:65536", "http://127.0.0.1:1/path", "http://127.0.0.1:1#fragment"):
             with self.assertRaises(ValueError): native.prepare_xctestrun(copy.deepcopy(base), endpoint, TOKEN, BUNDLE, AUTH)
         with self.assertRaises(ValueError): native.prepare_xctestrun(base, "http://127.0.0.1:1", TOKEN, BUNDLE, TOKEN)
-        for wrong in (BUNDLE, "foreign", "io.github.apdelrahman1911.nativecmpkit.verification.input." + AUTH + ".xctrunner"):
+        for wrong in (BUNDLE, "foreign", "io.github.nativra.verification.input." + AUTH + ".xctrunner"):
             self.assertFalse(native.owned_runner_id(wrong, TOKEN))
 
     def test_readiness_pending_mutation_stale_responses_and_once_only_finish_are_strict(self):
@@ -387,12 +387,12 @@ class NativeUiInputControls(unittest.TestCase):
     def test_foreign_runner_can_never_be_stopped_or_uninstalled_even_with_the_expected_bundle_id(self):
         with driver_fixture() as driver:
             executed = Mock(side_effect=no_native); driver.execute = executed
-            driver.runner_id = "io.github.apdelrahman1911.nativecmpkit.verification.input." + TOKEN + ".xctrunner"
+            driver.runner_id = "io.github.nativra.verification.input." + TOKEN + ".xctrunner"
             driver._cleanup_runner(); executed.assert_not_called()
             driver.runner_absence_admitted = True; driver.runner_id = "foreign"
             with self.assertRaises(ValueError): driver._cleanup_runner()
             executed.assert_not_called()
-            driver.runner_id = "io.github.apdelrahman1911.nativecmpkit.verification.input." + TOKEN + "-Runner"
+            driver.runner_id = "io.github.nativra.verification.input." + TOKEN + "-Runner"
             driver.execute = Mock(return_value=subprocess.CompletedProcess([], 0, b"/foreign/app", b""))
             with self.assertRaises(ValueError): driver._cleanup_runner()
             self.assertEqual(1, driver.execute.call_count)
@@ -403,8 +403,8 @@ class NativeUiInputControls(unittest.TestCase):
             driver.scratch.mkdir(parents=True)
             driver.log = (driver.scratch / "xcodebuild.log").open("wb")
             driver.log.write(("private unrelated log\n" +
-                str(driver.scratch) + "/NativeCmpKitInputTests.swift:2:3: error: " + AUTH + "\n" +
-                str(driver.scratch) + "/NativeCmpKitInputTests.swift:3:4: warning: fixed compiler diagnostic\n").encode())
+                str(driver.scratch) + "/NativraInputTests.swift:2:3: error: " + AUTH + "\n" +
+                str(driver.scratch) + "/NativraInputTests.swift:3:4: warning: fixed compiler diagnostic\n").encode())
             driver._capture_log()
             serialized = json.dumps(driver.receipt)
             self.assertNotIn(AUTH, serialized); self.assertNotIn("private unrelated log", serialized)
@@ -422,7 +422,7 @@ class NativeUiInputControls(unittest.TestCase):
             "loopback_only": True, "separate_public_xctest_runner": True,
             "raw_configuration_logs_or_screenshots_uploaded": False, "app_launched_by_input_driver": False,
             "private_input_used": False, "copied_sources_held": True, "runner_ready": True,
-            "runner_bundle_id": "io.github.apdelrahman1911.nativecmpkit.verification.input." + TOKEN + ".xctrunner",
+            "runner_bundle_id": "io.github.nativra.verification.input." + TOKEN + ".xctrunner",
             "runner_exit_code": 0, "runner_finished": True, "build": {"exit_code": 0},
             "cleanup": dict.fromkeys(native.CLEANUP, True)}
         def admitted(candidate):

@@ -105,7 +105,7 @@ def main() -> None:
                 if entry.get("platform") == platform and entry.get("run")
             })
             run_links = ", ".join(
-                f"[{run}](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/{run})"
+                f"[{run}](https://github.com/Nativra/Nativra/actions/runs/{run})"
                 for run in runs
             )
             lines.append(

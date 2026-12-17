@@ -25,7 +25,7 @@ class ShowcaseContractTest(unittest.TestCase):
     def test_manifest_has_active_app_entry_point(self):
         manifest = json.loads((ROOT / "coverage.json").read_text())
         app = manifest["app"]
-        self.assertEqual("io.github.apdelrahman1911.nativecmpkit.sample", app["androidApplicationId"])
+        self.assertEqual("io.github.nativra.sample", app["androidApplicationId"])
         self.assertEqual(app["androidApplicationId"], app["iosBundleId"])
         self.assertTrue((ROOT.parent / app["entryPoint"]).is_file())
 
@@ -289,11 +289,11 @@ class ShowcaseContractTest(unittest.TestCase):
         ), patch.object(tour, "click_text", timeline.click):
             functional.check_webview(ui, "ios")
         self.assertEqual([
-            call.visible(ui, "NativeCmpKit WebView"), call.tap(ui, "Load second HTML page"),
-            call.visible(ui, "NativeCmpKit Second Page", timeout_ms=10000),
+            call.visible(ui, "Nativra WebView"), call.tap(ui, "Load second HTML page"),
+            call.visible(ui, "Nativra Second Page", timeout_ms=10000),
             call.click(ui, "Evaluate JavaScript title"), call.visible(ui, "JS:"),
-            call.visible(ui, "NativeCmpKit Second Page · Second deterministic page"),
-            call.click(ui, "Set and read cookie"), call.visible(ui, "nativecmpkit=1"),
+            call.visible(ui, "Nativra Second Page · Second deterministic page"),
+            call.click(ui, "Set and read cookie"), call.visible(ui, "nativra=1"),
             call.click(ui, "Clear cookies"), call.visible(ui, "Cookies cleared"),
             call.click(ui, "Load invalid URL"), call.visible(ui, "errors 1"),
         ], timeline.mock_calls)

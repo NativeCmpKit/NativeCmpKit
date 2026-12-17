@@ -57,17 +57,17 @@ run_task48() {
     -Pkotlin.compiler.execution.strategy=in-process
 }
 
-run_task48 :nativecmpkit-io:desktopTest :nativecmpkit-file-picker-coil:desktopTest
+run_task48 :nativra-io:desktopTest :nativra-file-picker-coil:desktopTest
 
-run_task48 :nativecmpkit-io:desktopTest --rerun \
-  :nativecmpkit-file-picker-coil:desktopTest --rerun \
-  :nativecmpkit-io:testAndroidHostTest --rerun \
-  :nativecmpkit-file-picker-coil:testAndroidHostTest --rerun --continue
+run_task48 :nativra-io:desktopTest --rerun \
+  :nativra-file-picker-coil:desktopTest --rerun \
+  :nativra-io:testAndroidHostTest --rerun \
+  :nativra-file-picker-coil:testAndroidHostTest --rerun --continue
 
-run_task48 :nativecmpkit-io:desktopTest --rerun \
-  :nativecmpkit-file-picker-coil:desktopTest --rerun \
-  :nativecmpkit-io:testAndroidHostTest --rerun \
-  :nativecmpkit-file-picker-coil:testAndroidHostTest --rerun \
+run_task48 :nativra-io:desktopTest --rerun \
+  :nativra-file-picker-coil:desktopTest --rerun \
+  :nativra-io:testAndroidHostTest --rerun \
+  :nativra-file-picker-coil:testAndroidHostTest --rerun \
   -Pandroid.aapt2FromMavenOverride=/opt/android-sdk/build-tools/36.0.0/aapt2 \
   --continue
 ```
@@ -88,10 +88,10 @@ counts from their JUnit XML.
 
 | Host | Gradle task | XML suites | Executed | Failures | Errors | Skipped |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Linux JVM | `:nativecmpkit-io:desktopTest` | 7 | 29 | 0 | 0 | 0 |
-| Linux JVM | `:nativecmpkit-file-picker-coil:desktopTest` | 4 | 26 | 0 | 0 | 0 |
-| Android host JVM | `:nativecmpkit-io:testAndroidHostTest` | 9 | 35 | 0 | 0 | 0 |
-| Android host JVM | `:nativecmpkit-file-picker-coil:testAndroidHostTest` | 1 | 7 | 0 | 0 | 0 |
+| Linux JVM | `:nativra-io:desktopTest` | 7 | 29 | 0 | 0 | 0 |
+| Linux JVM | `:nativra-file-picker-coil:desktopTest` | 4 | 26 | 0 | 0 | 0 |
+| Android host JVM | `:nativra-io:testAndroidHostTest` | 9 | 35 | 0 | 0 | 0 |
+| Android host JVM | `:nativra-file-picker-coil:testAndroidHostTest` | 1 | 7 | 0 | 0 | 0 |
 
 Both streaming probes consumed the entire image and recorded 8,192 peak
 buffered bytes. The synchronous fetch allocated 294,312 bytes on desktop and

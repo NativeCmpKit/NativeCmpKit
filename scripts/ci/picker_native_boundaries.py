@@ -20,7 +20,7 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-PROBE = "io.github.apdelrahman1911.nativecmpkit.picker.platform.NativeLoaderBoundaryProbe"
+PROBE = "io.github.nativra.picker.platform.NativeLoaderBoundaryProbe"
 MODES = ("foreign-cache", "noexec", "loaded", "read-only-home", "missing-home", "bad-abi", "bundled-preference")
 
 
@@ -63,7 +63,7 @@ def main() -> int:
     assert any((path / (PROBE.replace(".", "/") + ".class")).is_file() for path in paths if path.is_dir())
     classpath = os.pathsep.join(map(str, paths))
     arch = {"x86_64": "x64", "aarch64": "arm64"}[os.uname().machine]
-    resource = f"native/linux-{arch}/libnativecmpkit_filepicker_native.so"
+    resource = f"native/linux-{arch}/libnativra_filepicker_native.so"
     payload = None
     for path in paths:
         if path.is_dir() and (path / resource).is_file():
@@ -76,12 +76,12 @@ def main() -> int:
                     break
     assert payload is not None and payload.startswith(b"\x7fELF"), "Actual compiled host resource is required"
     digest = hashlib.sha256(payload).hexdigest()
-    identity = f"libnativecmpkit_filepicker_native-{digest[:16]}.so"
-    root = Path(tempfile.mkdtemp(prefix="nativecmpkit-picker-boundaries-", dir="/tmp")).resolve()
+    identity = f"libnativra_filepicker_native-{digest[:16]}.so"
+    root = Path(tempfile.mkdtemp(prefix="nativra-picker-boundaries-", dir="/tmp")).resolve()
     shared = root / "shared-temp"
     shared.mkdir(mode=0o700)
     os.chmod(shared, 0o1777)
-    legacy = shared / ".cache/nativecmpkit-filepicker"
+    legacy = shared / ".cache/nativra-filepicker"
     legacy.mkdir(parents=True)
     sentinel = legacy / "not-a-library"
     sentinel.write_bytes(b"legacy-untrusted-data-must-stay-unchanged")
@@ -101,14 +101,14 @@ def main() -> int:
         witness = root / f"{label}.properties"
         argfile = root / f"{label}.java-args"
         argv = ["-Xmx128m", "-Xcheck:jni", "-ea", f"-Duser.home={home}", f"-Djava.io.tmpdir={shared}",
-                f"-Djava.library.path={system}", f"-Dnativecmpkit.picker.trustSystemLibrary={str(trust).lower()}",
+                f"-Djava.library.path={system}", f"-Dnativra.picker.trustSystemLibrary={str(trust).lower()}",
                 "-classpath", classpath, PROBE, mode, str(witness)]
         quote = lambda value: '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
         argfile.write_text("\n".join(map(quote, argv)) + "\n")
         result = command(["java", "@" + str(argfile)], ROOT, output / f"{label}.private.log")
         assert result["exit_code"] == 0, f"{label}: actual native probe failed; inspect retained owned diagnostic"
         log = (output / f"{label}.private.log").read_text()
-        assert log.strip() == f"NATIVECMPKIT_PICKER_BOUNDARY {mode} verified"
+        assert log.strip() == f"NATIVRA_PICKER_BOUNDARY {mode} verified"
         props = dict(line.split("=", 1) for line in witness.read_text().splitlines() if line and not line.startswith("#"))
         assert props["mode"] == mode and props["digest"] == digest and props["pid"] == str(result["pid"])
         result.update(mode=mode, label=label, actual_JVM=True, actual_production_loader=True,
@@ -119,7 +119,7 @@ def main() -> int:
             result["private_image_path"] = str(image)
             result["actual_image_inode"] = image.stat().st_ino
             if mode in {"read-only-home", "missing-home"}:
-                assert image.parent.parent == shared and image.parent.name.startswith("nativecmpkit-filepicker-")
+                assert image.parent.parent == shared and image.parent.name.startswith("nativra-filepicker-")
                 assert image.parent.stat().st_mode & 0o777 == 0o700
                 assert image.stat().st_uid == image.parent.stat().st_uid == os.geteuid()
                 result["actual_private_fallback_owner_and_mode"] = True
@@ -128,7 +128,7 @@ def main() -> int:
 
     try:
         foreign_home = root / "foreign-home"
-        foreign_cache = foreign_home / ".cache/nativecmpkit-filepicker"
+        foreign_cache = foreign_home / ".cache/nativra-filepicker"
         foreign_cache.mkdir(parents=True, mode=0o700)
         os.chown(foreign_cache, 65534, 65534)
         assert foreign_cache.stat().st_uid != os.geteuid()
@@ -137,7 +137,7 @@ def main() -> int:
         os.chown(foreign_cache, os.geteuid(), os.getegid())
 
         result = command(["mount", "-t", "tmpfs", "-o", "noexec,size=32m,mode=0700",
-                          "nativecmpkit-owned-native-fixture", str(mount)], ROOT, output / "mount.private.log", 10)
+                          "nativra-owned-native-fixture", str(mount)], ROOT, output / "mount.private.log", 10)
         assert result["exit_code"] == 0
         mounted = True
         assert os.path.ismount(mount) and "noexec" in mount_options(mount)
@@ -145,7 +145,7 @@ def main() -> int:
         noexec_home = mount / "noexec-home"
         noexec_home.mkdir(mode=0o700)
         denied = jvm("noexec", "noexec", noexec_home)
-        assert (noexec_home / ".cache/nativecmpkit-filepicker" / identity).is_file()
+        assert (noexec_home / ".cache/nativra-filepicker" / identity).is_file()
         result = command(["mount", "-o", "remount,exec", str(mount)], ROOT, output / "exec-remount.private.log", 10)
         assert result["exit_code"] == 0 and "noexec" not in mount_options(mount)
         recovered = jvm("loaded", "exec-recovery", noexec_home)
@@ -175,14 +175,14 @@ def main() -> int:
         assert one["private_image_path"] != two["private_image_path"]
         assert sentinel.read_bytes() == b"legacy-untrusted-data-must-stay-unchanged" and len(list(legacy.iterdir())) == 1
 
-        source = ROOT / "nativecmpkit-file-picker/src/desktopTest/resources/NativeRejectedAbiPayload.rs"
+        source = ROOT / "nativra-file-picker/src/desktopTest/resources/NativeRejectedAbiPayload.rs"
         channel = re.search(r'(?m)^channel\s*=\s*"([0-9.]+)"', (ROOT / "rust-toolchain.toml").read_text()).group(1)
         rust = command(["rustc", "--version"], ROOT, output / "rust-version.private.log", 10)
         assert rust["exit_code"] == 0 and (output / "rust-version.private.log").read_text().startswith("rustc " + channel + " ")
         bad = root / "bad-system-path"
         bad.mkdir(mode=0o700)
-        library = bad / "libnativecmpkit_filepicker_native.so"
-        compiled = command(["rustc", "--edition=2021", "--crate-type=cdylib", "--crate-name", "nativecmpkit_bad_abi_fixture",
+        library = bad / "libnativra_filepicker_native.so"
+        compiled = command(["rustc", "--edition=2021", "--crate-type=cdylib", "--crate-name", "nativra_bad_abi_fixture",
                             "-C", "panic=abort", "-C", "opt-level=2", str(source), "-o", str(library)], ROOT,
                            output / "bad-abi-rust.private.log")
         assert compiled["exit_code"] == 0 and library.read_bytes().startswith(b"\x7fELF")

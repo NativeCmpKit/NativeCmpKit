@@ -221,7 +221,7 @@ class CameraBootBusyControls(unittest.TestCase):
                 with self.assertRaises(ValueError): history.current_source_before_boot_busy(relative, bad)
             old = history.source_before_boot_busy(relative, current)
             with self.assertRaises(ValueError): history.current_source_before_boot_busy(relative, old)
-        with tempfile.TemporaryDirectory(prefix="nativecmpkit-boot-busy-manifest-") as name:
+        with tempfile.TemporaryDirectory(prefix="nativra-boot-busy-manifest-") as name:
             path = Path(name) / "manifest.json"
             path.write_bytes(raw)
             linked = path.with_name("linked.json")

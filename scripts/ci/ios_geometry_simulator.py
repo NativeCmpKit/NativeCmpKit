@@ -124,7 +124,7 @@ def ci_scope(focus):
         raise ValueError("Only the two exact geometry focuses are authorized")
     if (platform.system() != "Darwin" or platform.machine().lower() not in {"arm64", "aarch64"} or
             os.environ.get("GITHUB_ACTIONS") != "true" or
-            os.environ.get("GITHUB_REPOSITORY") != "NativeCmpKit/NativeCmpKit" or
+            os.environ.get("GITHUB_REPOSITORY") != "Nativra/Nativra" or
             os.environ.get("GITHUB_REF") != "refs/heads/development/preview-hardening" or
             os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch"):
         raise ValueError("Owned geometry simulator requires its explicit read-only Apple CI scope")
@@ -188,7 +188,7 @@ def boot_terminal(raw, udid, owner_name):
     """A successful command exit/Finished word alone is not boot/readiness proof."""
     if (type(raw) is not bytes or not 0 < len(raw) <= MAX_BYTES or type(udid) is not str or
             not runtime.UUID.fullmatch(udid) or type(owner_name) is not str or not re.fullmatch(
-                r"nativecmpkit-geometry-[1-9][0-9]{0,19}-[1-9][0-9]{0,3}-(iphone|ipad)", owner_name)):
+                r"nativra-geometry-[1-9][0-9]{0,19}-[1-9][0-9]{0,3}-(iphone|ipad)", owner_name)):
         raise ValueError("Exact bounded bootstatus input and selected UUID are required")
     lines = [line.strip() for line in raw.decode("utf-8").splitlines() if line.strip()]
     if not lines or len(lines) > 4096 or any(len(line.encode()) > 4096 for line in lines):
@@ -224,7 +224,7 @@ class OwnedGeometrySimulator:
     def __init__(self, root, focus):
         self.root = root
         self.scope = ci_scope(focus)
-        self.name = f"nativecmpkit-geometry-{self.scope['run_id']}-{self.scope['run_attempt']}-{self.scope['kind']}"
+        self.name = f"nativra-geometry-{self.scope['run_id']}-{self.scope['run_attempt']}-{self.scope['kind']}"
         self.record = None
         self.last_owned_state = None
         self.cleaning = False

@@ -1,12 +1,12 @@
 # Security policy
 
-NativeCmpKit is an independently maintained Kotlin Multiplatform library. The
+Nativra is an independently maintained Kotlin Multiplatform library. The
 migrated coordinates are awaiting release verification. See `docs/audit/` for
 recorded findings and their evidence.
 
 Use private vulnerability reporting for sensitive evidence, including
 credentials and private data.
-[Report a vulnerability](https://github.com/NativeCmpKit/NativeCmpKit/security/advisories/new)
+[Report a vulnerability](https://github.com/Nativra/Nativra/security/advisories/new)
 
 GitHub Actions permits only the repository's selected allowlist and requires
 full commit SHA pins. Verification workflows use minimum read-only permissions

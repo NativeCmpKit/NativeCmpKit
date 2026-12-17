@@ -28,23 +28,23 @@ import library_tests as lt
 import runtime_context
 
 ROOT = Path(__file__).resolve().parents[2]
-GROUP = "io.github.nativecmpkit"
+GROUP = "io.github.nativra"
 SUPERSEDED_GROUPS = {".".join(("com", "mohamedrejeb", "calf")), ".".join(("io", "github", "apdelrahman1911", "kira"))}
 VERSION = "0.1.0-preview.1"
-MODULE = "nativecmpkit-webview"
+MODULE = "nativra-webview"
 COORDINATES = {MODULE, MODULE + "-desktop"}
-PUBLICATION_TASKS = tuple(f':{MODULE}:publish{name}PublicationToNativecmpkitVerificationRepository'
+PUBLICATION_TASKS = tuple(f':{MODULE}:publish{name}PublicationToNativraVerificationRepository'
                           for name in ('KotlinMultiplatform', 'Desktop'))
 MODES = ("module", "pom")
 FIXTURE = "tests/consumer/webview-desktop"
 FILES = ("README.md", "settings.gradle.kts", "build.gradle.kts", "gradle.properties",
-         "src/test/kotlin/nativecmpkit/consumer/PublishedWebViewCancellationTest.kt",
-         "src/test/kotlin/nativecmpkit/consumer/PublishedWebViewConsumerTest.kt")
-CLASS = "io.github.apdelrahman1911.nativecmpkit.consumer.PublishedWebViewConsumerTest"
+         "src/test/kotlin/nativra/consumer/PublishedWebViewCancellationTest.kt",
+         "src/test/kotlin/nativra/consumer/PublishedWebViewConsumerTest.kt")
+CLASS = "io.github.nativra.consumer.PublishedWebViewConsumerTest"
 METHODS = {"loadedPublicClassesComeFromTheExactStagedJar", "publicComposableLoadsEvaluatesAndReleasesTheRealNativeView"}
-TRANSPORT_CLASS = "io.github.apdelrahman1911.nativecmpkit.consumer.PublishedWebViewCancellationTest"
+TRANSPORT_CLASS = "io.github.nativra.consumer.PublishedWebViewCancellationTest"
 TRANSPORT_METHOD = "stopNavigationAndDisposalCloseTheOriginalHttpExchange"
-OPENJFX_SOURCE_VERSION = "21.0.13.1-nativecmpkit-verification.1"
+OPENJFX_SOURCE_VERSION = "21.0.13.1-nativra-verification.1"
 OPENJFX_BUILD = "build/openjfx-source-verification"
 CLASSPATHS = {"compileClasspath", "runtimeClasspath", "testCompileClasspath", "testRuntimeClasspath"}
 FX_MODULES = {"base", "graphics", "controls", "media", "web", "swing"}
@@ -332,8 +332,8 @@ def resolution_contract(document, staged, host, mode, javafx_stage=None):
 def fresh_tests(consumer: Path, output: Path, mode: str, start: int, end: int, log: Path, *, transport=False, source_javafx=False):
     lines = log.read_text(errors='replace').splitlines()
     tasks = ('test', 'networkCancellationTest') if source_javafx else ('test',)
-    markers = {f'NATIVECMPKIT_WEBVIEW_CONSUMER_TEST task=:{task} gradle=9.7.1 java=17 mode={mode}': 1 for task in tasks}
-    need(Counter(line for line in lines if line.startswith('NATIVECMPKIT_WEBVIEW_CONSUMER_TEST ')) == markers,
+    markers = {f'NATIVRA_WEBVIEW_CONSUMER_TEST task=:{task} gradle=9.7.1 java=17 mode={mode}': 1 for task in tasks}
+    need(Counter(line for line in lines if line.startswith('NATIVRA_WEBVIEW_CONSUMER_TEST ')) == markers,
          "Missing fresh actual Gradle9.7.1/JDK17 consumer test task")
     task = 'networkCancellationTest' if transport else 'test'
     files = [p for p in lt.source_files(consumer, f'build/test-results/{task}') if p.name.startswith('TEST-') and p.suffix == '.xml']
@@ -373,14 +373,14 @@ def commands(root: Path, consumer: Path | None, mode=None, javafx_repository=Non
         # Linux ARM64. Match the 23-root verification's local Desktop opt-in.
         if host == 'linux-arm64':
             base.append('-Pkotlin.internal.mpp.allowMultiplatformPublicationsOnUnsupportedHost=true')
-        return [*base, '--stacktrace', '-Dnativecmpkit.webviewStagingRoot=' + str(root), '--init-script', str(root / 'scripts/ci/stage-webview.init.gradle.kts'),
-                '-PnativecmpkitVerification=true', '-PnativecmpkitVerificationTargets=desktop', '-PnativeCmpkit.version=' + VERSION,
+        return [*base, '--stacktrace', '-Dnativra.webviewStagingRoot=' + str(root), '--init-script', str(root / 'scripts/ci/stage-webview.init.gradle.kts'),
+                '-PnativraVerification=true', '-PnativraVerificationTargets=desktop', '-Pnativra.version=' + VERSION,
                 *PUBLICATION_TASKS]
     need(mode in MODES, "Only module/POM consumer commands allowed")
-    invocation = [*base, '-p', str(consumer), '-PnativecmpkitRepository=' + str(root / 'build/verification-repo'),
-                  '-PnativecmpkitVersion=' + VERSION, '-PnativecmpkitMetadataMode=' + mode, 'verifyCandidateResolution', 'test']
+    invocation = [*base, '-p', str(consumer), '-PnativraRepository=' + str(root / 'build/verification-repo'),
+                  '-PnativraVersion=' + VERSION, '-PnativraMetadataMode=' + mode, 'verifyCandidateResolution', 'test']
     if javafx_repository is not None:
-        invocation += ['-PnativecmpkitJavaFxVerificationRepository=' + str(javafx_repository), 'networkCancellationTest']
+        invocation += ['-PnativraJavaFxVerificationRepository=' + str(javafx_repository), 'networkCancellationTest']
     return invocation
 
 
@@ -426,7 +426,7 @@ def run(root: Path, relative: str, host: str, timeout=4200, *, source_javafx=Fal
         record['executions'].append({'phase': phase, 'command': command, 'execution': result, 'log_sha256': lt.sha256(producer_log)})
         need(result['exit_code'] == 0 and not result.get('stop_reason'), "Actual two-publication staging failed")
         record['producer_daemon'] = daemon_jvm.observation(producer_log)
-        markers = re.findall(r'(?m)^NATIVECMPKIT_WEBVIEW_STAGE task=(\S+) group=' + re.escape(GROUP) + r' version=' + re.escape(VERSION) + '$', producer_log.read_text(errors='replace'))
+        markers = re.findall(r'(?m)^NATIVRA_WEBVIEW_STAGE task=(\S+) group=' + re.escape(GROUP) + r' version=' + re.escape(VERSION) + '$', producer_log.read_text(errors='replace'))
         need(Counter(markers) == Counter(PUBLICATION_TASKS), "Exactly two actual WebView staging task markers required")
         record['actual_publication_tasks'] = sorted(markers)
         staged = staged_inputs(repository)

@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-TEST_CLASS = "io.github.apdelrahman1911.nativecmpkit.sample.screens.ShowcaseDesktopTest"
+TEST_CLASS = "io.github.nativra.sample.screens.ShowcaseDesktopTest"
 EXPECTED = {
     "homeSearchOpensKnownLimitations",
     "progressDialogExposesIndeterminateProgressAndDismissal",

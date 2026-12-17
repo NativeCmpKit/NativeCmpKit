@@ -8,7 +8,7 @@ from pathlib import Path
 import unittest
 
 HOST = Path(__file__).resolve().parents[2] / (
-    "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiApplicationHost.kt")
+    "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiApplicationHost.kt")
 IDENTITY = HOST.with_name("NativeObjectIdentity.kt")
 
 
@@ -86,7 +86,7 @@ class IosApplicationStartupContractTests(unittest.TestCase):
     def test_startup_timeout_is_bounded_and_distinguishes_false_native_predicates(self):
         readiness = self.section("private fun awaitApplicationReadiness", "private fun startGeneratedTests")
         self.assertIn("NSProcessInfo.processInfo.systemUptime - startedAt >= 10.0", readiness)
-        self.assertIn("NATIVECMPKIT_UIKIT_STARTUP_TIMEOUT", readiness)
+        self.assertIn("NATIVRA_UIKIT_STARTUP_TIMEOUT", readiness)
         for field in ("active=", "key=", "hidden=", "rootAttached=", "rootNativeEqual=", "workerStarted=false"):
             self.assertIn(field, readiness)
         self.assertLess(readiness.index("releaseMainLeases()"), readiness.index("exitProcess(2)"))
@@ -103,7 +103,7 @@ class IosApplicationStartupContractTests(unittest.TestCase):
         self.assertLess(release.index("timer?.invalidate()"), release.index("applicationWindow = null"))
         poll = self.section("private fun pollCompletion()", "fun nativeApplicationMain")
         self.assertIn("requestTermination()", poll)
-        self.assertLess(poll.index("stopping.result"), poll.index("NATIVECMPKIT_UIKIT_COMPLETED"))
+        self.assertLess(poll.index("stopping.result"), poll.index("NATIVRA_UIKIT_COMPLETED"))
 
 
 if __name__ == "__main__":

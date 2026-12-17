@@ -1,6 +1,6 @@
 # Desktop WebView Stop dependency qualification
 
-NativeCmpKit currently resolves `org.openjfx` 21.0.13 for Desktop. `Worker.cancel()` can reach `CANCELLED` while the HTTP peer still waits. `HTTP2Loader.fwkCancel()` sets a flag used to suppress callbacks. A request waiting for response headers has no body subscriber to observe the flag. The tested source change also cancels the `HttpClient` response future. [Issue #64](https://github.com/NativeCmpKit/NativeCmpKit/issues/64) · [Earlier verification decision](../decisions/0013-private-javafx-cancellation-candidate.md)
+Nativra currently resolves `org.openjfx` 21.0.13 for Desktop. `Worker.cancel()` can reach `CANCELLED` while the HTTP peer still waits. `HTTP2Loader.fwkCancel()` sets a flag used to suppress callbacks. A request waiting for response headers has no body subscriber to observe the flag. The tested source change also cancels the `HttpClient` response future. [Issue #64](https://github.com/Nativra/Nativra/issues/64) · [Earlier verification decision](../decisions/0013-private-javafx-cancellation-candidate.md)
 
 ## Distribution review
 
@@ -42,7 +42,7 @@ Both stock Linux classifiers have no dynamic dependency on `libstdc++` or
 their symbol versions, so a change in compiler cannot add a new shared runtime
 requirement without failing qualification.
 
-The ARM64 profile builds and runs the candidate SDK and library consumer on the hosted Ubuntu 22.04 ARM64 image with glibc 2.35 and the signed Ubuntu GCC 12.3 packages. This provides a build environment below the stock ARM64 floor and meets the pinned WebKit source's minimum GCC version of 12.2. On run 46207238767, the SDK build exited zero with all 148 actions executed. The candidate passed all four HTTP/1 cases, 16 repeated cancellations with 24 file descriptors before and after, and the HTTP/2 stream-reset check. The ordinary Maven JAR's GTK library could not load on Ubuntu 22.04 because it requires glibc 2.38. The performance gate failed before the independent consumer. [ARM64 run](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46207238767) · [Ubuntu 22.04 GCC package](https://packages.ubuntu.com/jammy-updates/gcc-12) · [Pinned WebKit compiler requirement](https://github.com/openjdk/jfx21u/blob/5497f2f46abff58bea405b310fb6c9670686709e/modules/javafx.web/src/main/native/Source/cmake/WebKitCommon.cmake#L70-L80)
+The ARM64 profile builds and runs the candidate SDK and library consumer on the hosted Ubuntu 22.04 ARM64 image with glibc 2.35 and the signed Ubuntu GCC 12.3 packages. This provides a build environment below the stock ARM64 floor and meets the pinned WebKit source's minimum GCC version of 12.2. On run 46207238767, the SDK build exited zero with all 148 actions executed. The candidate passed all four HTTP/1 cases, 16 repeated cancellations with 24 file descriptors before and after, and the HTTP/2 stream-reset check. The ordinary Maven JAR's GTK library could not load on Ubuntu 22.04 because it requires glibc 2.38. The performance gate failed before the independent consumer. [ARM64 run](https://github.com/Nativra/Nativra/actions/runs/46207238767) · [Ubuntu 22.04 GCC package](https://packages.ubuntu.com/jammy-updates/gcc-12) · [Pinned WebKit compiler requirement](https://github.com/openjdk/jfx21u/blob/5497f2f46abff58bea405b310fb6c9670686709e/modules/javafx.web/src/main/native/Source/cmake/WebKitCommon.cmake#L70-L80)
 
 The ARM64 timing probe preflights real navigation on stock JavaFX before building WebKit. It uses an Ubuntu 24.04 ARM64 container with glibc 2.39 and a digest-pinned Canonical base. The job records the derived image ID and the inventory of packages installed from signed Ubuntu repositories. The matched comparison runs the source and stock runtimes with that same image and boot JDK, and rechecks the stock JARs before timing. Each process receives its own home and uses container-local loopback. [Runtime recipe](../../tests/dependency/javafx-http2-cancellation/prepare_arm64_benchmark.sh) · [Canonical base manifest](https://github.com/docker-library/repo-info/blob/master/repos/ubuntu/remote/noble.md) · [Ubuntu 24.04 libc6](https://packages.ubuntu.com/noble/arm64/libc6)
 
@@ -57,7 +57,7 @@ The source pin carries libxml2 2.15.4, including the vendored version headers fo
 
 The stock 21.0.13 Linux archives carry eight `libavplugin` variants on each architecture. The source workflow now enables the upstream stub build so compatibility checks can require all eight output plugins. It pins four FFmpeg source archives whose signatures verified with `FCF986EA15E6E293A5644F10B4322F04D67658D8`, and three Libav archives whose full member contents matched their resolved Git commits. The historical stubs are build inputs with working codecs disabled. The SDK and staged JARs reject the stub libraries as runtime payloads. The verifier compares the generated SDK's notices for all six staged modules byte for byte with the pinned source. The reports retain the GPL, Classpath and Assembly Exceptions and the applicable third-party notices, including WebKit, ICU, GStreamer and libffi. Maven redistribution packaging must carry the required corresponding source and notices as part of production qualification. [FFmpeg release signatures](https://ffmpeg.org/download.html#releases) · [Libav source](https://github.com/libav/libav/tags) · [OpenJFX media build](https://github.com/openjdk/jfx21u/blob/5497f2f46abff58bea405b310fb6c9670686709e/build.gradle#L3086-L3110)
 
-After the SDK tests pass, the workflow stages the six original upstream modular publication JARs in a file-only verification repository. It matches their native bytes against the tested SDK and checks that the WebView loader class is identical. The independent consumer verifies its NativeCmpKit publication using both Gradle module metadata and POM-only resolution. In each mode it checks all six JavaFX classifier hashes across the four classpaths, existing WebView behavior, and transport closure on public Stop, replacement navigation and Compose disposal. This file-only test stage uses explicit JavaFX classifiers and leaves production Maven metadata, signing and dependency selection for the production qualification. [Independent consumer](../../tests/consumer/webview-desktop/README.md)
+After the SDK tests pass, the workflow stages the six original upstream modular publication JARs in a file-only verification repository. It matches their native bytes against the tested SDK and checks that the WebView loader class is identical. The independent consumer verifies its Nativra publication using both Gradle module metadata and POM-only resolution. In each mode it checks all six JavaFX classifier hashes across the four classpaths, existing WebView behavior, and transport closure on public Stop, replacement navigation and Compose disposal. This file-only test stage uses explicit JavaFX classifiers and leaves production Maven metadata, signing and dependency selection for the production qualification. [Independent consumer](../../tests/consumer/webview-desktop/README.md)
 
 The Java API check compares the same six staged classifier JARs against the exact ordinary Maven classifiers. It obtains the public package list from each JPMS module descriptor and uses `javap` to compare public and protected declarations, constants and JVM descriptors. It records module exports, transitive requirements, counts, artifact hashes and any differences. The five ordinary timing JARs are rechecked against their pins. The Swing comparator was independently matched byte for byte through Maven Central and its mirror for all five desktop architectures. [JVM comparison implementation](../../tests/consumer/jvm_abi.py) · [Ordinary Swing modules](https://repo.maven.apache.org/maven2/org/openjfx/javafx-swing/21.0.13/)
 
@@ -70,7 +70,7 @@ cases passed with peer EOF before cleanup and one same-engine recovery each.
 The independent concurrent request completed. The lifecycle probe exited 0 and
 observed replacement navigation, stage detachment after cancellation and 16
 repeat peer closures. The open descriptor count was 22 before and after.
-[Exact commands and results](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46153630862/artifacts/15272000032)
+[Exact commands and results](https://github.com/Nativra/Nativra/actions/runs/46153630862/artifacts/15272000032)
 
 The generated binaries require glibc 2.38 and supply only one media plugin.
 The stock Linux x64 baseline uses glibc 2.17 and supplies eight. Qualification
@@ -88,14 +88,14 @@ probe observed 16 repeated peer closures with 22 file descriptors both before
 and after. On one HTTP/2 connection, stream 1 reset with `CANCEL`, and streams
 3 and 5 completed. The 40 timed small navigations per runtime showed no
 regressions above the specified margins.
-[Hosted SDK evidence](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46166437535/artifacts/15277757502)
+[Hosted SDK evidence](https://github.com/Nativra/Nativra/actions/runs/46166437535/artifacts/15277757502)
 
 The separately staged Gradle metadata consumer's first cancellation test
 exited at `Platform.runLater` before JavaFX creation finished. The fixture now
 waits for the packaged WebView's public `onCreated` callback. The clean replay
 passed all six independent consumer tests across Gradle module metadata and
 POM-only resolution. Both modes verified public Stop, navigation replacement,
-and disposal against the staged library. [Clean replay evidence](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46186189005/artifacts/15288311245)
+and disposal against the staged library. [Clean replay evidence](https://github.com/Nativra/Nativra/actions/runs/46186189005/artifacts/15288311245)
 
 The replay matched 29 of the 30 SDK binary hashes. The native import inventory
 and glibc floor matched. `libjfxwebkit.so` and the two compiler static archives,
@@ -112,10 +112,10 @@ Run `46234408524`, attempt 1, job `141257149169`, built the SDK at
 148 tasks executed. The native ABI inspection confirmed glibc 2.17 and zero
 shared GCC or C++ runtime dependencies. The six Linux JavaFX modules matched the
 public and protected JVM declarations and JPMS exports and transitive requires
-of ordinary 21.0.13. NativeCmpKit staged both isolated WebView publications and
+of ordinary 21.0.13. Nativra staged both isolated WebView publications and
 passed 903 artifact checks. The independent Gradle-module and POM consumers
 each executed and passed three tests, including public transport cancellation.
-[Authenticated build and consumer artifact](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46234408524/artifacts/15307571342)
+[Authenticated build and consumer artifact](https://github.com/Nativra/Nativra/actions/runs/46234408524/artifacts/15307571342)
 
 All four HTTP/1 cancellation cases passed. Sixteen repeated requests reached
 peer EOF and the file-descriptor count held at 22. The HTTP/2 peer received
@@ -138,7 +138,7 @@ in 3h35m36s. The SDK requires glibc 2.35, compared with glibc 2.38 for the
 ordinary classifier. Its native imports contain zero shared GCC or C++ runtime
 dependencies. The two ARM64 SDK builds matched 29 of 30 binary hashes.
 `libjfxwebkit.so` is the remaining differing file.
-[Authenticated ARM64 evidence](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46225273250/artifacts/15301874406)
+[Authenticated ARM64 evidence](https://github.com/Nativra/Nativra/actions/runs/46225273250/artifacts/15301874406)
 
 All four HTTP/1 cancellation cases passed. The lifecycle probe observed 16
 repeated peer closures with 24 file descriptors before and after. The HTTP/2
@@ -146,7 +146,7 @@ peer received `RST_STREAM` with `CANCEL` on stream 1. Streams 3 and 5 completed
 on the same connection. The pinned Noble benchmark recorded zero suspect
 regressions. The ordinary and candidate median navigation times were 13.74 ms
 and 13.91 ms. Their 95th percentiles were 24.06 ms and 24.02 ms.
-[ARM64 runtime evidence](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46225273250/artifacts/15301874406)
+[ARM64 runtime evidence](https://github.com/Nativra/Nativra/actions/runs/46225273250/artifacts/15301874406)
 
 The job exited 1 during WebView producer staging. Gradle found zero publication
 tasks where the fixture requires the WebView metadata and Desktop tasks.
@@ -155,7 +155,7 @@ staging run `46252972044` confirmed that deferred lookup also saw zero tasks.
 The follow-up invokes the exact root and Desktop publication paths directly.
 It checks each task's repository and coordinates before execution, then checks
 both task markers and the staged artifacts.
-[Narrow staging failure](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46252972044/artifacts/15306698345) · [Direct task selection](https://github.com/NativeCmpKit/NativeCmpKit/commit/21ca6cf6cef4248abe114de5e14274cb095bfab8)
+[Narrow staging failure](https://github.com/Nativra/Nativra/actions/runs/46252972044/artifacts/15306698345) · [Direct task selection](https://github.com/Nativra/Nativra/commit/21ca6cf6cef4248abe114de5e14274cb095bfab8)
 
 The direct retry confirmed the root publication task was absent. The narrow
 producer now supplies Kotlin's non-native publication opt-in on Linux ARM64,
@@ -164,7 +164,7 @@ matching the established 23-root staging workflow. Run `46255372876`, attempt
 exited 0 in 167.07 seconds. The metadata and Desktop artifacts passed all 903
 checks, with identical before and after source and package inventories. The
 full ARM64 SDK and independent consumer job has its own execution scope.
-[Direct task failure](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46254891830/artifacts/15307199254) · [Successful staging](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46255372876/artifacts/15307653605) · [Full ARM64 run](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46255812825)
+[Direct task failure](https://github.com/Nativra/Nativra/actions/runs/46254891830/artifacts/15307199254) · [Successful staging](https://github.com/Nativra/Nativra/actions/runs/46255372876/artifacts/15307653605) · [Full ARM64 run](https://github.com/Nativra/Nativra/actions/runs/46255812825)
 
 ## Timestamp-pinned Linux ARM64 build and consumer
 
@@ -192,7 +192,7 @@ The earlier ARM64 build used different source timestamps, and 29 of its 30 SDK
 binary hashes match. A second matching-input build is required to verify
 binary reproducibility. The artifact ZIP SHA-256 is
 `323e2febc14fbf23122f0800f6b8613939e24ce927673a6de34f1642d6d4104c`.
-[Authenticated build and consumer artifact](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46255812825/artifacts/15316275200)
+[Authenticated build and consumer artifact](https://github.com/Nativra/Nativra/actions/runs/46255812825/artifacts/15316275200)
 
 ## macOS Media build on Xcode 26
 
@@ -202,7 +202,7 @@ The first macOS ARM64 run exited 1 at `:media:buildMacGStreamer` after executing
 enabled `-msse2`, which Apple Clang 21 rejected on ARM64. The setup verified
 the pinned CMake, Xcode 26.6 and SDK 26.5. The run ended before native
 cancellation and consumer tests.
-[Failed run and source evidence](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46277644375/artifacts/15316912809)
+[Failed run and source evidence](https://github.com/Nativra/Nativra/actions/runs/46277644375/artifacts/15316912809)
 
 The macOS profile backports Kevin Rushforth's reviewed OpenJFX fix for
 JDK-8393895. It removes the obsolete SSE2 flag from the three macOS Media

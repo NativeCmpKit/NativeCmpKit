@@ -6,14 +6,14 @@
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <permission android:name="io.github.apdelrahman1911.nativecmpkit.verification.permissionlifecycle.CONTROL_LIFECYCLE"
+    <permission android:name="io.github.nativra.verification.permissionlifecycle.CONTROL_LIFECYCLE"
         android:protectionLevel="signature" />
-    <queries><package android:name="io.github.apdelrahman1911.nativecmpkit.nativecmpkitpermissions.nativecmpkitpermissionscore.test" /></queries>
-    <application android:allowBackup="false" android:label="NativeCmpKit permission lifecycle verification">
+    <queries><package android:name="io.github.nativra.nativrapermissions.nativrapermissionscore.test" /></queries>
+    <application android:allowBackup="false" android:label="Nativra permission lifecycle verification">
         <activity android:name=".PermissionLifecycleActivity" android:exported="true"
-            android:permission="io.github.apdelrahman1911.nativecmpkit.verification.permissionlifecycle.CONTROL_LIFECYCLE"
+            android:permission="io.github.nativra.verification.permissionlifecycle.CONTROL_LIFECYCLE"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />
         <service android:name=".PermissionLifecycleService" android:exported="true"
-            android:permission="io.github.apdelrahman1911.nativecmpkit.verification.permissionlifecycle.CONTROL_LIFECYCLE" />
+            android:permission="io.github.nativra.verification.permissionlifecycle.CONTROL_LIFECYCLE" />
     </application>
 </manifest>

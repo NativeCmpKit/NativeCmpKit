@@ -14,18 +14,18 @@ import stat
 
 PROFILE = "ios-secure-alert-input"
 FOCUS = "ios-native-secure-alert-input"
-MODULE = "nativecmpkit-ui"
+MODULE = "nativra-ui"
 SOURCE_SET = "iosTest"
-EXTERNAL_DIRECTORY = "sample/common/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit.sample/alertinput"
+EXTERNAL_DIRECTORY = "sample/common/src/commonMain/kotlin/io.github.nativra.sample/alertinput"
 HELPER = EXTERNAL_DIRECTORY + "/SampleAlertDialogInputFields.kt"
-SCREEN = "sample/common/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit.sample/screens/AlertDialogScreen.kt"
-BUILD = "nativecmpkit-ui/build.gradle.kts"
-NATIVE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dialog/NativeSecureAlertInputTest.kt"
-CAPTURE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dialog/OwnedNativeConsoleCapture.kt"
-CONTROLS = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dialog/OwnedNativeConsoleCaptureTest.kt"
+SCREEN = "sample/common/src/commonMain/kotlin/io.github.nativra.sample/screens/AlertDialogScreen.kt"
+BUILD = "nativra-ui/build.gradle.kts"
+NATIVE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/dialog/NativeSecureAlertInputTest.kt"
+CAPTURE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/dialog/OwnedNativeConsoleCapture.kt"
+CONTROLS = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/dialog/OwnedNativeConsoleCaptureTest.kt"
 BUILD_SEAM = 'sourceSets.getByName("iosTest").kotlin.srcDir(rootProject.file("' + EXTERNAL_DIRECTORY + '"))'
-NATIVE_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.dialog.NativeSecureAlertInputTest"
-CAPTURE_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.dialog.OwnedNativeConsoleCaptureTest"
+NATIVE_CLASS = "io.github.nativra.ui.dialog.NativeSecureAlertInputTest"
+CAPTURE_CLASS = "io.github.nativra.ui.dialog.OwnedNativeConsoleCaptureTest"
 NATIVE_METHODS = ("syntheticNativeInputKeepsRequestedKeyboardMaskedPixelsAndNoCapturedConsoleValues",)
 CAPTURE_METHODS = (
     "bothRealSinksCapturePublicControlsAndRestoreOriginalDescriptorIdentity",
@@ -38,10 +38,10 @@ CAPTURE_METHODS = (
     "controlledRestoreFlagAndCloseRefusalsStillAttemptAllOtherOwnedCleanup",
     "bodyAndControlledCleanupFailurePreserveExactThrowableAndSuppressedRefusal",
 )
-QUALIFIED_SOURCE_SHA256 = {'sample/common/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit.sample/alertinput/SampleAlertDialogInputFields.kt': 'cf65d4231fc1cb3f83260224f2acb657634f89a1589e0f4aea56444c5af9ffec',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dialog/NativeSecureAlertInputTest.kt': '4efc19fc6b031d7651bb92ebff1a56ab84cfdb49638aeb18d7e423ec30614e56',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dialog/OwnedNativeConsoleCapture.kt': 'ce12478c3677910dd711293691b046b544103e72cfa3af3102152f03be526ec0',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dialog/OwnedNativeConsoleCaptureTest.kt': '6afae03e21d48a033f0d0475d229c39299bb139cf4cd1d0c22a75e77a01536bc'}
+QUALIFIED_SOURCE_SHA256 = {'sample/common/src/commonMain/kotlin/io.github.nativra.sample/alertinput/SampleAlertDialogInputFields.kt': 'cf65d4231fc1cb3f83260224f2acb657634f89a1589e0f4aea56444c5af9ffec',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/dialog/NativeSecureAlertInputTest.kt': '4efc19fc6b031d7651bb92ebff1a56ab84cfdb49638aeb18d7e423ec30614e56',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/dialog/OwnedNativeConsoleCapture.kt': 'ce12478c3677910dd711293691b046b544103e72cfa3af3102152f03be526ec0',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/dialog/OwnedNativeConsoleCaptureTest.kt': '6afae03e21d48a033f0d0475d229c39299bb139cf4cd1d0c22a75e77a01536bc'}
 ORIGINAL_DESCRIPTOR_EXPRESSION_SHA256 = "1adae899b3dd5da975e687a52f60b6f2af26dbadaa62b53af93aa8bbf094528e"
 MAX_SOURCE_BYTES = 2 * 1024 * 1024
 _NO_INPUT_LOG = re.compile(
@@ -142,7 +142,7 @@ def source_contract(root: Path) -> dict:
     screen = screen_bytes.decode("utf-8")
     helper = _read(root, HELPER).decode("utf-8")
     if (screen.count("textFields = sampleAlertDialogInputFields()") != 1 or
-            screen.count("import io.github.apdelrahman1911.nativecmpkit.sample.alertinput.sampleAlertDialogInputFields") != 1 or
+            screen.count("import io.github.nativra.sample.alertinput.sampleAlertDialogInputFields") != 1 or
             _NO_INPUT_LOG.search(screen + "\n" + helper)):
         raise ValueError("The genuine sample must use the exact no-input-log callback seam")
     return {

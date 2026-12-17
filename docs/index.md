@@ -1,8 +1,8 @@
-# NativeCmpKit
+# Nativra
 
-Independent Kotlin Multiplatform native components, derived from Apache-2.0 NativeCmpKit.
+Independent Kotlin Multiplatform native components, derived from Apache-2.0 Nativra.
 
-**Migration/audit state, not a production certification. No NativeCmpKit packages
+**Migration/audit state, not a production certification. No Nativra packages
 or releases have been published.** Original Git history and GitHub metadata are
 retained locally in this repository. No new demo/documentation site was intentionally
 deployed. GitHub recorded an [unintended legacy Pages deployment](migration/pages-incident.md)
@@ -20,13 +20,13 @@ no redeployment is authorized.
 - [Development roadmap](roadmap/README.md) and [decisions](decisions/README.md)
 - [Migration and preserved metadata](migration/README.md)
 
-Existing Kotlin imports use `io.github.apdelrahman1911.nativecmpkit.*` deliberately; prospective
-Maven coordinates use `io.github.apdelrahman1911.nativecmpkit:nativecmpkit-*`.
+Existing Kotlin imports use `io.github.nativra.*` deliberately; prospective
+Maven coordinates use `io.github.nativra:nativra-*`.
 
-The current owner-requested display/root-project name is **NativeCmpKit**.
+The current owner-requested display/root-project name is **Nativra**.
 Existing lowercase coordinates, repository URL, public packages, JNI/framework
 names, notices and historical archives are preserved.
 
-Copyright 2023 Mohamed Rejeb; migration additions copyright 2026 nativeCmpkit
+Copyright 2023 Mohamed Rejeb; migration additions copyright 2026 nativra
 contributors. See the repository's Apache-2.0 LICENSE, NOTICE and third-party
 notices. [Unmodified upstream overview](migration/legacy/index.upstream.md).

@@ -5,7 +5,7 @@
 ## Problem and evidence
 
 The historical original Windows #64/NATIVE-005 Stop acceptance failed: the public
-Worker cancelled and NativeCmpKit reported Finished, but the held HTTP peer
+Worker cancelled and Nativra reported Finished, but the held HTTP peer
 remained connected. The private Windows full-JAR candidate now passes the original
 library Stop method; ordinary dependencies are unchanged. Linux ARM64 and both
 macOS original Stops failed at that checkpoint with the same precleanup scalar
@@ -32,10 +32,10 @@ separate accepted methods from the three still-failed Stops.
 Build an explicitly identified **private** full `javafx.web` artifact from the
 exact official platform JAR and source JAR, rather than editing a shared cache,
 shadowing classes, disabling JavaFX's private HTTP2Loader route, or reflecting
-into the current loader from NativeCmpKit.
+into the current loader from Nativra.
 
 `build_runtime_candidate.py` emits
-`21.0.13-nativecmpkit-cancel1-local`. It replaces five existing loader class
+`21.0.13-nativra-cancel1-local`. It replaces five existing loader class
 members and the manifest. The four inner-class payloads are byte-identical to
 upstream; only the top-level loader and manifest actually differ. Every other
 payload, including public classes, JPMS descriptor and native libraries, is held.
@@ -69,7 +69,7 @@ and daemon; a cross-packaged JAR is not platform functionality evidence.
 
 ## Compatibility and limits
 
-- Ordinary `org.openjfx:21.0.13` dependencies and all public NativeCmpKit API/package
+- Ordinary `org.openjfx:21.0.13` dependencies and all public Nativra API/package
   names remain unchanged. This is not a supported consumer installation option.
 - Java sources are complete for this Java-source candidate, but **full upstream
   native corresponding-source/third-party obligations are not complete**.

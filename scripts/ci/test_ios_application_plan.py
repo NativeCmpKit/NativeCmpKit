@@ -5,14 +5,14 @@ import unittest
 
 import library_tests as r
 
-HOST = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiApplicationHost.kt"
-FIXTURE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiApplicationHostTest.kt"
-IDENTITY = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeObjectIdentity.kt"
-IMAGE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/UIImageConversionTest.kt"
-PROPERTIES = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dialog/RememberNativeAlertPropertiesTest.kt"
-BARS = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/navigation/NativeBarOwnershipTest.kt"
-VECTOR_THEME = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/NativeVectorThemeAcceptanceTest.kt"
-IMAGE_MEMORY = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/UIImageMemoryDiagnosticsTest.kt"
+HOST = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiApplicationHost.kt"
+FIXTURE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiApplicationHostTest.kt"
+IDENTITY = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeObjectIdentity.kt"
+IMAGE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/utils/UIImageConversionTest.kt"
+PROPERTIES = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/dialog/RememberNativeAlertPropertiesTest.kt"
+BARS = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/navigation/NativeBarOwnershipTest.kt"
+VECTOR_THEME = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/utils/NativeVectorThemeAcceptanceTest.kt"
+IMAGE_MEMORY = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/utils/UIImageMemoryDiagnosticsTest.kt"
 
 
 class IosApplicationPlanTests(unittest.TestCase):
@@ -20,8 +20,8 @@ class IosApplicationPlanTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        self.write("settings.gradle.kts", 'include(\n    ":nativecmpkit-ui",\n    ":nativecmpkit-io",\n)\n')
-        for module in ["nativecmpkit-ui", "nativecmpkit-io"]:
+        self.write("settings.gradle.kts", 'include(\n    ":nativra-ui",\n    ":nativra-io",\n)\n')
+        for module in ["nativra-ui", "nativra-io"]:
             self.write(module + "/build.gradle.kts", "// synthetic configuration")
             self.write(module + "/src/commonTest/kotlin/Common.kt", "// synthetic common test")
         self.write(HOST, "// synthetic application host")
@@ -39,17 +39,17 @@ class IosApplicationPlanTests(unittest.TestCase):
         path.write_text(text)
 
     def plan(self, suite="ios"):
-        return r.plan(self.root, suite, minimum_modules=("nativecmpkit-ui", "nativecmpkit-io"))
+        return r.plan(self.root, suite, minimum_modules=("nativra-ui", "nativra-io"))
 
     def test_ui_ios_uses_app_task_and_distinct_actual_report_directory(self):
-        item = next(i for i in self.plan()["expected"] if i["module"] == "nativecmpkit-ui")
-        self.assertEqual(":nativecmpkit-ui:iosSimulatorArm64ApplicationTest", item["task"])
-        self.assertEqual("nativecmpkit-ui/build/test-results/iosSimulatorArm64ApplicationTest", item["report_directory"])
+        item = next(i for i in self.plan()["expected"] if i["module"] == "nativra-ui")
+        self.assertEqual(":nativra-ui:iosSimulatorArm64ApplicationTest", item["task"])
+        self.assertEqual("nativra-ui/build/test-results/iosSimulatorArm64ApplicationTest", item["report_directory"])
         self.assertEqual("genuine-uikit-application", item["native_test_host"])
 
     def test_other_ios_modules_keep_their_existing_test_runner(self):
-        item = next(i for i in self.plan()["expected"] if i["module"] == "nativecmpkit-io")
-        self.assertEqual(":nativecmpkit-io:iosSimulatorArm64Test", item["task"])
+        item = next(i for i in self.plan()["expected"] if i["module"] == "nativra-io")
+        self.assertEqual(":nativra-io:iosSimulatorArm64Test", item["task"])
         self.assertNotIn("native_test_host", item)
 
     def test_ui_application_sources_cannot_disappear_behind_common_tests(self):
@@ -64,10 +64,10 @@ class IosApplicationPlanTests(unittest.TestCase):
                     (self.root / source).write_bytes(original)
 
     def test_diagnostic_subset_keeps_application_task_and_discloses_omitted_io(self):
-        plan = r.plan(self.root, "ios", only_modules=("nativecmpkit-ui",))
+        plan = r.plan(self.root, "ios", only_modules=("nativra-ui",))
         self.assertFalse(plan["complete_suite_requested"])
-        self.assertEqual(["nativecmpkit-io"], plan["test_bearing_modules_not_requested"])
-        self.assertEqual(":nativecmpkit-ui:iosSimulatorArm64ApplicationTest", plan["expected"][0]["task"])
+        self.assertEqual(["nativra-io"], plan["test_bearing_modules_not_requested"])
+        self.assertEqual(":nativra-ui:iosSimulatorArm64ApplicationTest", plan["expected"][0]["task"])
         self.assertIn(HOST, plan["expected"][0]["test_source_files"])
         self.assertIn(FIXTURE, plan["expected"][0]["test_source_files"])
         self.assertIn(IDENTITY, plan["expected"][0]["test_source_files"])
@@ -79,8 +79,8 @@ class IosApplicationPlanTests(unittest.TestCase):
 
     def test_ui_host_sources_do_not_change_other_platform_tasks(self):
         for suite in ["desktop", "android-host", "js", "wasm"]:
-            item = next(i for i in self.plan(suite)["expected"] if i["module"] == "nativecmpkit-ui")
-            self.assertEqual(":nativecmpkit-ui:" + r.SUITES[suite][0], item["task"])
+            item = next(i for i in self.plan(suite)["expected"] if i["module"] == "nativra-ui")
+            self.assertEqual(":nativra-ui:" + r.SUITES[suite][0], item["task"])
             self.assertNotIn("native_test_host", item)
             self.assertNotIn(HOST, item["test_source_files"])
 

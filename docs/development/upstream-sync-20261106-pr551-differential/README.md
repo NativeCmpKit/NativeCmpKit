@@ -3,12 +3,12 @@
 Seven original read-only API requests were completed before this continuation;
 none were replayed for this archive. **Zero GitHub mutations or missing imports.**
 All16 open Calf issues retain their archived descriptions/metadata and existing
-NativeCmpKit mappings. PR552 is unchanged. PR551's description changed at
+Nativra mappings. PR552 is unchanged. PR551's description changed at
 2026-11-06T06:32:22Z; its current issue/pull detail, zero comments/reviews and27
 timeline entries are preserved here. New API/testing claims are **unverified**;
 no PR source import, runtime acceptance or closure is implied.
 
-The same readback confirms **103 closed /69 open /172 NativeCmpKit issues**;
+The same readback confirms **103 closed /69 open /172 Nativra issues**;
 #102/#144/#171 closed and #58 open. Do not repeat those closures.
 
 `FINAL-DIFFERENTIAL.json` is the corrected semantic comparison. Preserve the

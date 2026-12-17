@@ -15,10 +15,10 @@ one failure. File Picker's cache class passed all six and did not use the
 foreign-writable payload fixture. The Share desktop task reported 57 tests,
 one failure and four skipped. The Gradle step exited 1. The job log was
 retrieved with
-`gh api repos/NativeCmpKit/NativeCmpKit/actions/jobs/144480988737/logs` (exit 0),
+`gh api repos/Nativra/Nativra/actions/jobs/144480988737/logs` (exit 0),
 and the job retained artifact `15757677406`.
-[Windows job](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/47170157530/job/144480988737)
-· [JUnit summary](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/47170157530/artifacts/15757677406)
+[Windows job](https://github.com/Nativra/Nativra/actions/runs/47170157530/job/144480988737)
+· [JUnit summary](https://github.com/Nativra/Nativra/actions/runs/47170157530/artifacts/15757677406)
 
 The Windows fixture previously demanded readback of an entire mutation mask on
 a regular file, including the directory-only Windows `FILE_DELETE_CHILD`
@@ -57,25 +57,25 @@ Environment for the commands below used JDK 17
 `PATH`. Cargo used the repository's 1.98.0 toolchain.
 
 ```sh
-vps-build run --profile normal --label nativeCmpKit-task65 -- ./gradlew \
+vps-build run --profile normal --label nativra-task65 -- ./gradlew \
   --no-daemon --offline --no-build-cache --dependency-verification strict --continue \
-  :nativecmpkit-share:desktopTest --tests '*NativeLibCacheTest' \
+  :nativra-share:desktopTest --tests '*NativeLibCacheTest' \
   --tests '*DesktopShareTest' --tests '*DesktopFilePreviewTest' --tests '*ShareContractsTest' \
-  :nativecmpkit-share:testAndroidHostTest :nativecmpkit-share:compileTestKotlinIosSimulatorArm64
+  :nativra-share:testAndroidHostTest :nativra-share:compileTestKotlinIosSimulatorArm64
 
-vps-build run --profile normal --label nativeCmpKit-task65 -- ./gradlew \
+vps-build run --profile normal --label nativra-task65 -- ./gradlew \
   --no-daemon --offline --no-build-cache --dependency-verification strict \
-  :nativecmpkit-share:desktopTest --tests '*NativeLibCacheTest' \
+  :nativra-share:desktopTest --tests '*NativeLibCacheTest' \
   --tests '*DesktopShareTest' --tests '*DesktopFilePreviewTest' --tests '*ShareContractsTest'
 
-vps-build run --profile normal --label nativeCmpKit-task65 -- xvfb-run -a ./gradlew \
+vps-build run --profile normal --label nativra-task65 -- xvfb-run -a ./gradlew \
   --no-daemon --offline --no-build-cache --dependency-verification strict --continue \
-  :nativecmpkit-share:jsBrowserTest --tests '*WebShareSubjectTest.*' \
-  :nativecmpkit-share:wasmJsBrowserTest --tests '*WebShareSubjectTest.*'
+  :nativra-share:jsBrowserTest --tests '*WebShareSubjectTest.*' \
+  :nativra-share:wasmJsBrowserTest --tests '*WebShareSubjectTest.*'
 
-(cd nativecmpkit-share/native && cargo test)
-(cd nativecmpkit-share/native && cargo test --locked)
-(cd nativecmpkit-share/native && cargo check --locked --target aarch64-apple-darwin --tests --features appkit-lifecycle-tests)
+(cd nativra-share/native && cargo test)
+(cd nativra-share/native && cargo test --locked)
+(cd nativra-share/native && cargo check --locked --target aarch64-apple-darwin --tests --features appkit-lifecycle-tests)
 ```
 
 - Combined strict Gradle run exited 0. JUnit recorded 44/44 desktop and 23/23 Android host

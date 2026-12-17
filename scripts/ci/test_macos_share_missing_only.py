@@ -107,7 +107,7 @@ class NativeBatchControls(unittest.TestCase):
         with patch.object(appkit_only, "workflow_context",
                           return_value={"source_mock_only": True, "authenticated": False,
                                         "host": "source/mock-not-native", "profile": appkit_only.PROFILE}), \
-                patch.object(runner, "build_environment", return_value={"NATIVECMPKIT_NATIVE_UI_TESTS": "true"}), \
+                patch.object(runner, "build_environment", return_value={"NATIVRA_NATIVE_UI_TESTS": "true"}), \
                 patch.object(runner, "git_identity", return_value={"source_revision": "d" * 40, "source_tree_dirty": False}), \
                 patch.object(runner.library, "snapshot_inputs", side_effect=inputs), \
                 patch.object(runner.native, "expected_source_files", return_value={"native-model": "b" * 64}), \
@@ -270,7 +270,7 @@ class FailureObservation(unittest.TestCase):
 
     def marker(self, *, phase="InitialTimeout", active="0", live="unavailable", outcome="Failed.TimedOut",
                count="1", failures="0"):
-        return (f"NATIVECMPKIT_SHARE_RETENTION phase={phase} active={active} live={live} outcome={outcome} "
+        return (f"NATIVRA_SHARE_RETENTION phase={phase} active={active} live={live} outcome={outcome} "
                 f"result_count={count} failure_count={failures}\n").encode()
 
     def test_jni_short_circuit_and_emitted_outcome_are_not_zero_or_a_confirmed_deadline_bug(self):

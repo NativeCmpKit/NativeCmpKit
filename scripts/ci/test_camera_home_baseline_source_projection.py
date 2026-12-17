@@ -15,7 +15,7 @@ from camera_home_affinity_source_projection import current_source_before_home_af
 
 ROOT = Path(__file__).resolve().parents[2]
 HELPER = "scripts/ci/android_camera_developer_prerequisite.py"
-NATIVE = "nativecmpkit-camera-picker/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/camerapicker/OwnedDeveloperSettingsUi.kt"
+NATIVE = "nativra-camera-picker/src/androidDeviceTest/kotlin/io/github/nativra/camerapicker/OwnedDeveloperSettingsUi.kt"
 OWNING = {HELPER, NATIVE, "scripts/ci/camera_boot_busy_source_projection.py",
           "scripts/ci/camera_scalar_failfast_source_projection.py", "scripts/ci/test_android_camera_boot_busy.py",
           "scripts/ci/android_external328_source_projection.py"}
@@ -113,7 +113,7 @@ class HomeBaselineHistoryTests(unittest.TestCase):
     def test_manifest_is_ordinary_single_link_exact_and_bounded(self):
         raw = history.SPEC_PATH.read_bytes()
         self.assertEqual(history.SPEC_SHA256, sha(raw))
-        with tempfile.TemporaryDirectory(prefix="nativecmpkit-home-history-") as name:
+        with tempfile.TemporaryDirectory(prefix="nativra-home-history-") as name:
             copied = Path(name) / "manifest.json"
             copied.write_bytes(raw)
             linked = copied.with_name("linked.json")

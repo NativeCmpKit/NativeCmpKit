@@ -1,10 +1,10 @@
 plugins { alias(libs.plugins.androidApplication) }
 
 android {
-    namespace = "io.github.apdelrahman1911.nativecmpkit.verification.geoprobe"
+    namespace = "io.github.nativra.verification.geoprobe"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
     defaultConfig {
-        applicationId = "io.github.apdelrahman1911.nativecmpkit.verification.geoprobe"
+        applicationId = "io.github.nativra.verification.geoprobe"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.compileSdk.get().toInt()
         versionCode = 1
@@ -17,7 +17,7 @@ android {
 }
 
 dependencies {
-    implementation("verification.nativecmpkit:unpublished-geo")
+    implementation("verification.nativra:unpublished-geo")
     // A normal Compose consumer supplies the runtime exposed by State getters.
     implementation("org.jetbrains.compose.runtime:runtime:" + libs.versions.compose.asProvider().get())
 }

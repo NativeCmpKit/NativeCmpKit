@@ -7,16 +7,16 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.20"
 }
 
-val candidateVersion = providers.gradleProperty("nativecmpkitVersion").get()
+val candidateVersion = providers.gradleProperty("nativraVersion").get()
 require(candidateVersion == "0.1.0-preview.1") { "Use the exact staged WebView candidate" }
 
 tasks.register("verifyPublishedWebViewBinding") {
     doLast {
-        val group = "io.github.nativecmpkit"
-        val module = "nativecmpkit-webview-iossimulatorarm64"
+        val group = "io.github.nativra"
+        val module = "nativra-webview-iossimulatorarm64"
         val basename = "$module-$candidateVersion"
         val names = setOf("$basename.klib", "$basename-cinterop-nskeyvalueobserving.klib")
-        val staged = file(providers.gradleProperty("nativecmpkitRepository").get())
+        val staged = file(providers.gradleProperty("nativraRepository").get())
             .resolve("${group.replace('.', '/')}/$module/$candidateVersion")
             .listFiles()?.filter { it.isFile && it.extension == "klib" }?.associateBy { it.name }.orEmpty()
         check(staged.keys == names) { "Expected the staged WKWebView KLIB and its Objective-C interop KLIB, got ${staged.keys}" }
@@ -43,12 +43,12 @@ kotlin {
     jvmToolchain(17)
     iosSimulatorArm64 {
         binaries.framework {
-            baseName = "NativeCmpKitWebViewConsumer"
+            baseName = "NativraWebViewConsumer"
             isStatic = true
         }
     }
     sourceSets.iosSimulatorArm64Main.dependencies {
-        implementation("io.github.nativecmpkit:nativecmpkit-webview:$candidateVersion")
+        implementation("io.github.nativra:nativra-webview:$candidateVersion")
         implementation(compose.foundation)
         implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     }

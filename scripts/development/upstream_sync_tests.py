@@ -20,9 +20,9 @@ class SyncSafetyTests(unittest.TestCase):
         self.assertEqual(quoted, "`````markdown\n" + original + "\n`````")
 
     def test_strict_destination_marker(self):
-        valid = "<!-- nativecmpkit-item:audit:IO-001 -->\ntext"
+        valid = "<!-- nativra-item:audit:IO-001 -->\ntext"
         self.assertEqual(sync.managed_key(valid), "audit:IO-001")
-        for invalid in ["text " + valid, valid + "\n" + valid, "<!-- nativecmpkit-item:audit:IO-001x -->\ntext"]:
+        for invalid in ["text " + valid, valid + "\n" + valid, "<!-- nativra-item:audit:IO-001x -->\ntext"]:
             with self.assertRaises(ValueError):
                 sync.managed_key(invalid)
 

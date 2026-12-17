@@ -20,7 +20,7 @@ UI_DIAGNOSTIC_DELTAS = (('            "applicationLabelPostRefusalNamespace=${if
 
 class NamedSystemFixedCandidateQualificationControls(unittest.TestCase):
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix="nativecmpkit-io55-fixed-candidate-")
+        temporary = tempfile.TemporaryDirectory(prefix="nativra-io55-fixed-candidate-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         for relative in source.SOURCE_FILES:

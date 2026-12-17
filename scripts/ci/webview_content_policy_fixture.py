@@ -47,16 +47,16 @@ MAX_BODY = 512
 MAX_CONNECTIONS = 512
 MAX_STAGE_REQUESTS = 12
 MAX_CONTROL = 768
-FORM_BODY = b"nativecmpkit_form=fixture-only"
+FORM_BODY = b"nativra_form=fixture-only"
 TOKEN = re.compile(r"[0-9a-f]{32}\Z")
 PID = re.compile(r"[1-9][0-9]{0,9}\Z")
-BUNDLE = re.compile(r"io\.github\.apdelrahman1911\.nativecmpkit\.verification\.ui\.r[0-9a-f]{12}\.t[0-9a-f]{32}\Z")
+BUNDLE = re.compile(r"io\.github\.nativra\.verification\.ui\.r[0-9a-f]{12}\.t[0-9a-f]{32}\Z")
 HEX64 = re.compile(r"[0-9a-f]{64}\Z")
 IOS_METHODS = ("restore", "replay", "headers", "resources")
 IOS_RESTORE_METHODS = ("restore",)
 SOURCE = "scripts/ci/webview_content_policy_fixture.py"
-NATIVE_SOURCE = "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosWebViewContentPolicyAcceptanceTest.kt"
-NATIVE_HELPER = "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosContentPolicyFixture.kt"
+NATIVE_SOURCE = "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosWebViewContentPolicyAcceptanceTest.kt"
+NATIVE_HELPER = "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosContentPolicyFixture.kt"
 
 
 def process_sha256(pid: int) -> str:
@@ -212,9 +212,9 @@ class OwnedContentPolicyFixture:
     @property
     def environment(self) -> dict[str, str]:
         """Private runner-to-own-application handoff, never a receipt or notification."""
-        return {"NATIVECMPKIT_WEBVIEW_CONTENT_TOKEN": self._token,
-                "NATIVECMPKIT_WEBVIEW_CONTENT_ORIGIN_PORT": str(self.port(0)),
-                "NATIVECMPKIT_WEBVIEW_CONTENT_SECOND_PORT": str(self.port(1))}
+        return {"NATIVRA_WEBVIEW_CONTENT_TOKEN": self._token,
+                "NATIVRA_WEBVIEW_CONTENT_ORIGIN_PORT": str(self.port(0)),
+                "NATIVRA_WEBVIEW_CONTENT_SECOND_PORT": str(self.port(1))}
 
     @property
     def nonce_sha256(self) -> str:
@@ -424,9 +424,9 @@ class OwnedContentPolicyFixture:
             counts = self._counts[method][stage]
             if counts["get"] + counts["post"] >= MAX_STAGE_REQUESTS:
                 raise FixtureRefusal("Owned stage request budget exceeded")
-            initial = int(request.headers.get("x-nativecmpkit-initial") == f"fixture-only-{self._token}")
-            authorization = int(request.headers.get("authorization") == f"NativeCmpKitFixture {self._token}")
-            counts["unexpected_initial"] += int("x-nativecmpkit-initial" in request.headers and not initial)
+            initial = int(request.headers.get("x-nativra-initial") == f"fixture-only-{self._token}")
+            authorization = int(request.headers.get("authorization") == f"NativraFixture {self._token}")
+            counts["unexpected_initial"] += int("x-nativra-initial" in request.headers and not initial)
             counts["unexpected_authorization"] += int("authorization" in request.headers and not authorization)
             counts[request.method.lower()] += 1
             counts["pending"] += 1
@@ -480,14 +480,14 @@ class OwnedContentPolicyFixture:
             link = f'<a id="policy-link" href="{self.url(method, entry + "-link", origin)}">later link</a>'
         if method == "replay" and stage == "form":
             link = (f'<form id="policy-form" method="post" action="{self.url(method, "posted", origin)}">'
-                    '<input name="nativecmpkit_form" value="fixture-only"><button type="submit">submit</button></form>')
+                    '<input name="nativra_form" value="fixture-only"><button type="submit">submit</button></form>')
         return (f'<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><title>{title}</title>'
                 f'<p id="policy-document">{UNICODE_TEXT}</p><p id="relative-resource-text"></p>{resource}{link}').encode("utf-8")
 
     def receipt(self) -> dict:
         """Never includes nonce, URLs, raw PID/environment, bodies or raw headers."""
         with self._lock:
-            return {"schema": "nativecmpkit-webview-content-policy-v1", "closed": self._closed,
+            return {"schema": "nativra-webview-content-policy-v1", "closed": self._closed,
                     "connections": self._connections, "empty_connections": self._empty_connections,
                     "control_requests": self._control,
                     "refusals": self._refusals, "owned_sockets": len(self._sockets),
@@ -661,7 +661,7 @@ def validate_receipt(document: dict, *, bundle_id: str, signed_hash: str, plist_
                     if key != "launch_environment_process_local_only") or
                 not isinstance(released, dict) or set(released) != set(cleanup) or any(value is not True for value in released.values())):
             return False
-        return (document["schema"] == "nativecmpkit-webview-content-policy-v1" and document["closed"] is True and
+        return (document["schema"] == "nativra-webview-content-policy-v1" and document["closed"] is True and
                 type(document["connections"]) is int and 0 < document["connections"] <= MAX_CONNECTIONS and
                 type(document["empty_connections"]) is int and 0 <= document["empty_connections"] < document["connections"] and
                 type(document["control_requests"]) is int and 2 * len(selected) <= document["control_requests"] <= MAX_CONTROL and

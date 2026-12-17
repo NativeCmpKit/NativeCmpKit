@@ -9,29 +9,29 @@ import java.security.MessageDigest
 gradle.projectsEvaluated {
     // Init scripts also visit convention/included builds. They do not own UI's
     // compilation and must not reject their independent plugin-resolution tasks.
-    val project = rootProject.findProject(":nativecmpkit-ui") ?: return@projectsEvaluated
+    val project = rootProject.findProject(":nativra-ui") ?: return@projectsEvaluated
     // Gradle retains task-specific --tests options in startParameter.taskNames.
     // Admit only these five authored native methods, not a filtered approximation.
-    val applicationRequest = listOf(":nativecmpkit-ui:iosSimulatorArm64ApplicationTest") + listOf(
+    val applicationRequest = listOf(":nativra-ui:iosSimulatorArm64ApplicationTest") + listOf(
         "publicCompositionAnchorUsesLocalRectAndUpdatesWithoutRebuilding",
         "nativeBarButtonAndDetachedOrMissingViewUseTheDocumentedFallback",
         "queuedPresentationRefreshesBoundsAndDisposalReleasesOwnedAnchorReferences",
         "controlledNativeRepositionWritesOnlyCompleteOwnedPointerPairs",
         "invalidRectanglesAreRejectedBeforeUIKitAndAlertDelegationIsUnchanged",
-    ).flatMap { method -> listOf("--tests", "io.github.apdelrahman1911.nativecmpkit.ui.dialog.NativePopoverAnchorTest.$method") }
+    ).flatMap { method -> listOf("--tests", "io.github.nativra.ui.dialog.NativePopoverAnchorTest.$method") }
     val permittedTasks = setOf(
-        listOf(":nativecmpkit-ui:compileTestKotlinIosSimulatorArm64"),
-        listOf(":nativecmpkit-ui:iosSimulatorArm64ApplicationTest"),
+        listOf(":nativra-ui:compileTestKotlinIosSimulatorArm64"),
+        listOf(":nativra-ui:iosSimulatorArm64ApplicationTest"),
         applicationRequest,
     )
     check(gradle.startParameter.taskNames in permittedTasks) {
         "Focused popover compilation accepts only its exact test compiler or application task"
     }
     val paths = listOf(
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dialog/NativePopoverAnchorTest.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeXcuiInput.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiApplicationHost.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeObjectIdentity.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/dialog/NativePopoverAnchorTest.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeXcuiInput.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiApplicationHost.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeObjectIdentity.kt",
     )
     val files = paths.map { relative ->
         val file = rootProject.file(relative)
@@ -72,6 +72,6 @@ gradle.projectsEvaluated {
             "native_tests_executed" to 0,
             "scope" to "Actual precompiler source admission only; compiler exit and fresh native XML decide outcomes",
         ))) + "\n")
-        logger.lifecycle("NATIVECMPKIT_UI_FOCUSED_COMPILE sources=4 nativeTestsExecuted=0 productionChanged=false")
+        logger.lifecycle("NATIVRA_UI_FOCUSED_COMPILE sources=4 nativeTestsExecuted=0 productionChanged=false")
     }
 }

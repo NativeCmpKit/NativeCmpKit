@@ -18,7 +18,7 @@ import cookie_native_wire_fixture as native
 import cookie_wire_material as material
 
 TOKEN = "0" * 32
-ROOT_HOST = f"r{TOKEN}.nativecmpkit.test"
+ROOT_HOST = f"r{TOKEN}.nativra.test"
 
 
 class CookieWireModel671Tests(unittest.TestCase):
@@ -50,7 +50,7 @@ class CookieWireModel671Tests(unittest.TestCase):
 
     def test_fixed_definitions_keep_equal_values_on_two_distinct_paths(self):
         headers = [native.set_cookie(self.spec, TOKEN, ROOT_HOST, entry) for entry in self.spec["cookies"]]
-        equal = [header for header in headers if header.startswith(f"nativecmpkit_{TOKEN}_equal=")]
+        equal = [header for header in headers if header.startswith(f"nativra_{TOKEN}_equal=")]
         self.assertEqual(2, len(equal))
         self.assertNotEqual(equal[0], equal[1])
         self.assertTrue(any("; HttpOnly" in value for value in headers))
@@ -59,16 +59,16 @@ class CookieWireModel671Tests(unittest.TestCase):
         self.assertTrue(any("Domain=." + ROOT_HOST in value for value in headers))
         self.assertTrue(any("Expires=Thu, 01 Jan 1970" in value for value in headers))
         self.assertTrue(any("Expires=Fri, 01 Jan 2100" in value for value in headers))
-        session = next(header for header in headers if header.startswith(f"nativecmpkit_{TOKEN}_session="))
+        session = next(header for header in headers if header.startswith(f"nativra_{TOKEN}_session="))
         self.assertNotIn("Expires", session)
 
     def test_model_inbound_vector_counts_duplicates_without_exporting_foreign_values(self):
-        raw = f"foreign=in-memory-only; nativecmpkit_{TOKEN}_scope=root; nativecmpkit_{TOKEN}_scope=foo; " \
-              f"nativecmpkit_{TOKEN}_equal=same; nativecmpkit_{TOKEN}_equal=same"
+        raw = f"foreign=in-memory-only; nativra_{TOKEN}_scope=root; nativra_{TOKEN}_scope=foo; " \
+              f"nativra_{TOKEN}_equal=same; nativra_{TOKEN}_equal=same"
         vector = native.observed_vector(self.spec, TOKEN, raw)
         self.assertEqual([1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2], vector)
         with self.assertRaisesRegex(native.FixtureRefusal, "Unexpected owned cookie"):
-            native.observed_vector(self.spec, TOKEN, f"nativecmpkit_{TOKEN}_auth=unexpected")
+            native.observed_vector(self.spec, TOKEN, f"nativra_{TOKEN}_auth=unexpected")
         with self.assertRaisesRegex(native.FixtureRefusal, "Unreviewed owned cookie header byte"):
             native.observed_vector(self.spec, TOKEN, "foreign=\u0100")
 
@@ -166,7 +166,7 @@ class CookieWireSource671Tests(unittest.TestCase):
         self.assertNotIn("CookieHandler.setDefault", source)
 
     def test_browser_native_transport_and_independent_restoration_remain_explicit(self):
-        source = (ROOT / "nativecmpkit-webview/src/webTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/BrowserCookieWireAcceptanceTest.kt").read_text()
+        source = (ROOT / "nativra-webview/src/webTest/kotlin/io/github/nativra/ui/web/BrowserCookieWireAcceptanceTest.kt").read_text()
         self.assertNotRegex(source, r"\.setRequestHeader\s*\(")
         self.assertNotRegex(source, r"(?:document|window)\.cookie\s*=(?!=)")
         self.assertIn("native.withCredentials = true", source)
@@ -209,9 +209,9 @@ class CookieWireSource671Tests(unittest.TestCase):
 
     def test_exact_owned_model_file_cleanup_preserves_foreign_replacement_and_attempts_other_files(self):
         # File-lifecycle MODEL, no generated keys/certificates or subprocess execution.
-        with tempfile.TemporaryDirectory(prefix="nativecmpkit-cookie-model671-") as parent:
+        with tempfile.TemporaryDirectory(prefix="nativra-cookie-model671-") as parent:
             parent = Path(parent)
-            directory = parent / f"nativecmpkit-cookie-wire-{TOKEN}-model"; directory.mkdir()
+            directory = parent / f"nativra-cookie-wire-{TOKEN}-model"; directory.mkdir()
             lease = material.OwnedCookieTlsMaterial(TOKEN, directory)
             for name in ("ca.pem", "server.pem"):
                 path = directory / name; path.write_bytes(b"dummy-source-model-only")

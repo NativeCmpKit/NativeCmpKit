@@ -12,7 +12,7 @@ import workflow_matrix as matrix
 
 class IosSliderRecoveryFocusTests(unittest.TestCase):
     def plan(self, focus, root=r.ROOT):
-        return r.plan(root, "ios", only_modules=("nativecmpkit-ui",), focus=focus)
+        return r.plan(root, "ios", only_modules=("nativra-ui",), focus=focus)
 
     def test_real_drag_and_cancellation_wait_for_asynchronous_flow_observers_without_weakening_assertions(self):
         source = (r.ROOT / r.IOS_SLIDER_LIFECYCLE_SOURCE).read_text()
@@ -31,7 +31,7 @@ class IosSliderRecoveryFocusTests(unittest.TestCase):
     def test_one_host_serial_recovery_preflights_only_four_unfinished_methods_and_preserves_independent_results(self):
         row, = matrix.matrix("ios-slider-recovery")["include"]
         self.assertEqual("ios-iphone", row["slot"])
-        self.assertEqual("nativecmpkit-ui", row["test-modules"])
+        self.assertEqual("nativra-ui", row["test-modules"])
         self.assertEqual(r.IOS_SLIDER_PAIR_STRUCTURE_FOCUS, row["test-focus"])
         self.assertEqual(r.IOS_SLIDER_TAP_FOCUS, row["serial-test-focus"])
         preflight = matrix.preflight_plans("ios-slider-recovery")
@@ -57,7 +57,7 @@ class IosSliderRecoveryFocusTests(unittest.TestCase):
             ("ios-slider-pair-structure", r.IOS_SLIDER_PAIR_STRUCTURE_FOCUS, r.IOS_SLIDER_LIFECYCLE_METHODS[2:4]),
         ):
             row, = matrix.matrix(profile)["include"]
-            self.assertEqual(("ios-iphone", "nativecmpkit-ui", focus), tuple(row[k] for k in ("slot", "test-modules", "test-focus")))
+            self.assertEqual(("ios-iphone", "nativra-ui", focus), tuple(row[k] for k in ("slot", "test-modules", "test-focus")))
             plan = self.plan(focus)
             self.assertTrue(r.validate_test_focus(plan))
             self.assertEqual(tuple(method + "[iosSimulatorArm64]" for method in methods),
@@ -69,7 +69,7 @@ class IosSliderRecoveryFocusTests(unittest.TestCase):
         self.assertFalse(set(r.IOS_SLIDER_LIFECYCLE_METHODS[:2]) & set(r.IOS_SLIDER_LIFECYCLE_METHODS[2:]))
 
     def drag_marker(self, renderer="Liquid", axis=1, observed="true"):
-        return f"NATIVECMPKIT_SLIDER_DRAG renderer={renderer} axis={axis} started=true changed=true observed={observed}"
+        return f"NATIVRA_SLIDER_DRAG renderer={renderer} axis={axis} started=true changed=true observed={observed}"
 
     def dragged_protocol(self):
         p, owner, method = self.protocol()
@@ -97,7 +97,7 @@ class IosSliderRecoveryFocusTests(unittest.TestCase):
     def test_failure_only_real_pointer_cleanup_remains_an_original_failed_testcase_not_success(self):
         p, owner, method = self.dragged_protocol()
         p.feed(self.drag_marker(observed="false"))
-        prefix = "NATIVECMPKIT_SLIDER_FAILURE_CLEANUP renderer=Liquid axis=1 phase="
+        prefix = "NATIVRA_SLIDER_FAILURE_CLEANUP renderer=Liquid axis=1 phase="
         with self.assertRaises(ValueError):
             p.feed(prefix + "verified")
         p.feed(prefix + "request")
@@ -110,7 +110,7 @@ class IosSliderRecoveryFocusTests(unittest.TestCase):
         p.feed(f"##teamcity[testFailed name='{method}' message='Original test assertion']")
         p.feed(f"##teamcity[testFinished name='{method}']")
         p.feed(f"##teamcity[testSuiteFinished name='{owner}']")
-        p.feed("NATIVECMPKIT_UIKIT_COMPLETED runnerExit=0 workerTerminated=true")
+        p.feed("NATIVRA_UIKIT_COMPLETED runnerExit=0 workerTerminated=true")
         result = p.finish(0)
         self.assertEqual(1, result["counts"]["failures"])
         self.assertEqual(0, result["counts"]["passed"])
@@ -119,7 +119,7 @@ class IosSliderRecoveryFocusTests(unittest.TestCase):
 
     def test_source_observes_before_original_assertions_and_cleans_only_failed_held_pointer_without_changing_accepted_methods(self):
         source = (r.ROOT / r.IOS_SLIDER_LIFECYCLE_SOURCE).read_text()
-        self.assertLess(source.index("NATIVECMPKIT_SLIDER_DRAG"), source.index("val start = starts.last()"))
+        self.assertLess(source.index("NATIVRA_SLIDER_DRAG"), source.index("val start = starts.last()"))
         self.assertIn('assertTrue(changes > changesBeforeDrag, "$name must replace', source)
         self.assertIn("assertTrue(observedDragging)", source)
         self.assertIn("if (pointerOutstanding) cleanFailedStructuralPointer(renderer, axis, failure)", source)
@@ -132,7 +132,7 @@ class IosSliderRecoveryFocusTests(unittest.TestCase):
     def test_every_registered_native_application_focus_reaches_the_real_cli_and_keeps_its_suite_module_interlock(self):
         # Exercise the workflow's subprocess boundary, not only plan() in-process.
         for focus, spec in r.UI_APPLICATION_FOCUS_SPECS.items():
-            module = spec.get("module", "nativecmpkit-ui")
+            module = spec.get("module", "nativra-ui")
             command = [r.sys.executable, "-B", str(r.ROOT / "scripts/ci/library_tests.py"), "plan",
                        "--suite", "ios", "--module", module, "--focus", focus]
             with self.subTest(focus=focus):
@@ -165,7 +165,7 @@ class IosSliderRecoveryFocusTests(unittest.TestCase):
             ("ios-slider-structure", r.IOS_SLIDER_STRUCTURE_FOCUS, r.IOS_SLIDER_LIFECYCLE_METHODS[2:3]),
         ):
             row, = matrix.matrix(profile)["include"]
-            self.assertEqual(("ios-iphone", "nativecmpkit-ui", focus), tuple(row[k] for k in ("slot", "test-modules", "test-focus")))
+            self.assertEqual(("ios-iphone", "nativra-ui", focus), tuple(row[k] for k in ("slot", "test-modules", "test-focus")))
             plan = self.plan(focus)
             self.assertFalse(plan["complete_suite_requested"])
             self.assertTrue(r.validate_test_focus(plan))
@@ -197,7 +197,7 @@ class IosSliderRecoveryFocusTests(unittest.TestCase):
 
     def protocol(self, renderer="Liquid"):
         p = app.NativeProtocol()
-        p.feed("NATIVECMPKIT_UIKIT_ACTIVE mainWorker=1 ownedWorker=2")
+        p.feed("NATIVRA_UIKIT_ACTIVE mainWorker=1 ownedWorker=2")
         owner, method = app.SLIDER_STRUCTURAL_CASES[renderer]
         p.feed(f"##teamcity[testSuiteStarted name='{owner}']")
         p.feed(f"##teamcity[testStarted name='{method}']")
@@ -205,7 +205,7 @@ class IosSliderRecoveryFocusTests(unittest.TestCase):
 
     def marker(self, renderer, step):
         axis, phase = step
-        return f"NATIVECMPKIT_SLIDER_STRUCTURE renderer={renderer} axis={axis} phase={phase}"
+        return f"NATIVRA_SLIDER_STRUCTURE renderer={renderer} axis={axis} phase={phase}"
 
     def test_each_renderer_needs_all_62_native_phases_before_a_passing_structural_result(self):
         self.assertEqual(62, len(app.SLIDER_STRUCTURAL_STEPS))
@@ -214,7 +214,7 @@ class IosSliderRecoveryFocusTests(unittest.TestCase):
             for step in app.SLIDER_STRUCTURAL_STEPS: p.feed(self.marker(renderer, step))
             p.feed(f"##teamcity[testFinished name='{method}']")
             p.feed(f"##teamcity[testSuiteFinished name='{owner}']")
-            p.feed("NATIVECMPKIT_UIKIT_COMPLETED runnerExit=0 workerTerminated=true")
+            p.feed("NATIVRA_UIKIT_COMPLETED runnerExit=0 workerTerminated=true")
             result = p.finish(0)
             self.assertEqual(1, result["counts"]["passed"])
             self.assertEqual(62, len(result["slider_structural_observations"][renderer]))
@@ -226,8 +226,8 @@ class IosSliderRecoveryFocusTests(unittest.TestCase):
         for invalid in (
             self.marker("Cupertino", app.SLIDER_STRUCTURAL_STEPS[0]),
             self.marker("Liquid", app.SLIDER_STRUCTURAL_STEPS[1]),
-            "NATIVECMPKIT_SLIDER_STRUCTURE renderer=Liquid axis=7 phase=before-reset",
-            "NATIVECMPKIT_SLIDER_STRUCTURE renderer=unknown axis=0 phase=before-content",
+            "NATIVRA_SLIDER_STRUCTURE renderer=Liquid axis=7 phase=before-reset",
+            "NATIVRA_SLIDER_STRUCTURE renderer=unknown axis=0 phase=before-content",
         ):
             p, _, _ = self.protocol()
             with self.assertRaises(ValueError): p.feed(invalid)

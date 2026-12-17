@@ -26,7 +26,7 @@ import owned_gradle
 from gradle_process import WitnessError as ProcessValidationError
 
 TOOL_DIRECTORY = Path(__file__).resolve().parent
-MARKER = ".nativecmpkit-dependency-workspace.json"
+MARKER = ".nativra-dependency-workspace.json"
 ROOT_FILES = {
     "settings.gradle.kts", "settings.gradle", "build.gradle.kts", "build.gradle",
     "gradle.properties", "gradlew", "gradlew.bat", "rust-toolchain.toml",
@@ -53,9 +53,9 @@ def _selection_roots(root: Path, kind: str) -> list[Path]:
     if kind == "controlled-fixture":
         # Fixture-only local Maven artifacts are intentionally included as inputs.
         return [path for path in root.iterdir() if path.name not in IGNORED_DIRECTORIES and
-                not path.name.startswith(".nativecmpkit-")]
+                not path.name.startswith(".nativra-")]
     roots = [root / name for name in ROOT_FILES if (root / name).exists()]
-    roots.extend(path for path in root.iterdir() if path.name.startswith("nativecmpkit-") and path.is_dir())
+    roots.extend(path for path in root.iterdir() if path.name.startswith("nativra-") and path.is_dir())
     roots.extend(root / name for name in ("convention-plugins", "sample", "gradle", "kotlin-js-store", "licenses", ".cargo",
                                         "scripts/native", "scripts/dependencies") if (root / name).exists())
     return sorted(set(roots))
@@ -214,7 +214,7 @@ def validate_scheduled_tasks(tasks: object, marker: dict, build_root: str) -> No
     """Independently check the init-script allowlist and required owner tasks."""
     m.require(isinstance(tasks, list) and 0 < len(tasks) <= m.MAX_ENTRIES,
               "Missing/bounded scheduled-task inventory")
-    acquisition = {"nativeCmpkitDependencyGraphPart", "nativeCmpkitDependencyGraph", "nativeCmpkitDependencyInventory"}
+    acquisition = {"nativraDependencyGraphPart", "nativraDependencyGraph", "nativraDependencyInventory"}
     seen = set()
     for item in tasks:
         m.require(isinstance(item, dict), "Malformed scheduled-task entry")
@@ -228,8 +228,8 @@ def validate_scheduled_tasks(tasks: object, marker: dict, build_root: str) -> No
         m.require(task in acquisition or (marker["kind"] == "source-snapshot" and root == "convention-plugins"),
                   "Non-acquisition library/sample task in graph receipt")
         seen.add(identity)
-    expected = {(build_root, project, "nativeCmpkitDependencyGraphPart") for project in marker["expected_projects"][build_root]}
-    expected.add((build_root, ":", "nativeCmpkitDependencyGraph"))
+    expected = {(build_root, project, "nativraDependencyGraphPart") for project in marker["expected_projects"][build_root]}
+    expected.add((build_root, ":", "nativraDependencyGraph"))
     m.require(expected <= seen, "Scheduled-task inventory omitted a required owner/aggregate acquisition")
 
 
@@ -307,10 +307,10 @@ def build_command(workspace: Path, marker: dict, *, entry_root: str, run_id: str
     command = [str(executable)]
     if entry_root != ".":
         command.extend(["-p", entry_root])
-    command.extend(["nativeCmpkitDependencyGraph", "--init-script", str(m.confined(workspace, "scripts/dependencies/resolve-graphs.init.gradle", must_exist=True)),
-                    f"-Dnativecmpkit.dependencies.workspace={workspace}", f"-Dnativecmpkit.dependencies.mode={mode}",
-                    f"-Dnativecmpkit.dependencies.run={run_id}", f"-Dnativecmpkit.dependencies.entry={entry_root}",
-                    f"-Dnativecmpkit.dependencies.digest={marker['source_input_digest']}", "--dependency-verification", "strict",
+    command.extend(["nativraDependencyGraph", "--init-script", str(m.confined(workspace, "scripts/dependencies/resolve-graphs.init.gradle", must_exist=True)),
+                    f"-Dnativra.dependencies.workspace={workspace}", f"-Dnativra.dependencies.mode={mode}",
+                    f"-Dnativra.dependencies.run={run_id}", f"-Dnativra.dependencies.entry={entry_root}",
+                    f"-Dnativra.dependencies.digest={marker['source_input_digest']}", "--dependency-verification", "strict",
                     "--no-daemon", "--no-configuration-cache", "--max-workers=1", "--console=plain"])
     if mode == "bootstrap":
         command.extend(["--write-locks", "--write-verification-metadata", "sha256"])
@@ -460,7 +460,7 @@ def check_review(workspace: Path, marker: dict, entry_root: str, state: dict[str
 @contextlib.contextmanager
 def exclusive_workspace(workspace: Path, run_id: str):
     """Do not race two writers/checks in one candidate, and never break stale locks."""
-    path = m.confined(workspace, ".nativecmpkit-dependency-active.json")
+    path = m.confined(workspace, ".nativra-dependency-active.json")
     data = m.json_bytes({"run_id": run_id, "pid": os.getpid()})
     m.write_new(path, data)
     try:

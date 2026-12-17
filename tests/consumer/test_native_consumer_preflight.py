@@ -24,13 +24,13 @@ class NativeConsumerPreflightSourceTest(unittest.TestCase):
         self.assertIn('if (name == "desktopTest")', self.focus)
         self.assertIn('dependsOn(checkNotNull(nativePackagePreflight))', self.focus)
         self.assertLess(self.build.index('dependsOn(checkNotNull(nativePackagePreflight))'),
-                        self.build.index('systemProperty("nativecmpkit.expected.$module.sha256"'))
+                        self.build.index('systemProperty("nativra.expected.$module.sha256"'))
 
     def test_independent_root_revision_and_clean_checkout_are_required_not_manifest_inferred(self):
         for field in (
-            'gradleProperty("nativecmpkitExpectedNativeRevision").orNull',
+            'gradleProperty("nativraExpectedNativeRevision").orNull',
             'Regex("[0-9a-f]{40}").matches(expectedRevision)',
-            'gradleProperty("nativecmpkitProducerSourceRoot").orNull',
+            'gradleProperty("nativraProducerSourceRoot").orNull',
             'sourceRoot.isAbsolute && sourceRoot.isDirectory',
             'commandLine("git", "rev-parse", "HEAD")',
             'check(actualRevision == expectedRevision)',
@@ -57,13 +57,13 @@ class NativeConsumerPreflightSourceTest(unittest.TestCase):
         self.assertIn('outputs.upToDateWhen { false }', self.preflight)
 
     def test_native_focus_selects_exact_original3_and_preserves_default_all(self):
-        native = (ROOT / "tests/consumer/src/desktopTest/kotlin/nativecmpkit/consumer/PublishedNativeConsumerTest.kt").read_text()
+        native = (ROOT / "tests/consumer/src/desktopTest/kotlin/nativra/consumer/PublishedNativeConsumerTest.kt").read_text()
         originals = set(re.findall(r'@Test fun (\w+)\(', native))
         methods = self.focus.split('val methods = listOf(', 1)[1].split(')', 1)[0]
         self.assertEqual(EXPECTED_METHODS, originals)
         self.assertEqual(EXPECTED_METHODS, set(re.findall(r'"(\w+)"', methods)))
-        self.assertIn('includeTestsMatching("io.github.apdelrahman1911.nativecmpkit.consumer.PublishedNativeConsumerTest.$it")', self.focus)
-        self.assertIn('gradleProperty("nativecmpkitConsumerTestFocus").orElse("all")', self.build)
+        self.assertIn('includeTestsMatching("io.github.nativra.consumer.PublishedNativeConsumerTest.$it")', self.focus)
+        self.assertIn('gradleProperty("nativraConsumerTestFocus").orElse("all")', self.build)
         self.assertIn('consumerTargets == setOf("desktop")', self.build)
         self.assertIn('consumerTestFocus in setOf("all", "native")', self.build)
 
@@ -110,8 +110,8 @@ class NativeConsumerPreflightSourceTest(unittest.TestCase):
                 self.assertIn(field, self.build)
         readme = (ROOT / "tests/consumer/README.md").read_text()
         self.assertIn('verifyCandidateResolution verifyNativeConsumerResults', readme)
-        self.assertIn('-PnativecmpkitExpectedNativeRevision="$REVIEWED_PRODUCER_REVISION"', readme)
-        self.assertIn('-PnativecmpkitProducerSourceRoot="$REVIEWED_PRODUCER_ROOT"', readme)
+        self.assertIn('-PnativraExpectedNativeRevision="$REVIEWED_PRODUCER_REVISION"', readme)
+        self.assertIn('-PnativraProducerSourceRoot="$REVIEWED_PRODUCER_ROOT"', readme)
         self.assertIn('not an executed Gradle/JNI pass', readme)
 
 

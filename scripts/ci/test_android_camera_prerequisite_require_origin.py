@@ -81,7 +81,7 @@ def bare_owner():
     owner.reboot_attempted = owner.restore_attempted = False
     owner.receiver_prepare_attempted = False
     owner.receiver_cleanup = None
-    owner.receipt = {"schema": "nativecmpkit.camera-developer-prerequisite.v1", "focus": camera.FOCUS,
+    owner.receipt = {"schema": "nativra.camera-developer-prerequisite.v1", "focus": camera.FOCUS,
                      "api_level": 35, "prepare_status": "not-started", "cleanup_status": "not-started", "errors": [],
                      "master_enable_attempts": 0, "normal_reboot_attempts": 0, "master_restore_attempts": 0,
                      "reporter_dispatch_attempted": False, "reporter_removed": False, "receiver_removed": False,

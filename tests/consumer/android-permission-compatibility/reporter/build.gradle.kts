@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 plugins { alias(libs.plugins.androidApplication) }
 android {
-    namespace = "io.github.apdelrahman1911.nativecmpkit.verification.permissioncompat.reporter"
+    namespace = "io.github.nativra.verification.permissioncompat.reporter"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
     defaultConfig {
         applicationId = namespace

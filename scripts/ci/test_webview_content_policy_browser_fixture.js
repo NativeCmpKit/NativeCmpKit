@@ -8,18 +8,18 @@ const vm = require('node:vm');
 const test = require('node:test');
 const crypto = require('node:crypto');
 
-const sourcePath = path.resolve(__dirname, '../../nativecmpkit-webview/karma.config.d/nativecmpkit-content-policy-fixture.js');
+const sourcePath = path.resolve(__dirname, '../../nativra-webview/karma.config.d/nativra-content-policy-fixture.js');
 async function withFixture(method, body) {
   const config = { plugins: [], middleware: [] };
   vm.runInNewContext(fs.readFileSync(sourcePath, 'utf8'), { config, URL, Buffer, setTimeout, clearTimeout, Map, Set, Promise });
-  assert.deepEqual(config.middleware, ['nativecmpkit-content-policy-fixture']);
-  const middleware = config.plugins[0]['middleware:nativecmpkit-content-policy-fixture'][1]();
+  assert.deepEqual(config.middleware, ['nativra-content-policy-fixture']);
+  const middleware = config.plugins[0]['middleware:nativra-content-policy-fixture'][1]();
   const server = http.createServer((request, response) => middleware(request, response, () => {
     response.writeHead(404); response.end('not-an-owned-content-route');
   }));
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const token = crypto.randomBytes(16).toString('hex');
-  const base = 'http://127.0.0.1:' + server.address().port + '/nativecmpkit-content-policy/' + token + '/';
+  const base = 'http://127.0.0.1:' + server.address().port + '/nativra-content-policy/' + token + '/';
   const fixture = {
     base, method,
     url: (kind, stage) => base + kind + '/' + method + '/' + stage,
@@ -97,7 +97,7 @@ test('genuine form POST result and one-time GET are finite independent counters'
   await withFixture('replay', async fixture => {
     assert.equal((await fixture.trip('page', 'one-time')).status, 200);
     assert.ok((await fixture.trip('page', 'form')).body.includes('method="post"'));
-    const bytes = 'nativecmpkit_form=fixture-only';
+    const bytes = 'nativra_form=fixture-only';
     const posted = await fixture.trip('page', 'posted', 'POST', bytes, {
       'Content-Length': Buffer.byteLength(bytes), 'Content-Type': 'application/x-www-form-urlencoded'
     });
@@ -160,7 +160,7 @@ test('independent close acquires native response close events for only its parti
     const partial = http.request(fixture.url('page', 'posted'), { method: 'POST', agent: false,
       headers: { 'Content-Length': 29 } });
     const terminal = new Promise(resolve => { partial.on('error', resolve); partial.on('close', resolve); });
-    partial.write('nativecmpkit_form=');
+    partial.write('nativra_form=');
     // An actual later control round trip observes the route lease after request headers reached the server.
     await fixture.control('stats/posted');
     const closed = await fixture.control('close');

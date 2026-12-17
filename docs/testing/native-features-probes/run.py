@@ -281,7 +281,7 @@ def main():
     parser.add_argument("--rev", default=BASELINE)
     parser.add_argument("--only", choices=("kotlin", "node", "browser"))
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory(prefix="nativecmpkit-native-probes-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="nativra-native-probes-") as temporary:
         directory = Path(temporary)
         results = {"revision": args.rev, "scope": "source-isolation and browser API probes; not integration tests"}
         for name in ("kotlin", "node", "browser"):

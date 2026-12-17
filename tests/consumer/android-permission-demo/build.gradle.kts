@@ -4,7 +4,7 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
 }
 android {
-    namespace = "io.github.apdelrahman1911.nativecmpkit.verification.permissiondemo"
+    namespace = "io.github.nativra.verification.permissiondemo"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
     defaultConfig {
         applicationId = namespace
@@ -20,10 +20,10 @@ android {
     }
 }
 dependencies {
-    implementation("verification.nativecmpkit:unpublished-permission-core")
-    implementation("verification.nativecmpkit:unpublished-permission-gallery")
-    implementation("verification.nativecmpkit:unpublished-permission-microphone")
-    implementation("verification.nativecmpkit:unpublished-picker")
+    implementation("verification.nativra:unpublished-permission-core")
+    implementation("verification.nativra:unpublished-permission-gallery")
+    implementation("verification.nativra:unpublished-permission-microphone")
+    implementation("verification.nativra:unpublished-picker")
     implementation(libs.activity.compose)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.compose.foundation)

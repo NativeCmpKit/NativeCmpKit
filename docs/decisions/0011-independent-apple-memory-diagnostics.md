@@ -20,7 +20,7 @@ Darwin/Instruments/leaks diagnostics cannot operate independently.
 ## Decision
 
 Keep **`ios-image-memory` unchanged in meaning**: its command still requests
-`nativecmpkitImageMemoryDiagnostics=true`; only that test-binary mode sets
+`nativraImageMemoryDiagnostics=true`; only that test-binary mode sets
 `runtimeAssertionsMode=panic` and `checkStateAtExternalCalls=true`. Do not rerun
 it unchanged, override its assertions, patch third-party runtime or downgrade
 dependencies merely for a green result.

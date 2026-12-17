@@ -25,12 +25,12 @@ from check_metadata import check_metadata, parse_metadata
 ROOT = Path(__file__).resolve().parents[2]
 MAVEN = ("gradle/verification-metadata.xml",
          "convention-plugins/gradle/verification-metadata.xml")
-CARGO = ("nativecmpkit-file-picker/native/Cargo.lock",
-         "nativecmpkit-share/native/Cargo.lock")
+CARGO = ("nativra-file-picker/native/Cargo.lock",
+         "nativra-share/native/Cargo.lock")
 YARN = ("kotlin-js-store/yarn.lock", "kotlin-js-store/wasm/yarn.lock")
 PYTHON = ("requirements/docs-linux-py312.lock", "requirements/docs-build.lock")
 INPUTS = MAVEN + CARGO + YARN + PYTHON
-PREFIX = "nativecmpkit:"
+PREFIX = "nativra:"
 
 
 def require(condition: bool, message: str) -> None:
@@ -277,13 +277,13 @@ def generate(source: Path) -> dict:
     for component in components:
         if "components" in component:
             component["components"].sort(key=lambda item: item["bom-ref"])
-    ref = "urn:nativecmpkit:dependency-inventory"
+    ref = "urn:nativra:dependency-inventory"
     return {
         "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
         "bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
         "metadata": {
-            "component": {"type": "application", "name": "NativeCmpKit dependency inventory", "bom-ref": ref},
-            "tools": [{"vendor": "NativeCmpKit", "name": "generate_sbom.py", "version": "1"}],
+            "component": {"type": "application", "name": "Nativra dependency inventory", "bom-ref": ref},
+            "tools": [{"vendor": "Nativra", "name": "generate_sbom.py", "version": "1"}],
             "properties": properties(
                 input_sha256=json.dumps(inputs, sort_keys=True, separators=(",", ":")),
                 scope="Accepted dependency inventory, not a packaged release SBOM",

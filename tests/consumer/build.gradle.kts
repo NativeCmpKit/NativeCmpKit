@@ -31,16 +31,16 @@ val consumerTargets = providers.gradleProperty("consumerTargets").orElse("deskto
 require(consumerTargets.isNotEmpty() && consumerTargets.all { it in setOf("desktop", "android", "web", "ios") }) {
     "consumerTargets must select desktop,android,web,ios (comma separated)"
 }
-val consumerTestFocus = providers.gradleProperty("nativecmpkitConsumerTestFocus").orElse("all").get()
+val consumerTestFocus = providers.gradleProperty("nativraConsumerTestFocus").orElse("all").get()
 require(consumerTestFocus in setOf("all", "native") && (consumerTestFocus != "native" || consumerTargets == setOf("desktop"))) {
-    "nativecmpkitConsumerTestFocus must be all, or native with consumerTargets=desktop only"
+    "nativraConsumerTestFocus must be all, or native with consumerTargets=desktop only"
 }
-val candidateVersion = providers.gradleProperty("nativecmpkitVersion").orNull
-    ?: error("Pass the exact staged -PnativecmpkitVersion (no implicit installed version)")
+val candidateVersion = providers.gradleProperty("nativraVersion").orNull
+    ?: error("Pass the exact staged -PnativraVersion (no implicit installed version)")
 require(Regex("[0-9]+\\.[0-9]+\\.[0-9]+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?").matches(candidateVersion)) {
-    "nativecmpkitVersion must be an exact version, not a range, path or dynamic selector"
+    "nativraVersion must be an exact version, not a range, path or dynamic selector"
 }
-val candidateGroup = "io.github.nativecmpkit"
+val candidateGroup = "io.github.nativra"
 
 // This list is deliberately independent of the producer's project model. The static validator
 // reconciles it with the identity map, so removing an artifact cannot silently shrink the test.
@@ -52,8 +52,8 @@ val candidateModules = listOf(
     "share", "ui", "webview",
 )
 
-val candidateRoots = candidateModules.map { "nativecmpkit-$it" }
-val candidateRepository = File(providers.gradleProperty("nativecmpkitRepository").get())
+val candidateRoots = candidateModules.map { "nativra-$it" }
+val candidateRepository = File(providers.gradleProperty("nativraRepository").get())
 require(candidateRepository.isAbsolute && candidateRepository.isDirectory)
 
 if ("android" in consumerTargets) apply(plugin = "com.android.kotlin.multiplatform.library")
@@ -84,7 +84,7 @@ fun consumerJavaFxClassifier(): String {
         os.contains("mac") || os.contains("darwin") -> if (arm) "mac-aarch64" else "mac"
         os.contains("win") && !arm -> "win"
         os.contains("linux") -> if (arm) "linux-aarch64" else "linux"
-        else -> error("No verified nativeCmpkit desktop distribution contract for $os/$arch")
+        else -> error("No verified nativra desktop distribution contract for $os/$arch")
     }
 }
 
@@ -104,7 +104,7 @@ kotlin {
     }
     if ("android" in consumerTargets) {
         (this as ExtensionAware).extensions.configure<KotlinMultiplatformAndroidLibraryTarget>("android") {
-            namespace = "io.github.apdelrahman1911.nativecmpkit.consumer"
+            namespace = "io.github.nativra.consumer"
             compileSdk = 37
             minSdk = 23
             compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
@@ -123,22 +123,22 @@ kotlin {
         }
     }
     if ("ios" in consumerTargets) {
-        iosArm64().binaries.framework { baseName = "NativeCmpKitConsumer"; isStatic = true }
-        iosSimulatorArm64().binaries.framework { baseName = "NativeCmpKitConsumer"; isStatic = true }
+        iosArm64().binaries.framework { baseName = "NativraConsumer"; isStatic = true }
+        iosSimulatorArm64().binaries.framework { baseName = "NativraConsumer"; isStatic = true }
     }
     applyDefaultHierarchyTemplate()
 
     sourceSets {
         commonMain.dependencies {
             candidateModules.forEach {
-                implementation("$candidateGroup:nativecmpkit-$it:$candidateVersion") {
+                implementation("$candidateGroup:nativra-$it:$candidateVersion") {
                     // Local unpublished candidates may be rebuilt with the same draft version.
                     // Re-read only this group instead of needlessly refreshing all third parties.
                     isChanging = true
                 }
             }
             // These are deliberate application dependencies for the public Compose/Coil APIs,
-            // not substitutes for any nativeCmpkit project or source set.
+            // not substitutes for any nativra project or source set.
             implementation(compose.runtime)
             implementation(compose.foundation)
             implementation("org.jetbrains.compose.material3:material3:1.12.0-alpha03")
@@ -217,7 +217,7 @@ fun bindCandidateArtifact(id: ModuleComponentIdentifier, resolved: File): Map<St
         else -> null
     }
     val primaryName = "${id.module}-$candidateVersion.${resolved.extension}"
-    val interopUrl = if (root == "nativecmpkit-webview" && appleTarget != null && resolved.extension == "klib")
+    val interopUrl = if (root == "nativra-webview" && appleTarget != null && resolved.extension == "klib")
         "${id.module}-$candidateVersion-cinterop-nskeyvalueobserving.klib" else null
     val interopName = interopUrl?.let { "$root-${appleTarget}Cinterop-nskeyvalueobservingMain-$candidateVersion.klib" }
     val isInterop = interopUrl != null && (resolved.name == interopUrl || resolved.name == interopName)
@@ -279,7 +279,7 @@ fun bindCandidateArtifact(id: ModuleComponentIdentifier, resolved: File): Map<St
 val nativeInvocation = if ("desktop" in consumerTargets) UUID.randomUUID().toString() else ""
 val focusedNativeResults = layout.buildDirectory.dir("test-results/native-focused/$nativeInvocation")
 val nativeEvidenceDirectory = layout.buildDirectory.dir("reports/native-consumer/$nativeInvocation")
-val nativePython = providers.gradleProperty("nativecmpkitPython")
+val nativePython = providers.gradleProperty("nativraPython")
     .orElse(if ("desktop" in consumerTargets && consumerNativePlatform() == "windows-x64") "python" else "python3")
 val nativePackagePreflight = if ("desktop" in consumerTargets) tasks.register<Exec>("verifyCandidateNativePackages") {
     group = "verification"
@@ -289,11 +289,11 @@ val nativePackagePreflight = if ("desktop" in consumerTargets) tasks.register<Ex
     outputs.file(nativeEvidenceDirectory.map { it.file("package-preflight.json") })
     outputs.upToDateWhen { false }
     doFirst {
-        val expectedRevision = providers.gradleProperty("nativecmpkitExpectedNativeRevision").orNull
-            ?: error("Native consumer requires independently reviewed -PnativecmpkitExpectedNativeRevision")
+        val expectedRevision = providers.gradleProperty("nativraExpectedNativeRevision").orNull
+            ?: error("Native consumer requires independently reviewed -PnativraExpectedNativeRevision")
         check(Regex("[0-9a-f]{40}").matches(expectedRevision)) { "Expected native producer revision must be a full Git SHA" }
-        val sourceRoot = File(providers.gradleProperty("nativecmpkitProducerSourceRoot").orNull
-            ?: error("Native consumer requires independent -PnativecmpkitProducerSourceRoot"))
+        val sourceRoot = File(providers.gradleProperty("nativraProducerSourceRoot").orNull
+            ?: error("Native consumer requires independent -PnativraProducerSourceRoot"))
         check(sourceRoot.isAbsolute && sourceRoot.isDirectory) { "Producer source root must be an existing absolute directory" }
         val actualRevision = providers.exec {
             workingDir(sourceRoot)
@@ -339,7 +339,7 @@ tasks.withType<Test>().configureEach {
             val methods = listOf("pickerNativeLibraryLoadsAndInitializes", "packagedPickerCreatesAndReleasesValidHandles",
                 "shareNativeLibraryLoadsAndReportsActualHostCapability")
             filter {
-                methods.forEach { includeTestsMatching("io.github.apdelrahman1911.nativecmpkit.consumer.PublishedNativeConsumerTest.$it") }
+                methods.forEach { includeTestsMatching("io.github.nativra.consumer.PublishedNativeConsumerTest.$it") }
                 isFailOnNoMatchingTests = true
             }
             failOnNoDiscoveredTests.set(true)
@@ -369,7 +369,7 @@ tasks.withType<Test>().configureEach {
                 val selected = runtimeArtifacts.filter { artifact ->
                     val id = artifact.id.componentIdentifier
                     id is ModuleComponentIdentifier && id.group == candidateGroup &&
-                        id.module == "nativecmpkit-$module-desktop" && id.version == candidateVersion
+                        id.module == "nativra-$module-desktop" && id.version == candidateVersion
                 }
                 check(selected.size == 1) { "Exactly one owning native bridge artifact must enter the test runtime: $module" }
                 val artifact = selected.single()
@@ -378,8 +378,8 @@ tasks.withType<Test>().configureEach {
                 check(classpath.files.any { it.canonicalFile == artifact.file.canonicalFile }) {
                     "Resolved native bridge JAR is not on the actual Test task classpath: $module"
                 }
-                systemProperty("nativecmpkit.expected.$module.name", artifact.file.name)
-                systemProperty("nativecmpkit.expected.$module.sha256", binding.getValue("sha256"))
+                systemProperty("nativra.expected.$module.name", artifact.file.name)
+                systemProperty("nativra.expected.$module.sha256", binding.getValue("sha256"))
             }
         }
     }
@@ -447,7 +447,7 @@ tasks.register("verifyCandidateResolution") {
             }
         check(candidates.isNotEmpty()) { "No candidate artifact was actually resolved" }
         val missing = candidateModules.filter { name ->
-            val root = "nativecmpkit-$name"
+            val root = "nativra-$name"
             val allowed = setOf(root, "$root-desktop", "$root-android", "$root-js", "$root-wasm-js", "$root-iosarm64", "$root-iossimulatorarm64")
             candidates.none { it in allowed }
         }

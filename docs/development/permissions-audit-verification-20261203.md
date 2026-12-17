@@ -4,7 +4,7 @@ Reviewed the 12 issue records in [PERM-permissions.json](resolutions/PERM-permis
 
 ## Issue results
 
-“Per JVM target” counts the same common cases once on desktop and once on the Android host. The rows overlap and cannot be summed. iOS references in this table identify simulator test sources included in Kotlin/Native compilation. Device procedures use the [P1–P7 acceptance matrix](../testing/nativecmpkit-physical-device-verification.md#permissions-and-lifecycle).
+“Per JVM target” counts the same common cases once on desktop and once on the Android host. The rows overlap and cannot be summed. iOS references in this table identify simulator test sources included in Kotlin/Native compilation. Device procedures use the [P1–P7 acceptance matrix](../testing/nativra-physical-device-verification.md#permissions-and-lifecycle).
 
 | Issue | Automated coverage and disposition | Physical-device or owned-host evidence still required |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ modules=(core camera gallery location background-location bluetooth contacts cal
 host_tasks=()
 ios_tasks=()
 for module in "${modules[@]}"; do
-  project=":nativecmpkit-permissions:nativecmpkit-permissions-$module"
+  project=":nativra-permissions:nativra-permissions-$module"
   host_tasks+=("$project:desktopTest" --rerun "$project:testAndroidHostTest" --rerun)
   ios_tasks+=("$project:compileKotlinIosSimulatorArm64" --rerun "$project:compileTestKotlinIosSimulatorArm64" --rerun)
 done
@@ -96,14 +96,14 @@ resolved. The P1–P7 acceptance rows and TASK-44 device checks remain open.
 ## Changed files
 
 - `docs/development/permissions-audit-verification-20261203.md`
-- [BackgroundLocationPermissionHelper.kt](../../nativecmpkit-permissions/background-location/src/iosMain/kotlin/io.github.apdelrahman1911.nativecmpkit/permissions/helper/BackgroundLocationPermissionHelper.kt)
-- [BackgroundLocationPermissionHelperTest.kt](../../nativecmpkit-permissions/background-location/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/helper/BackgroundLocationPermissionHelperTest.kt)
-- [AndroidPermissionRequestTest.kt](../../nativecmpkit-permissions/core/src/androidHostTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/AndroidPermissionRequestTest.kt)
-- [AndroidPermissionRequestPlan.kt](../../nativecmpkit-permissions/core/src/androidMain/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/AndroidPermissionRequestPlan.kt)
-- [StoragePermissions.kt](../../nativecmpkit-permissions/core/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/permissions/StoragePermissions.kt)
-- [LocationPermissionHelper.kt](../../nativecmpkit-permissions/location/src/iosMain/kotlin/io.github.apdelrahman1911.nativecmpkit/permissions/helper/LocationPermissionHelper.kt)
-- [LocationPermissionHelperTest.kt](../../nativecmpkit-permissions/location/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/helper/LocationPermissionHelperTest.kt)
-- [NotificationAuthorizationOwner.kt](../../nativecmpkit-permissions/notifications/src/iosMain/kotlin/io.github.apdelrahman1911.nativecmpkit/permissions/helper/NotificationAuthorizationOwner.kt)
-- [RemoteNotificationPermissionHelperTest.kt](../../nativecmpkit-permissions/notifications/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/helper/RemoteNotificationPermissionHelperTest.kt)
-- [WifiPermissionHelper.kt](../../nativecmpkit-permissions/wifi/src/iosMain/kotlin/io.github.apdelrahman1911.nativecmpkit/permissions/helper/WifiPermissionHelper.kt)
-- [WifiPermissionHelperTest.kt](../../nativecmpkit-permissions/wifi/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/helper/WifiPermissionHelperTest.kt)
+- [BackgroundLocationPermissionHelper.kt](../../nativra-permissions/background-location/src/iosMain/kotlin/io.github.nativra/permissions/helper/BackgroundLocationPermissionHelper.kt)
+- [BackgroundLocationPermissionHelperTest.kt](../../nativra-permissions/background-location/src/iosTest/kotlin/io/github/nativra/permissions/helper/BackgroundLocationPermissionHelperTest.kt)
+- [AndroidPermissionRequestTest.kt](../../nativra-permissions/core/src/androidHostTest/kotlin/io/github/nativra/permissions/AndroidPermissionRequestTest.kt)
+- [AndroidPermissionRequestPlan.kt](../../nativra-permissions/core/src/androidMain/kotlin/io/github/nativra/permissions/AndroidPermissionRequestPlan.kt)
+- [StoragePermissions.kt](../../nativra-permissions/core/src/commonMain/kotlin/io.github.nativra/permissions/StoragePermissions.kt)
+- [LocationPermissionHelper.kt](../../nativra-permissions/location/src/iosMain/kotlin/io.github.nativra/permissions/helper/LocationPermissionHelper.kt)
+- [LocationPermissionHelperTest.kt](../../nativra-permissions/location/src/iosTest/kotlin/io/github/nativra/permissions/helper/LocationPermissionHelperTest.kt)
+- [NotificationAuthorizationOwner.kt](../../nativra-permissions/notifications/src/iosMain/kotlin/io.github.nativra/permissions/helper/NotificationAuthorizationOwner.kt)
+- [RemoteNotificationPermissionHelperTest.kt](../../nativra-permissions/notifications/src/iosTest/kotlin/io/github/nativra/permissions/helper/RemoteNotificationPermissionHelperTest.kt)
+- [WifiPermissionHelper.kt](../../nativra-permissions/wifi/src/iosMain/kotlin/io.github.nativra/permissions/helper/WifiPermissionHelper.kt)
+- [WifiPermissionHelperTest.kt](../../nativra-permissions/wifi/src/iosTest/kotlin/io/github/nativra/permissions/helper/WifiPermissionHelperTest.kt)

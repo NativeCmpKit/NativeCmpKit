@@ -14,7 +14,7 @@ SPEC = importlib.util.spec_from_file_location("camera_settings_absence_diagnosti
 helper = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = helper
 SPEC.loader.exec_module(helper)
-ATTRIBUTE = "_nativecmpkit_settings_activity_absence_refusal"
+ATTRIBUTE = "_nativra_settings_activity_absence_refusal"
 
 
 # Only this four-fragment observational addition may be reversed. Entire current

@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 import verify_native_test_results as gate
 
 
-CLASS = "io.github.apdelrahman1911.nativecmpkit.consumer.PublishedNativeConsumerTest"
+CLASS = "io.github.nativra.consumer.PublishedNativeConsumerTest"
 METHODS = (
     "pickerNativeLibraryLoadsAndInitializes", "packagedPickerCreatesAndReleasesValidHandles",
     "shareNativeLibraryLoadsAndReportsActualHostCapability",

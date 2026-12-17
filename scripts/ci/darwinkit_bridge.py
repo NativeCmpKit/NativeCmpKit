@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Execute pinned ios-linux/darwinkit composite action Linux steps cleanly.
 
-NativeCmpKit enforces a strict GitHub Actions selected-actions allowlist and
+Nativra enforces a strict GitHub Actions selected-actions allowlist and
 prohibits local './' composite action references in workflow YAML. Workflows
 therefore check out ios-linux/darwinkit at a pinned commit SHA using the
 allowlisted actions/checkout and invoke this bridge to execute the exact Linux

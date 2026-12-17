@@ -14,11 +14,11 @@ class IosVectorThemeRecoveryTests(unittest.TestCase):
     def test_actual_screen_and_view_layer_scale_sequence_is_bounded_owned_and_not_a_pixel_pass(self):
         def protocol():
             p = app.NativeProtocol()
-            p.feed("NATIVECMPKIT_UIKIT_ACTIVE mainWorker=1 ownedWorker=2")
+            p.feed("NATIVRA_UIKIT_ACTIVE mainWorker=1 ownedWorker=2")
             p.feed(f"##teamcity[testSuiteStarted name='{tests.IOS_VECTOR_THEME_CLASS}']")
             p.feed(f"##teamcity[testStarted name='{tests.IOS_VECTOR_THEME_METHODS[0]}']")
             return p
-        prefix = "NATIVECMPKIT_VECTOR_SCALE "
+        prefix = "NATIVRA_VECTOR_SCALE "
         two = prefix + "density=2.0 nativeScreen=2.0 view=2.0 layer=2.0"
         three = prefix + "density=3.0 nativeScreen=3.0 view=3.0 layer=3.0"
         for line, density in ((two, 2.0), (three, 3.0)):
@@ -41,7 +41,7 @@ class IosVectorThemeRecoveryTests(unittest.TestCase):
         row, = matrix.matrix("ios-vector-rendering-iphone-recovery")["include"]
         self.assertEqual("ios-iphone", row["slot"])
         self.assertEqual("iphone", row["simulator-kind"])
-        self.assertEqual("nativecmpkit-ui", row["test-modules"])
+        self.assertEqual("nativra-ui", row["test-modules"])
         self.assertEqual(tests.IOS_VECTOR_RENDERING_FOCUS, row["test-focus"])
         self.assertNotIn("serial-test-focus", row)
         self.assertEqual(1, len(matrix.preflight_plans("ios-vector-rendering-iphone-recovery")["slots"]))
@@ -54,7 +54,7 @@ class IosVectorThemeRecoveryTests(unittest.TestCase):
         method = source.split("@Test fun " + tests.IOS_VECTOR_THEME_METHODS[0], 1)[1].split("@Test fun ", 1)[0]
         self.assertEqual(2, method.count("val nativeScreenScale = assertNotNull(view.window).screen.scale"))
         self.assertEqual(3, method.count("nativeScreen=$nativeScreenScale"))
-        self.assertEqual(1, method.count("NATIVECMPKIT_VECTOR_SCALE density=$density"))
+        self.assertEqual(1, method.count("NATIVRA_VECTOR_SCALE density=$density"))
         self.assertIn("listOf(2f, 3f)", method)
         self.assertIn("original[channel].toInt() and 255)) <= 3", method)
         self.assertIn("actual[offset + channel].toInt() and 255)) <= 3", method)
@@ -64,7 +64,7 @@ class IosVectorThemeRecoveryTests(unittest.TestCase):
     def test_rendering_only_recovery_never_replays_accepted_theme_methods(self):
         row, = matrix.matrix("ios-vector-rendering-recovery")["include"]
         self.assertEqual("ios-ipad", row["slot"])
-        self.assertEqual("nativecmpkit-ui", row["test-modules"])
+        self.assertEqual("nativra-ui", row["test-modules"])
         self.assertEqual(tests.IOS_VECTOR_RENDERING_FOCUS, row["test-focus"])
         self.assertNotIn("serial-test-focus", row)
         preflight = matrix.preflight_plans("ios-vector-rendering-recovery")
@@ -92,7 +92,7 @@ class IosVectorThemeRecoveryTests(unittest.TestCase):
     def test_one_host_preflights_two_exact_independent_methods_not_accepted_replay(self):
         row, = matrix.matrix("ios-vector-theme-recovery")["include"]
         self.assertEqual("ios-ipad", row["slot"])
-        self.assertEqual("nativecmpkit-ui", row["test-modules"])
+        self.assertEqual("nativra-ui", row["test-modules"])
         self.assertEqual(tests.IOS_VECTOR_RENDERING_FOCUS, row["test-focus"])
         self.assertEqual(tests.IOS_SYSTEM_APPEARANCE_FOCUS, row["serial-test-focus"])
         preflight = matrix.preflight_plans("ios-vector-theme-recovery")
@@ -100,7 +100,7 @@ class IosVectorThemeRecoveryTests(unittest.TestCase):
         self.assertEqual({"ios-ipad"}, {slot["slot"] for slot in preflight["slots"]})
         for slot, focus in zip(preflight["slots"], (tests.IOS_VECTOR_RENDERING_FOCUS, tests.IOS_SYSTEM_APPEARANCE_FOCUS)):
             self.assertEqual(focus, slot["command"][slot["command"].index("--focus") + 1])
-            plan = tests.plan(tests.ROOT, "ios", only_modules=("nativecmpkit-ui",), focus=focus)
+            plan = tests.plan(tests.ROOT, "ios", only_modules=("nativra-ui",), focus=focus)
             self.assertEqual(1, len(plan["expected"][0]["required_testcases"]))
             self.assertTrue(tests.validate_test_focus(plan))
             self.assertEqual(300, app.application_timeout_seconds(focus))
@@ -117,7 +117,7 @@ class IosVectorThemeRecoveryTests(unittest.TestCase):
             fixture.setUp()
             try:
                 fixture.write(tests.IOS_VECTOR_THEME_SOURCE, (tests.ROOT / tests.IOS_VECTOR_THEME_SOURCE).read_bytes())
-                fixture.plan = tests.plan(fixture.root, "ios", only_modules=("nativecmpkit-ui",), focus=focus)
+                fixture.plan = tests.plan(fixture.root, "ios", only_modules=("nativra-ui",), focus=focus)
                 method = tests.IOS_VECTOR_THEME_METHODS[0 if focus == tests.IOS_VECTOR_RENDERING_FOCUS else -1]
                 cases = [{"classname": tests.IOS_VECTOR_THEME_CLASS, "name": method, "status": "passed"}]
                 fixture.document["explicit_test_focus"] = focus

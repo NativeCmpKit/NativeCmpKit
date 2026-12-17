@@ -1,4 +1,4 @@
-// NativeCmpKit verification: observe the real root daemon, not the shell's java executable.
+// Nativra verification: observe the real root daemon, not the shell's java executable.
 // No home path, environment dump, credentials, JVM arguments or machine transcript is exported.
 import java.nio.file.Files
 import java.nio.file.Path
@@ -18,9 +18,9 @@ fun daemonJsonString(value: String): String = "\"" + value.flatMap { character -
 }.joinToString("") + "\""
 
 gradle.settingsEvaluated {
-    if (rootProject.name == "NativeCmpKit") {
+    if (rootProject.name == "Nativra") {
         val major = Runtime.version().feature()
-        check(major == 17) { "NativeCmpKit verification requires an actual JDK17 daemon" }
+        check(major == 17) { "Nativra verification requires an actual JDK17 daemon" }
         val launcherHome = System.getenv("JAVA_HOME")
         val matchesLauncher = launcherHome?.let {
             Files.isSameFile(Path.of(it), Path.of(System.getProperty("java.home")))
@@ -35,6 +35,6 @@ gradle.settingsEvaluated {
             "launcher_home_configured" to (launcherHome != null).toString(),
             "launcher_home_matches_daemon" to (matchesLauncher?.toString() ?: "null"),
         )
-        println("NATIVECMPKIT_DAEMON_JVM " + values.joinToString(",", "{", "}") { (key, value) -> daemonJsonString(key) + ":" + value })
+        println("NATIVRA_DAEMON_JVM " + values.joinToString(",", "{", "}") { (key, value) -> daemonJsonString(key) + ":" + value })
     }
 }

@@ -21,14 +21,14 @@ import share_clipboard_wasm_framework_recovery as framework
 
 
 ROOT = Path(__file__).resolve().parents[2]
-FIXTURE = "nativecmpkit-share/karma.config.d/nativecmpkit-clipboard-fixture.js"
+FIXTURE = "nativra-share/karma.config.d/nativra-clipboard-fixture.js"
 OLD_GUARD = "scripts/ci/test_share_clipboard_wasm_recovery.py"
 NATIVE_PINS = {
-    "nativecmpkit-share/src/webTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/WebClipboardEnvironmentAcceptanceTest.kt":
+    "nativra-share/src/webTest/kotlin/io/github/nativra/share/WebClipboardEnvironmentAcceptanceTest.kt":
         "10bf06a15f4d840779aa494122d42c24ed6bbd76ec6926d72eedf982c7cebc60",
-    "nativecmpkit-share/src/jsTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/WebClipboardNativeHarness.js.kt":
+    "nativra-share/src/jsTest/kotlin/io/github/nativra/share/WebClipboardNativeHarness.js.kt":
         "9d33398d366466f41a3d4a46198a7c8e02e3c23fbfd73af1216aa6b0915ebc05",
-    "nativecmpkit-share/src/wasmJsTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/WebClipboardNativeHarness.wasmJs.kt":
+    "nativra-share/src/wasmJsTest/kotlin/io/github/nativra/share/WebClipboardNativeHarness.wasmJs.kt":
         "b24a367d8c3e45e896559f1ce7a44d627c8825023ebfd9e9f66c6eb34c64ba59",
 }
 OLD_GUARD_METHOD_SHA256 = "506687292d6a8e03086323c971357b4dd2fb382bb503146a12c2e5bcb784defb"
@@ -46,7 +46,7 @@ QUALIFIED_GUARD_LOOP = (
 )
 
 
-PRESERVED_SPANS = (('    // Accepted JS selection/order/URLs/types remain byte-for-byte below; no Wasm fallback.\n', '\n  function childLoad(scripts) {', '905cfa4a1573a3298000a1eb912d11ccb43e39b5967d6dd376ed3dcb6a94a57b'), ('\n  function childLoad(scripts) {', '\n  function wasmChildBootstrap() {', 'ad2d5b310a4c9871df0f1eabb5e507931d7353ce13957af17155679d2b859569'), ('\n    const stack = [];\n', '\n    const sendFailure = error => {', '1acc3744f186389403ea99b460e164e0f20eee4bbd4b33e209ad2657fb235ac0'), ('\n    window.__nativecmpkitClipboardBoot = async () => {', '\n    window.__nativecmpkitClipboardLoadFailure = sendFailure;', '4cdfce3d11ec0a3424a22c042de6e48ddc8764effd0a869357ed3542af3f3b29'), ('\n  function childBootstrap(token, mode, method, parentOrigin, klass) {', '\n    const stack = [];\n', '716dcf769c55723e41794d6319eb4ed9cd7b86dfdd8dc10c032f529f627f019a'))
+PRESERVED_SPANS = (('    // Accepted JS selection/order/URLs/types remain byte-for-byte below; no Wasm fallback.\n', '\n  function childLoad(scripts) {', '905cfa4a1573a3298000a1eb912d11ccb43e39b5967d6dd376ed3dcb6a94a57b'), ('\n  function childLoad(scripts) {', '\n  function wasmChildBootstrap() {', 'ad2d5b310a4c9871df0f1eabb5e507931d7353ce13957af17155679d2b859569'), ('\n    const stack = [];\n', '\n    const sendFailure = error => {', '1acc3744f186389403ea99b460e164e0f20eee4bbd4b33e209ad2657fb235ac0'), ('\n    window.__nativraClipboardBoot = async () => {', '\n    window.__nativraClipboardLoadFailure = sendFailure;', '4cdfce3d11ec0a3424a22c042de6e48ddc8764effd0a869357ed3542af3f3b29'), ('\n  function childBootstrap(token, mode, method, parentOrigin, klass) {', '\n    const stack = [];\n', '716dcf769c55723e41794d6319eb4ed9cd7b86dfdd8dc10c032f529f627f019a'))
 ORIGINAL_SELECTION_GUARD = "if (typeof selected !== 'function' || selections !== 1 || invocations !== 0) throw new Error('Exact emitted native test method is missing/reused');"
 ORIGINAL_SELECTION_GUARD_SHA256 = '75ee5d407fe5137cbf4fa53cd5dde040716b7e8762578c7d253fe9f7754dacc7'
 NATIVE_METHODS = ('actualDeniedClipboardPermissionRejectsOneTrustedGestureWriteWithoutSuccess', 'directTrustedGesturePreservesActivationAndCompletesOneActualOwnedTextWrite', 'genuinelyInsecureHttpContextHasNoClipboardApiAndReportsUnavailable', 'secureContextWithAbsentClipboardApiReportsUnavailableWithoutPlatformCalls')
@@ -63,7 +63,7 @@ const publicCategory = 'Exact emitted native test method is missing?reused';
 const identity = 'explicitly-synthetic-fixed-identity';
 const origin = 'http://explicitly-synthetic.invalid';
 const reporterStart = '    const sendFailure = error => {';
-const reporterEnd = '    window.__nativecmpkitClipboardBoot = async () => {';
+const reporterEnd = '    window.__nativraClipboardBoot = async () => {';
 const wasmStart = '  function wasmChildBootstrap() {';
 const wasmEnd = '  const reply =';
 assert.equal(source.indexOf(reporterStart), source.lastIndexOf(reporterStart));
@@ -152,9 +152,9 @@ function markerState(options = {}) {
   };
   native.restore = restore;
   const windowTarget = {
-    __nativecmpkitClipboardNative: native,
-    __nativecmpkitClipboardBoot: boot,
-    __nativecmpkitClipboardLoadFailure: error => failures.push(error.message)
+    __nativraClipboardNative: native,
+    __nativraClipboardBoot: boot,
+    __nativraClipboardLoadFailure: error => failures.push(error.message)
   };
   window = new Proxy(windowTarget, {
     deleteProperty(object, key) {
@@ -175,7 +175,7 @@ function markerState(options = {}) {
       return Reflect.has(object, key);
     },
     set(object, key, value) {
-      if (key === '__nativecmpkitClipboardBoot' && options.captureReferenceRestoration) events.push('set-boot-reference');
+      if (key === '__nativraClipboardBoot' && options.captureReferenceRestoration) events.push('set-boot-reference');
       return Reflect.set(object, key, value);
     }
   });
@@ -304,7 +304,7 @@ function markerState(options = {}) {
     for (const change of changes) {
       const c = markerState({ready: true});
       change(c);
-      await assert.rejects(c.window.__nativecmpkitClipboardBoot(), /Exact emitted Wasm test registration failed\/reused/);
+      await assert.rejects(c.window.__nativraClipboardBoot(), /Exact emitted Wasm test registration failed\/reused/);
       assert.deepEqual(c.counts(), {restoreCalls: 0, bootCalls: 0, markerGetterCalls: 0});
       assert.equal('__karma__' in c.window, true);
     }
@@ -319,7 +319,7 @@ function markerState(options = {}) {
     assert.equal(good.native.cleaned, true);
     assert.equal('__karma__' in good.window, false);
     assert.equal('wasmSelectionDiagnostic' in good.native, false);
-    assert.equal(good.window.__nativecmpkitClipboardBoot, good.boot);
+    assert.equal(good.window.__nativraClipboardBoot, good.boot);
     assert.equal(good.native.restore, good.restore);
     assert.deepEqual(good.counts(), {restoreCalls: 1, bootCalls: 0, markerGetterCalls: 0});
     // Do not call restore again: the old accepted once population is excluded.
@@ -357,7 +357,7 @@ function markerState(options = {}) {
       assert.equal(c.events.includes('delete-marker'), true);
       assert.equal(c.events.includes('set-boot-reference'), false);
       assert.equal(c.events.includes('set-restore-reference'), false);
-      assert.notEqual(c.window.__nativecmpkitClipboardBoot, c.boot);
+      assert.notEqual(c.window.__nativraClipboardBoot, c.boot);
       assert.notEqual(c.native.restore, c.restore);
       assert.deepEqual(c.counts(), {restoreCalls: 1, bootCalls: 0, markerGetterCalls: 0});
     }

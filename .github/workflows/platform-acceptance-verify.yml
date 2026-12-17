@@ -23,7 +23,7 @@ permissions:
   packages: read
 
 concurrency:
-  group: nativecmpkit-platform-acceptance-${{ inputs.lane }}
+  group: nativra-platform-acceptance-${{ inputs.lane }}
   cancel-in-progress: false
 
 env:
@@ -110,9 +110,9 @@ jobs:
           mkdir -p build/platform-acceptance
           adb="$ANDROID_HOME/platform-tools/adb"
           test "$("$adb" devices | tr -d '\r' | sed '/^$/d')" = 'List of devices attached'
-          export ANDROID_AVD_HOME="$RUNNER_TEMP/nativecmpkit-acceptance-avd"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/nativra-acceptance-avd"
           mkdir "$ANDROID_AVD_HOME"
-          avd="nativecmpkit-acceptance-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          avd="nativra-acceptance-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           image='system-images;android-34;google_apis;x86_64'
           printf 'no\n' | "$ANDROID_HOME/cmdline-tools/23.0/bin/avdmanager" create avd \
             --name "$avd" --package "$image" --device pixel_6
@@ -201,8 +201,8 @@ jobs:
           if-no-files-found: error
           path: |
             build/platform-acceptance/
-            nativecmpkit-*/build/test-results/**/TEST-*.xml
-            nativecmpkit-permissions/*/build/test-results/**/TEST-*.xml
+            nativra-*/build/test-results/**/TEST-*.xml
+            nativra-permissions/*/build/test-results/**/TEST-*.xml
             sample/common/build/test-results/**/TEST-*.xml
             build/ci-verification/native-*-application/*/receipt.json
             build/ci-verification/platform-acceptance-ios-*/**/*.json

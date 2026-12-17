@@ -1,4 +1,4 @@
-# NativeCmpKit: immutable navigation acceptance and exact UIKit closures
+# Nativra: immutable navigation acceptance and exact UIKit closures
 
 Contained **single-agent** development; `main` remains at
 `94d2492e99d5cbc060409d94d9f88febd06222d5`. Verification Actions are enabled,
@@ -8,7 +8,7 @@ Packages, releases, deployments and Pages remain gated. History, attribution,
 
 ## Actual immutable navigation desktop verification
 
-[Run40549350671](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40549350671)
+[Run40549350671](https://github.com/Apdelrahman1911/nativra/actions/runs/40549350671)
 at `70114ff3d579af291c4a3028181efc7d884e23a9` passes **54/54 actual library
 methods in seven fresh XML**, zero failures/errors/skips. The
 [independent review](evidence/github-actions/40549350671/lead-independent-review.json)

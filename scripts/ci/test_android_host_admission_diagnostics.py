@@ -9,10 +9,10 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 
-ROOT = Path(os.environ.get('NATIVECMPKIT_HOST_DIAGNOSTIC_SOURCE_ROOT', Path(__file__).resolve().parents[2]))
+ROOT = Path(os.environ.get('NATIVRA_HOST_DIAGNOSTIC_SOURCE_ROOT', Path(__file__).resolve().parents[2]))
 CONTROLLER = ROOT / 'scripts/ci/android_device_tests.py'
 BATCH = ROOT / 'scripts/ci/android_device_batch.py'
-PREFIX = 'NATIVECMPKIT_ANDROID_HOST_ADMISSION '
+PREFIX = 'NATIVRA_ANDROID_HOST_ADMISSION '
 FIELDS = {'schema_version', 'observation_phase', 'character_device', 'read_access', 'write_access', 'native_success_inferred'}
 PRIMARY = 'KVM is unavailable; do not silently substitute slow/unverified acceleration'
 

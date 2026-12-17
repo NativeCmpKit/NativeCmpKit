@@ -1,9 +1,9 @@
-// Modified for nativeCmpkit migration (2026-10-24); upstream authorship is retained below.
+// Modified for nativra migration (2026-10-24); upstream authorship is retained below.
 plugins {
     id("com.vanniktech.maven.publish")
 }
 
-val localVerification = providers.gradleProperty("nativecmpkitVerification").orNull == "true"
+val localVerification = providers.gradleProperty("nativraVerification").orNull == "true"
 val releaseTag = providers.gradleProperty("release.tag")
 val releaseRevision = providers.gradleProperty("release.revision")
 require(releaseTag.isPresent == releaseRevision.isPresent) {
@@ -32,8 +32,8 @@ if (releaseTag.isPresent) {
 // Standalone Central operations do not always execute the root repository-task guard.
 tasks.matching { it.name.contains("MavenCentral", ignoreCase = true) }.configureEach {
     doFirst {
-        check(providers.gradleProperty("nativecmpkitNativeMode").orNull == "release") {
-            "Maven Central operations require explicit -PnativecmpkitNativeMode=release."
+        check(providers.gradleProperty("nativraNativeMode").orNull == "release") {
+            "Maven Central operations require explicit -PnativraNativeMode=release."
         }
     }
 }
@@ -41,7 +41,7 @@ tasks.matching { it.name.contains("MavenCentral", ignoreCase = true) }.configure
 publishing {
     repositories {
         maven {
-            name = "NativecmpkitVerification"
+            name = "NativraVerification"
             url = uri(rootProject.layout.buildDirectory.dir("verification-repo"))
         }
     }
@@ -56,9 +56,9 @@ mavenPublishing {
     coordinates(group.toString(), project.name, version.toString())
 
     pom {
-        name.set("NativeCmpKit - " + project.name.removePrefix("nativecmpkit-"))
+        name.set("Nativra - " + project.name.removePrefix("nativra-"))
         description.set("Independent Kotlin Multiplatform native component toolkit, derived from Calf under Apache-2.0.")
-        url.set("https://github.com/NativeCmpKit/NativeCmpKit")
+        url.set("https://github.com/Nativra/Nativra")
 
         licenses {
             license {
@@ -80,12 +80,12 @@ mavenPublishing {
         }
         issueManagement {
             system.set("GitHub")
-            url.set("https://github.com/NativeCmpKit/NativeCmpKit/issues")
+            url.set("https://github.com/Nativra/Nativra/issues")
         }
         scm {
-            connection.set("scm:git:https://github.com/NativeCmpKit/NativeCmpKit.git")
-            developerConnection.set("scm:git:ssh://git@github.com/NativeCmpKit/NativeCmpKit.git")
-            url.set("https://github.com/NativeCmpKit/NativeCmpKit")
+            connection.set("scm:git:https://github.com/Nativra/Nativra.git")
+            developerConnection.set("scm:git:ssh://git@github.com/Nativra/Nativra.git")
+            url.set("https://github.com/Nativra/Nativra")
             tag.set(releaseTag)
         }
         releaseRevision.orNull?.let { properties.put("releaseSourceRevision", it) }

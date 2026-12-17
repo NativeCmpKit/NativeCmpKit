@@ -2,7 +2,7 @@
 """Discover Apple allocation-tool support with an owned PUBLIC C probe only.
 
 This runs on the already selected Apple verification host, not another CI job.
-The probe is NOT NativeCmpKit/UIKit/GC execution or memory-safety certification.
+The probe is NOT Nativra/UIKit/GC execution or memory-safety certification.
 Private traces, executables, logs and exported allocation rows never leave the
 runner. Only source-bound tool outcomes, schema names/counts and hashes survive.
 Unsupported tooling is reported explicitly, never converted into a library pass.
@@ -29,13 +29,13 @@ MAX_TABLES = 12
 MAX_XML_ELEMENTS = 200_000
 SCHEMA = re.compile(r"[A-Za-z][A-Za-z0-9_.-]{0,127}\Z")
 NO_ALLOCATION_SCHEMA = "No recognized allocation schema in the observed Instruments TOC"
-PROBE_SYMBOL = "nativecmpkit_allocation_probe"
+PROBE_SYMBOL = "nativra_allocation_probe"
 PROBE_SOURCE = r"""/* Public, bounded tool-discovery fixture. NOT library/native UI evidence. */
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 static volatile unsigned char witness;
-__attribute__((noinline)) static void nativecmpkit_allocation_probe(void) {
+__attribute__((noinline)) static void nativra_allocation_probe(void) {
     void *objects[128] = {0};
     for (int n = 0; n < 128; ++n) {
         objects[n] = malloc(65536);
@@ -47,7 +47,7 @@ __attribute__((noinline)) static void nativecmpkit_allocation_probe(void) {
     for (int n = 0; n < 128; ++n) free(objects[n]);
 }
 int main(void) {
-    for (int n = 0; n < 20; ++n) nativecmpkit_allocation_probe();
+    for (int n = 0; n < 20; ++n) nativra_allocation_probe();
     return witness == 255 ? 1 : 0;
 }
 """
@@ -163,7 +163,7 @@ def discover(root: Path, simulator: str) -> dict:
         return result
 
     try:
-        source, binary, trace = private / "probe.c", private / "NativeCmpkitAllocationProbe", private / "probe.trace"
+        source, binary, trace = private / "probe.c", private / "NativraAllocationProbe", private / "probe.trace"
         source.write_text(PROBE_SOURCE)
         execute(["/usr/bin/xcrun", "clang", "-g", "-O0", str(source), "-o", str(binary)], "compile-probe")
         record["actual_probe_binary_sha256"] = lt.sha256(binary)

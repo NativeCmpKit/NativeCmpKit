@@ -28,16 +28,16 @@ import library_tests as lt
 import runtime_context
 
 ROOT = Path(__file__).resolve().parents[2]
-GROUP = "io.github.apdelrahman1911.nativecmpkit"
+GROUP = "io.github.nativra"
 SUPERSEDED_GROUPS = {".".join(("com", "mohamedrejeb", "calf")), ".".join(("io", "github", "apdelrahman1911", "kira"))}
 VERSION = "0.1.0-preview.1"
-ROOTS = ("nativecmpkit-core", "nativecmpkit-io")
+ROOTS = ("nativra-core", "nativra-io")
 COORDINATES = frozenset(module + suffix for module in ROOTS for suffix in ("", "-desktop"))
 FIXTURE = "tests/consumer/io-desktop"
 FIXTURE_FILES = (
     "README.md", "build.gradle.kts", "gradle.properties", "settings.gradle.kts",
-    "src/test/kotlin/nativecmpkit/consumer/PublishedArtifactOriginTest.kt",
-    "src/test/kotlin/nativecmpkit/consumer/PublishedIoConsumerTest.kt",
+    "src/test/kotlin/nativra/consumer/PublishedArtifactOriginTest.kt",
+    "src/test/kotlin/nativra/consumer/PublishedIoConsumerTest.kt",
 )
 IO_METHODS = (
     "emptyFileReadsThroughBothPublicOverloads", "boundaryAndLargeStreamsPreserveAllBytes",
@@ -45,8 +45,8 @@ IO_METHODS = (
     "extensionlessFileAndUnicodeNameArePreserved", "repeatedStreamUseLeavesSourceReadableAndDeletable",
 )
 EXPECTED_CASES = frozenset(
-    [("io.github.apdelrahman1911.nativecmpkit.consumer.PublishedIoConsumerTest", method) for method in IO_METHODS]
-    + [("io.github.apdelrahman1911.nativecmpkit.consumer.PublishedArtifactOriginTest", "runtimeLibraryClassesComeFromExactStagedDesktopJars")]
+    [("io.github.nativra.consumer.PublishedIoConsumerTest", method) for method in IO_METHODS]
+    + [("io.github.nativra.consumer.PublishedArtifactOriginTest", "runtimeLibraryClassesComeFromExactStagedDesktopJars")]
 )
 REPOSITORY = "build/verification-repo"
 GRADLE_HOME = "build/ci-consumer-cache/gradle-home"
@@ -107,8 +107,8 @@ def fixture_inputs(root: Path) -> dict[str, str]:
         need(before.st_nlink == 1, "Hardlinked consumer source is not accepted")
         inputs[path.relative_to(root).as_posix()] = lt.sha256(path)
         need(stable_stat(before) == stable_stat(path.stat()), "Consumer source changed during snapshot")
-    source = root / FIXTURE / "src/test/kotlin/nativecmpkit/consumer/PublishedIoConsumerTest.kt"
-    full = lt.safe_path(root, "tests/consumer/src/desktopTest/kotlin/nativecmpkit/consumer/PublishedIoConsumerTest.kt")
+    source = root / FIXTURE / "src/test/kotlin/nativra/consumer/PublishedIoConsumerTest.kt"
+    full = lt.safe_path(root, "tests/consumer/src/desktopTest/kotlin/nativra/consumer/PublishedIoConsumerTest.kt")
     need(source.read_bytes() == full.read_bytes(), "The original six IO consumer scenarios must remain byte-identical")
     return inputs
 
@@ -118,7 +118,7 @@ def inputs(root: Path) -> dict[str, str]:
     result.update(fixture_inputs(root))
     for relative in ("tests/consumer/verify_artifacts.py", "docs/migration/current-identity.json",
                      "tests/consumer/build.gradle.kts", "tests/consumer/settings.gradle.kts",
-                     "tests/consumer/src/desktopTest/kotlin/nativecmpkit/consumer/PublishedIoConsumerTest.kt",
+                     "tests/consumer/src/desktopTest/kotlin/nativra/consumer/PublishedIoConsumerTest.kt",
                      "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"):
         path = lt.safe_path(root, relative)
         need(path.is_file(), "Missing selected package-inspection source input")
@@ -245,14 +245,14 @@ def commands(root: Path, consumer: Path) -> tuple[list[str], list[str]]:
             "-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8", "-Pkotlin.compiler.execution.strategy=in-process"]
     # Gradle init scripts also run in included builds. Bind this adapter to the
     # actual producer directory before any included-root project/task lookup.
-    producer = [*base, "-Dnativecmpkit.partialStagingRoot=" + str(root.resolve()),
+    producer = [*base, "-Dnativra.partialStagingRoot=" + str(root.resolve()),
                 "--init-script", str(lt.safe_path(root, "scripts/ci/stage-core-io.init.gradle.kts")),
-                "-PnativecmpkitVerification=true", "-PnativecmpkitVerificationTargets=desktop",
-                "-PnativeCmpkit.version=" + VERSION, "stageCoreIoVerificationPublications"]
+                "-PnativraVerification=true", "-PnativraVerificationTargets=desktop",
+                "-Pnativra.version=" + VERSION, "stageCoreIoVerificationPublications"]
     # The wrapper is toolchain acquisition, not producer source/class substitution.
     # Both cwd and -p point to the independent copied settings/build directory.
-    child = [*base, "-p", str(consumer), "-PnativecmpkitRepository=" + str(repository),
-             "-PnativecmpkitVersion=" + VERSION, "verifyCandidateResolution", "test"]
+    child = [*base, "-p", str(consumer), "-PnativraRepository=" + str(repository),
+             "-PnativraVersion=" + VERSION, "verifyCandidateResolution", "test"]
     return producer, child
 
 
@@ -393,8 +393,8 @@ def fresh_tests(consumer: Path, output: Path, start: int, end: int, log: Path) -
     need(log.is_file() and not log.is_symlink() and log.stat().st_nlink == 1 and log.stat().st_size <= 64 * 1024**2,
          "Expected a bounded owned consumer log")
     lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
-    markers = Counter(line for line in lines if line.startswith("NATIVECMPKIT_PARTIAL_CONSUMER_TEST "))
-    expected = "NATIVECMPKIT_PARTIAL_CONSUMER_TEST task=:test gradle=9.7.1 java=17"
+    markers = Counter(line for line in lines if line.startswith("NATIVRA_PARTIAL_CONSUMER_TEST "))
+    expected = "NATIVRA_PARTIAL_CONSUMER_TEST task=:test gradle=9.7.1 java=17"
     need(markers == {expected: 1}, "Expected exactly one fresh independent Gradle9.7.1/JDK17 test-task marker")
     folder = lt.safe_path(consumer, "build/test-results/test")
     files = lt.source_files(consumer, "build/test-results/test")
@@ -486,8 +486,8 @@ def run(root: Path, relative: str, timeout: int = 4200, reserve_mib: int = 8192)
         record["executions"].append({"phase": phase, "command": producer_command, "execution": result,
                                      "log_sha256": lt.sha256(log) if log.exists() else None})
         need(result["exit_code"] == 0 and not result.get("stop_reason"), "Actual four-publication producer staging did not pass")
-        markers = re.findall(r"(?m)^NATIVECMPKIT_PARTIAL_STAGE task=(:[A-Za-z0-9:-]+) group=" + re.escape(GROUP) + r" version=" + re.escape(VERSION) + r"$", log.read_text(errors="replace"))
-        expected_tasks = {f':nativecmpkit-{module}:publish{publication}PublicationToNativecmpkitVerificationRepository'
+        markers = re.findall(r"(?m)^NATIVRA_PARTIAL_STAGE task=(:[A-Za-z0-9:-]+) group=" + re.escape(GROUP) + r" version=" + re.escape(VERSION) + r"$", log.read_text(errors="replace"))
+        expected_tasks = {f':nativra-{module}:publish{publication}PublicationToNativraVerificationRepository'
                           for module in ('core', 'io') for publication in ('KotlinMultiplatform', 'Desktop')}
         need(len(markers) == 4 and set(markers) == expected_tasks, "Exactly four actual Core/IO publication-task markers are required")
         record["actual_publication_task_markers"] = sorted(markers)

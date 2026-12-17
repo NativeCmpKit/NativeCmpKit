@@ -1,7 +1,7 @@
 # IO, picker and Coil implementation record
 
-The **IO-001–IO-026** findings cover `nativecmpkit-io`, `nativecmpkit-file-picker`
-(Kotlin and Rust), and `nativecmpkit-file-picker-coil`.
+The **IO-001–IO-026** findings cover `nativra-io`, `nativra-file-picker`
+(Kotlin and Rust), and `nativra-file-picker-coil`.
 [Baseline findings](../audit/findings/IO.json) · [Audit report](../audit/io-and-file-picker.md)
 
 The resolution records track the status, tests, and remaining work.
@@ -47,7 +47,7 @@ adaptation, not a merge, history rewrite, upstream modification or claim that an
 unmerged PR had been accepted upstream.
 
 The adaptation includes metadata/path/bookmark APIs, typed errors, staging and
-tests. nativeCmpkit additionally changes session ownership, cancellation, atomic
+tests. nativra additionally changes session ownership, cancellation, atomic
 saving, browser events, streaming Coil integration and native-handle safety.
 Shared build/dependency/CI changes are maintained by the build owner, not this
 area. Rust crate/JNI names, public packages and Gradle module paths are retained.
@@ -196,7 +196,7 @@ consumers finish. Call `memoryCache.clear()`/`imageLoader.shutdown()` only when 
 application owns that cache/loader and all its consumers have finished, not after
 each UI request or on a shared loader owned elsewhere.
 
-The [desktop cache-policy regression](../../nativecmpkit-file-picker-coil/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/coil/KmpFileCachePolicyAcceptanceTest.kt)
+The [desktop cache-policy regression](../../nativra-file-picker-coil/src/desktopTest/kotlin/io/github/nativra/picker/coil/KmpFileCachePolicyAcceptanceTest.kt)
 uses the actual default decoder and memory cache, unchanged-key hits, controlled
 same-length replacement/new revisions, unknown-revision refetches and transferred
 source closure. Linux additionally checks actual device/inode descriptor counts.
@@ -399,7 +399,7 @@ It bounds URL count, not total payload bytes; callers must still bound input siz
   Unix path bytes would require a different public path representation.
 - Bundled native payloads are preferred. To intentionally trust system library
   lookup, packagers must set
-  `-Dnativecmpkit.picker.trustSystemLibrary=true`; never include untrusted writable
+  `-Dnativra.picker.trustSystemLibrary=true`; never include untrusted writable
   directories in that search path. After loading, JNI requires `abiVersion() == 1`.
   Old/mismatched payloads fail instead of being presumed compatible. This is an
   observable packaging change; keep native code and Kotlin code together.

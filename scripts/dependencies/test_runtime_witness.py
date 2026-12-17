@@ -296,7 +296,7 @@ class ProcParserTests(unittest.TestCase):
 
 class TemporaryTests(unittest.TestCase):
     def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory(prefix="nativecmpkit-runtime-witness-offline-")
+        self.temporary = tempfile.TemporaryDirectory(prefix="nativra-runtime-witness-offline-")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         self.workspace = self.root / "candidate"
@@ -417,7 +417,7 @@ class OwnershipTests(TemporaryTests):
 
     def test_client_other_task_not_allowed(self):
         command = self.command("client")
-        command[command.index("nativeCmpkitDependencyGraph")] = "publish"
+        command[command.index("nativraDependencyGraph")] = "publish"
         with self.assertRaisesRegex(w.WitnessError, "gradle-client-command-mismatch"):
             self.check_java(arguments=command)
 

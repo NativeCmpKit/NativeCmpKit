@@ -45,17 +45,17 @@ class XcuiForegroundRecoveryControls(unittest.TestCase):
         source = (ROOT / library.IOS_MODAL_XCUI_SOURCE).read_text()
         self.assertEqual(library.IOS_MODAL_XCUI_METHODS, tuple(re.findall(r"@Test fun (\w+)\(", source)))
         self.assertNotRegex(source, r"@(Ignore|Disabled|IgnoredTest)\b")
-        plan = library.plan(ROOT, "ios", only_modules=("nativecmpkit-ui",), focus=library.IOS_MODAL_XCUI_FOCUS)
+        plan = library.plan(ROOT, "ios", only_modules=("nativra-ui",), focus=library.IOS_MODAL_XCUI_FOCUS)
         self.assertEqual(7, len(plan["expected"][0]["required_testcases"]))
         collector = (ROOT / "scripts/ci/library_tests.py").read_text()
         self.assertIn('native_ui_input.validate_receipt(document.get("native_xctest_input")', collector)
 
     def test_failure_observations_accept_only_typed_public_state_scalars_and_never_export_secrets(self):
         raw = (
-            "NATIVECMPKIT_XCTEST_FOREGROUND_REFUSAL sequence=1 initial=0 final=2 waited=true observed=false\n"
-            "NATIVECMPKIT_XCTEST_FOREGROUND_REFUSAL sequence=96 initial=4 final=3 waited=false observed=true\n"
-            "NATIVECMPKIT_XCTEST_FOREGROUND_REFUSAL sequence=1 initial=0 final=2 waited=true observed=false " + AUTH + "\n"
-            "NATIVECMPKIT_XCTEST_FOREGROUND_REFUSAL sequence=1 initial=0 final=2 waited=true observed=false " + TOKEN + "\n"
+            "NATIVRA_XCTEST_FOREGROUND_REFUSAL sequence=1 initial=0 final=2 waited=true observed=false\n"
+            "NATIVRA_XCTEST_FOREGROUND_REFUSAL sequence=96 initial=4 final=3 waited=false observed=true\n"
+            "NATIVRA_XCTEST_FOREGROUND_REFUSAL sequence=1 initial=0 final=2 waited=true observed=false " + AUTH + "\n"
+            "NATIVRA_XCTEST_FOREGROUND_REFUSAL sequence=1 initial=0 final=2 waited=true observed=false " + TOKEN + "\n"
         ).encode()
         observed = native.foreground_refusal_observations(raw, AUTH, TOKEN)
         self.assertEqual([
@@ -67,7 +67,7 @@ class XcuiForegroundRecoveryControls(unittest.TestCase):
         self.assertEqual([], native.foreground_refusal_observations(b"untrusted traceback", AUTH, TOKEN))
 
     def test_failure_observations_reject_unknown_states_sequences_flags_and_unbounded_input(self):
-        line = "NATIVECMPKIT_XCTEST_FOREGROUND_REFUSAL sequence=1 initial=0 final=2 waited=true observed=false"
+        line = "NATIVRA_XCTEST_FOREGROUND_REFUSAL sequence=1 initial=0 final=2 waited=true observed=false"
         bad = [line.replace("sequence=1", "sequence=" + sequence) for sequence in ("0", "01", "97", "100", "-1")]
         bad += [line.replace("initial=0", "initial=" + state) for state in ("-1", "5", "00", "unknown")]
         bad += [line.replace("final=2", "final=" + state) for state in ("-1", "5", "02", "foreground")]
@@ -83,8 +83,8 @@ class XcuiForegroundRecoveryControls(unittest.TestCase):
     def test_held_log_capture_keeps_startup_and_foreground_receipts_separate_without_certifying_input(self):
         with driver_fixture() as driver:
             driver.scratch.mkdir(parents=True)
-            raw = ("NATIVECMPKIT_XCTEST_STARTUP ready-acknowledged\n"
-                   "NATIVECMPKIT_XCTEST_FOREGROUND_REFUSAL sequence=1 initial=0 final=2 waited=true observed=false\n"
+            raw = ("NATIVRA_XCTEST_STARTUP ready-acknowledged\n"
+                   "NATIVRA_XCTEST_FOREGROUND_REFUSAL sequence=1 initial=0 final=2 waited=true observed=false\n"
                    "do not export " + AUTH + " or " + TOKEN + "\n").encode()
             driver.log = (driver.scratch / "xcodebuild.log").open("xb")
             driver.log.write(raw)

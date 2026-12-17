@@ -2,8 +2,8 @@
 
 The dated reports below describe earlier preview gates. The current 23-root
 release preflight and destination are documented in the
-[NativeCmpKit migration](nativecmpkit-identity-migration.md). The
-[physical-device checklist](../testing/nativecmpkit-physical-device-verification.md)
+[Nativra migration](nativra-identity-migration.md). The
+[physical-device checklist](../testing/nativra-physical-device-verification.md)
 records the separate device requirements before publication.
 
 ## 2026-10-29: individual lifetime gate accepted, release still blocked
@@ -37,7 +37,7 @@ Packages/releases/deployments/Pages remain prohibited until the
 applicable readiness and security gates pass. CI authority does not clear a gate.
 
 The owner initially reaffirmed single-agent containment on2026-10-27, then
-authorized optional bounded two-agent assistance and the name **NativeCmpKit**;
+authorized optional bounded two-agent assistance and the name **Nativra**;
 those older agent limits and the 2026-11-02 solo amendment are superseded by
 the 2026-11-04 overlapping-patch instruction. Verification
 authorization and all publication/security gates remain unchanged; individual
@@ -181,7 +181,7 @@ fresh immutable full lifecycle remains required. Original UI-009 constructor/Sav
 acceptance raises the ledger to84implemented/67partial/8unresolved/5verified, not
 release readiness. All native/legal/dependency/API-ABI/security gates remain.
 
-Current [NativeCmpKit naming/acceptance checkpoint](checkpoint-identity-closures-20261027.md)
+Current [Nativra naming/acceptance checkpoint](checkpoint-identity-closures-20261027.md)
 accepts four original specific audit scopes only. Consumer40496991035 still has
 zero runtime methods; UIKit40496950106 has119pass/2fail of121. Repaired fixtures
 and current-root720-input KLIB0/70.01s require fresh immutable runtime execution.
@@ -258,7 +258,7 @@ nonzero test counts, input/output hashes and missing coverage.
 | Library regressions | Actual common/JVM/browser/Android/Apple tests, no sample substitution; module bug-specific tests including boundary/concurrency/ownership | [Immutable development CI at6eb7c66](checkpoint-ci-20261026.md): core831 and macOS426 pass; iPhone332pass/16fail and WebView0 after compile failure; Windows421pass/1fail plus4 unexpected skips. Earlier JS004/Wasm004 and Android-device004 dirty diagnostics remain preserved. Later repairs, complete-platform and release-candidate results pending; host is not device. |
 | Native behavior | Real JNI, native modal cancel/success/teardown, permission sequences, iOS security scopes/providers, AppKit/UIKit main-thread/native lifecycle checks | Real macOS Arm64 AppKit cancellation/diagnostic/borrowed-pointer tests passed at6eb7c66; only one host/scenario scope. UIKit application-host/native acceptance and Android device/minimum-API/provider gates remain pending; compilation cannot waive them. |
 | Consumer matrix | Independently resolve/compile/run candidate artifacts on declared KMP targets and intended desktop slots/minimum runtimes | Full21-root [standalone consumer](../../tests/consumer/README.md) remains unexecuted. The [two-root Linux desktop diagnostic](evidence/github-actions/40507836194/lead-independent-review.json) actually passes7/7 mandatory methods/two fresh XML, four classpaths/eight exact candidate bindings after four real local staging tasks at8ab82. This partial real consumer does not clear native/all-root/minimum-platform/ABI/legal/dependency gates. |
-| Published graph | All 21 roots × 7 coordinates (metadata, Android, desktop, JS, WasmJS, iOS Arm64/device and Arm64 simulator), complete redirect/dependency graph, exact version, no old NativeCmpKit fallback | [Executed local-only metadata+desktop staging](checkpoint-ci-20261026.md#actual-maven-staging-attempt-remains-failed) exits1:38/42 coordinates,19/21 roots; picker/share correctly blocked by legal guards. Zero tests/strict consumers; remaining Android/browser/Apple graph pending. Earlier IO-only offline failures remain preserved; no pre-switch equivalence or registry publication claim. |
+| Published graph | All 21 roots × 7 coordinates (metadata, Android, desktop, JS, WasmJS, iOS Arm64/device and Arm64 simulator), complete redirect/dependency graph, exact version, no old Nativra fallback | [Executed local-only metadata+desktop staging](checkpoint-ci-20261026.md#actual-maven-staging-attempt-remains-failed) exits1:38/42 coordinates,19/21 roots; picker/share correctly blocked by legal guards. Zero tests/strict consumers; remaining Android/browser/Apple graph pending. Earlier IO-only offline failures remain preserved; no pre-switch equivalence or registry publication claim. |
 | Native payloads | Five intended desktop slots for each of picker/share; exact source/lock/toolchain/library-version/manifests, SHA/CPU, independently verified host loads | Pending; per-host partial checks explicitly remain partial |
 | ABI and compatibility | Kotlin compiler dumps plus JVM descriptors/constants, JNI signatures/resource names and old consumer re-linking; reviewed intentional dependency changes | Two [local-JAR diagnostics](evidence/jvm-diagnostic-20261024T224234Z-geo-repair/README.md) passed the same 6 Java cases / 31 assertions; first exposed real EarthRadius access regression, second verified minimal repair using original bytecode and separate source compile. Raw 19→18 removals individually reviewed, comparator remains failed; staged/KMP ABI gates pending. |
 | Legal distribution | Apache LICENSE/NOTICE + copied-code/font notices in actual artifacts/accompanying ZIPs; hash-verified native dependency license material and reviewed obligations | **Blocked**: [fresh explicit JNI supplementation](native-license-supplements.md#fresh-real-collection-and-independent-inspection) reduces 16→15 material gaps per native module; two exact JNI texts/six proofs now source-bound. Both collectors exit1, notice inspection retains16 failures each,15 shared objc2 identities/SDK ambiguity remain. No live notice install/legal clearance. New catalog bytes still need immutable artifact verification. Historical archive-only failures remain. |
@@ -358,7 +358,7 @@ credentials anywhere.
 
 Central publication/signing is therefore **not presently configured through
 those channels**. A first Maven destination can instead be **GitHub Packages** at
-`https://maven.pkg.github.com/NativeCmpKit/NativeCmpKit`, using a separately
+`https://maven.pkg.github.com/Nativra/Nativra`, using a separately
 gated Actions job with `packages:write`, scoped to this repository and only the
 verified candidate. A following GitHub prerelease can link the immutable package
 coordinates, checksums, notices, changelog and verification receipts. Registry
@@ -410,7 +410,7 @@ its own evidence.
 
 The five preexisting audit JARs copied before source development are
 **supplemental only**: their bytes and 180 javap-inspected classes were preserved
-under `/tmp/nativecmpkit-abi-baseline`, with explicit provenance limitations.
+under `/tmp/nativra-abi-baseline`, with explicit provenance limitations.
 They cannot alone close compatibility. A separate clean detached worktree at
 `94d2492e` (the synchronization commit, before production fixes) **successfully
 rebuilt all 21 published desktop JARs plus unpublished navigation/geo** with

@@ -24,10 +24,10 @@ import uuid
 import xml.etree.ElementTree as ET
 
 FOCUS = "android-camera-real-restoration-dont-keep"
-MODULE = "nativecmpkit-camera-picker"
+MODULE = "nativra-camera-picker"
 SERIAL = "emulator-5588"
-REPORTER = "io.github.apdelrahman1911.nativecmpkit.nativecmpkitcamerapicker.test"
-RECEIVER = "io.github.apdelrahman1911.nativecmpkit.verification.camerareceiver"
+REPORTER = "io.github.nativra.nativracamerapicker.test"
+RECEIVER = "io.github.nativra.verification.camerareceiver"
 MASTER = "development_settings_enabled"
 SCALAR = "always_finish_activities"
 PROCESS_HEADER = "ACTIVITY MANAGER RUNNING PROCESSES (dumpsys activity processes)"
@@ -383,7 +383,7 @@ def parse_properties(payload: bytes) -> dict[str, str]:
 class OwnedFreshGuest:
     """Exclusive parent/root FDs and actual child, with full confined teardown."""
     def __init__(self, root: Path, output: Path, name: str, environment: dict[str, str], *, child_probe=probe_child):
-        require(re.fullmatch(r"nativecmpkit-api35-[a-f0-9]{12}", name) is not None and
+        require(re.fullmatch(r"nativra-api35-[a-f0-9]{12}", name) is not None and
                 output.is_relative_to(root / "build/ci-verification") and output != root / "build/ci-verification",
                 "Only a new exact camera guest output is admitted")
         require(environment.get("ANDROID_SERIAL") == SERIAL and
@@ -401,7 +401,7 @@ class OwnedFreshGuest:
         self.launch_attempted = False
         self.disposal_attempted = False
         self.closed = False
-        self.receipt = {"schema": "nativecmpkit.camera-fresh-guest.v1", "root_modes": "0700",
+        self.receipt = {"schema": "nativra.camera-fresh-guest.v1", "root_modes": "0700",
                         "launch_attempted": False, "roots_absent": False, "disposal_status": "not-started",
                         "errors": [], "raw_paths_environment_or_signing_material_exported": False}
         self.journal = Journal(self.fd, "camera-fresh-guest.json")
@@ -779,7 +779,7 @@ class OwnedDeveloperPrerequisite:
         self.enable_attempted, self.enable_completed = False, False
         self.reboot_attempted, self.restore_attempted, self.closed = False, False, False
         self.receiver_prepare_attempted, self.receiver_cleanup = False, None
-        self.receipt = {"schema": "nativecmpkit.camera-developer-prerequisite.v1", "focus": FOCUS, "api_level": 35,
+        self.receipt = {"schema": "nativra.camera-developer-prerequisite.v1", "focus": FOCUS, "api_level": 35,
                         "prepare_status": "not-started", "cleanup_status": "not-started", "errors": [],
                         "startup_readiness_status": "not-started", "startup_observations": 0,
                         "startup_ready_hold_verified": False, "startup_queries_read_only": True,
@@ -867,7 +867,7 @@ class OwnedDeveloperPrerequisite:
             if (scalar_query_identity(arguments) is not None and type(result) is subprocess.CompletedProcess and
                     type(result.args) is list and
                     result.args == [str(self.home / "platform-tools/adb"), "-s", SERIAL, *arguments]):
-                result._nativecmpkit_scalar_query_context = (_SCALAR_QUERY_CONTEXT, result, arguments)
+                result._nativra_scalar_query_context = (_SCALAR_QUERY_CONTEXT, result, arguments)
         except BaseException:
             pass  # This per-result observation cannot change the command, ownership or transient refusal.
         return result
@@ -1465,12 +1465,12 @@ class OwnedDeveloperPrerequisite:
 
 def accepted(receipt: dict, disposal: dict) -> bool:
     if not (isinstance(receipt, dict) and isinstance(disposal, dict) and
-            receipt.get("schema") == "nativecmpkit.camera-developer-prerequisite.v1" and
+            receipt.get("schema") == "nativra.camera-developer-prerequisite.v1" and
             receipt.get("focus") == FOCUS and type(receipt.get("api_level")) is int and receipt["api_level"] == 35 and
             receipt.get("prepare_status") == receipt.get("cleanup_status") == "passed" and receipt.get("errors") == [] and
             all(receipt.get(key) is True for key in ("master1_observed", "reporter_dispatch_attempted", "reporter_removed", "receiver_removed",
                 "pre_barrier_native_scalar_restored", "master_original_restored", "final_native_scalar_restored")) and
-            disposal.get("schema") == "nativecmpkit.camera-fresh-guest.v1" and disposal.get("disposal_status") == "passed" and
+            disposal.get("schema") == "nativra.camera-fresh-guest.v1" and disposal.get("disposal_status") == "passed" and
             disposal.get("errors") == [] and all(disposal.get(key) is True for key in
                 ("roots_absent", "identity_confined_disposal", "engine_known_exited", "owned_transport_absent", "clean_shutdown"))):
         return False
@@ -1544,8 +1544,8 @@ def record_settings_activity_absence_refusal(error: BaseException, payload: byte
                        re.match(r"(?: {2})+\* ", row) is not None else
                        "ascii-top-resumed-prefix" if row.startswith("  ResumedActivity: ") else "unknown")
     # No row text, package/task/PID, argv, environment, error body or machine path.
-    error._nativecmpkit_settings_activity_absence_refusal = {
-        "schema": "nativecmpkit.camera-settings-activity-absence-refusal.v2",
+    error._nativra_settings_activity_absence_refusal = {
+        "schema": "nativra.camera-settings-activity-absence-refusal.v2",
         "payload_bytes": len(payload), "payload_sha256": hashlib.sha256(payload).hexdigest(),
         "row_count": len(rows), "interior_row_count": len(rows) - 2,
         "interior_display_shape_rows": display_rows, "interior_ascii_blank_shape_rows": blank_rows,
@@ -1573,7 +1573,7 @@ def settings_activity_absence_refusal(error: BaseException, origin: dict | None)
             origin["symbol"] != "parse_settings_activity_absence" or
             type(origin["line"]) is not int or not 0 < origin["line"] < 20000):
         return None
-    observation = vars(error).get("_nativecmpkit_settings_activity_absence_refusal")
+    observation = vars(error).get("_nativra_settings_activity_absence_refusal")
     integers = ("payload_bytes", "row_count", "interior_row_count", "rejected_row_index",
                 "row_bytes", "row_leading_ascii_spaces", "row_trailing_ascii_spaces",
                 "interior_display_shape_rows", "interior_ascii_blank_shape_rows",
@@ -1584,7 +1584,7 @@ def settings_activity_absence_refusal(error: BaseException, origin: dict | None)
     keys = {"schema", "row_reference_fixed_shape", *integers, *booleans, *digests}
     if (type(observation) is not dict or any(type(key) is not str for key in observation) or
             set(observation) != keys or
-            observation["schema"] != "nativecmpkit.camera-settings-activity-absence-refusal.v2" or
+            observation["schema"] != "nativra.camera-settings-activity-absence-refusal.v2" or
             type(observation["row_reference_fixed_shape"]) is not str or
             observation["row_reference_fixed_shape"] not in {
                 "literal-resumed-areas-header", "literal-waiting-to-finish-header",
@@ -1671,7 +1671,7 @@ def scalar_result_query_identity(error: BaseException, result: subprocess.Comple
                 return None
             node = node.tb_next
         return None
-    context = vars(result).get("_nativecmpkit_scalar_query_context")
+    context = vars(result).get("_nativra_scalar_query_context")
     if (type(context) is not tuple or len(context) != 3 or context[0] is not _SCALAR_QUERY_CONTEXT or
             context[1] is not result or type(result.args) is not list or len(result.args) < 4 or
             any(type(part) is not str for part in result.args) or result.args[1:3] != ["-s", SERIAL] or
@@ -1694,7 +1694,7 @@ def scalar_control_refusal_observation(error: BaseException, result: subprocess.
     if identity is None:
         return None
     return {
-        "schema": "nativecmpkit.camera-scalar-control-refusal.v1",
+        "schema": "nativra.camera-scalar-control-refusal.v1",
         "query": identity[0], "setting_key": identity[1], "cap_bytes": cap,
         "payload_bytes": len(payload), "payload_sha256": hashlib.sha256(payload).hexdigest(),
         "pattern_bytes": len(pattern), "pattern_sha256": hashlib.sha256(pattern).hexdigest(),
@@ -1714,28 +1714,28 @@ def record_scalar_control_refusal(error: BaseException, result: subprocess.Compl
                                   payload: bytes, cap: int, pattern: bytes, query_identity) -> None:
     observation = scalar_control_refusal_observation(error, result, payload, cap, pattern, query_identity)
     if observation is not None:
-        error._nativecmpkit_scalar_control_refusal = observation
-        error._nativecmpkit_scalar_control_refusal_identity = error
+        error._nativra_scalar_control_refusal = observation
+        error._nativra_scalar_control_refusal_identity = error
 
 
 def scalar_control_refusal(error: BaseException, origin: dict | None) -> dict | None:
     """Validate/copy optional facts against the actual live line traceback; never decide admission or cleanup."""
     if (type(error) is not ValueError or error.args != ("Unknown scalar control shape",) or
-            vars(error).get("_nativecmpkit_scalar_control_refusal_identity") is not error or
+            vars(error).get("_nativra_scalar_control_refusal_identity") is not error or
             type(origin) is not dict or any(type(key) is not str for key in origin) or
             set(origin) != {"source", "symbol", "line"} or
             origin["source"] != "android_camera_developer_prerequisite.py" or origin["symbol"] != "line" or
             type(origin["line"]) is not int or not 0 < origin["line"] < 20000 or
             origin != require_call_origin(error)):
         return None
-    observation = vars(error).get("_nativecmpkit_scalar_control_refusal")
+    observation = vars(error).get("_nativra_scalar_control_refusal")
     integers = ("cap_bytes", "payload_bytes", "pattern_bytes", "lf_bytes", "cr_bytes", "nul_bytes",
                 "escape_bytes", "tab_bytes", "space_bytes", "leading_ascii_spaces", "trailing_ascii_spaces")
     booleans = ("ascii_only", "printable_ascii_or_line_endings_only", "terminal_lf", "terminal_crlf", "empty")
     digests = ("payload_sha256", "pattern_sha256")
     if (type(observation) is not dict or any(type(key) is not str for key in observation) or
             set(observation) != {"schema", "query", "setting_key", *integers, *booleans, *digests} or
-            observation["schema"] != "nativecmpkit.camera-scalar-control-refusal.v1" or
+            observation["schema"] != "nativra.camera-scalar-control-refusal.v1" or
             type(observation["query"]) is not str or
             (observation["setting_key"] is not None and type(observation["setting_key"]) is not str) or
             any(type(observation[key]) is not int for key in integers) or
@@ -1762,7 +1762,7 @@ def scalar_control_refusal(error: BaseException, origin: dict | None) -> dict | 
 def owned_avd_console_name(result: subprocess.CompletedProcess, expected_name: str) -> bytes:
     """Exact owned console name/OK framing only; never a general scalar normalization."""
     require(type(expected_name) is str and
-            re.fullmatch(r"nativecmpkit-api35-[a-f0-9]{12}", expected_name) is not None,
+            re.fullmatch(r"nativra-api35-[a-f0-9]{12}", expected_name) is not None,
             "Unknown owned AVD name contract")
     name = expected_name.encode("ascii")
     payload = result_bytes(result, 512)

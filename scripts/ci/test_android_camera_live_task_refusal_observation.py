@@ -71,7 +71,7 @@ def live_values(error):
 
 class LiveLeafReturnedFrameControls(unittest.TestCase):
     def assert_not_admitted(self, facts):
-        self.assertEqual("nativecmpkit.camera-live-leaf-refusal.v1", facts["schema"])
+        self.assertEqual("nativra.camera-live-leaf-refusal.v1", facts["schema"])
         self.assertIs(facts["original_require_condition"], False)
         self.assertIs(facts["original_reader_still_refused"], True)
         self.assertEqual(0, facts["new_queries_or_native_operations"])
@@ -237,7 +237,7 @@ class LiveLeafControllerHandlerControls(unittest.TestCase):
         self.assertEqual("ValueError", result["controller_error"])
         self.assertEqual({"source": "android_camera_developer_prerequisite.py", "symbol": "require", "line": 48},
                          result["controller_error_origin"])
-        self.assertEqual("nativecmpkit.camera-live-leaf-refusal.v1", result["camera_recents_refusal"]["schema"])
+        self.assertEqual("nativra.camera-live-leaf-refusal.v1", result["camera_recents_refusal"]["schema"])
         self.assertLess(list(result).index("controller_error_origin"), list(result).index("camera_recents_refusal"))
         self.assertIs(original_trace, error.__traceback__)
         self.assertFalse(result["passed"])

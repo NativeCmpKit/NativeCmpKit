@@ -6,7 +6,7 @@ candidate JARs plus explicitly supplied third-party dependencies are required.
 An explicit separate diagnostic mode accepts input/receipt-bound local build JARs;
 it never represents them as a staged Maven consumer or clears a distribution gate.
 The same compiled classes run first on the baseline, then on the candidate with
-only nativeCmpkit JARs replaced. This is six JVM linkage cases, not KMP ABI proof.
+only nativra JARs replaced. This is six JVM linkage cases, not KMP ABI proof.
 """
 from __future__ import annotations
 
@@ -22,8 +22,8 @@ import zipfile
 from verify_artifacts import (CHECKSUM, GROUP, ROOT, InvalidArtifact, archive_names,
                               load_json_bytes, local_file, sha256)
 
-SOURCE = ROOT / "tests/consumer/binary/src/nativecmpkit/consumer/LegacyBinaryConsumer.java"
-MAIN_CLASS = "nativecmpkit.consumer.LegacyBinaryConsumer"
+SOURCE = ROOT / "tests/consumer/binary/src/nativra/consumer/LegacyBinaryConsumer.java"
+MAIN_CLASS = "nativra.consumer.LegacyBinaryConsumer"
 
 
 def file_record(path: Path, identity: str) -> dict:
@@ -133,7 +133,7 @@ def third_party_jars(arguments: list[str]) -> list[tuple[str, Path]]:
         with zipfile.ZipFile(path) as archive:
             names = archive_names(archive)
             if any(name.startswith(("com/mohamedrejeb/calf/", "jodd/")) for name in names):
-                raise InvalidArtifact("A third-party dependency contains Calf/nativeCmpkit classes; no hidden baseline/candidate fallback")
+                raise InvalidArtifact("A third-party dependency contains Calf/nativra classes; no hidden baseline/candidate fallback")
         identities.add(identity)
         result.append((identity, path.resolve()))
     if not result:
@@ -146,7 +146,7 @@ def class_inventory(directory: Path) -> dict[str, str]:
     if any(path.is_symlink() for path in files):
         raise InvalidArtifact("Compiled fixture output contains a symlink")
     actual = {path.relative_to(directory).as_posix(): sha256(path) for path in files if path.is_file()}
-    expected = {"nativecmpkit/consumer/LegacyBinaryConsumer.class", "nativecmpkit/consumer/LegacyBinaryConsumer$1.class"}
+    expected = {"nativra/consumer/LegacyBinaryConsumer.class", "nativra/consumer/LegacyBinaryConsumer$1.class"}
     if set(actual) != expected:
         raise InvalidArtifact("Expected exactly the legacy fixture and its external interface implementation")
     return actual
@@ -269,7 +269,7 @@ def main() -> int:
     parser.add_argument("--version")
     parser.add_argument("--diagnostic-local-root", type=Path, help="Explicit non-distribution local-JAR diagnostic mode; never a staged consumer")
     parser.add_argument("--diagnostic-jar-inventory", type=Path, help="Receipt/source/hash-bound local build inventory; see binary/README.md")
-    parser.add_argument("--dependency", action="append", required=True, help="public-identity=/absolute/third-party.jar, repeat; never Calf/nativeCmpkit")
+    parser.add_argument("--dependency", action="append", required=True, help="public-identity=/absolute/third-party.jar, repeat; never Calf/nativra")
     parser.add_argument("--javac", default="javac")
     parser.add_argument("--java", default="java")
     parser.add_argument("--output", type=Path, required=True, help="New/empty local evidence directory; never overwrites an old receipt")

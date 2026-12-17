@@ -5,7 +5,7 @@ import org.gradle.kotlin.dsl.withType
 // Init scripts are inherited by convention/plugin included builds. The caller
 // supplies the exact producer directory; never select a build by name alone or
 // look up the library projects inside an unrelated included-build root.
-val stagingRootFile = java.io.File(checkNotNull(System.getProperty("nativecmpkit.partialStagingRoot")) {
+val stagingRootFile = java.io.File(checkNotNull(System.getProperty("nativra.partialStagingRoot")) {
     "Core/IO staging requires an explicit producer-root binding"
 })
 check(stagingRootFile.isAbsolute && stagingRootFile.isDirectory) {
@@ -16,21 +16,21 @@ val stagingRoot = stagingRootFile.canonicalFile
 gradle.projectsEvaluated {
     val root = rootProject
     if (root.projectDir.canonicalFile != stagingRoot) return@projectsEvaluated
-    check(root.name == "NativeCmpKit") { "Unexpected selected producer build" }
-    check(root.providers.gradleProperty("nativecmpkitVerification").orNull == "true") {
+    check(root.name == "Nativra") { "Unexpected selected producer build" }
+    check(root.providers.gradleProperty("nativraVerification").orNull == "true") {
         "Core/IO staging requires explicit isolated local verification mode"
     }
-    check(root.providers.gradleProperty("nativecmpkitVerificationTargets").orNull == "desktop") {
+    check(root.providers.gradleProperty("nativraVerificationTargets").orNull == "desktop") {
         "This is a partial metadata+desktop diagnostic, not the full target matrix"
     }
-    check(root.providers.gradleProperty("nativeCmpkit.version").orNull == "0.1.0-preview.1") {
+    check(root.providers.gradleProperty("nativra.version").orNull == "0.1.0-preview.1") {
         "The contained fixture accepts only the exact unpublished draft version"
     }
-    val modules = listOf(root.project(":nativecmpkit-core"), root.project(":nativecmpkit-io"))
+    val modules = listOf(root.project(":nativra-core"), root.project(":nativra-io"))
     val repository = root.layout.buildDirectory.dir("verification-repo").get().asFile.canonicalFile
     val selected = modules.flatMap { module ->
         val publications = module.tasks.withType<PublishToMavenRepository>().filter {
-            it.repository.name == "NativecmpkitVerification" &&
+            it.repository.name == "NativraVerification" &&
                 it.publication.name in setOf("kotlinMultiplatform", "desktop")
         }
         check(publications.size == 2) { "Both real Core/IO metadata and desktop publication tasks are required" }
@@ -39,13 +39,13 @@ gradle.projectsEvaluated {
             check(url.scheme == "file" && url.authority.isNullOrEmpty() && java.io.File(url).canonicalFile == repository) {
                 "Partial staging must use only the producer's exact isolated file repository"
             }
-            check(task.publication.groupId == "io.github.apdelrahman1911.nativecmpkit" &&
+            check(task.publication.groupId == "io.github.nativra" &&
                 task.publication.version == "0.1.0-preview.1") { "Unexpected partial publication identity" }
             val artifactRoot = module.name
             val expectedArtifact = artifactRoot + if (task.publication.name == "desktop") "-desktop" else ""
             check(task.publication.artifactId == expectedArtifact) { "Unexpected partial publication artifact" }
             task.doLast {
-                println("NATIVECMPKIT_PARTIAL_STAGE task=${task.path} group=${task.publication.groupId} version=${task.publication.version}")
+                println("NATIVRA_PARTIAL_STAGE task=${task.path} group=${task.publication.groupId} version=${task.publication.version}")
             }
         }
         publications

@@ -53,9 +53,9 @@ Publishing/Pages/main/history/release-readiness/security/legal/API–ABI gates r
 
 ## Exact published citations and input pins
 
-Repository-relative paths below are under `/root/projects/nativeCmpKit/`; O is the authorized lead cache outside ROOT. Bytes were read by held no-follow descriptors and SHA256/stat9 checked before/after; no source tree scan, target import, model, test, Git, network or original-log/result reacquisition.
+Repository-relative paths below are under `/root/projects/nativra/`; O is the authorized lead cache outside ROOT. Bytes were read by held no-follow descriptors and SHA256/stat9 checked before/after; no source tree scan, target import, model, test, Git, network or original-log/result reacquisition.
 
-- **O** `/root/nativecmpkit-source-proposals-20261105/lead-open-issue-closure-scope814/OPEN-ISSUES-ORIGINAL814.json` — 69 cached original bodies;63 acceptance sections/201 clauses + six imported topics. SHA256 `3bf62a7e95491e1fcac82a1f8bc7a8893a36ff72ab6123b7d4b2adb5596f98c9`.
+- **O** `/root/nativra-source-proposals-20261105/lead-open-issue-closure-scope814/OPEN-ISSUES-ORIGINAL814.json` — 69 cached original bodies;63 acceptance sections/201 clauses + six imported topics. SHA256 `3bf62a7e95491e1fcac82a1f8bc7a8893a36ff72ab6123b7d4b2adb5596f98c9`.
 - **S** `docs/development/status.json` — items by original id; owner remaining/dependency records, not closure authorization. SHA256 `3fddacdcb1c495c336f12b5ae72abfc5abc5581f55e4daa48ad620e222d04015`.
 - **D** `docs/development/README.md` — 606–615;735–742;1261–1265;1854–1857;3258–3282. SHA256 `c5256341c82d139158364118b404f8d72894c87a27f97fe2afd52c45ea8970a9`.
 - **E1** `docs/development/evidence/android-camera-provider-20261030/restoration-criteria001/README.md` — 3–11,20–24. SHA256 `c697e13736fdcbd0fd6aab3e7f13c6c8cd54e67c758800a7d215ec6e126b1f95`.

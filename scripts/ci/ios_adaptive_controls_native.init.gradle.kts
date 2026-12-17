@@ -8,9 +8,9 @@ import java.security.MessageDigest
 // remains compile-only for iOS. Original application/Worker/XML/custody/cleanup
 // transport admits only the matching reviewed focus specification.
 gradle.projectsEvaluated {
-    val project = rootProject.findProject(":nativecmpkit-ui") ?: return@projectsEvaluated
-    val focus = rootProject.providers.gradleProperty("nativecmpkitAdaptiveControlsFocus").orNull
-    val prefix = "io.github.apdelrahman1911.nativecmpkit.ui."
+    val project = rootProject.findProject(":nativra-ui") ?: return@projectsEvaluated
+    val focus = rootProject.providers.gradleProperty("nativraAdaptiveControlsFocus").orNull
+    val prefix = "io.github.nativra.ui."
     val pre26 = listOf(
         prefix + "slider.AdaptiveSliderNativeMatrixTest.pre26PublicStepsTapDragAndAccessibilityMatrix",
         prefix + "slider.AdaptiveSliderNativeMatrixTest.pre26PublicNegativeStepsAreRejected",
@@ -18,27 +18,27 @@ gradle.projectsEvaluated {
         prefix + "toolbar.AdaptiveToolbarFallbackNativeTest.pre26EmptyAndPopulatedItemsRenderMaterialSlotsAndCallerPlacement",
     )
     val pre26Owners = listOf(
-        "io.github.apdelrahman1911.nativecmpkit.ui.fab.ExpandableFABManagerTest.expandedModelReplacementKeepsNewItemsVisibleAndAccessible",
-        "io.github.apdelrahman1911.nativecmpkit.ui.fab.ExpandableFABManagerTest.expansionBeforeFirstModelIsAppliedToCreatedButtons",
-        "io.github.apdelrahman1911.nativecmpkit.ui.fab.ExpandableFABManagerTest.collapsedReplacementRemainsHiddenAndCannotDeliverAnOptionAction",
-        "io.github.apdelrahman1911.nativecmpkit.ui.fab.ExpandableFABManagerTest.emptyModelsCanBeReplacedInEitherExpansionState",
-        "io.github.apdelrahman1911.nativecmpkit.ui.fab.ExpandableFABManagerTest.retiredButtonsCannotInvokeReplacementCallbacks",
-        "io.github.apdelrahman1911.nativecmpkit.ui.fab.ExpandableFABManagerTest.detachIsIdempotentAndRevokesRetainedControls",
-        "io.github.apdelrahman1911.nativecmpkit.ui.fab.ExpandableFABManagerTest.mainModelAndFallbackAccessibilityLabelsFollowCurrentExpansion",
-        "io.github.apdelrahman1911.nativecmpkit.ui.fab.ExpandableFABManagerTest.transparentGapsAndCollapsedSpaceDoNotHitTheNativeHost",
-        "io.github.apdelrahman1911.nativecmpkit.ui.fab.ExpandableFABManagerTest.actualHostBoundsDriveLayoutInBothDirections",
-        "io.github.apdelrahman1911.nativecmpkit.ui.fab.ExpandableFABManagerTest.overflowingOptionsScrollInsideTheHostWhileTheMainButtonStaysPinned",
-        "io.github.apdelrahman1911.nativecmpkit.ui.fab.ExpandableFABManagerTest.delayedReleaseOfOldHostDoesNotDetachTheNewHost",
-        "io.github.apdelrahman1911.nativecmpkit.ui.fab.ExpandableFABManagerTest.selectionThatDisposesItsOwnerCannotEmitASubsequentCollapseRequest",
-        "io.github.apdelrahman1911.nativecmpkit.ui.fab.ExpandableFABManagerTest.unchangedModelPreservesControlsAcrossExpansionAndLayoutUpdates",
-        "io.github.apdelrahman1911.nativecmpkit.ui.fab.ExpandableFABViewportTest.longNativeMenuFitsBetweenSafeAreaAndTheAttachedTabBar",
-        "io.github.apdelrahman1911.nativecmpkit.ui.timepicker.NativeTimePickerFormatTest.explicitHourCyclePreservesOtherLocaleKeywords",
-        "io.github.apdelrahman1911.nativecmpkit.ui.timepicker.NativeTimePickerFormatTest.foundationPreferredTimePatternUsesTheRequestedCycleAcrossLocales",
-        "io.github.apdelrahman1911.nativecmpkit.ui.timepicker.NativeTimePickerFormatTest.nativeValueChangedKeepsWallClockTimeAndDisposalDetachesTarget",
-        "io.github.apdelrahman1911.nativecmpkit.ui.timepicker.NativeTimePickerFormatTest.actualSaverRoundTripReappliesTheRequestedNativeFormat",
-        "io.github.apdelrahman1911.nativecmpkit.ui.timepicker.NativeTimePickerFormatTest.restoredStateRejectsInvalidHourAndMinuteRanges",
-        "io.github.apdelrahman1911.nativecmpkit.ui.timepicker.NativeTimePickerTest.nativeValueChangedTargetRetainsHourAndMinuteCallbacks",
-        "io.github.apdelrahman1911.nativecmpkit.ui.timepicker.NativeTimePickerTest.replacingStateReplacesTheNativeOwnerAndNeverWritesToOldState",
+        "io.github.nativra.ui.fab.ExpandableFABManagerTest.expandedModelReplacementKeepsNewItemsVisibleAndAccessible",
+        "io.github.nativra.ui.fab.ExpandableFABManagerTest.expansionBeforeFirstModelIsAppliedToCreatedButtons",
+        "io.github.nativra.ui.fab.ExpandableFABManagerTest.collapsedReplacementRemainsHiddenAndCannotDeliverAnOptionAction",
+        "io.github.nativra.ui.fab.ExpandableFABManagerTest.emptyModelsCanBeReplacedInEitherExpansionState",
+        "io.github.nativra.ui.fab.ExpandableFABManagerTest.retiredButtonsCannotInvokeReplacementCallbacks",
+        "io.github.nativra.ui.fab.ExpandableFABManagerTest.detachIsIdempotentAndRevokesRetainedControls",
+        "io.github.nativra.ui.fab.ExpandableFABManagerTest.mainModelAndFallbackAccessibilityLabelsFollowCurrentExpansion",
+        "io.github.nativra.ui.fab.ExpandableFABManagerTest.transparentGapsAndCollapsedSpaceDoNotHitTheNativeHost",
+        "io.github.nativra.ui.fab.ExpandableFABManagerTest.actualHostBoundsDriveLayoutInBothDirections",
+        "io.github.nativra.ui.fab.ExpandableFABManagerTest.overflowingOptionsScrollInsideTheHostWhileTheMainButtonStaysPinned",
+        "io.github.nativra.ui.fab.ExpandableFABManagerTest.delayedReleaseOfOldHostDoesNotDetachTheNewHost",
+        "io.github.nativra.ui.fab.ExpandableFABManagerTest.selectionThatDisposesItsOwnerCannotEmitASubsequentCollapseRequest",
+        "io.github.nativra.ui.fab.ExpandableFABManagerTest.unchangedModelPreservesControlsAcrossExpansionAndLayoutUpdates",
+        "io.github.nativra.ui.fab.ExpandableFABViewportTest.longNativeMenuFitsBetweenSafeAreaAndTheAttachedTabBar",
+        "io.github.nativra.ui.timepicker.NativeTimePickerFormatTest.explicitHourCyclePreservesOtherLocaleKeywords",
+        "io.github.nativra.ui.timepicker.NativeTimePickerFormatTest.foundationPreferredTimePatternUsesTheRequestedCycleAcrossLocales",
+        "io.github.nativra.ui.timepicker.NativeTimePickerFormatTest.nativeValueChangedKeepsWallClockTimeAndDisposalDetachesTarget",
+        "io.github.nativra.ui.timepicker.NativeTimePickerFormatTest.actualSaverRoundTripReappliesTheRequestedNativeFormat",
+        "io.github.nativra.ui.timepicker.NativeTimePickerFormatTest.restoredStateRejectsInvalidHourAndMinuteRanges",
+        "io.github.nativra.ui.timepicker.NativeTimePickerTest.nativeValueChangedTargetRetainsHourAndMinuteCallbacks",
+        "io.github.nativra.ui.timepicker.NativeTimePickerTest.replacingStateReplacesTheNativeOwnerAndNeverWritesToOldState",
     )
     val branches = mapOf(
         "ui-native-adaptive-pre26" to pre26 + pre26Owners,
@@ -55,7 +55,7 @@ gradle.projectsEvaluated {
     )
     check(focus in branches) { "Explicit adaptive OS-branch focus required; no default host or broad test selection" }
     val selectors = branches.getValue(focus!!)
-    val applicationRequest = listOf(":nativecmpkit-ui:iosSimulatorArm64ApplicationTest") +
+    val applicationRequest = listOf(":nativra-ui:iosSimulatorArm64ApplicationTest") +
         selectors.flatMap { listOf("--tests", it) }
     check(gradle.startParameter.taskNames == applicationRequest) {
         "Adaptive native init accepts only its exact application methods; no standalone compiler/full/publish task"
@@ -63,25 +63,25 @@ gradle.projectsEvaluated {
     check(System.getProperty("os.name") == "Mac OS X" && System.getProperty("os.arch") in setOf("aarch64", "arm64")) {
         "Adaptive native execution requires the actual Arm64 Apple host, never a skipped Linux compile substitute"
     }
-    val simulator = rootProject.providers.gradleProperty("nativecmpkitSimulatorDevice").orNull
+    val simulator = rootProject.providers.gradleProperty("nativraSimulatorDevice").orNull
     check(simulator != null && Regex("[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}").matches(simulator)) {
         "Adaptive native execution requires the same explicit recorded simulator UDID as the original transport"
     }
     val paths = listOf(
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/controls/AdaptiveControlNativeHost.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/slider/AdaptiveSliderNativeMatrixTest.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/controls/AdaptiveControlCustomizationMatrixTest.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/toolbar/AdaptiveToolbarFallbackNativeTest.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiApplicationHost.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeObjectIdentity.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiTestSelection.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/controls/AdaptiveControlNativeHost.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/slider/AdaptiveSliderNativeMatrixTest.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/controls/AdaptiveControlCustomizationMatrixTest.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/toolbar/AdaptiveToolbarFallbackNativeTest.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiApplicationHost.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeObjectIdentity.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiTestSelection.kt",
     ) + if (focus == "ui-native-adaptive-pre26") listOf(
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/fab/ExpandableFABManagerTest.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/fab/ExpandableFABViewportTest.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/timepicker/NativeTimePickerFormatTest.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/timepicker/NativeTimePickerTest.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeControlApplicationTest.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiTest.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/fab/ExpandableFABManagerTest.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/fab/ExpandableFABViewportTest.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/timepicker/NativeTimePickerFormatTest.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/timepicker/NativeTimePickerTest.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeControlApplicationTest.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiTest.kt",
     ) else emptyList()
     val files = paths.map { relative ->
         val file = rootProject.file(relative)
@@ -112,7 +112,7 @@ gradle.projectsEvaluated {
     project.tasks.getByName("iosSimulatorArm64ApplicationTest").doFirst {
         verifySources()
         check(gradle.startParameter.taskNames == applicationRequest &&
-            rootProject.providers.gradleProperty("nativecmpkitSimulatorDevice").orNull == simulator)
+            rootProject.providers.gradleProperty("nativraSimulatorDevice").orNull == simulator)
         val hashes = paths.zip(files).associate { (relative, file) ->
             relative to MessageDigest.getInstance("SHA-256").digest(file.readBytes())
                 .joinToString("") { "%02x".format(it.toInt() and 255) }
@@ -126,6 +126,6 @@ gradle.projectsEvaluated {
             "compiler_executions_attested" to 0, "apple_links_attested" to 0, "native_tests_executed" to 0,
             "scope" to "Source/selection admission only; original fresh native XML/runtime/cleanup decide results",
         ))) + "\n")
-        logger.lifecycle("NATIVECMPKIT_ADAPTIVE_NATIVE_ADMISSION methods=${selectors.size} sources=${paths.size} nativeTestsExecuted=0")
+        logger.lifecycle("NATIVRA_ADAPTIVE_NATIVE_ADMISSION methods=${selectors.size} sources=${paths.size} nativeTestsExecuted=0")
     }
 }

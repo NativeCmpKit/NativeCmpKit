@@ -14,7 +14,7 @@ from webview_content_policy_source_pins import CONTRACT_INPUT_SHA256
 
 SOURCE = "scripts/ci/webview_content_policy_native_focus.py"
 SPEC_RELATIVE = "scripts/ci/fixtures/webview-content-policy-routing-source-inverse.json"
-MODULE = "nativecmpkit-webview"
+MODULE = "nativra-webview"
 DESKTOP_FOCUS = "webview-content-policy-linux"
 ANDROID_FOCUS = "webview-content-policy-android"
 ANDROID_RESTORE_FOCUS = "webview-content-policy-android-restore"
@@ -26,20 +26,20 @@ IOS_RESTORE_FOCUS = "ios-webview-content-policy-restore"
 IOS_FOCUSES = (IOS_FOCUS, IOS_RESTORE_FOCUS)
 FOCUSES = (DESKTOP_FOCUS, ANDROID_FOCUS, JS_FOCUS, WASM_FOCUS, *IOS_FOCUSES, ANDROID_RESTORE_FOCUS)
 CONTRACT_FIELD = "webview_content_policy_source_contract"
-ANDROID_FILTER_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.web.AndroidContentPolicyVerificationFilter"
-ANDROID_RESTORE_FILTER_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.web.AndroidContentPolicyRestoreVerificationFilter"
-ANDROID_FILTER_SOURCE = "nativecmpkit-webview/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/AndroidContentPolicyVerificationFilter.kt"
-ANDROID_AFFECTED_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.web.AndroidWebViewLifetimeDeviceTest"
+ANDROID_FILTER_CLASS = "io.github.nativra.ui.web.AndroidContentPolicyVerificationFilter"
+ANDROID_RESTORE_FILTER_CLASS = "io.github.nativra.ui.web.AndroidContentPolicyRestoreVerificationFilter"
+ANDROID_FILTER_SOURCE = "nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/AndroidContentPolicyVerificationFilter.kt"
+ANDROID_AFFECTED_CLASS = "io.github.nativra.ui.web.AndroidWebViewLifetimeDeviceTest"
 ANDROID_AFFECTED_METHOD = "retainedStateReleasesRepeatedRealActivitiesAndViewsAndRestoresSerializedNativeState"
-ANDROID_AFFECTED_SOURCE = "nativecmpkit-webview/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/AndroidWebViewLifetimeDeviceTest.kt"
+ANDROID_AFFECTED_SOURCE = "nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/AndroidWebViewLifetimeDeviceTest.kt"
 ANDROID_NETWORK_SOURCES = (
-    "nativecmpkit-webview/src/androidDeviceTest/AndroidManifest.xml",
-    "nativecmpkit-webview/src/androidDeviceTest/res/xml/nativecmpkit_webview_test_network_security.xml",
+    "nativra-webview/src/androidDeviceTest/AndroidManifest.xml",
+    "nativra-webview/src/androidDeviceTest/res/xml/nativra_webview_test_network_security.xml",
 )
-ANDROID_SAVER_SOURCE = "nativecmpkit-webview/src/androidMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/WebView.android.kt"
-IOS_HOST_CONTROL = "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/internal/NativeWebViewApplicationHostTest.kt"
+ANDROID_SAVER_SOURCE = "nativra-webview/src/androidMain/kotlin/io/github/nativra/ui/web/WebView.android.kt"
+IOS_HOST_CONTROL = "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/internal/NativeWebViewApplicationHostTest.kt"
 IOS_FIXTURE = "scripts/ci/webview_content_policy_fixture.py"
-IOS_HELPER = "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosContentPolicyFixture.kt"
+IOS_HELPER = "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosContentPolicyFixture.kt"
 _METHOD = re.compile(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)")
 _DISABLED = re.compile(r"@(Ignore|Disabled|IgnoredTest)\b")
 
@@ -47,90 +47,90 @@ SPECS = {'webview-content-policy-linux': {'profile': 'webview-content-policy-lin
                                   'focus': 'webview-content-policy-linux',
                                   'slot': 'desktop-linux-x64',
                                   'suite': 'desktop',
-                                  'task': ':nativecmpkit-webview:desktopTest',
-                                  'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.web.DesktopWebViewContentPolicyAcceptanceTest',
-                                  'source': 'nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/DesktopWebViewContentPolicyAcceptanceTest.kt',
+                                  'task': ':nativra-webview:desktopTest',
+                                  'classname': 'io.github.nativra.ui.web.DesktopWebViewContentPolicyAcceptanceTest',
+                                  'source': 'nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopWebViewContentPolicyAcceptanceTest.kt',
                                   'methods': ('savedRemainingStatesRemountWithoutBlankTitleOrFalseHistory',
                                               'documentedGetReplayAndNonSaveablePostOneTimeOptOutAreObserved',
                                               'unsupportedHeadersAndBaseUrlRefuseBeforeNetworkForBothEntryPoints'),
-                                  'helpers': ('nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/DesktopContentPolicyWindow.kt',
-                                              'nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/OwnedWebViewContentPolicyHttpFixture.kt'),
-                                  'report_directory': 'nativecmpkit-webview/build/test-results/desktopTest'},
+                                  'helpers': ('nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopContentPolicyWindow.kt',
+                                              'nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/OwnedWebViewContentPolicyHttpFixture.kt'),
+                                  'report_directory': 'nativra-webview/build/test-results/desktopTest'},
  'webview-content-policy-android': {'profile': 'webview-content-policy-android',
                                     'focus': 'webview-content-policy-android',
                                     'slot': 'android-device-api35',
                                     'suite': 'android-device',
-                                    'task': ':nativecmpkit-webview:connectedAndroidDeviceTest',
-                                    'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.web.AndroidWebViewContentPolicyAcceptanceTest',
-                                    'source': 'nativecmpkit-webview/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/AndroidWebViewContentPolicyAcceptanceTest.kt',
+                                    'task': ':nativra-webview:connectedAndroidDeviceTest',
+                                    'classname': 'io.github.nativra.ui.web.AndroidWebViewContentPolicyAcceptanceTest',
+                                    'source': 'nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/AndroidWebViewContentPolicyAcceptanceTest.kt',
                                     'methods': ('savedRemainingStatesRemountWithoutBlankTitleOrFalseHistory',
                                                 'documentedGetReplayAndNonSaveablePostOneTimeOptOutAreObserved',
                                                 'initialHeadersRedirectsAndSubresourcesMatchStateAndNavigatorPolicy',
                                                 'relativeResourcesPreserveSupportedUnicodeEncoding'),
-                                    'helpers': ('nativecmpkit-webview/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/OwnedWebViewContentPolicyHttpFixture.kt',
-                                                'nativecmpkit-webview/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/AndroidWebViewLifetimeDeviceTest.kt'),
-                                    'report_directory': 'nativecmpkit-webview/build/outputs/androidTest-results/connected/androidMain'},
+                                    'helpers': ('nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/OwnedWebViewContentPolicyHttpFixture.kt',
+                                                'nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/AndroidWebViewLifetimeDeviceTest.kt'),
+                                    'report_directory': 'nativra-webview/build/outputs/androidTest-results/connected/androidMain'},
  'webview-content-policy-js': {'profile': 'webview-content-policy-js',
                                'focus': 'webview-content-policy-js',
                                'slot': 'browser-js',
                                'suite': 'js',
-                               'task': ':nativecmpkit-webview:jsBrowserTest',
-                               'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.web.BrowserWebViewContentPolicyAcceptanceTest',
-                               'source': 'nativecmpkit-webview/src/webTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/BrowserWebViewContentPolicyAcceptanceTest.kt',
+                               'task': ':nativra-webview:jsBrowserTest',
+                               'classname': 'io.github.nativra.ui.web.BrowserWebViewContentPolicyAcceptanceTest',
+                               'source': 'nativra-webview/src/webTest/kotlin/io/github/nativra/ui/web/BrowserWebViewContentPolicyAcceptanceTest.kt',
                                'methods': ('savedRemainingStatesRemountWithoutBlankTitleOrFalseHistory',
                                            'documentedGetReplayAndNonSaveablePostOneTimeOptOutAreObserved',
                                            'unsupportedHeadersAndBaseUrlRefuseBeforeNetworkForBothEntryPoints'),
-                               'helpers': ('nativecmpkit-webview/src/webTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/BrowserContentPolicyFixture.kt',
-                                           'nativecmpkit-webview/karma.config.d/nativecmpkit-content-policy-fixture.js'),
-                               'report_directory': 'nativecmpkit-webview/build/test-results/jsBrowserTest'},
+                               'helpers': ('nativra-webview/src/webTest/kotlin/io/github/nativra/ui/web/BrowserContentPolicyFixture.kt',
+                                           'nativra-webview/karma.config.d/nativra-content-policy-fixture.js'),
+                               'report_directory': 'nativra-webview/build/test-results/jsBrowserTest'},
  'webview-content-policy-wasm': {'profile': 'webview-content-policy-wasm',
                                  'focus': 'webview-content-policy-wasm',
                                  'slot': 'browser-wasm',
                                  'suite': 'wasm',
-                                 'task': ':nativecmpkit-webview:wasmJsBrowserTest',
-                                 'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.web.BrowserWebViewContentPolicyAcceptanceTest',
-                                 'source': 'nativecmpkit-webview/src/webTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/BrowserWebViewContentPolicyAcceptanceTest.kt',
+                                 'task': ':nativra-webview:wasmJsBrowserTest',
+                                 'classname': 'io.github.nativra.ui.web.BrowserWebViewContentPolicyAcceptanceTest',
+                                 'source': 'nativra-webview/src/webTest/kotlin/io/github/nativra/ui/web/BrowserWebViewContentPolicyAcceptanceTest.kt',
                                  'methods': ('savedRemainingStatesRemountWithoutBlankTitleOrFalseHistory',
                                              'documentedGetReplayAndNonSaveablePostOneTimeOptOutAreObserved',
                                              'unsupportedHeadersAndBaseUrlRefuseBeforeNetworkForBothEntryPoints'),
-                                 'helpers': ('nativecmpkit-webview/src/webTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/BrowserContentPolicyFixture.kt',
-                                             'nativecmpkit-webview/karma.config.d/nativecmpkit-content-policy-fixture.js'),
-                                 'report_directory': 'nativecmpkit-webview/build/test-results/wasmJsBrowserTest'},
+                                 'helpers': ('nativra-webview/src/webTest/kotlin/io/github/nativra/ui/web/BrowserContentPolicyFixture.kt',
+                                             'nativra-webview/karma.config.d/nativra-content-policy-fixture.js'),
+                                 'report_directory': 'nativra-webview/build/test-results/wasmJsBrowserTest'},
  'ios-webview-content-policy': {'profile': 'ios-webview-content-policy',
                                 'focus': 'ios-webview-content-policy',
                                 'slot': 'ios-iphone',
                                 'suite': 'ios',
-                                'task': ':nativecmpkit-webview:iosSimulatorArm64ApplicationTest',
-                                'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.web.IosWebViewContentPolicyAcceptanceTest',
-                                'source': 'nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosWebViewContentPolicyAcceptanceTest.kt',
+                                'task': ':nativra-webview:iosSimulatorArm64ApplicationTest',
+                                'classname': 'io.github.nativra.ui.web.IosWebViewContentPolicyAcceptanceTest',
+                                'source': 'nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosWebViewContentPolicyAcceptanceTest.kt',
                                 'methods': ('savedRemainingStatesRemountWithoutBlankTitleOrFalseHistory',
                                             'documentedGetReplayAndNonSaveablePostOneTimeOptOutAreObserved',
                                             'initialHeadersRedirectsAndSubresourcesMatchStateAndNavigatorPolicy',
                                             'relativeResourcesPreserveSupportedUnicodeEncoding'),
-                                'helpers': ('nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosContentPolicyFixture.kt',
+                                'helpers': ('nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosContentPolicyFixture.kt',
                                             'scripts/ci/webview_content_policy_fixture.py',
-                                            'nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/internal/NativeWebViewApplicationHost.kt',
-                                            'nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/internal/NativeObjectIdentity.kt'),
-                                'report_directory': 'nativecmpkit-webview/build/test-results/iosSimulatorArm64ApplicationTest'}}
+                                            'nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/internal/NativeWebViewApplicationHost.kt',
+                                            'nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/internal/NativeObjectIdentity.kt'),
+                                'report_directory': 'nativra-webview/build/test-results/iosSimulatorArm64ApplicationTest'}}
 
-SOURCE_SHA256 = {'nativecmpkit-webview/karma.config.d/nativecmpkit-content-policy-fixture.js': 'c78874d7622fa8a507d68735305a989a5fc21b0a072098532473e6c586212d81',
- 'nativecmpkit-webview/src/androidDeviceTest/AndroidManifest.xml': 'fdf8777e220cdc5f9e6ce133027821e3a908f1e144db0698ba1a89bcadc1e562',
- 'nativecmpkit-webview/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/AndroidContentPolicyVerificationFilter.kt': 'd8c6186d531c0ea9d7ba75b5a3afdef880e1ba0917c000d84b92099bd1ca718e',
- 'nativecmpkit-webview/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/AndroidWebViewContentPolicyAcceptanceTest.kt': 'a12bce44a6d62eb099a47455d419cdf35b33c241d6e62a08b0857672679592c2',
- 'nativecmpkit-webview/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/AndroidWebViewLifetimeDeviceTest.kt': '8b6d5b4f49d534391d5ba92cbd836bc26562caa034d040a4604884d79967de7b',
- 'nativecmpkit-webview/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/OwnedWebViewContentPolicyHttpFixture.kt': 'be3c9d172f7ce95bf070af874170db2ed262793ff483e457a91f1be3a78bb92e',
- 'nativecmpkit-webview/src/androidDeviceTest/res/xml/nativecmpkit_webview_test_network_security.xml': 'd41572dbbaf67ec740c28ed69a8c5fce4223329c4c96d726f1df9a08f95de71d',
- 'nativecmpkit-webview/src/androidMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/WebView.android.kt': 'ba19ab57c1f219fbb9504cfd9e06dee1ab69c48b6e14e825f5e46ac0e57ee643',
- 'nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/DesktopContentPolicyWindow.kt': 'f12040dc853bbbee03b0e1ef7c589329482e97affd675cd6afa4f261cf9c4716',
- 'nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/DesktopWebViewContentPolicyAcceptanceTest.kt': 'c63654004d9594c71273e2d8e501010a373ccb043f367bba042aa65a38821d35',
- 'nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/OwnedWebViewContentPolicyHttpFixture.kt': 'be3c9d172f7ce95bf070af874170db2ed262793ff483e457a91f1be3a78bb92e',
- 'nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosContentPolicyFixture.kt': 'dd372e8d89e672a31aa14c8fe714894b111d149626c16918467ede1280f2a703',
- 'nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosWebViewContentPolicyAcceptanceTest.kt': '4faa0b1d794b40185d9796ba8404a133c6e9e376f25ad8d19c9350b9ff3f1452',
- 'nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/internal/NativeObjectIdentity.kt': 'cc9b988cc03586fa535bfa8f3be66e0581252611fdfb6db12fa2606b48d09ee6',
- 'nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/internal/NativeWebViewApplicationHost.kt': '4177b7ed6f2d0040ffe72545eea6f7a02ff002bc22cbba46026d937bceb06d50',
- 'nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/internal/NativeWebViewApplicationHostTest.kt': '24bdf9d5b96aaf13597e08f25be408d60b76311d3c30ad1726129e3205adc8c1',
- 'nativecmpkit-webview/src/webTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/BrowserContentPolicyFixture.kt': '513d9a85877761382e7af458b1bc3eccaadb3d8f921e6472789b9dbbaae55293',
- 'nativecmpkit-webview/src/webTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/BrowserWebViewContentPolicyAcceptanceTest.kt': '2acc1ff9fe88d113b6881ae80211f2046dd567ba5331b855ad3ab9f51e064b1b',
+SOURCE_SHA256 = {'nativra-webview/karma.config.d/nativra-content-policy-fixture.js': 'c78874d7622fa8a507d68735305a989a5fc21b0a072098532473e6c586212d81',
+ 'nativra-webview/src/androidDeviceTest/AndroidManifest.xml': 'fdf8777e220cdc5f9e6ce133027821e3a908f1e144db0698ba1a89bcadc1e562',
+ 'nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/AndroidContentPolicyVerificationFilter.kt': 'd8c6186d531c0ea9d7ba75b5a3afdef880e1ba0917c000d84b92099bd1ca718e',
+ 'nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/AndroidWebViewContentPolicyAcceptanceTest.kt': 'a12bce44a6d62eb099a47455d419cdf35b33c241d6e62a08b0857672679592c2',
+ 'nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/AndroidWebViewLifetimeDeviceTest.kt': '8b6d5b4f49d534391d5ba92cbd836bc26562caa034d040a4604884d79967de7b',
+ 'nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/OwnedWebViewContentPolicyHttpFixture.kt': 'be3c9d172f7ce95bf070af874170db2ed262793ff483e457a91f1be3a78bb92e',
+ 'nativra-webview/src/androidDeviceTest/res/xml/nativra_webview_test_network_security.xml': 'd41572dbbaf67ec740c28ed69a8c5fce4223329c4c96d726f1df9a08f95de71d',
+ 'nativra-webview/src/androidMain/kotlin/io/github/nativra/ui/web/WebView.android.kt': 'ba19ab57c1f219fbb9504cfd9e06dee1ab69c48b6e14e825f5e46ac0e57ee643',
+ 'nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopContentPolicyWindow.kt': 'f12040dc853bbbee03b0e1ef7c589329482e97affd675cd6afa4f261cf9c4716',
+ 'nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopWebViewContentPolicyAcceptanceTest.kt': 'c63654004d9594c71273e2d8e501010a373ccb043f367bba042aa65a38821d35',
+ 'nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/OwnedWebViewContentPolicyHttpFixture.kt': 'be3c9d172f7ce95bf070af874170db2ed262793ff483e457a91f1be3a78bb92e',
+ 'nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosContentPolicyFixture.kt': 'dd372e8d89e672a31aa14c8fe714894b111d149626c16918467ede1280f2a703',
+ 'nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosWebViewContentPolicyAcceptanceTest.kt': '4faa0b1d794b40185d9796ba8404a133c6e9e376f25ad8d19c9350b9ff3f1452',
+ 'nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/internal/NativeObjectIdentity.kt': 'cc9b988cc03586fa535bfa8f3be66e0581252611fdfb6db12fa2606b48d09ee6',
+ 'nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/internal/NativeWebViewApplicationHost.kt': '4177b7ed6f2d0040ffe72545eea6f7a02ff002bc22cbba46026d937bceb06d50',
+ 'nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/internal/NativeWebViewApplicationHostTest.kt': '24bdf9d5b96aaf13597e08f25be408d60b76311d3c30ad1726129e3205adc8c1',
+ 'nativra-webview/src/webTest/kotlin/io/github/nativra/ui/web/BrowserContentPolicyFixture.kt': '513d9a85877761382e7af458b1bc3eccaadb3d8f921e6472789b9dbbaae55293',
+ 'nativra-webview/src/webTest/kotlin/io/github/nativra/ui/web/BrowserWebViewContentPolicyAcceptanceTest.kt': '2acc1ff9fe88d113b6881ae80211f2046dd567ba5331b855ad3ab9f51e064b1b',
  'scripts/ci/webview_content_policy_fixture.py': '21ee7d086ced676f5a2d3db8111fb72bb9e589b0042fbc7dfc86bcb7459ddfe9'}
 
 
@@ -252,10 +252,10 @@ def validate_plan(test_plan: dict) -> bool:
     expected = test_plan.get("expected")
     if (type(expected) is not list or len(expected) != 1 or test_plan.get("suite") != row["suite"] or
             test_plan.get("explicit_module_subset") != [MODULE] or test_plan.get("complete_suite_requested") is not False):
-        raise ValueError("Content policy requires one exact finite suite and nativecmpkit-webview module")
+        raise ValueError("Content policy requires one exact finite suite and nativra-webview module")
     item = expected[0]; contract = item.get(CONTRACT_FIELD)
     wanted = _contract(focus)
-    if (item.get("module") != MODULE or item.get("project") != ":nativecmpkit-webview" or
+    if (item.get("module") != MODULE or item.get("project") != ":nativra-webview" or
             item.get("task") != row["task"] or item.get("report_directory") != row["report_directory"] or
             item.get("test_filter") != selector(focus) or item.get("required_testcases") != identities(focus) or
             type(item.get("required_original_xml")) is not int or item["required_original_xml"] != 1 or
@@ -267,7 +267,7 @@ def validate_plan(test_plan: dict) -> bool:
     if focus in ANDROID_FOCUSES:
         if (item.get("test_filter_argument") != "filter" or item.get("test_exclusion_annotation") is not None or
                 type(item.get("verification_api_level")) is not int or item["verification_api_level"] != 35 or
-                item.get("agp_declared_xml_directory") != "nativecmpkit-webview/build/intermediates/android_test_results/androidMain/connectedAndroidDeviceTest" or
+                item.get("agp_declared_xml_directory") != "nativra-webview/build/intermediates/android_test_results/androidMain/connectedAndroidDeviceTest" or
                 item.get("utp_results_directory") != row["report_directory"] or
                 item.get("native_fixture_paths") != [*ANDROID_NETWORK_SOURCES, row["helpers"][0],
                                                     ANDROID_AFFECTED_SOURCE, ANDROID_FILTER_SOURCE]):

@@ -26,39 +26,46 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-GROUP = "io.github.nativecmpkit"
+GROUP = "io.github.nativra"
 UPSTREAM_GROUP = "com.mohamedrejeb.calf"
 SUPERSEDED_PREVIEW_GROUP = "io.github.apdelrahman1911.kira"
-SUPERSEDED_GROUPS = (UPSTREAM_GROUP, SUPERSEDED_PREVIEW_GROUP)
-DESTINATION = "https://github.com/NativeCmpKit/NativeCmpKit"
+SUPERSEDED_NATIVECMPKIT_GROUP = "io.github.nativecmpkit"
+SUPERSEDED_NATIVECMPKIT_PACKAGE = "io.github.apdelrahman1911.nativecmpkit"
+SUPERSEDED_GROUPS = (
+    UPSTREAM_GROUP,
+    SUPERSEDED_PREVIEW_GROUP,
+    SUPERSEDED_NATIVECMPKIT_GROUP,
+    SUPERSEDED_NATIVECMPKIT_PACKAGE,
+)
+DESTINATION = "https://github.com/Nativra/Nativra"
 TARGET_SUFFIXES = {
     "metadata": "", "android": "-android", "desktop": "-desktop", "js": "-js",
     "wasmJs": "-wasm-js", "iosArm64": "-iosarm64", "iosSimulatorArm64": "-iossimulatorarm64",
 }
 NATIVE_PLATFORMS = ("linux-x64", "linux-arm64", "macos-x64", "macos-arm64", "windows-x64")
-NATIVE_MODULES = {"nativecmpkit-file-picker": "nativecmpkit-file-picker", "nativecmpkit-share": "nativecmpkit-share"}
-NATIVE_NAMES = {"nativecmpkit-file-picker": "nativecmpkit_filepicker_native", "nativecmpkit-share": "nativecmpkit_share_native"}
-NOTICE_PREFIX = "META-INF/nativecmpkit/"
+NATIVE_MODULES = {"nativra-file-picker": "nativra-file-picker", "nativra-share": "nativra-share"}
+NATIVE_NAMES = {"nativra-file-picker": "nativra_filepicker_native", "nativra-share": "nativra_share_native"}
+NOTICE_PREFIX = "META-INF/nativra/"
 # The inherited source adaptations covered by NAV-018. Paths are explicit source-set
 # entries, not a basename scan or producer-controlled list. Metadata source archives
 # include all inherited source sets; non-Apple target archives do not include iosMain.
 DERIVED_APACHE_SOURCE_PATHS = {
-    "nativecmpkit-navigation": {
-        "commonMain/io.github.apdelrahman1911.nativecmpkit/navigation/" + name + ".kt":
-            "nativecmpkit-navigation/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/navigation/" + name + ".kt"
+    "nativra-navigation": {
+        "commonMain/io.github.nativra/navigation/" + name + ".kt":
+            "nativra-navigation/src/commonMain/kotlin/io.github.nativra/navigation/" + name + ".kt"
         for name in ("NavArgument", "AdaptiveNavType", "AdaptiveBaseBundle", "AdaptiveBundle")
     },
-    "nativecmpkit-ui": {
-        "commonMain/io/github/apdelrahman1911/nativecmpkit/ui/slider/CupertinoSlider.kt":
-            "nativecmpkit-ui/src/commonMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/slider/CupertinoSlider.kt",
-        **{"iosMain/io/github/apdelrahman1911/nativecmpkit/ui/" + relative:
-            "nativecmpkit-ui/src/iosMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/" + relative
+    "nativra-ui": {
+        "commonMain/io/github/nativra/ui/slider/CupertinoSlider.kt":
+            "nativra-ui/src/commonMain/kotlin/io/github/nativra/ui/slider/CupertinoSlider.kt",
+        **{"iosMain/io/github/nativra/ui/" + relative:
+            "nativra-ui/src/iosMain/kotlin/io/github/nativra/ui/" + relative
             for relative in ("button/LiquidGlassButton.kt", "slider/LiquidGlassSlider.kt",
                 "utils/DragGestureInspector.kt", "utils/DampedDragAnimation.kt", "utils/InteractiveHighlight.kt")},
     },
 }
 DERIVED_APACHE_ALL_SOURCE_TARGETS = {"metadata", "iosArm64", "iosSimulatorArm64"}
-CUPERTINO_RESOURCE_PREFIX = "composeResources/io.github.apdelrahman1911.nativecmpkit.nativecmpkit_cupertino_icons.generated.resources/"
+CUPERTINO_RESOURCE_PREFIX = "composeResources/io.github.nativra.nativra_cupertino_icons.generated.resources/"
 CUPERTINO_FONT_SHA256 = "67c44fe9183b002e79dde7f6977e2988661c9a3e4a3c5fce968787efdbed823c"
 CUPERTINO_MIT_SHA256 = "310d6ab6483280280c9db122bded0a63c09558bc5743720f61dbcbb494db370a"
 MAX_METADATA = 8 * 1024 * 1024
@@ -70,7 +77,7 @@ CRATE_NAME = re.compile(r"[A-Za-z0-9_-]+\Z")
 CRATE_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?(?:\+[A-Za-z0-9.-]+)?\Z")
 CHECKSUM = re.compile(r"[0-9a-f]{64}\Z")
 GIT_REVISION = re.compile(r"[0-9a-f]{40}\Z")
-NATIVE_CRATE_NAMES = {"nativecmpkit-file-picker": "nativecmpkit-filepicker-native", "nativecmpkit-share": "nativecmpkit-share-native"}
+NATIVE_CRATE_NAMES = {"nativra-file-picker": "nativra-filepicker-native", "nativra-share": "nativra-share-native"}
 NATIVE_METADATA_SCOPE = "Conservative unfiltered locked Cargo union; no compile or license certification"
 NATIVE_LICENSE_NAME = re.compile(r"(?:LICEN[CS]E|COPYING|NOTICE|COPYRIGHT|UNLICENSE)(?:[._ -].*)?\Z", re.I)
 SOURCE_EXTENSIONS = {".rs", ".kt", ".kts", ".java", ".c", ".cc", ".cpp", ".h", ".hh", ".hpp",
@@ -123,8 +130,8 @@ def cupertino_font_resources(archive: zipfile.ZipFile, names: set[str],
         if not font.endswith("/font/sf_symbols.ttf"):
             raise InvalidArtifact("Unexpected Cupertino font resource layout")
         prefix = font.removesuffix("font/sf_symbols.ttf")
-        license_path = prefix + "files/nativecmpkit/cupertino-icons-MIT.txt"
-        provenance_path = prefix + "files/nativecmpkit/cupertino-icons-provenance.json"
+        license_path = prefix + "files/nativra/cupertino-icons-MIT.txt"
+        provenance_path = prefix + "files/nativra/cupertino-icons-provenance.json"
         if license_path not in names or provenance_path not in names:
             raise InvalidArtifact("The distributed font must carry its complete MIT notice and provenance")
         data = {name: archive.read(name) for name in (font, license_path, provenance_path)}
@@ -448,9 +455,9 @@ class ArtifactVerifier:
             # Maven artifact ID or retained Gradle project/resource filename.
             roots = [module for module in self.all_modules
                      if coordinate in {module + suffix for suffix in TARGET_SUFFIXES.values()}]
-            expected_name = "NativeCmpKit - " + roots[0].removeprefix("nativecmpkit-") if len(roots) == 1 else None
+            expected_name = "Nativra - " + roots[0].removeprefix("nativra-") if len(roots) == 1 else None
             self.check(coordinate + ":pom-display-name", expected_name is not None and value("name") == expected_name,
-                       "Current NativeCmpKit display name and exact owning module; lowercase coordinates remain stable")
+                       "Current Nativra display name and exact owning module; lowercase coordinates remain stable")
             self.check(coordinate + ":pom-license", root.findtext("m:licenses/m:license/m:name", namespaces=ns) == "Apache-2.0", "Apache-2.0 POM declaration")
             self.check(coordinate + ":pom-url", value("url") == DESTINATION, "Independent project URL")
             self.check(coordinate + ":pom-scm", root.findtext("m:scm/m:url", namespaces=ns) == DESTINATION, "Independent SCM URL")
@@ -491,7 +498,7 @@ class ArtifactVerifier:
     def native(self, archive: zipfile.ZipFile, names: set[str], module: str, platform: str, label: str) -> None:
         filename = native_filename(module, platform)
         payload_path = f"native/{platform}/{filename}"
-        manifest_path = f"META-INF/nativecmpkit/native/{module}/{platform}.json"
+        manifest_path = f"META-INF/nativra/native/{module}/{platform}.json"
         if not self.check(label + ":native-present:" + platform, payload_path in names and manifest_path in names,
                           "Exact module native payload and per-platform provenance manifest present"):
             return
@@ -516,7 +523,7 @@ class ArtifactVerifier:
                 # Import the repository's pure stdlib inventory oracle; never code from the package.
                 contract_path = self.root / "scripts/native/artifacts.py"
                 if contract_path.is_file():
-                    spec = importlib.util.spec_from_file_location("nativecmpkit_native_artifact_contract", contract_path)
+                    spec = importlib.util.spec_from_file_location("nativra_native_artifact_contract", contract_path)
                     contract = importlib.util.module_from_spec(spec)
                     sys.modules[spec.name] = contract
                     spec.loader.exec_module(contract)
@@ -556,7 +563,7 @@ class ArtifactVerifier:
             self.check(label + ":native-manifest-parse:" + platform, False, str(exc))
 
     def native_notices(self, archive: zipfile.ZipFile, names: set[str], module: str, label: str) -> None:
-        prefix = f"META-INF/nativecmpkit/native-dependencies/{module}/"
+        prefix = f"META-INF/nativra/native-dependencies/{module}/"
         report_path, metadata_path = prefix + "licenses-report.json", prefix + "metadata.json"
         if not self.check(label + ":native-license-report", report_path in names and metadata_path in names,
                           "Owning native module includes exact dependency notice report and sanitized locked metadata"):
@@ -704,7 +711,7 @@ class ArtifactVerifier:
                     if module in NATIVE_MODULES:
                         self.native_notices(archive, names, NATIVE_MODULES[module], label)
                 elif primary or is_sources:
-                    retained_module = "nativecmpkit-" + module.removeprefix("nativecmpkit-")
+                    retained_module = "nativra-" + module.removeprefix("nativra-")
                     self.notices(archive, names, label, NOTICE_PREFIX + retained_module + "/")
                     if target == "desktop" and primary and module in NATIVE_MODULES:
                         self.native_notices(archive, names, NATIVE_MODULES[module], label)
@@ -712,13 +719,13 @@ class ArtifactVerifier:
                     self.derived_apache_sources(archive, names, module, target, label)
                 # KLIBs are not mutated to insert legal text; the verified same-coordinate ZIP accompanies them.
                 native_entries = {name for name in names if name.startswith("native/") and not name.endswith("/")}
-                native_manifests = {name for name in names if name.startswith("META-INF/nativecmpkit/native/")
+                native_manifests = {name for name in names if name.startswith("META-INF/nativra/native/")
                                     and not name.endswith("/")}
                 if target == "desktop" and primary and module in NATIVE_MODULES:
                     native_module = NATIVE_MODULES[module]
                     permitted = {f"native/{platform}/{native_filename(native_module, platform)}" for platform in NATIVE_PLATFORMS}
                     self.check(label + ":native-module-isolation", native_entries.issubset(permitted), "No foreign module/unknown-platform native payload")
-                    permitted_manifests = {f"META-INF/nativecmpkit/native/{native_module}/{platform}.json"
+                    permitted_manifests = {f"META-INF/nativra/native/{native_module}/{platform}.json"
                                            for platform in NATIVE_PLATFORMS}
                     self.check(label + ":native-manifest-module-isolation", native_manifests.issubset(permitted_manifests),
                                "No foreign module/unknown-platform native provenance manifest")
@@ -732,14 +739,14 @@ class ArtifactVerifier:
                         if name.endswith(".class") and not name.startswith("META-INF/"):
                             self.class_owners.setdefault(name, set()).add(coordinate)
                 fonts = [name for name in names if name.endswith("/sf_symbols.ttf")]
-                if target in {"desktop", "android"} and primary and module == "nativecmpkit-cupertino-icons":
+                if target in {"desktop", "android"} and primary and module == "nativra-cupertino-icons":
                     self.check(label + ":retained-font-resource", fonts == [
                         ("assets/" if target == "android" else "") + CUPERTINO_RESOURCE_PREFIX + "font/sf_symbols.ttf"],
                         "Exactly the retained generated-resource font path is packaged")
                 for font in fonts:
                     self.check(label + ":font-provenance", hashlib.sha256(archive.read(font)).hexdigest() == "67c44fe9183b002e79dde7f6977e2988661c9a3e4a3c5fce968787efdbed823c",
                                "Retained Cupertino font bytes match pinned MIT source (not Apple SF Symbols)")
-                if module == "nativecmpkit-cupertino-icons" and (fonts or path.name.endswith(".kotlin_resources.zip")):
+                if module == "nativra-cupertino-icons" and (fonts or path.name.endswith(".kotlin_resources.zip")):
                     required_font = (CUPERTINO_RESOURCE_PREFIX + "font/sf_symbols.ttf"
                                      if path.name.endswith(".kotlin_resources.zip") else None)
                     cupertino_font_resources(archive, names,

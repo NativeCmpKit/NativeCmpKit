@@ -253,8 +253,8 @@ The final separate [JS/Wasm-only observation003](evidence/io-metadata-observatio
 112-entry,23.0s dry-run. All693 inputs remained unchanged. Each browser metadata
 file has API, runtime, sources and resource variants; each resource variant
 references a380-byte ZIP. Desktop's metadata has API/runtime/sources variants.
-The source-bound coordinates use `io.github.apdelrahman1911.nativecmpkit` and
-`0.1.0-SNAPSHOT`; Maven artifact URLs use `nativecmpkit-*`, while local build-file
+The source-bound coordinates use `io.github.nativra` and
+`0.1.0-SNAPSHOT`; Maven artifact URLs use `nativra-*`, while local build-file
 names retain `calf-*`. None of these generation tasks publishes those coordinates.
 Root and Android `.module` files remain unavailable, Apple publication metadata
 was not requested, and no strict packaged consumer was executed. The metadata

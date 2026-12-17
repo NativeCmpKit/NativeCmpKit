@@ -147,7 +147,7 @@ class CalendarShareSelectorSourceControls(unittest.TestCase):
         from ci_source_recovery740_742 import dependency_inputs as recovery_dependencies
         # Finite newest code dependencies, not full checkout capture or303 enrollment.
         paths |= domain_dependencies() | recovery_dependencies()
-        with tempfile.TemporaryDirectory(prefix="nativecmpkit-selectors617-") as temporary:
+        with tempfile.TemporaryDirectory(prefix="nativra-selectors617-") as temporary:
             root = Path(temporary)
             for name in paths:
                 target = root / name; target.parent.mkdir(parents=True, exist_ok=True)

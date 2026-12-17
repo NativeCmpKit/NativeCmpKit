@@ -2,7 +2,7 @@
 
 - Date: 2026-10-29
 - Status: accepted; scoped Android runtime verification passed and #10 closed
-- Scope: NATIVE-002 / [#10](https://github.com/Apdelrahman1911/nativeCmpkit/issues/10)
+- Scope: NATIVE-002 / [#10](https://github.com/Apdelrahman1911/nativra/issues/10)
 - Repair: `b3831693d968d6cd8ef80ba2729a000cca0374a6`
 
 ## Evidence and owning boundary

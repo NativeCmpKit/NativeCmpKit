@@ -1,9 +1,9 @@
-<!-- Modified for NativeCmpKit migration (2026-10-24): independent coordinates / project references; inherited APIs retained. -->
+<!-- Modified for Nativra migration (2026-10-24): independent coordinates / project references; inherited APIs retained. -->
 # Content Sharing
 
-> **NativeCmpKit migration:** new coordinates are **unpublished**. See [installation](installation.md) and the [source audit](audit/README.md). Historical NativeCmpKit version claims are preserved, not certified as NativeCmpKit releases.
+> **Nativra migration:** new coordinates are **unpublished**. See [installation](installation.md) and the [source audit](audit/README.md). Historical Nativra version claims are preserved, not certified as Nativra releases.
 
-`nativecmpkit-share` provides cross-platform content sharing using the platform's native share mechanism.
+`nativra-share` provides cross-platform content sharing using the platform's native share mechanism.
 
 ## Installation
 
@@ -11,14 +11,14 @@
 ```kotlin
 // build.gradle.kts
 commonMain.dependencies {
-    implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-share:<version>")
+    implementation("io.github.nativra:nativra-share:<version>")
 }
 ```
 
 ## Quick Start
 
 ```kotlin
-@OptIn(ExperimentalNativeCmpKitApi::class)
+@OptIn(ExperimentalNativraApi::class)
 @Composable
 fun ShareButton() {
     val shareLauncher = rememberShareLauncher { result ->
@@ -30,7 +30,7 @@ fun ShareButton() {
     }
 
     Button(onClick = {
-        shareLauncher.launch(ShareContent.Text(text = "Hello from NativeCmpKit!"))
+        shareLauncher.launch(ShareContent.Text(text = "Hello from Nativra!"))
     }) {
         Text("Share")
     }
@@ -47,7 +47,7 @@ Share plain text with an optional email subject:
 shareLauncher.launch(
     ShareContent.Text(
         text = "Check out this library!",
-        subject = "NativeCmpKit Library",
+        subject = "Nativra Library",
     )
 )
 ```
@@ -59,7 +59,7 @@ Share a URL. On iOS, this may show a rich link preview:
 ```kotlin
 shareLauncher.launch(
     ShareContent.Url(
-        url = "https://github.com/NativeCmpKit/NativeCmpKit",
+        url = "https://github.com/Nativra/Nativra",
     )
 )
 ```

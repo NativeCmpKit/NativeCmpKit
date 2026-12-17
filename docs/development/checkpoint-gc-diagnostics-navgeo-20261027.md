@@ -1,4 +1,4 @@
-# NativeCmpKit — reviewed consumer pass, interrupted GC test and acceptance follow-up
+# Nativra — reviewed consumer pass, interrupted GC test and acceptance follow-up
 
 ## Current scope and verified issue state
 
@@ -24,14 +24,14 @@ unchanged original author text/event identity is not raw-byte equality.
 
 ## Actual independent Core/IO consumer success
 
-[Run40507836194](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40507836194)
+[Run40507836194](https://github.com/Apdelrahman1911/nativra/actions/runs/40507836194)
 at immutable `8ab82a3fa41caad34cd7fb7a2d3722bfc25e3838` passes actual four-task
 local Maven staging (exit0/222.06s) and independent child consumer execution
 (exit0/51.01s). [Independent Git/ZIP/XML/binding review](evidence/github-actions/40507836194/lead-independent-review.json)
 verifies **7/7 methods, two fresh XML reports, zero skips**,742 Git-bound inputs,
 six independently copied fixture files, four resolved classpaths/109 artifact
 rows/eight exact candidate bindings,150 staged files and312 partial static checks.
-The four POM display names actually use **NativeCmpKit**.
+The four POM display names actually use **Nativra**.
 
 The consumer calls the actual public IO source APIs and loads Core/IO classes
 from resolved staged desktop JARs; no producer-project or source fallback. Known
@@ -44,7 +44,7 @@ the actual passing origin method checked loaded/resolved/staged bytes in CI.
 
 ## UIKit failure: all12 mandatory application methods pass, transport does not
 
-[Run40507789380](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40507789380)
+[Run40507789380](https://github.com/Apdelrahman1911/nativra/actions/runs/40507789380)
 at the same immutable SHA is a **completed failure**, not still running.
 [Independent review](evidence/github-actions/40507789380/lead-independent-review.json)
 reconstructs all720 inputs, checks the artifact digest, and recounts24 fresh XML

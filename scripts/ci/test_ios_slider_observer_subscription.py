@@ -47,7 +47,7 @@ class SliderObserverSubscriptionTests(unittest.TestCase):
         self.assertNotIn("Assume.", source)
 
     def marker(self, axis=1, phase="drag-wait", renderer="Liquid", observed="false"):
-        return (f"NATIVECMPKIT_SLIDER_OBSERVER renderer={renderer} axis={axis} phase={phase} "
+        return (f"NATIVRA_SLIDER_OBSERVER renderer={renderer} axis={axis} phase={phase} "
                 f"starts=1 cancelled=0 stopped=0 observed={observed} finished=0")
 
     def structural_protocol(self):
@@ -98,12 +98,12 @@ class SliderObserverSubscriptionTests(unittest.TestCase):
         for renderer in app.SLIDER_TAP_CASES:
             with self.subTest(renderer=renderer):
                 protocol = app.NativeProtocol()
-                protocol.feed("NATIVECMPKIT_UIKIT_ACTIVE mainWorker=1 ownedWorker=2")
+                protocol.feed("NATIVRA_UIKIT_ACTIVE mainWorker=1 ownedWorker=2")
                 owner, structural = app.SLIDER_STRUCTURAL_CASES[renderer]
                 protocol.feed(f"##teamcity[testSuiteStarted name='{owner}']")
                 protocol.feed(f"##teamcity[testStarted name='{structural}']")
                 for axis, phase in app.SLIDER_STRUCTURAL_STEPS:
-                    protocol.feed(f"NATIVECMPKIT_SLIDER_STRUCTURE renderer={renderer} axis={axis} phase={phase}")
+                    protocol.feed(f"NATIVRA_SLIDER_STRUCTURE renderer={renderer} axis={axis} phase={phase}")
                     if phase in ("before-drag", "replaced"):
                         protocol.feed(self.marker(axis=axis, renderer=renderer,
                             phase="drag-wait" if phase == "before-drag" else "cancel-wait"))
@@ -111,12 +111,12 @@ class SliderObserverSubscriptionTests(unittest.TestCase):
                 _, method = app.SLIDER_TAP_CASES[renderer]
                 protocol.feed(f"##teamcity[testStarted name='{method}']")
                 for phase in app.SLIDER_TAP_STEPS:
-                    protocol.feed(f"NATIVECMPKIT_SLIDER_TAP renderer={renderer} phase={phase}")
+                    protocol.feed(f"NATIVRA_SLIDER_TAP renderer={renderer} phase={phase}")
                     if phase == "cancellation-idle":
                         protocol.feed(self.marker(axis=0, phase="cancel-wait", renderer=renderer))
                 protocol.feed(f"##teamcity[testFinished name='{method}']")
                 protocol.feed(f"##teamcity[testSuiteFinished name='{owner}']")
-                protocol.feed("NATIVECMPKIT_UIKIT_COMPLETED runnerExit=0 workerTerminated=true")
+                protocol.feed("NATIVRA_UIKIT_COMPLETED runnerExit=0 workerTerminated=true")
                 result = protocol.finish(0)
                 self.assertEqual(2, result["counts"]["passed"])
                 self.assertEqual(13, len(result["slider_observer_observations"][renderer]))

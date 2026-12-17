@@ -88,18 +88,18 @@ class CurrentPlanTests(unittest.TestCase):
             lt.validate_test_focus(changed)
 
     def test_photo_focus_has_four_enabled_cases_and_rejects_population_loss(self):
-        plan = lt.plan(ROOT, "android-device", only_modules=("nativecmpkit-file-picker",), focus=lt.ANDROID_PHOTO_LIMIT_FOCUS)
+        plan = lt.plan(ROOT, "android-device", only_modules=("nativra-file-picker",), focus=lt.ANDROID_PHOTO_LIMIT_FOCUS)
         self.assertTrue(lt.validate_test_focus(plan))
         self.assertEqual(4, len(plan["expected"][0]["required_testcases"]))
         plan["expected"][0]["required_testcases"].pop()
         with self.assertRaises(ValueError):
             lt.validate_test_focus(plan)
-        self.assertFalse(lt.allowed_test_focus("android-host", ("nativecmpkit-file-picker",), lt.ANDROID_PHOTO_LIMIT_FOCUS))
+        self.assertFalse(lt.allowed_test_focus("android-host", ("nativra-file-picker",), lt.ANDROID_PHOTO_LIMIT_FOCUS))
 
     def test_location_and_selected_media_sources_still_pass_real_preflight(self):
         for focus in ("android-permission-location-api35", "android-media-selection"):
             with self.subTest(focus=focus):
-                plan = lt.plan(ROOT, "android-device", only_modules=("nativecmpkit-permissions/core",), focus=focus)
+                plan = lt.plan(ROOT, "android-device", only_modules=("nativra-permissions/core",), focus=focus)
                 self.assertTrue(lt.validate_test_focus(plan))
                 self.assertEqual(1, len(plan["expected"][0]["required_testcases"]))
 

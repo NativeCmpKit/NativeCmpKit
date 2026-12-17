@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real cross-browser W3C WebDriver verification for NativeCmpKit (Chromium, Firefox, Safari).
+"""Real cross-browser W3C WebDriver verification for Nativra (Chromium, Firefox, Safari).
 
 Uses Python's standard library only (no pip installs, no external dependencies) to drive:
 - Firefox via geckodriver (Linux/macOS)
@@ -42,9 +42,9 @@ ZOOM_LEVELS = (0.8, 1.0, 1.25, 2.0)
 SAMPLE_ZOOM_LEVELS = (0.5, 1.0, 1.5, 2.0)
 HTTP_ONLY_COOKIE = "srv_httponly=opaque; HttpOnly; Path=/"
 COOKIE_SCOPE_PATHS = ("/scoped/path-a/", "/scoped/path-b/")
-PROBE_QUERY = "nativecmpkit_probe=1"
-SAVER_FILE_NAME = "nativecmpkit-probe.txt"
-SAVER_PAYLOAD = b"NativeCmpKit-CrossBrowser-Verify-Payload"
+PROBE_QUERY = "nativra_probe=1"
+SAVER_FILE_NAME = "nativra-probe.txt"
+SAVER_PAYLOAD = b"Nativra-CrossBrowser-Verify-Payload"
 LARGE_DOWNLOAD_SIZE = 3 * 1024 * 1024 + 17
 # Same byte contract as the compiled JS/Wasm probe, independently hashed here.
 LARGE_DOWNLOAD_SHA256 = hashlib.sha256(bytes((i * 37 + 11) % 251 for i in range(LARGE_DOWNLOAD_SIZE))).hexdigest()
@@ -79,7 +79,7 @@ SAMPLE_BOOTSTRAP = """
 
 FRAME_HTML = """<!doctype html>
 <html>
-<head><meta charset="utf-8"><title>NativeCmpKit Inner Frame</title></head>
+<head><meta charset="utf-8"><title>Nativra Inner Frame</title></head>
 <body style="margin:0;padding:8px;background:#eef;font-family:sans-serif;">
   <input id="frame-input" type="text" value="initial" style="width:120px;height:28px;" />
 </body>
@@ -90,7 +90,7 @@ HARNESS_HTML = """<!doctype html>
 <html>
 <head>
 <meta charset="utf-8">
-<title>NativeCmpKit Cross-Browser Verification Harness</title>
+<title>Nativra Cross-Browser Verification Harness</title>
 <style>
   html, body { margin: 0; padding: 0; }
   #stage {
@@ -216,12 +216,12 @@ window.__runIframeDisposalCheck = function() {
 };
 
 window.__runBlobDownloadCheck = async function() {
-  const payload = 'NativeCmpKit-Blob-Retention-Check-20261203';
+  const payload = 'Nativra-Blob-Retention-Check-20261203';
   const blob = new Blob([payload], { type: 'text/plain;charset=utf-8' });
   const objectUrl = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = objectUrl;
-  anchor.download = 'nativecmpkit-blob-check.txt';
+  anchor.download = 'nativra-blob-check.txt';
   anchor.style.display = 'none';
   document.body.appendChild(anchor);
   let clickDispatched = false;
@@ -386,7 +386,7 @@ def start_fixture_server(
                 )
             elif path == "/frame.html":
                 self._send_bytes(200, "text/html; charset=utf-8", FRAME_HTML.encode("utf-8"))
-            elif path in COOKIE_SCOPE_PATHS and params.get("nativecmpkit_probe") == ["1"]:
+            elif path in COOKIE_SCOPE_PATHS and params.get("nativra_probe") == ["1"]:
                 bundle = params.get("bundle", [""])[0]
                 if (root := distributions.get(bundle)) is not None:
                     # Keep the document at the exact cookie path and namespace its relative assets.
@@ -1166,7 +1166,7 @@ const click = HTMLAnchorElement.prototype.click, timeout = window.setTimeout;
 const audit = window.__ncBlobAudit = {created: [], revoked: [], timers: [], clicks: 0,
   connected: [], names: [], activated: [], mode};
 Object.defineProperty(window, 'showSaveFilePicker', {configurable: true, value: undefined});
-document.getElementById('nativecmpkit-probe').setAttribute('data-download-name', name);
+document.getElementById('nativra-probe').setAttribute('data-download-name', name);
 URL.createObjectURL = function(blob) { const url = create.call(URL, blob); audit.created.push(url); return url; };
 URL.revokeObjectURL = function(url) { audit.revoked.push(url); return revoke.call(URL, url); };
 window.setTimeout = function(callback, delay, ...args) {
@@ -1224,7 +1224,7 @@ CLOSE_BLOB_AUDIT = "window.__ncBlobAudit?.close(); return true;"
 
 def completed_download_path(client: WebDriverClient, name: str, wait_seconds: float) -> Path:
     # Never scan or remove unrelated downloads. Each compiled launch gets a fresh nonce name.
-    if Path(name).name != name or not name.startswith("nativecmpkit-large-") or not name.endswith(".bin"):
+    if Path(name).name != name or not name.startswith("nativra-large-") or not name.endswith(".bin"):
         raise ValueError("Unexpected integrity download filename")
     path = client.download_directory / name
     deadline = time.monotonic() + wait_seconds
@@ -1260,7 +1260,7 @@ def verify_compiled_blob_lifecycle(client: WebDriverClient, url: str, wait_secon
         detail: dict[str, Any] = {"passed": False}
         evidence["scenarios"][scenario] = detail
         path = None
-        base_name = "nativecmpkit-large-" + uuid.uuid4().hex
+        base_name = "nativra-large-" + uuid.uuid4().hex
         try:
             scenario_url = f"{url}&blob_scenario={scenario}" if "?" in url else f"{url}?blob_scenario={scenario}"
             client.navigate(scenario_url)
@@ -1390,9 +1390,9 @@ def verify_compiled_cookies(
     expiry_cookie = "nc_future"
     foreign_cookie = "nc_foreign"
     domain_cookie = "nc_domain"
-    scoped_cookie = "nativecmpkit_probe_scoped"
+    scoped_cookie = "nativra_probe_scoped"
     http_only = "srv_httponly"
-    round_trip = ["nativecmpkit_round_trip"]
+    round_trip = ["nativra_round_trip"]
     unsupported = "UnsupportedCookieOperationException"
     stage = "round trip"
     try:
@@ -1716,7 +1716,7 @@ def main(argv: list[str] | None = None) -> int:
     driver_proc: subprocess.Popen[str] | None = None
     client: WebDriverClient | None = None
     session_caps: dict[str, Any] = {}
-    downloads = tempfile.TemporaryDirectory(prefix="nativecmpkit-downloads-") if args.browser != "safari" else None
+    downloads = tempfile.TemporaryDirectory(prefix="nativra-downloads-") if args.browser != "safari" else None
     download_directory = Path(downloads.name) if downloads is not None else Path.home() / "Downloads"
     try:
         server, http_port = start_fixture_server(args.js_dist, args.wasm_dist)

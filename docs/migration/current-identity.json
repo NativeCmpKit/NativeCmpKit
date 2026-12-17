@@ -1,190 +1,190 @@
 {
-  "project": "NativeCmpKit",
-  "github_repository": "NativeCmpKit/NativeCmpKit",
+  "project": "Nativra",
+  "github_repository": "Nativra/Nativra",
   "source_repository": "MohamedRejeb/Calf",
   "source_baseline": "af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6",
-  "maven_group": "io.github.nativecmpkit",
+  "maven_group": "io.github.nativra",
   "development_version": "0.1.0-SNAPSHOT",
-  "public_kotlin_namespace": "io.github.apdelrahman1911.nativecmpkit",
-  "opt_in_annotation": "io.github.apdelrahman1911.nativecmpkit.core.ExperimentalNativeCmpKitApi",
-  "compose_resource_package": "io.github.apdelrahman1911.nativecmpkit.nativecmpkit_cupertino_icons.generated.resources",
+  "public_kotlin_namespace": "io.github.nativra",
+  "opt_in_annotation": "io.github.nativra.core.ExperimentalNativraApi",
+  "compose_resource_package": "io.github.nativra.nativra_cupertino_icons.generated.resources",
   "swift_framework": {
-    "name": "NativeCmpKit",
-    "bundle_identifier": "io.github.apdelrahman1911.nativecmpkit.framework"
+    "name": "Nativra",
+    "bundle_identifier": "io.github.nativra.framework"
   },
   "native_libraries": {
-    "nativecmpkit-file-picker": {
-      "crate": "nativecmpkit-filepicker-native",
-      "loader_name": "nativecmpkit_filepicker_native",
-      "bridge": "io.github.apdelrahman1911.nativecmpkit.picker.platform.NativeFilePickerBridge"
+    "nativra-file-picker": {
+      "crate": "nativra-filepicker-native",
+      "loader_name": "nativra_filepicker_native",
+      "bridge": "io.github.nativra.picker.platform.NativeFilePickerBridge"
     },
-    "nativecmpkit-share": {
-      "crate": "nativecmpkit-share-native",
-      "loader_name": "nativecmpkit_share_native",
-      "bridge": "io.github.apdelrahman1911.nativecmpkit.share.platform.NativeShareBridge"
+    "nativra-share": {
+      "crate": "nativra-share-native",
+      "loader_name": "nativra_share_native",
+      "bridge": "io.github.nativra.share.platform.NativeShareBridge"
     }
   },
   "binary_compatibility_verified": false,
   "modules": [
     {
-      "source_directory": "nativecmpkit-camera-picker",
-      "gradle_project": ":nativecmpkit-camera-picker",
-      "new_group": "io.github.nativecmpkit",
-      "new_artifact": "nativecmpkit-camera-picker",
+      "source_directory": "nativra-camera-picker",
+      "gradle_project": ":nativra-camera-picker",
+      "new_group": "io.github.nativra",
+      "new_artifact": "nativra-camera-picker",
       "publication_status": "unpublished"
     },
     {
-      "source_directory": "nativecmpkit-core",
-      "gradle_project": ":nativecmpkit-core",
-      "new_group": "io.github.nativecmpkit",
-      "new_artifact": "nativecmpkit-core",
+      "source_directory": "nativra-core",
+      "gradle_project": ":nativra-core",
+      "new_group": "io.github.nativra",
+      "new_artifact": "nativra-core",
       "publication_status": "unpublished"
     },
     {
-      "source_directory": "nativecmpkit-cupertino-icons",
-      "gradle_project": ":nativecmpkit-cupertino-icons",
-      "new_group": "io.github.nativecmpkit",
-      "new_artifact": "nativecmpkit-cupertino-icons",
+      "source_directory": "nativra-cupertino-icons",
+      "gradle_project": ":nativra-cupertino-icons",
+      "new_group": "io.github.nativra",
+      "new_artifact": "nativra-cupertino-icons",
       "publication_status": "unpublished"
     },
     {
-      "source_directory": "nativecmpkit-file-picker",
-      "gradle_project": ":nativecmpkit-file-picker",
-      "new_group": "io.github.nativecmpkit",
-      "new_artifact": "nativecmpkit-file-picker",
+      "source_directory": "nativra-file-picker",
+      "gradle_project": ":nativra-file-picker",
+      "new_group": "io.github.nativra",
+      "new_artifact": "nativra-file-picker",
       "publication_status": "unpublished"
     },
     {
-      "source_directory": "nativecmpkit-file-picker-coil",
-      "gradle_project": ":nativecmpkit-file-picker-coil",
-      "new_group": "io.github.nativecmpkit",
-      "new_artifact": "nativecmpkit-file-picker-coil",
+      "source_directory": "nativra-file-picker-coil",
+      "gradle_project": ":nativra-file-picker-coil",
+      "new_group": "io.github.nativra",
+      "new_artifact": "nativra-file-picker-coil",
       "publication_status": "unpublished"
     },
     {
-      "source_directory": "nativecmpkit-geo",
-      "gradle_project": ":nativecmpkit-geo",
-      "new_group": "io.github.nativecmpkit",
-      "new_artifact": "nativecmpkit-geo",
+      "source_directory": "nativra-geo",
+      "gradle_project": ":nativra-geo",
+      "new_group": "io.github.nativra",
+      "new_artifact": "nativra-geo",
       "publication_status": "unpublished"
     },
     {
-      "source_directory": "nativecmpkit-io",
-      "gradle_project": ":nativecmpkit-io",
-      "new_group": "io.github.nativecmpkit",
-      "new_artifact": "nativecmpkit-io",
+      "source_directory": "nativra-io",
+      "gradle_project": ":nativra-io",
+      "new_group": "io.github.nativra",
+      "new_artifact": "nativra-io",
       "publication_status": "unpublished"
     },
     {
-      "source_directory": "nativecmpkit-navigation",
-      "gradle_project": ":nativecmpkit-navigation",
-      "new_group": "io.github.nativecmpkit",
-      "new_artifact": "nativecmpkit-navigation",
+      "source_directory": "nativra-navigation",
+      "gradle_project": ":nativra-navigation",
+      "new_group": "io.github.nativra",
+      "new_artifact": "nativra-navigation",
       "publication_status": "unpublished"
     },
     {
-      "source_directory": "nativecmpkit-permissions/background-location",
-      "gradle_project": ":nativecmpkit-permissions:nativecmpkit-permissions-background-location",
-      "new_group": "io.github.nativecmpkit",
-      "new_artifact": "nativecmpkit-permissions-background-location",
+      "source_directory": "nativra-permissions/background-location",
+      "gradle_project": ":nativra-permissions:nativra-permissions-background-location",
+      "new_group": "io.github.nativra",
+      "new_artifact": "nativra-permissions-background-location",
       "publication_status": "unpublished"
     },
     {
-      "source_directory": "nativecmpkit-permissions/bluetooth",
-      "gradle_project": ":nativecmpkit-permissions:nativecmpkit-permissions-bluetooth",
-      "new_group": "io.github.nativecmpkit",
-      "new_artifact": "nativecmpkit-permissions-bluetooth",
+      "source_directory": "nativra-permissions/bluetooth",
+      "gradle_project": ":nativra-permissions:nativra-permissions-bluetooth",
+      "new_group": "io.github.nativra",
+      "new_artifact": "nativra-permissions-bluetooth",
       "publication_status": "unpublished"
     },
     {
-      "source_directory": "nativecmpkit-permissions",
-      "gradle_project": ":nativecmpkit-permissions",
-      "new_group": "io.github.nativecmpkit",
-      "new_artifact": "nativecmpkit-permissions",
+      "source_directory": "nativra-permissions",
+      "gradle_project": ":nativra-permissions",
+      "new_group": "io.github.nativra",
+      "new_artifact": "nativra-permissions",
       "publication_status": "unpublished"
     },
     {
-      "source_directory": "nativecmpkit-permissions/calendar",
-      "gradle_project": ":nativecmpkit-permissions:nativecmpkit-permissions-calendar",
-      "new_group": "io.github.nativecmpkit",
-      "new_artifact": "nativecmpkit-permissions-calendar",
+      "source_directory": "nativra-permissions/calendar",
+      "gradle_project": ":nativra-permissions:nativra-permissions-calendar",
+      "new_group": "io.github.nativra",
+      "new_artifact": "nativra-permissions-calendar",
       "publication_status": "unpublished"
     },
     {
-      "source_directory": "nativecmpkit-permissions/camera",
-      "gradle_project": ":nativecmpkit-permissions:nativecmpkit-permissions-camera",
-      "new_group": "io.github.nativecmpkit",
-      "new_artifact": "nativecmpkit-permissions-camera",
+      "source_directory": "nativra-permissions/camera",
+      "gradle_project": ":nativra-permissions:nativra-permissions-camera",
+      "new_group": "io.github.nativra",
+      "new_artifact": "nativra-permissions-camera",
       "publication_status": "unpublished"
     },
     {
-      "source_directory": "nativecmpkit-permissions/contacts",
-      "gradle_project": ":nativecmpkit-permissions:nativecmpkit-permissions-contacts",
-      "new_group": "io.github.nativecmpkit",
-      "new_artifact": "nativecmpkit-permissions-contacts",
+      "source_directory": "nativra-permissions/contacts",
+      "gradle_project": ":nativra-permissions:nativra-permissions-contacts",
+      "new_group": "io.github.nativra",
+      "new_artifact": "nativra-permissions-contacts",
       "publication_status": "unpublished"
     },
     {
-      "source_directory": "nativecmpkit-permissions/core",
-      "gradle_project": ":nativecmpkit-permissions:nativecmpkit-permissions-core",
-      "new_group": "io.github.nativecmpkit",
-      "new_artifact": "nativecmpkit-permissions-core",
+      "source_directory": "nativra-permissions/core",
+      "gradle_project": ":nativra-permissions:nativra-permissions-core",
+      "new_group": "io.github.nativra",
+      "new_artifact": "nativra-permissions-core",
       "publication_status": "unpublished"
     },
     {
-      "source_directory": "nativecmpkit-permissions/gallery",
-      "gradle_project": ":nativecmpkit-permissions:nativecmpkit-permissions-gallery",
-      "new_group": "io.github.nativecmpkit",
-      "new_artifact": "nativecmpkit-permissions-gallery",
+      "source_directory": "nativra-permissions/gallery",
+      "gradle_project": ":nativra-permissions:nativra-permissions-gallery",
+      "new_group": "io.github.nativra",
+      "new_artifact": "nativra-permissions-gallery",
       "publication_status": "unpublished"
     },
     {
-      "source_directory": "nativecmpkit-permissions/location",
-      "gradle_project": ":nativecmpkit-permissions:nativecmpkit-permissions-location",
-      "new_group": "io.github.nativecmpkit",
-      "new_artifact": "nativecmpkit-permissions-location",
+      "source_directory": "nativra-permissions/location",
+      "gradle_project": ":nativra-permissions:nativra-permissions-location",
+      "new_group": "io.github.nativra",
+      "new_artifact": "nativra-permissions-location",
       "publication_status": "unpublished"
     },
     {
-      "source_directory": "nativecmpkit-permissions/microphone",
-      "gradle_project": ":nativecmpkit-permissions:nativecmpkit-permissions-microphone",
-      "new_group": "io.github.nativecmpkit",
-      "new_artifact": "nativecmpkit-permissions-microphone",
+      "source_directory": "nativra-permissions/microphone",
+      "gradle_project": ":nativra-permissions:nativra-permissions-microphone",
+      "new_group": "io.github.nativra",
+      "new_artifact": "nativra-permissions-microphone",
       "publication_status": "unpublished"
     },
     {
-      "source_directory": "nativecmpkit-permissions/notifications",
-      "gradle_project": ":nativecmpkit-permissions:nativecmpkit-permissions-notifications",
-      "new_group": "io.github.nativecmpkit",
-      "new_artifact": "nativecmpkit-permissions-notifications",
+      "source_directory": "nativra-permissions/notifications",
+      "gradle_project": ":nativra-permissions:nativra-permissions-notifications",
+      "new_group": "io.github.nativra",
+      "new_artifact": "nativra-permissions-notifications",
       "publication_status": "unpublished"
     },
     {
-      "source_directory": "nativecmpkit-permissions/wifi",
-      "gradle_project": ":nativecmpkit-permissions:nativecmpkit-permissions-wifi",
-      "new_group": "io.github.nativecmpkit",
-      "new_artifact": "nativecmpkit-permissions-wifi",
+      "source_directory": "nativra-permissions/wifi",
+      "gradle_project": ":nativra-permissions:nativra-permissions-wifi",
+      "new_group": "io.github.nativra",
+      "new_artifact": "nativra-permissions-wifi",
       "publication_status": "unpublished"
     },
     {
-      "source_directory": "nativecmpkit-share",
-      "gradle_project": ":nativecmpkit-share",
-      "new_group": "io.github.nativecmpkit",
-      "new_artifact": "nativecmpkit-share",
+      "source_directory": "nativra-share",
+      "gradle_project": ":nativra-share",
+      "new_group": "io.github.nativra",
+      "new_artifact": "nativra-share",
       "publication_status": "unpublished"
     },
     {
-      "source_directory": "nativecmpkit-ui",
-      "gradle_project": ":nativecmpkit-ui",
-      "new_group": "io.github.nativecmpkit",
-      "new_artifact": "nativecmpkit-ui",
+      "source_directory": "nativra-ui",
+      "gradle_project": ":nativra-ui",
+      "new_group": "io.github.nativra",
+      "new_artifact": "nativra-ui",
       "publication_status": "unpublished"
     },
     {
-      "source_directory": "nativecmpkit-webview",
-      "gradle_project": ":nativecmpkit-webview",
-      "new_group": "io.github.nativecmpkit",
-      "new_artifact": "nativecmpkit-webview",
+      "source_directory": "nativra-webview",
+      "gradle_project": ":nativra-webview",
+      "new_group": "io.github.nativra",
+      "new_artifact": "nativra-webview",
       "publication_status": "unpublished"
     }
   ]

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 NativeCmpKit contributors.
+ * Copyright (c) 2026 Nativra contributors.
  * SPDX-License-Identifier: Apache-2.0
  */
 import java.nio.file.Files;
@@ -54,11 +54,11 @@ public final class JavaFxHttp2CancellationProbe {
                 JavaFxPublicCancellationProbe.waitFor(() -> JavaFxPublicCancellationProbe.fx(() ->
                     first.getLoadWorker().getState() == Worker.State.CANCELLED &&
                     second.getLoadWorker().getState() == Worker.State.SUCCEEDED &&
-                    "NativeCmpKitH2Survived".equals(second.getTitle())
+                    "NativraH2Survived".equals(second.getTitle())
                 ), "the cancelled worker and sibling native document");
                 JavaFxPublicCancellationProbe.fx(() -> { first.load(origin + "/recover"); return null; });
                 JavaFxPublicCancellationProbe.waitFor(() -> JavaFxPublicCancellationProbe.fx(() ->
-                    first.getLoadWorker().getState() == Worker.State.SUCCEEDED && "NativeCmpKitH2Recovery".equals(first.getTitle())
+                    first.getLoadWorker().getState() == Worker.State.SUCCEEDED && "NativraH2Recovery".equals(first.getTitle())
                 ), "same-engine recovery on the negotiated connection");
                 Files.createFile(evidence.resolve("client-complete"));
                 JavaFxPublicCancellationProbe.waitFor(() -> Files.isRegularFile(evidence.resolve("peer.json")),

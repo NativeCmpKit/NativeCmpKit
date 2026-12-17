@@ -22,10 +22,10 @@ PREDECESSOR = "4697c3ec65427a12e53645ecffac5e2b52821dd5"
 MAX_SOURCE_BYTES = 4 * 1024 * 1024
 MAX_SPEC_BYTES = 512 * 1024
 BOUND_PATHS = {
-    "nativecmpkit-camera-picker/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/camerapicker/IosCameraOwnershipAcceptanceTest.kt",
-    "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebViewContracts.kt",
-    "nativecmpkit-webview/src/desktopMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.desktop.kt",
-    "nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/DesktopWebViewContentPolicyAcceptanceTest.kt",
+    "nativra-camera-picker/src/iosTest/kotlin/io/github/nativra/camerapicker/IosCameraOwnershipAcceptanceTest.kt",
+    "nativra-webview/src/commonMain/kotlin/io.github.nativra/ui/web/WebViewContracts.kt",
+    "nativra-webview/src/desktopMain/kotlin/io.github.nativra/ui/web/WebView.desktop.kt",
+    "nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopWebViewContentPolicyAcceptanceTest.kt",
     "scripts/ci/camera_ios_ownership_native_focus.py",
     "scripts/ci/camera_ios_ownership_source_projection.py",
     "scripts/ci/camera_recents_source_projection.py",

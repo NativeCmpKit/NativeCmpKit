@@ -11,25 +11,25 @@ import re
 from ios_popover_anchor_plan import RECEIPT, _ordinary_bytes, _unique_object
 
 FOCUSES = ("ui-native-popover-portrait-traits", "ui-native-popover-os-rotation")
-CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.dialog.NativePopoverGeometryTest"
+CLASS = "io.github.nativra.ui.dialog.NativePopoverGeometryTest"
 METHODS = (
     "nativePortraitTraitsAndViewLocalAnchorUseTheOwnedScene",
     "nativeOSRotationRefreshesOwnedAnchorsAndRestoresTheOriginalOrientation",
 )
-NATIVE = "nativecmpkit-ui/src/iosGeometryTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dialog/NativePopoverGeometryTest.kt"
-SCENE = "nativecmpkit-ui/src/iosGeometryTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativePopoverGeometryScene.kt"
-HOST = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiApplicationHost.kt"
-IDENTITY = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeObjectIdentity.kt"
-INPUT = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeXcuiInput.kt"
+NATIVE = "nativra-ui/src/iosGeometryTest/kotlin/io/github/nativra/ui/dialog/NativePopoverGeometryTest.kt"
+SCENE = "nativra-ui/src/iosGeometryTest/kotlin/io/github/nativra/ui/internal/NativePopoverGeometryScene.kt"
+HOST = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiApplicationHost.kt"
+IDENTITY = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeObjectIdentity.kt"
+INPUT = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeXcuiInput.kt"
 INIT_SCRIPT = "scripts/ci/ios_popover_geometry_compile.init.gradle.kts"
 SOURCE = "scripts/ci/ios_popover_geometry_plan.py"
 SOURCES = (NATIVE, HOST, IDENTITY, SCENE, INPUT)
 SOURCE_SHA256 = {
-    "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeXcuiInput.kt": "bd8884ef1f0e2b6c341391bf8d071d95e284d5c4e1cd4bf936b8aa8d1ec66c77",
-    "nativecmpkit-ui/src/iosGeometryTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dialog/NativePopoverGeometryTest.kt": "5694ce3964693db3e44b3cdef97b4ffcb115769a2d4af4335ad44543a8b137be",
-    "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiApplicationHost.kt": "2594edcf1060ae1bc54cf8b35cda81011306d6c182b0bebc183b492ea42fd698",
-    "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeObjectIdentity.kt": "262319f38945fb86e292934f619695f1acb061cd12cb33527d0bbf9f0a4eacc8",
-    "nativecmpkit-ui/src/iosGeometryTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativePopoverGeometryScene.kt": "5f96c3aaf035f4f82a9b8f93c019e92709f3a189eb7188d9f31d9a94ad8ed53a",
+    "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeXcuiInput.kt": "bd8884ef1f0e2b6c341391bf8d071d95e284d5c4e1cd4bf936b8aa8d1ec66c77",
+    "nativra-ui/src/iosGeometryTest/kotlin/io/github/nativra/ui/dialog/NativePopoverGeometryTest.kt": "5694ce3964693db3e44b3cdef97b4ffcb115769a2d4af4335ad44543a8b137be",
+    "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiApplicationHost.kt": "2594edcf1060ae1bc54cf8b35cda81011306d6c182b0bebc183b492ea42fd698",
+    "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeObjectIdentity.kt": "262319f38945fb86e292934f619695f1acb061cd12cb33527d0bbf9f0a4eacc8",
+    "nativra-ui/src/iosGeometryTest/kotlin/io/github/nativra/ui/internal/NativePopoverGeometryScene.kt": "5f96c3aaf035f4f82a9b8f93c019e92709f3a189eb7188d9f31d9a94ad8ed53a",
     "scripts/ci/ios_popover_geometry_compile.init.gradle.kts": "05a6bd02009158fe069706df5c2a1e8fa6bc88c4e9ffccf7e92ea73fa1935e47",
     "scripts/ci/fixtures/ios-popover-geometry-source-inverse.json": "a19b28201b2e77644109c97f636323865ff7a250b2e58474a6ac567a36cbc723",
 }
@@ -41,7 +41,7 @@ def validate_sources(root: Path) -> bool:
     """Exact native/route/host postimages; older source projection is not current admission."""
     for relative, digest in SOURCE_SHA256.items():
         if hashlib.sha256(_ordinary_bytes(root, relative)[0]).hexdigest() != digest:
-            raise ValueError("Current geometry source differs from its reviewed NativeCmpKit input: " + relative)
+            raise ValueError("Current geometry source differs from its reviewed Nativra input: " + relative)
     native = _ordinary_bytes(root, NATIVE)[0].decode("utf-8")
     scene = _ordinary_bytes(root, SCENE)[0].decode("utf-8")
     if (re.search(r"@(Ignore|Disabled|IgnoredTest)\b", native + scene) or
@@ -57,9 +57,9 @@ def scene_information() -> dict:
         "UIApplicationSceneManifest": {
             "UIApplicationSupportsMultipleScenes": False,
             "UISceneConfigurations": {"UIWindowSceneSessionRoleApplication": [{
-                "UISceneConfigurationName": "NativeCmpKitGeometry",
+                "UISceneConfigurationName": "NativraGeometry",
                 "UISceneClassName": "UIWindowScene",
-                "UISceneDelegateClassName": "NativeCmpKitPopoverGeometrySceneDelegate",
+                "UISceneDelegateClassName": "NativraPopoverGeometrySceneDelegate",
             }]},
         },
         "UISupportedInterfaceOrientations": list(ORIENTATIONS),
@@ -83,8 +83,8 @@ def expected_idiom(simulator: dict, focus: str) -> str:
 
 
 def launch_environment(simulator: dict, focus: str) -> dict:
-    return {"NATIVECMPKIT_OWNED_POPOVER_GEOMETRY": "1",
-            "NATIVECMPKIT_POPOVER_GEOMETRY_IDIOM": expected_idiom(simulator, focus)}
+    return {"NATIVRA_OWNED_POPOVER_GEOMETRY": "1",
+            "NATIVRA_POPOVER_GEOMETRY_IDIOM": expected_idiom(simulator, focus)}
 
 
 def process_launch_environment(simulator: dict, focus: str, *, environment=None) -> dict:
@@ -161,7 +161,7 @@ def validate_compilation(root: Path, started_ns: int, ended_ns: int, focus: str)
         document = json.loads(raw, object_pairs_hook=_unique_object,
             parse_constant=lambda _: (_ for _ in ()).throw(ValueError("Nonfinite compiler receipt")))
         expected = {
-            "task": ":nativecmpkit-ui:compileTestKotlinIosSimulatorArm64", "focus": focus,
+            "task": ":nativra-ui:compileTestKotlinIosSimulatorArm64", "focus": focus,
             "source_sha256": {name: hashlib.sha256(_ordinary_bytes(root, name)[0]).hexdigest() for name in SOURCES},
             "effective_sources": list(SOURCES), "excluded_unrelated_test_sources": True,
             "production_source_sets_changed": False, "native_tests_executed": 0,

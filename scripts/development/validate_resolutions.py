@@ -29,8 +29,8 @@ from urllib.parse import quote
 ROOT = Path(__file__).resolve().parents[2]
 EXPECTED_FINDINGS = 164
 BASELINE = "af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6"
-REPOSITORY = "NativeCmpKit/NativeCmpKit"
-ARCHIVED_REPOSITORY = "Apdelrahman1911/nativeCmpkit"
+REPOSITORY = "Nativra/Nativra"
+ARCHIVED_REPOSITORY = "Apdelrahman1911/nativra"
 PRIORITIES = ("Critical", "High", "Medium", "Low")
 STATUSES = ("implemented", "partially-verified", "verified", "unresolved", "not-applicable")
 EVIDENCE_STATUSES = ("confirmed-source", "confirmed-test", "risk", "unverified", "improvement")
@@ -556,7 +556,7 @@ def render_markdown(model: dict[str, Any]) -> bytes:
         issue, current = item["issue"], item["owner_record"]
         lines += [f"### {item['original_order']}. {item['id']} — {md_text(item['title'])}", "",
                   f"**{item['priority']} · {item['reported_status']} · original effort {item['original_effort']}** "
-                  f"— [nativeCmpkit #{issue['number']}]({issue['url']}); owner {doc_link(item['owner_ledger'])}; "
+                  f"— [nativra #{issue['number']}]({issue['url']}); owner {doc_link(item['owner_ledger'])}; "
                   f"baseline {doc_link(item['baseline_file'])}.", "",
                   "**Original dependencies:** " + (", ".join(
                       f"[{dep['id']}]({dep['issue_url']}) ({dep['reported_status']}; original order {dep['original_order']})"

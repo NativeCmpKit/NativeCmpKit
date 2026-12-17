@@ -1,6 +1,6 @@
 # TASK-90 Android IO verification, 2026-12-04
 
-[Issue #55 / IO-019](https://github.com/NativeCmpKit/NativeCmpKit/issues/55) remains open.
+[Issue #55 / IO-019](https://github.com/Nativra/Nativra/issues/55) remains open.
 The worktree was based on `cf62a0e4af01c796edfdd62c3439f5c1d8f13d59`.
 The final command verified the IO sources delivered with this record.
 
@@ -39,10 +39,10 @@ The final command verified the IO sources delivered with this record.
 ```sh
 vps-build status
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ANDROID_HOME=/opt/android-sdk \
-  vps-build run --profile normal --memory-gib 5 --label nativeCmpKit-task90 \
-  --project-lock /root/.local/state/vps-build/locks/nativeCmpKit.lock --max-wait 1200 \
-  -- ./gradlew :nativecmpkit-io:desktopTest --rerun :nativecmpkit-io:testAndroidHostTest --rerun \
-  :nativecmpkit-io:assembleAndroidDeviceTest --continue --max-workers=1 --no-configuration-cache \
+  vps-build run --profile normal --memory-gib 5 --label nativra-task90 \
+  --project-lock /root/.local/state/vps-build/locks/nativra.lock --max-wait 1200 \
+  -- ./gradlew :nativra-io:desktopTest --rerun :nativra-io:testAndroidHostTest --rerun \
+  :nativra-io:assembleAndroidDeviceTest --continue --max-workers=1 --no-configuration-cache \
   '-Dorg.gradle.jvmargs=-Xmx1536m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process \
   -Pandroid.aapt2FromMavenOverride=/opt/android-sdk/build-tools/36.0.0/aapt2
 ```
@@ -60,9 +60,9 @@ assembly. Counts come from fresh JUnit XML.
 
 | Gradle task | XML suites | Executed | Failures | Errors | Skipped |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `:nativecmpkit-io:desktopTest` | 7 | 29 | 0 | 0 | 0 |
-| `:nativecmpkit-io:testAndroidHostTest` | 10 | 40 | 0 | 0 | 0 |
-| `:nativecmpkit-io:assembleAndroidDeviceTest` | 0 | 0 | 0 | 0 | 0 |
+| `:nativra-io:desktopTest` | 7 | 29 | 0 | 0 | 0 |
+| `:nativra-io:testAndroidHostTest` | 10 | 40 | 0 | 0 | 0 |
+| `:nativra-io:assembleAndroidDeviceTest` | 0 | 0 | 0 | 0 | 0 |
 
 Local logs, test XML and the APK SHA-256 are retained outside the checkout.
 Device execution, genuine Downloads and commercial cloud tree acquisition,

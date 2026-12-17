@@ -3,7 +3,7 @@
 Use the repository's pinned Gradle **9.7.1** wrapper and an already installed
 full **JDK17** (java and javac) matching the actual host architecture. The
 supported verification jobs provision Temurin17 before invoking JVM work. This
-is a build/verification prerequisite, not a new public NativeCmpKit runtime/API
+is a build/verification prerequisite, not a new public Nativra runtime/API
 requirement, and it does not change the Java17 bytecode targets.
 
 Set JAVA_HOME to that JDK17 installation and put its bin directory first on

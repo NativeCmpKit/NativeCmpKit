@@ -1,6 +1,6 @@
 # Issue #166 · Contacts picker and OTP
 
-[Issue #166](https://github.com/NativeCmpKit/NativeCmpKit/issues/166) adds two APIs in `io.github.apdelrahman1911.nativecmpkit.permissions`. The contacts launcher returns one selected contact. The OTP launcher returns a code from a consented message or an origin-bound browser credential. Both launchers are owned by composition and accept one request at a time.
+[Issue #166](https://github.com/Nativra/Nativra/issues/166) adds two APIs in `io.github.nativra.permissions`. The contacts launcher returns one selected contact. The OTP launcher returns a code from a consented message or an origin-bound browser credential. Both launchers are owned by composition and accept one request at a time.
 
 | Target | Contacts | OTP |
 | --- | --- | --- |
@@ -39,8 +39,8 @@ The admitted Gradle command used the following task list.
 export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
 export ANDROID_HOME=/opt/android-sdk
 export CHROME_BIN=/opt/google/chrome/chrome
-contacts=:nativecmpkit-permissions:nativecmpkit-permissions-contacts
-core=:nativecmpkit-permissions:nativecmpkit-permissions-core
+contacts=:nativra-permissions:nativra-permissions-contacts
+core=:nativra-permissions:nativra-permissions-core
 vps-build run --profile normal --memory-gib 5 --max-wait 30 \
   --label task44-contacts-otp -- ./gradlew --max-workers=2 --no-configuration-cache --continue \
   "$contacts:desktopTest" "$core:desktopTest" \

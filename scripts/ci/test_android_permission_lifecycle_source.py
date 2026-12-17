@@ -18,8 +18,8 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[2]
 CI = ROOT / "scripts/ci"
 FIXTURE = ROOT / "tests/consumer/android-permission-lifecycle"
-KT = ROOT / "nativecmpkit-permissions/core/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions"
-PACKAGE = "io.github.apdelrahman1911.nativecmpkit.verification.permissionlifecycle"
+KT = ROOT / "nativra-permissions/core/src/androidDeviceTest/kotlin/io/github/nativra/permissions"
+PACKAGE = "io.github.nativra.verification.permissionlifecycle"
 APP = FIXTURE / "src/main/kotlin" / PACKAGE.replace(".", "/")
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 FOCUSES = {
@@ -251,7 +251,7 @@ class AndroidPermissionLifecycleSourceTests(unittest.TestCase):
         for focus in FOCUSES:
             c.validate_request(35, (c.MODULE,), focus)
         for api, modules, focus in ((True, (c.MODULE,), next(iter(FOCUSES))), (34, (c.MODULE,), next(iter(FOCUSES))),
-            (35, ("nativecmpkit-io",), next(iter(FOCUSES))), (35, (c.MODULE, "nativecmpkit-io"), next(iter(FOCUSES))),
+            (35, ("nativra-io",), next(iter(FOCUSES))), (35, (c.MODULE, "nativra-io"), next(iter(FOCUSES))),
             (35, (c.MODULE,), None), (35, (c.MODULE,), "android-permission-demo-contracts")):
             with self.assertRaises(ValueError): c.validate_request(api, modules, focus)
         bound = c.source_contract(ROOT)
@@ -260,7 +260,7 @@ class AndroidPermissionLifecycleSourceTests(unittest.TestCase):
                 "complete_suite_requested": False, "android_permission_lifecycle": {"package": c.PACKAGE,
                     "source_fixture": c.FIXTURE, "verification_api_level": 35, "source_contract": bound}}
             c.validate_plan(plan)
-            altered = copy.deepcopy(plan); altered["explicit_module_subset"] = ["nativecmpkit-io", c.MODULE]
+            altered = copy.deepcopy(plan); altered["explicit_module_subset"] = ["nativra-io", c.MODULE]
             with self.assertRaises(ValueError): c.validate_plan(altered)
             altered = copy.deepcopy(plan); altered["explicit_test_focus"] = "android-permission-demo-contracts"
             with self.assertRaises(ValueError): c.validate_plan(altered)
@@ -310,8 +310,8 @@ class AndroidPermissionLifecycleSourceTests(unittest.TestCase):
         self.assertIn("permission_lifecycle.validate_prepared_receipt", body)
         self.assertIn('focus=test_plan["explicit_test_focus"]', body)
         self.assertIn('permission_lifecycle.source_contract(root) != test_plan["android_permission_lifecycle"]["source_contract"]', body)
-        self.assertEqual(1, body.count("nativecmpkitOwnedPermissionLifecycle=true"))
-        self.assertEqual(1, body.count("nativecmpkitPermissionLifecycleFocus="))
+        self.assertEqual(1, body.count("nativraOwnedPermissionLifecycle=true"))
+        self.assertEqual(1, body.count("nativraPermissionLifecycleFocus="))
         run = ast.get_source_segment(text, next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "run"))
         self.assertIn("android_permission_lifecycle_required(test_plan) and android_user_home is None", run)
         self.assertIn('if actual_api != "35":', run)
@@ -353,11 +353,11 @@ class AndroidPermissionLifecycleSourceTests(unittest.TestCase):
         self.assertIn("targetSdk = 37", build)
         self.assertIn('versionName = "verification-only-api35-permission-lifecycle"', build)
         for module in ("core", "location", "background-location", "camera", "notifications"):
-            self.assertIn('implementation("verification.nativecmpkit:unpublished-permission-' + module + '")', build)
-            self.assertIn('project(":nativecmpkit-permissions:nativecmpkit-permissions-' + module + '")', settings)
+            self.assertIn('implementation("verification.nativra:unpublished-permission-' + module + '")', build)
+            self.assertIn('project(":nativra-permissions:nativra-permissions-' + module + '")', settings)
         self.assertNotIn("module.publication", build)
         self.assertNotIn("maven-publish", build)
-        self.assertNotIn("nativecmpkit-sample", settings)
+        self.assertNotIn("nativra-sample", settings)
         workflow = source(ROOT / ".github/workflows/gradle.yml")
         self.assertIn("build/ci-verification/${{ matrix.slot }}/permission-lifecycle/receipt.json", workflow)
 

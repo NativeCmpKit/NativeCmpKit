@@ -28,7 +28,7 @@ class DropdownAndroidRecoveryTests(unittest.TestCase):
         self.assertNotIn('time +', outside)
 
     def plan(self):
-        return lt.plan(lt.ROOT, 'android-device', only_modules=('nativecmpkit-ui',), focus=lt.DROPDOWN_ANDROID_RECOVERY_FOCUS)
+        return lt.plan(lt.ROOT, 'android-device', only_modules=('nativra-ui',), focus=lt.DROPDOWN_ANDROID_RECOVERY_FOCUS)
 
     def cases(self):
         return [{'classname': lt.DROPDOWN_CLASS, 'name': lt.DROPDOWN_METHODS[-1], 'status': 'passed'}]
@@ -48,7 +48,7 @@ class DropdownAndroidRecoveryTests(unittest.TestCase):
 
     def test_exact_one_failed_android_method_without_replaying_fifteen_accepted_executions(self):
         row, = wm.matrix('ui-dropdown-android-recovery')['include']
-        self.assertEqual(('android-device-api35', 'android-device', 'nativecmpkit-ui', lt.DROPDOWN_ANDROID_RECOVERY_FOCUS),
+        self.assertEqual(('android-device-api35', 'android-device', 'nativra-ui', lt.DROPDOWN_ANDROID_RECOVERY_FOCUS),
                          (row['slot'], row['suite'], row['test-modules'], row['test-focus']))
         plan = self.plan()
         self.assertTrue(lt.validate_test_focus(plan))
@@ -56,13 +56,13 @@ class DropdownAndroidRecoveryTests(unittest.TestCase):
         self.assertEqual(lt.DROPDOWN_CLASS+'#'+lt.DROPDOWN_METHODS[-1], plan['expected'][0]['test_filter'])
         self.assertEqual(11, len(wm.matrix('all')['include']))
         for row in wm.matrix('ui-dropdown-platforms')['include']:
-            full = lt.plan(lt.ROOT, row['suite'], only_modules=('nativecmpkit-ui',), focus=lt.DROPDOWN_FOCUS)
+            full = lt.plan(lt.ROOT, row['suite'], only_modules=('nativra-ui',), focus=lt.DROPDOWN_FOCUS)
             self.assertEqual(5 if row['suite'] == 'desktop' else 4, len(full['expected'][0]['required_testcases']))
 
     def test_actual_library_device_and_workflow_cli_preflights_allow_only_the_finite_recovery(self):
         import android_device_tests as device
-        for module, args in [(lt, ['library_tests.py', 'plan', '--suite', 'android-device', '--module', 'nativecmpkit-ui', '--focus', lt.DROPDOWN_ANDROID_RECOVERY_FOCUS]),
-                             (device, ['android_device_tests.py', 'plan', '--api-level', '35', '--module', 'nativecmpkit-ui', '--focus', lt.DROPDOWN_ANDROID_RECOVERY_FOCUS,
+        for module, args in [(lt, ['library_tests.py', 'plan', '--suite', 'android-device', '--module', 'nativra-ui', '--focus', lt.DROPDOWN_ANDROID_RECOVERY_FOCUS]),
+                             (device, ['android_device_tests.py', 'plan', '--api-level', '35', '--module', 'nativra-ui', '--focus', lt.DROPDOWN_ANDROID_RECOVERY_FOCUS,
                                        '--output', 'build/ci-verification/recovery-fixture'])]:
             with patch('sys.argv', args), patch('sys.stdout', io.StringIO()):
                 self.assertEqual(0, module.main())
@@ -71,8 +71,8 @@ class DropdownAndroidRecoveryTests(unittest.TestCase):
         self.assertEqual(0, preflight['slots'][0]['exit_code'])
 
     def test_foreign_suite_modules_wildcards_and_full_suite_claims_are_rejected(self):
-        for suite, modules in [('desktop', ('nativecmpkit-ui',)), ('js', ('nativecmpkit-ui',)), ('wasm', ('nativecmpkit-ui',)), ('ios', ('nativecmpkit-ui',)),
-                               ('android-host', ('nativecmpkit-ui',)), ('android-device', ('nativecmpkit-io',)), ('android-device', ('nativecmpkit-ui', 'nativecmpkit-io'))]:
+        for suite, modules in [('desktop', ('nativra-ui',)), ('js', ('nativra-ui',)), ('wasm', ('nativra-ui',)), ('ios', ('nativra-ui',)),
+                               ('android-host', ('nativra-ui',)), ('android-device', ('nativra-io',)), ('android-device', ('nativra-ui', 'nativra-io'))]:
             with self.assertRaises(ValueError):
                 lt.plan(lt.ROOT, suite, only_modules=modules, focus=lt.DROPDOWN_ANDROID_RECOVERY_FOCUS)
         plan = self.plan()
@@ -101,7 +101,7 @@ class DropdownAndroidRecoveryTests(unittest.TestCase):
     def test_accepted_shared_material_and_platform_wrappers_match_reviewed_source(self):
         revision = '36ec139b2a0e6ead1b161abcd72afef493d7665d'
         paths = [lt.DROPDOWN_SCENARIOS_SOURCE,
-                 'nativecmpkit-ui/src/materialMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dropdown/AdaptiveDropDown.material.kt']
+                 'nativra-ui/src/materialMain/kotlin/io/github/nativra/ui/dropdown/AdaptiveDropDown.material.kt']
         paths += [lt.dropdown_platform_source('desktop')]
         for suite in ['js', 'wasm']:
             paths += [lt.dropdown_source(suite), lt.dropdown_platform_source(suite)]

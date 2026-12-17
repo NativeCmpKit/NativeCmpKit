@@ -20,7 +20,7 @@ kotlin {
     if ("desktop" in selected) jvm("desktop") { compilerOptions.jvmTarget.set(JvmTarget.JVM_17) }
     if ("android" in selected) {
         (this as ExtensionAware).extensions.configure<KotlinMultiplatformAndroidLibraryTarget>("android") {
-            namespace = "io.github.apdelrahman1911.nativecmpkit.consumer.unpublished"
+            namespace = "io.github.nativra.consumer.unpublished"
             compileSdk = 37
             minSdk = 23
             compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
@@ -33,8 +33,8 @@ kotlin {
     }
     if ("ios" in selected) { iosArm64(); iosSimulatorArm64() }
     sourceSets.commonMain.dependencies {
-        implementation("verification.nativecmpkit:unpublished-navigation")
-        implementation("verification.nativecmpkit:unpublished-geo")
+        implementation("verification.nativra:unpublished-navigation")
+        implementation("verification.nativra:unpublished-geo")
         // Normal Compose consumer dependencies; deliberately NO AndroidX navigation dependency.
         implementation(compose.runtime)
         implementation(compose.foundation)
@@ -47,6 +47,6 @@ val sourceCompileTasks = setOf("compileAndroidMain", "compileKotlinDesktop", "co
 tasks.matching { it.name in sourceCompileTasks }.configureEach {
     outputs.upToDateWhen { false }
     outputs.doNotCacheIf("Public source consumer needs a fresh compiler invocation") { true }
-    doFirst { logger.lifecycle("NATIVECMPKIT_SOURCE_CONSUMER_BEGIN task=$path") }
-    doLast { logger.lifecycle("NATIVECMPKIT_SOURCE_CONSUMER_END task=$path") }
+    doFirst { logger.lifecycle("NATIVRA_SOURCE_CONSUMER_BEGIN task=$path") }
+    doLast { logger.lifecycle("NATIVRA_SOURCE_CONSUMER_END task=$path") }
 }

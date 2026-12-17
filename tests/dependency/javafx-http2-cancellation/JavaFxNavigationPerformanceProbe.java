@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 NativeCmpKit contributors.
+ * Copyright (c) 2026 Nativra contributors.
  * SPDX-License-Identifier: Apache-2.0
  */
 import java.lang.management.ManagementFactory;

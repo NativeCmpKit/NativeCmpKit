@@ -15,8 +15,8 @@ from unittest.mock import patch
 
 import apple_crash_diagnostics as d
 
-BUNDLE = "io.github.apdelrahman1911.nativecmpkit.verification.ui.r" + "a" * 12 + ".t" + "b" * 32
-EXECUTABLE = "NativeCmpkitLibraryTests"
+BUNDLE = "io.github.nativra.verification.ui.r" + "a" * 12 + ".t" + "b" * 32
+EXECUTABLE = "NativraLibraryTests"
 UUID = "12345678-1234-5678-9abc-123456789abc"
 PID = 321
 START = "2026-10-27T13:00:00+00:00"

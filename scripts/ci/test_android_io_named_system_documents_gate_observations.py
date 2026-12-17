@@ -99,7 +99,7 @@ def probe_model(role: str, root: dict | None, nodes: list[dict] | None = None,
 
 class NamedSystemIoGateObservationNewControls(unittest.TestCase):
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix="nativecmpkit-local2-gate-NEW-")
+        temporary = tempfile.TemporaryDirectory(prefix="nativra-local2-gate-NEW-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         staged = Path(__file__).resolve().parents[2]

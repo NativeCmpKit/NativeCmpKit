@@ -1,4 +1,4 @@
-# NativeCmpKit — cache selection, ninth closure and setup-failure preservation
+# Nativra — cache selection, ninth closure and setup-failure preservation
 
 ## Current closure and containment state
 
@@ -18,7 +18,7 @@ The original 164-finding ledger stays **84 implemented /67 partially verified /
 
 ## Four-runtime cache failure — no library execution
 
-[Navigation/geo40522532291](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40522532291)
+[Navigation/geo40522532291](https://github.com/Apdelrahman1911/nativra/actions/runs/40522532291)
 at immutable `202059090bbbf896d07d38a3441cf21c8888c63b` is a **completed failure**.
 [Independent Git/ZIP/log review](evidence/github-actions/40522532291/lead-independent-review.json)
 checks all four artifact digests, source-bound dependency inputs and actual
@@ -62,7 +62,7 @@ works in Actions or closing NAV-003/#91 or PERM-023/#156.
 
 ## Separate UIKit setup failure and unchanged-job retry
 
-[UIKit40522929974 attempt1](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40522929974/attempts/1)
+[UIKit40522929974 attempt1](https://github.com/Apdelrahman1911/nativra/actions/runs/40522929974/attempts/1)
 at the same `202059` SHA also completes **failure before tests**.
 [Independent review](evidence/github-actions/40522929974/attempt-1/lead-independent-review.json)
 verifies its sole selection artifact. The console reports simulator data migration

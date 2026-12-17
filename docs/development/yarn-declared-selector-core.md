@@ -84,9 +84,9 @@ by the lead with the required 8 GiB reserve and serial local-build capacity:
 ```sh
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
 ./gradlew -p convention-plugins compileKotlin compileTestKotlin test \
-  --tests 'io.github.apdelrahman1911.nativecmpkit.buildlogic.DeclaredYarnClosureModelTest.existingLeafAndAncestorSymlinksAreRefused' \
-  --tests 'io.github.apdelrahman1911.nativecmpkit.buildlogic.DeclaredYarnClosureModelTest.existingNonregularStoredInputIsRefusedWithoutSymlinkCapability' \
-  --tests 'io.github.apdelrahman1911.nativecmpkit.buildlogic.DeclaredYarnClosureModelTest.checkedInputReceiptsAreAnUnmodifiableOwnedSnapshot' \
+  --tests 'io.github.nativra.buildlogic.DeclaredYarnClosureModelTest.existingLeafAndAncestorSymlinksAreRefused' \
+  --tests 'io.github.nativra.buildlogic.DeclaredYarnClosureModelTest.existingNonregularStoredInputIsRefusedWithoutSymlinkCapability' \
+  --tests 'io.github.nativra.buildlogic.DeclaredYarnClosureModelTest.checkedInputReceiptsAreAnUnmodifiableOwnedSnapshot' \
   --offline --no-daemon --no-configuration-cache --no-build-cache --max-workers=1 --no-parallel \
   '-Dorg.gradle.jvmargs=-Xmx1024m -XX:MaxMetaspaceSize=384m -XX:ActiveProcessorCount=1 -Dfile.encoding=UTF-8' \
   -Pkotlin.compiler.execution.strategy=in-process

@@ -54,18 +54,18 @@ SUITES = {
 }
 # Guard the current minimum, independently of discovery, so deleting a module's
 # last tests cannot turn a missing suite into a green "not applicable" entry.
-PERMISSION_MODULES = tuple("nativecmpkit-permissions/" + name for name in (
+PERMISSION_MODULES = tuple("nativra-permissions/" + name for name in (
     "core", "camera", "gallery", "location", "background-location", "bluetooth",
     "contacts", "calendar", "notifications", "wifi", "microphone",
 ))
-SHARED_MINIMUM = ("nativecmpkit-io", "nativecmpkit-file-picker", "nativecmpkit-ui", "nativecmpkit-navigation", "nativecmpkit-geo",
-                  "nativecmpkit-camera-picker", "nativecmpkit-share", "nativecmpkit-webview", *PERMISSION_MODULES)
+SHARED_MINIMUM = ("nativra-io", "nativra-file-picker", "nativra-ui", "nativra-navigation", "nativra-geo",
+                  "nativra-camera-picker", "nativra-share", "nativra-webview", *PERMISSION_MODULES)
 MINIMUM_MODULES = {suite: SHARED_MINIMUM for suite in SUITES}
-MINIMUM_MODULES["desktop"] = (*SHARED_MINIMUM, "nativecmpkit-file-picker-coil", "nativecmpkit-cupertino-icons")
-MINIMUM_MODULES["ios"] = (*SHARED_MINIMUM, "nativecmpkit-file-picker-coil")
-MINIMUM_MODULES["js"] = (*SHARED_MINIMUM, "nativecmpkit-file-picker-coil")
-MINIMUM_MODULES["wasm"] = (*SHARED_MINIMUM, "nativecmpkit-file-picker-coil")
-MINIMUM_MODULES["android-device"] = ("nativecmpkit-io", "nativecmpkit-file-picker", "nativecmpkit-geo", "nativecmpkit-webview", "nativecmpkit-ui", "nativecmpkit-navigation", "nativecmpkit-share", "nativecmpkit-camera-picker", "nativecmpkit-permissions/core")
+MINIMUM_MODULES["desktop"] = (*SHARED_MINIMUM, "nativra-file-picker-coil", "nativra-cupertino-icons")
+MINIMUM_MODULES["ios"] = (*SHARED_MINIMUM, "nativra-file-picker-coil")
+MINIMUM_MODULES["js"] = (*SHARED_MINIMUM, "nativra-file-picker-coil")
+MINIMUM_MODULES["wasm"] = (*SHARED_MINIMUM, "nativra-file-picker-coil")
+MINIMUM_MODULES["android-device"] = ("nativra-io", "nativra-file-picker", "nativra-geo", "nativra-webview", "nativra-ui", "nativra-navigation", "nativra-share", "nativra-camera-picker", "nativra-permissions/core")
 KNOWN_TEST_SETS = set(name for _, names in SUITES.values() for name in names) | {"androidDeviceTest", "iosArm64Test"}
 ROOT_INPUTS = (
     "build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradle.lockfile",
@@ -82,26 +82,26 @@ COUNTS = ("tests", "failures", "errors", "skipped")
 PROJECT_PATH = re.compile(r":[a-z][a-z0-9-]*(?::[a-z][a-z0-9-]*)*\Z")
 IOS_APPLICATION_TASK = "iosSimulatorArm64ApplicationTest"
 IOS_APPLICATION_SOURCES = (
-    "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiApplicationHost.kt",
-    "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiApplicationHostTest.kt",
-    "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeObjectIdentity.kt",
-    "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/UIImageConversionTest.kt",
-    "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dialog/RememberNativeAlertPropertiesTest.kt",
-    "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/navigation/NativeBarOwnershipTest.kt",
+    "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiApplicationHost.kt",
+    "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiApplicationHostTest.kt",
+    "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeObjectIdentity.kt",
+    "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/utils/UIImageConversionTest.kt",
+    "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/dialog/RememberNativeAlertPropertiesTest.kt",
+    "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/navigation/NativeBarOwnershipTest.kt",
 )
 IOS_PICKER_APPLICATION_SOURCES = (
-    "nativecmpkit-file-picker/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/internal/NativePickerApplicationHost.kt",
-    "nativecmpkit-file-picker/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/internal/NativePickerApplicationHostTest.kt",
-    "nativecmpkit-file-picker/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/internal/NativeObjectIdentity.kt",
+    "nativra-file-picker/src/iosTest/kotlin/io/github/nativra/picker/internal/NativePickerApplicationHost.kt",
+    "nativra-file-picker/src/iosTest/kotlin/io/github/nativra/picker/internal/NativePickerApplicationHostTest.kt",
+    "nativra-file-picker/src/iosTest/kotlin/io/github/nativra/picker/internal/NativeObjectIdentity.kt",
 )
 IOS_SHARE_APPLICATION_SOURCES = (
-    "nativecmpkit-share/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/internal/NativeShareApplicationHost.kt",
-    "nativecmpkit-share/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/internal/NativeShareApplicationHostTest.kt",
-    "nativecmpkit-share/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/internal/NativeObjectIdentity.kt",
+    "nativra-share/src/iosTest/kotlin/io/github/nativra/share/internal/NativeShareApplicationHost.kt",
+    "nativra-share/src/iosTest/kotlin/io/github/nativra/share/internal/NativeShareApplicationHostTest.kt",
+    "nativra-share/src/iosTest/kotlin/io/github/nativra/share/internal/NativeObjectIdentity.kt",
 )
-IOS_APPLICATION_HOST_SOURCES = {"nativecmpkit-ui": IOS_APPLICATION_SOURCES,
-                                "nativecmpkit-file-picker": IOS_PICKER_APPLICATION_SOURCES,
-                                "nativecmpkit-share": IOS_SHARE_APPLICATION_SOURCES}
+IOS_APPLICATION_HOST_SOURCES = {"nativra-ui": IOS_APPLICATION_SOURCES,
+                                "nativra-file-picker": IOS_PICKER_APPLICATION_SOURCES,
+                                "nativra-share": IOS_SHARE_APPLICATION_SOURCES}
 IOS_APPLICATION_CASES = (
     ("dialog.NativeAlertLifecycleTest", "presentedAlertUsesLatestActionAndTextFieldCallbacks"),
     ("dialog.NativeAlertLifecycleTest", "disposalDuringPresentationQueuesCleanupAndReplacement"),
@@ -121,9 +121,9 @@ IOS_APPLICATION_CASES = (
     ("navigation.NativeBarOwnershipTest", "selectionUsesCurrentNativeMembershipInsteadOfStaleOrMutableTags"),
 )
 NATIVE_SHARE_BOUNDARY_FOCUS = "native-share-boundaries"
-NATIVE_SHARE_BOUNDARY_MODULE = "nativecmpkit-share"
-NATIVE_SHARE_BOUNDARY_CLASS = "io.github.apdelrahman1911.nativecmpkit.share.platform.NativeLoaderBoundaryIntegrationTest"
-NATIVE_SHARE_BOUNDARY_SOURCE = "nativecmpkit-share/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/platform/NativeLoaderBoundaryIntegrationTest.kt"
+NATIVE_SHARE_BOUNDARY_MODULE = "nativra-share"
+NATIVE_SHARE_BOUNDARY_CLASS = "io.github.nativra.share.platform.NativeLoaderBoundaryIntegrationTest"
+NATIVE_SHARE_BOUNDARY_SOURCE = "nativra-share/src/desktopTest/kotlin/io/github/nativra/share/platform/NativeLoaderBoundaryIntegrationTest.kt"
 NATIVE_SHARE_BOUNDARY_METHODS = (
     "missingBundledResourceFailsVisiblyWithoutPublishingOrRetryingANativeImage",
     "explicitExternalPackagerPathLoadsTheRealHostLibraryWithoutTouchingTheHomeCache",
@@ -132,16 +132,16 @@ NATIVE_SHARE_BOUNDARY_METHODS = (
     "redirectedHomeCacheCannotWriteOrLoadThroughTheActualDirectoryAlias",
 )
 DATE_TRANSACTION_FOCUS = "material-date-transaction"
-DATE_TRANSACTION_MODULE = "nativecmpkit-ui"
-DATE_TRANSACTION_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.datepicker.CompactDateTransactionAcceptanceTest"
-DATE_TRANSACTION_PACKAGE_PATH = "kotlin/io/github/apdelrahman1911/nativecmpkit/ui/datepicker/"
+DATE_TRANSACTION_MODULE = "nativra-ui"
+DATE_TRANSACTION_CLASS = "io.github.nativra.ui.datepicker.CompactDateTransactionAcceptanceTest"
+DATE_TRANSACTION_PACKAGE_PATH = "kotlin/io/github/nativra/ui/datepicker/"
 DATE_TRANSACTION_SOURCE_SETS = {
     "desktop": "desktopTest", "android-host": "androidHostTest",
     # webTest is a sibling fragment of materialTest. Leaf test fragments depend
     # on both; put the thin runner wrappers there rather than changing hierarchy.
     "android-device": "androidDeviceTest", "js": "jsTest", "wasm": "wasmJsTest",
 }
-DATE_TRANSACTION_SCENARIOS_SOURCE = ("nativecmpkit-ui/src/materialTest/" + DATE_TRANSACTION_PACKAGE_PATH +
+DATE_TRANSACTION_SCENARIOS_SOURCE = ("nativra-ui/src/materialTest/" + DATE_TRANSACTION_PACKAGE_PATH +
                                      "CompactDateTransactionScenarios.kt")
 DATE_TRANSACTION_METHODS = (
     "capturedConfirmRevalidatesTheLatestRules",
@@ -152,7 +152,7 @@ DATE_TRANSACTION_METHODS = (
 DROPDOWN_FOCUS = "material-dropdown-contract"
 DROPDOWN_ANDROID_RECOVERY_FOCUS = "material-dropdown-android-dismissal-recovery"
 DROPDOWN_FOCUSES = (DROPDOWN_FOCUS, DROPDOWN_ANDROID_RECOVERY_FOCUS)
-DROPDOWN_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.dropdown.MaterialDropdownAcceptanceTest"
+DROPDOWN_CLASS = "io.github.nativra.ui.dropdown.MaterialDropdownAcceptanceTest"
 DROPDOWN_METHODS = (
     "offsetAndRtlMutationsMoveTheActualPopup",
     "callerScrollStateReachesBothEndsOfTheActualLongMenu",
@@ -162,17 +162,17 @@ DROPDOWN_METHODS = (
 DROPDOWN_DESKTOP_METHOD = "outsideAndSelectionCallbacksStayOrderedAcrossReopen"
 DROPDOWN_SOURCE_SETS = {"desktop": "desktopTest", "android-device": "androidDeviceTest",
                         "js": "jsTest", "wasm": "wasmJsTest"}
-DROPDOWN_PACKAGE_PATH = "/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dropdown/"
-DROPDOWN_SCENARIOS_SOURCE = "nativecmpkit-ui/src/materialTest" + DROPDOWN_PACKAGE_PATH + "MaterialDropdownAcceptanceScenarios.kt"
+DROPDOWN_PACKAGE_PATH = "/kotlin/io/github/nativra/ui/dropdown/"
+DROPDOWN_SCENARIOS_SOURCE = "nativra-ui/src/materialTest" + DROPDOWN_PACKAGE_PATH + "MaterialDropdownAcceptanceScenarios.kt"
 ANDROID_PERMISSION_DEMO_FOCUS = "android-permission-demo-contracts"
 ANDROID_PERMISSION_DEMO_RECOVERY_FOCUS = "android-permission-demo-call-denial-recovery"
 ANDROID_PERMISSION_DEMO_DENIAL_RECOVERY_FOCUS = "android-permission-demo-denial-recovery"
-ANDROID_PERMISSION_DEMO_RECOVERY_ANNOTATION = "io.github.apdelrahman1911.nativecmpkit.permissions.AndroidPermissionDemoCallDenialVerification"
+ANDROID_PERMISSION_DEMO_RECOVERY_ANNOTATION = "io.github.nativra.permissions.AndroidPermissionDemoCallDenialVerification"
 ANDROID_MEDIA_SELECTION_FOCUS = "android-media-selection"
 ANDROID_PERMISSION_DEVICE_SPECS = {
     ANDROID_PERMISSION_DEMO_FOCUS: {
-        "classname": "io.github.apdelrahman1911.nativecmpkit.permissions.AndroidPermissionDemoDeviceTest",
-        "source": "nativecmpkit-permissions/core/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/AndroidPermissionDemoDeviceTest.kt",
+        "classname": "io.github.nativra.permissions.AndroidPermissionDemoDeviceTest",
+        "source": "nativra-permissions/core/src/androidDeviceTest/kotlin/io/github/nativra/permissions/AndroidPermissionDemoDeviceTest.kt",
         "methods": (
             "callOnFreshApprovedVariantUsesPublicRequestAndActualSystemGrant",
             "denialThenPermanentDenialKeepsActualRationaleAndOneResultPerRequest",
@@ -181,8 +181,8 @@ ANDROID_PERMISSION_DEVICE_SPECS = {
         "scope": "Three new API35 library/source-app tests only: approved fresh Call grant, actual denial/permanent-denial, real document/photo picker and bounded synthetic reads. No sample UI, phone call, recording, Android13/14 selected-media or packaged/minimum/ABI/security/release inference.",
     },
     ANDROID_PERMISSION_DEMO_RECOVERY_FOCUS: {
-        "classname": "io.github.apdelrahman1911.nativecmpkit.permissions.AndroidPermissionDemoDeviceTest",
-        "source": "nativecmpkit-permissions/core/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/AndroidPermissionDemoDeviceTest.kt",
+        "classname": "io.github.nativra.permissions.AndroidPermissionDemoDeviceTest",
+        "source": "nativra-permissions/core/src/androidDeviceTest/kotlin/io/github/nativra/permissions/AndroidPermissionDemoDeviceTest.kt",
         "declared_methods": (
             "callOnFreshApprovedVariantUsesPublicRequestAndActualSystemGrant",
             "denialThenPermanentDenialKeepsActualRationaleAndOneResultPerRequest",
@@ -195,8 +195,8 @@ ANDROID_PERMISSION_DEVICE_SPECS = {
         "scope": "Only the two failed actual API35 Call/denial methods from the unchanged complete three-method source: genuine approved fresh Call request/grant and microphone denial/permanent-denial/rationale/one callback per request. Reuse the independently accepted document/photo picker; never replay it or broaden to storage/media/accepted suites. Timeout observations are finite scalars, not native dispatch/grant/callback proof. No phone call, recording, sample UI, packaged/minimum/ABI/security/release inference.",
     },
     ANDROID_PERMISSION_DEMO_DENIAL_RECOVERY_FOCUS: {
-        "classname": "io.github.apdelrahman1911.nativecmpkit.permissions.AndroidPermissionDemoDeviceTest",
-        "source": "nativecmpkit-permissions/core/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/AndroidPermissionDemoDeviceTest.kt",
+        "classname": "io.github.nativra.permissions.AndroidPermissionDemoDeviceTest",
+        "source": "nativra-permissions/core/src/androidDeviceTest/kotlin/io/github/nativra/permissions/AndroidPermissionDemoDeviceTest.kt",
         "declared_methods": (
             "callOnFreshApprovedVariantUsesPublicRequestAndActualSystemGrant",
             "denialThenPermanentDenialKeepsActualRationaleAndOneResultPerRequest",
@@ -206,8 +206,8 @@ ANDROID_PERMISSION_DEVICE_SPECS = {
         "scope": "Only the remaining failed actual API35 microphone denial/permanent-denial method: original public requests, actual system Deny controls, native denied/rationale true then false, exactly one callback per request, original absolute five-second third-request active-root/native-host absence admission and final Unknown. Reuse independently accepted Call C2 and document/photo picker C3; never replay them or expand to Android13/14 media, storage, all-files/SMS or other accepted suites. Null/stale/invisible/foreign/unready/late evidence is not no dialog; finite diagnostic scalars are not a cause or native proof. No recording, sample UI, packaged/minimum/ABI/security/release inference.",
     },
     ANDROID_MEDIA_SELECTION_FOCUS: {
-        "classname": "io.github.apdelrahman1911.nativecmpkit.permissions.AndroidMediaSelectionDeviceTest",
-        "source": "nativecmpkit-permissions/core/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/AndroidMediaSelectionDeviceTest.kt",
+        "classname": "io.github.nativra.permissions.AndroidMediaSelectionDeviceTest",
+        "source": "nativra-permissions/core/src/androidDeviceTest/kotlin/io/github/nativra/permissions/AndroidMediaSelectionDeviceTest.kt",
         "methods": ("realPlatformMediaSelectionIsReflectedByPublicLibraryStates",),
         "scope": "One media method on the exact actual API: API33 public-library image/video request/full scope; API34 real platform explicit selected-photo request followed by public library Limited/denied observation. Platform selection is not a library request result; no accepted Call/denial/picker replay or foreign-media/packaged/ABI/release inference.",
     },
@@ -216,10 +216,10 @@ ANDROID_PERMISSION_DEVICE_SPECS.update(permission_lifecycle.SPECS)
 # NEW controlled-loopback routes; no full/default fixture population is admitted.
 ANDROID_IO_REMOTE_FOCUSES = ("android-io-controlled-remote", "android-io-controlled-remote-positive",
                             "android-io-controlled-remote-cancel")
-ANDROID_IO_REMOTE_SOURCE = "nativecmpkit-io/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/io/AndroidIoRemoteDocumentsTest.kt"
+ANDROID_IO_REMOTE_SOURCE = "nativra-io/src/androidDeviceTest/kotlin/io/github/nativra/io/AndroidIoRemoteDocumentsTest.kt"
 ANDROID_IO_PROVIDER_FOCUS = "android-io-provider-lifecycle"
-ANDROID_IO_PROVIDER_CLASS = "io.github.apdelrahman1911.nativecmpkit.io.AndroidIoProviderLifecycleTest"
-ANDROID_IO_PROVIDER_SOURCE = "nativecmpkit-io/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/io/AndroidIoProviderLifecycleTest.kt"
+ANDROID_IO_PROVIDER_CLASS = "io.github.nativra.io.AndroidIoProviderLifecycleTest"
+ANDROID_IO_PROVIDER_SOURCE = "nativra-io/src/androidDeviceTest/kotlin/io/github/nativra/io/AndroidIoProviderLifecycleTest.kt"
 ANDROID_IO_PROVIDER_METHODS = (
     "persistedTreeBookmarkSurvivesOwnedClientRestartAndExplicitRelease",
     "ownerRevocationDeniesTreeAndChildMetadataAndActualContentRead",
@@ -228,27 +228,27 @@ ANDROID_IO_PROVIDER_METHODS = (
     "nativeCoilCancellationClosesTransferredSourceWithoutLateSuccess",
 )
 ANDROID_IO_UNAVAILABLE_FOCUS = "android-io-provider-unavailable"
-ANDROID_IO_UNAVAILABLE_CLASS = "io.github.apdelrahman1911.nativecmpkit.io.AndroidIoUnavailableProviderTest"
-ANDROID_IO_UNAVAILABLE_SOURCE = "nativecmpkit-io/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/io/AndroidIoUnavailableProviderTest.kt"
+ANDROID_IO_UNAVAILABLE_CLASS = "io.github.nativra.io.AndroidIoUnavailableProviderTest"
+ANDROID_IO_UNAVAILABLE_SOURCE = "nativra-io/src/androidDeviceTest/kotlin/io/github/nativra/io/AndroidIoUnavailableProviderTest.kt"
 ANDROID_IO_UNAVAILABLE_METHOD = "publicTreeAndChildLookupRefuseDuringOwnedProviderUnavailability"
 ANDROID_IO_UNAVAILABLE_SOURCE_DEPENDENCIES = (
     ANDROID_IO_UNAVAILABLE_SOURCE,
-    "nativecmpkit-io/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/io/OwnedIoEndpoint.kt",
-    "nativecmpkit-io/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/io/AndroidIoProviderContract.kt",
-    "nativecmpkit-io/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/io/AndroidIoGrantActivity.kt",
-    "nativecmpkit-io/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/io/KmpFileDeviceTest.kt",
+    "nativra-io/src/androidDeviceTest/kotlin/io/github/nativra/io/OwnedIoEndpoint.kt",
+    "nativra-io/src/androidDeviceTest/kotlin/io/github/nativra/io/AndroidIoProviderContract.kt",
+    "nativra-io/src/androidDeviceTest/kotlin/io/github/nativra/io/AndroidIoGrantActivity.kt",
+    "nativra-io/src/androidDeviceTest/kotlin/io/github/nativra/io/KmpFileDeviceTest.kt",
 )
 ANDROID_IO_DEFAULT_DECODE_FOCUS = "android-io-default-decode"
-ANDROID_IO_DEFAULT_DECODE_CLASS = "io.github.apdelrahman1911.nativecmpkit.io.AndroidIoDefaultDecodeTest"
-ANDROID_IO_DEFAULT_DECODE_SOURCE = "nativecmpkit-io/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/io/AndroidIoDefaultDecodeTest.kt"
+ANDROID_IO_DEFAULT_DECODE_CLASS = "io.github.nativra.io.AndroidIoDefaultDecodeTest"
+ANDROID_IO_DEFAULT_DECODE_SOURCE = "nativra-io/src/androidDeviceTest/kotlin/io/github/nativra/io/AndroidIoDefaultDecodeTest.kt"
 ANDROID_IO_DEFAULT_DECODE_METHODS = (
     "defaultPngDecodeStreamsUnknownSizeBinaryAndPreservesEveryPixel",
     "defaultJpegDecodeReplaysBoundsAndExifForRotationAndReflection",
     "repeatedDefaultCorruptDecodesReleaseActualCrossUidDescriptors",
 )
 ANDROID_IO_NAMED_SYSTEM_FOCUS = "android-io-named-system-providers"
-ANDROID_IO_NAMED_SYSTEM_CLASS = "io.github.apdelrahman1911.nativecmpkit.io.AndroidIoNamedSystemProviderTest"
-ANDROID_IO_NAMED_SYSTEM_SOURCE = "nativecmpkit-io/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/io/AndroidIoNamedSystemProviderTest.kt"
+ANDROID_IO_NAMED_SYSTEM_CLASS = "io.github.nativra.io.AndroidIoNamedSystemProviderTest"
+ANDROID_IO_NAMED_SYSTEM_SOURCE = "nativra-io/src/androidDeviceTest/kotlin/io/github/nativra/io/AndroidIoNamedSystemProviderTest.kt"
 ANDROID_IO_NAMED_SYSTEM_METHODS = (
     "externalStorageProviderTreePreservesOwnedFolderMetadataAndBoundedReadOwnership",
     "downloadsProviderTreePreservesOwnedFolderMetadataAndBoundedReadOwnership",
@@ -257,13 +257,13 @@ ANDROID_IO_NAMED_EXTERNAL_FOCUS = "android-io-named-external-storage"
 ANDROID_IO_NAMED_SYSTEM_FOCUSES = (ANDROID_IO_NAMED_SYSTEM_FOCUS, ANDROID_IO_NAMED_EXTERNAL_FOCUS)
 ANDROID_IO_NAMED_SYSTEM_SOURCE_DEPENDENCIES = (
     ANDROID_IO_NAMED_SYSTEM_SOURCE,
-    "nativecmpkit-io/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/io/AndroidIoSystemTreeGrantActivity.kt",
-    "nativecmpkit-io/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/io/NamedSystemDocumentsUi.kt",
-    "nativecmpkit-io/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/io/DeviceDescriptorProbe.kt",
+    "nativra-io/src/androidDeviceTest/kotlin/io/github/nativra/io/AndroidIoSystemTreeGrantActivity.kt",
+    "nativra-io/src/androidDeviceTest/kotlin/io/github/nativra/io/NamedSystemDocumentsUi.kt",
+    "nativra-io/src/androidDeviceTest/kotlin/io/github/nativra/io/DeviceDescriptorProbe.kt",
 )
 ANDROID_IO_REFERENCE_FOCUS = "android-io-reference-regressions"
-ANDROID_IO_REFERENCE_CLASS = "io.github.apdelrahman1911.nativecmpkit.io.AndroidIoReferenceRegressionTest"
-ANDROID_IO_REFERENCE_SOURCE = "nativecmpkit-io/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/io/AndroidIoReferenceRegressionTest.kt"
+ANDROID_IO_REFERENCE_CLASS = "io.github.nativra.io.AndroidIoReferenceRegressionTest"
+ANDROID_IO_REFERENCE_SOURCE = "nativra-io/src/androidDeviceTest/kotlin/io/github/nativra/io/AndroidIoReferenceRegressionTest.kt"
 ANDROID_IO_REFERENCE_METHODS = (
     "nativeFileProviderSingleFileMetadataAndNonPersistableAccessStayDistinctFromTrees",
     "nativeSandboxFileUriSupportsDecodedPathsBookmarksDirectoriesAndMissingReadFailures",
@@ -271,15 +271,15 @@ ANDROID_IO_REFERENCE_METHODS = (
 )
 ANDROID_IO_REFERENCE_SOURCE_DEPENDENCIES = (
     ANDROID_IO_REFERENCE_SOURCE,
-    "nativecmpkit-io/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/io/AndroidIoSingleDocumentGrantActivity.kt",
-    "nativecmpkit-io/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/io/DeviceDescriptorProbe.kt",
-    "nativecmpkit-io/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/io/OwnedIoEndpoint.kt",
-    "nativecmpkit-io/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/io/AndroidIoProviderContract.kt",
-    "nativecmpkit-io/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/io/instrumentation/DeviceIoFileProvider.kt",
+    "nativra-io/src/androidDeviceTest/kotlin/io/github/nativra/io/AndroidIoSingleDocumentGrantActivity.kt",
+    "nativra-io/src/androidDeviceTest/kotlin/io/github/nativra/io/DeviceDescriptorProbe.kt",
+    "nativra-io/src/androidDeviceTest/kotlin/io/github/nativra/io/OwnedIoEndpoint.kt",
+    "nativra-io/src/androidDeviceTest/kotlin/io/github/nativra/io/AndroidIoProviderContract.kt",
+    "nativra-io/src/androidDeviceTest/kotlin/io/github/nativra/io/instrumentation/DeviceIoFileProvider.kt",
 )
 ANDROID_IO_OVERSIZE_FOCUS = "io-device-known-oversize"
-ANDROID_IO_DEVICE_CLASS = "io.github.apdelrahman1911.nativecmpkit.io.KmpFileDeviceTest"
-ANDROID_IO_DEVICE_SOURCE = "nativecmpkit-io/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/io/KmpFileDeviceTest.kt"
+ANDROID_IO_DEVICE_CLASS = "io.github.nativra.io.KmpFileDeviceTest"
+ANDROID_IO_DEVICE_SOURCE = "nativra-io/src/androidDeviceTest/kotlin/io/github/nativra/io/KmpFileDeviceTest.kt"
 ANDROID_IO_OVERSIZE_METHOD = "knownOversizeIsRejectedBeforeAnyNativeStreamIsOpened"
 ANDROID_IO_DEVICE_METHODS = (
     "nativeDescriptorProbeCountsFilesAndPipeEndsWithoutLeaksOrOffsetChanges",
@@ -298,13 +298,13 @@ ANDROID_IO_DEVICE_METHODS = (
 ANDROID_SAVE_IDENTITY_FOCUS = "save-device-identity"
 ANDROID_SAVE_IDENTITY_RECOVERY_FOCUS = "save-device-identity-missing"
 ANDROID_SAVE_IDENTITY_FOCUSES = (ANDROID_SAVE_IDENTITY_FOCUS, ANDROID_SAVE_IDENTITY_RECOVERY_FOCUS)
-ANDROID_SAVE_IDENTITY_ANNOTATION = "io.github.apdelrahman1911.nativecmpkit.picker.SaveIdentityAcceptance"
-ANDROID_SAVE_CALIBRATION_ANNOTATION = "io.github.apdelrahman1911.nativecmpkit.picker.SaveIdentityCalibration"
-ANDROID_SAVE_ANNOTATION_SOURCE = "nativecmpkit-file-picker/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/SaveIdentityAcceptance.kt"
+ANDROID_SAVE_IDENTITY_ANNOTATION = "io.github.nativra.picker.SaveIdentityAcceptance"
+ANDROID_SAVE_CALIBRATION_ANNOTATION = "io.github.nativra.picker.SaveIdentityCalibration"
+ANDROID_SAVE_ANNOTATION_SOURCE = "nativra-file-picker/src/androidDeviceTest/kotlin/io/github/nativra/picker/SaveIdentityAcceptance.kt"
 ANDROID_SAVE_IDENTITY_GROUPS = (
     {
-        "classname": "io.github.apdelrahman1911.nativecmpkit.picker.SaveDestinationDeviceTest",
-        "source": "nativecmpkit-file-picker/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/SaveDestinationDeviceTest.kt",
+        "classname": "io.github.nativra.picker.SaveDestinationDeviceTest",
+        "source": "nativra-file-picker/src/androidDeviceTest/kotlin/io/github/nativra/picker/SaveDestinationDeviceTest.kt",
         "declared_methods": (
             "nativeDescriptorProbeRejectsAKnownOpenFileWithoutChangingItsOffsetOrLeaking",
             "fdInfoParserRejectsMissingDuplicateAndMalformedKernelInodes",
@@ -331,8 +331,8 @@ ANDROID_SAVE_IDENTITY_GROUPS = (
         ),
     },
     {
-        "classname": "io.github.apdelrahman1911.nativecmpkit.picker.FileSaverActivityDeviceTest",
-        "source": "nativecmpkit-file-picker/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/FileSaverActivityDeviceTest.kt",
+        "classname": "io.github.nativra.picker.FileSaverActivityDeviceTest",
+        "source": "nativra-file-picker/src/androidDeviceTest/kotlin/io/github/nativra/picker/FileSaverActivityDeviceTest.kt",
         "declared_methods": (
             "byteRequestSurvivesAnActualActivityResultRoundTrip",
             "publicFileOverloadStreamsFromARealFileProviderWithoutMovingTheSource",
@@ -377,7 +377,7 @@ def validate_save_identity_annotations(root: Path, test_sources: list[str]) -> N
     expected = {"SaveIdentityAcceptance", "SaveIdentityCalibration"}
     actual = re.findall(r"@Target\(AnnotationTarget.FUNCTION\)\s+"
                         r"@Retention\(AnnotationRetention.RUNTIME\)\s+annotation class ([A-Za-z_][A-Za-z0-9_]*)", source)
-    if set(actual) != expected or len(actual) != 2 or "package io.github.apdelrahman1911.nativecmpkit.picker" not in source:
+    if set(actual) != expected or len(actual) != 2 or "package io.github.nativra.picker" not in source:
         raise ValueError("Native saver selector annotations must retain method/runtime contracts")
     annotated, calibrations = [], []
     for relative in test_sources:
@@ -404,10 +404,10 @@ def validate_save_identity_annotations(root: Path, test_sources: list[str]) -> N
 
 
 UNSUPPORTED_PERMISSION_FOCUS = "permission-public-unsupported"
-UNSUPPORTED_PERMISSION_MODULE = "nativecmpkit-permissions/core"
-UNSUPPORTED_PERMISSION_CLASS = "io.github.apdelrahman1911.nativecmpkit.permissions.UnsupportedPublicFactoryTest"
+UNSUPPORTED_PERMISSION_MODULE = "nativra-permissions/core"
+UNSUPPORTED_PERMISSION_CLASS = "io.github.nativra.permissions.UnsupportedPublicFactoryTest"
 UNSUPPORTED_PERMISSION_SOURCE_SETS = {"desktop": "desktopTest", "js": "jsTest", "wasm": "wasmJsTest"}
-UNSUPPORTED_PERMISSION_FIXTURE = "nativecmpkit-permissions/core/src/commonTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/UnsupportedPublicFactoryFixture.kt"
+UNSUPPORTED_PERMISSION_FIXTURE = "nativra-permissions/core/src/commonTest/kotlin/io/github/nativra/permissions/UnsupportedPublicFactoryFixture.kt"
 UNSUPPORTED_PERMISSION_METHODS = (
     "allNamedSingleRequestsCompleteOnceWithoutImplyingAuthorization",
     "publicBatchChildAndEmptyRequestsReturnExactUnsupportedMaps",
@@ -418,9 +418,9 @@ UNSUPPORTED_PERMISSION_METHODS = (
 )
 UNSUPPORTED_PERMISSION_DESKTOP_METHOD = "settingsKeepsFineLocationUnsupported"
 IOS_PERMISSION_FOCUS = "permission-ios-factories"
-IOS_PERMISSION_MODULE = "nativecmpkit-permissions/core"
-IOS_PERMISSION_CLASS = "io.github.apdelrahman1911.nativecmpkit.permissions.IOSPublicPermissionFactoryTest"
-IOS_PERMISSION_SOURCE = "nativecmpkit-permissions/core/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/IOSPublicPermissionFactoryTest.kt"
+IOS_PERMISSION_MODULE = "nativra-permissions/core"
+IOS_PERMISSION_CLASS = "io.github.nativra.permissions.IOSPublicPermissionFactoryTest"
+IOS_PERMISSION_SOURCE = "nativra-permissions/core/src/iosTest/kotlin/io/github/nativra/permissions/IOSPublicPermissionFactoryTest.kt"
 IOS_PERMISSION_METHODS = (
     "unknownAndExplicitNoGateHaveDifferentCoherentOutcomes",
     "delayedSingleUsesLatestCallbackAndRealMainQueueWithoutReplacingOwner",
@@ -431,15 +431,15 @@ IOS_PERMISSION_METHODS = (
     "throwingRegisteredFactoryRemainsFailedRatherThanMasqueradingAsUnsupported",
 )
 IOS_PERMISSION_SAFETY_FOCUS = "permission-ios-safety"
-IOS_PERMISSION_SAFETY_CLASS = "io.github.apdelrahman1911.nativecmpkit.permissions.IOSPermissionSafetyAcceptanceTest"
-IOS_PERMISSION_SAFETY_SOURCE = "nativecmpkit-permissions/core/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/IOSPermissionSafetyAcceptanceTest.kt"
+IOS_PERMISSION_SAFETY_CLASS = "io.github.nativra.permissions.IOSPermissionSafetyAcceptanceTest"
+IOS_PERMISSION_SAFETY_SOURCE = "nativra-permissions/core/src/iosTest/kotlin/io/github/nativra/permissions/IOSPermissionSafetyAcceptanceTest.kt"
 IOS_PERMISSION_SAFETY_METHODS = (
     "throwingBackgroundCompletionKeepsThePublicOwnerRecoverableAndStatusCurrent",
     "racedRealBackgroundQueriesAndPendingDisposalNeverPublishObsoleteState",
 )
 IOS_PERMISSION_BATCH_FOCUS = "permission-ios-empty-batch"
-IOS_PERMISSION_BATCH_CLASS = "io.github.apdelrahman1911.nativecmpkit.permissions.IOSPermissionBatchSafetyAcceptanceTest"
-IOS_PERMISSION_BATCH_SOURCE = "nativecmpkit-permissions/core/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/IOSPermissionBatchSafetyAcceptanceTest.kt"
+IOS_PERMISSION_BATCH_CLASS = "io.github.nativra.permissions.IOSPermissionBatchSafetyAcceptanceTest"
+IOS_PERMISSION_BATCH_SOURCE = "nativra-permissions/core/src/iosTest/kotlin/io/github/nativra/permissions/IOSPermissionBatchSafetyAcceptanceTest.kt"
 IOS_PERMISSION_BATCH_METHODS = (
     "emptyCallbackFailurePreservesRecompositionLaterRequestsAndDisposal",
 )
@@ -456,8 +456,8 @@ IOS_PERMISSION_SAFETY_SPECS = {
     },
 }
 ANDROID_PERMISSION_COMPLETION_FOCUS = "permission-android-completion"
-ANDROID_PERMISSION_COMPLETION_CLASS = "io.github.apdelrahman1911.nativecmpkit.permissions.AndroidPermissionCompletionAcceptanceTest"
-ANDROID_PERMISSION_COMPLETION_SOURCE = "nativecmpkit-permissions/core/src/androidHostTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/AndroidPermissionCompletionAcceptanceTest.kt"
+ANDROID_PERMISSION_COMPLETION_CLASS = "io.github.nativra.permissions.AndroidPermissionCompletionAcceptanceTest"
+ANDROID_PERMISSION_COMPLETION_SOURCE = "nativra-permissions/core/src/androidHostTest/kotlin/io/github/nativra/permissions/AndroidPermissionCompletionAcceptanceTest.kt"
 ANDROID_PERMISSION_COMPLETION_METHODS = (
     "emptyFilteredAndMixedBatchesReturnCompleteMapsIncludingRealNotificationBoundaries",
     "runtimeNotRequiredAndUnknownChildrenUseLatestCallbacksExactlyOnce",
@@ -469,16 +469,16 @@ UI_ALERT_DATE_IMPORTANT_FOCUS = "ui-native-alert-date-important"
 UI_ALERT_RECOVERY_FOCUS = "ui-native-alert-important-recovery"
 UI_DATE_YEAR_PREDICATE_RED_FOCUS = "ui-native-date-year-predicate-red"
 UI_DATE_YEAR_NATIVE_FOCUSES = (UI_ALERT_DATE_IMPORTANT_FOCUS, UI_DATE_YEAR_PREDICATE_RED_FOCUS)
-UI_ALERT_IMPORTANT_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.dialog.NativeAlertImportantRegressionTest"
-UI_ALERT_IMPORTANT_SOURCE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dialog/NativeAlertImportantRegressionTest.kt"
+UI_ALERT_IMPORTANT_CLASS = "io.github.nativra.ui.dialog.NativeAlertImportantRegressionTest"
+UI_ALERT_IMPORTANT_SOURCE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/dialog/NativeAlertImportantRegressionTest.kt"
 UI_ALERT_IMPORTANT_METHODS = (
     "publicRecordSwapUpdatesVisibleIntentAndConfirmsOnlyB",
     "publicFieldCallbackAndEnabledChangesKeepControllerAndField",
     "actionReorderRebuildsAndRefusesStaleIndexDispatch",
     "publicConfirmAndCancelRemovalRemainOnceAndImmediatelyReopen",
 )
-UI_DATE_YEAR_NATIVE_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.datepicker.NativeDateYearPolicyImportantTest"
-UI_DATE_YEAR_NATIVE_SOURCE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/datepicker/NativeDateYearPolicyImportantTest.kt"
+UI_DATE_YEAR_NATIVE_CLASS = "io.github.nativra.ui.datepicker.NativeDateYearPolicyImportantTest"
+UI_DATE_YEAR_NATIVE_SOURCE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/datepicker/NativeDateYearPolicyImportantTest.kt"
 UI_DATE_YEAR_NATIVE_METHODS = (
     "publicInlineCalendarSelectsBothYearEndpointsAndRejectsAdjacentYears",
     "publicWheelsSelectBothYearEndpointsAndRejectAdjacentYears",
@@ -487,21 +487,21 @@ UI_DATE_YEAR_NATIVE_METHODS = (
     "publicRuleChangesNeverSnapBeyondYearRange",
     "publicNativeYearPredicateRejectsDateTrueUserPicksAndRecovers",
 )
-UI_DATE_YEAR_SHARED_SOURCE = "nativecmpkit-ui/src/commonTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/datepicker/DateYearPolicyImportantScenarios.kt"
+UI_DATE_YEAR_SHARED_SOURCE = "nativra-ui/src/commonTest/kotlin/io/github/nativra/ui/datepicker/DateYearPolicyImportantScenarios.kt"
 UI_DATE_YEAR_MATERIAL_FOCUS = "ui-material-year-policy-important"
-UI_DATE_YEAR_MATERIAL_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.datepicker.MaterialDateYearPolicyImportantTest"
-UI_DATE_YEAR_MATERIAL_SOURCE = "nativecmpkit-ui/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/datepicker/MaterialDateYearPolicyImportantTest.kt"
+UI_DATE_YEAR_MATERIAL_CLASS = "io.github.nativra.ui.datepicker.MaterialDateYearPolicyImportantTest"
+UI_DATE_YEAR_MATERIAL_SOURCE = "nativra-ui/src/desktopTest/kotlin/io/github/nativra/ui/datepicker/MaterialDateYearPolicyImportantTest.kt"
 UI_DATE_YEAR_MATERIAL_METHODS = (
     "materialRuleChangesNeverSnapBeyondYearRange",
     "publicMaterialYearPredicateRejectsDateTruePicksAndRecovers",
 )
 UI_DATE_YEAR_MATERIAL_SOURCES = (
     UI_DATE_YEAR_MATERIAL_SOURCE, UI_DATE_YEAR_SHARED_SOURCE,
-    "nativecmpkit-ui/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/datepicker/DayCells.kt",
+    "nativra-ui/src/desktopTest/kotlin/io/github/nativra/ui/datepicker/DayCells.kt",
 )
 UI_DATE_BOUNDS_FOCUS = "ui-native-date-bounds"
-UI_DATE_BOUNDS_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.datepicker.NativeDateBoundsAcceptanceTest"
-UI_DATE_BOUNDS_SOURCE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/datepicker/NativeDateBoundsAcceptanceTest.kt"
+UI_DATE_BOUNDS_CLASS = "io.github.nativra.ui.datepicker.NativeDateBoundsAcceptanceTest"
+UI_DATE_BOUNDS_SOURCE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/datepicker/NativeDateBoundsAcceptanceTest.kt"
 UI_DATE_BOUNDS_METHODS = (
     "everyUidatePickerStyleHandlesEmptyIntradayExtremeAndNullBounds",
     "singleAndRangeCalendarsPreserveSafeIntervalsAndRecoverAtYearEndpoints",
@@ -511,8 +511,8 @@ UI_DATE_BOUNDS_METHODS = (
     "publicWheelsAndCompactKeepIndependentMonthIntentDuringNativeEditsAndClear",
 )
 UI_DATE_REPLACEMENT_FOCUS = "ui-native-date-replacement"
-UI_DATE_REPLACEMENT_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.datepicker.NativeDateStateReplacementAcceptanceTest"
-UI_DATE_REPLACEMENT_SOURCE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/datepicker/NativeDateStateReplacementAcceptanceTest.kt"
+UI_DATE_REPLACEMENT_CLASS = "io.github.nativra.ui.datepicker.NativeDateStateReplacementAcceptanceTest"
+UI_DATE_REPLACEMENT_SOURCE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/datepicker/NativeDateStateReplacementAcceptanceTest.kt"
 UI_DATE_REPLACEMENT_METHODS = (
     "inlineStateReplacementInitializesAllEqualSettings",
     "compactDisabledReplacementInitializesAllEqualSettings",
@@ -540,8 +540,8 @@ IOS_BITMAP_RASTER_GUARD_FOCUS = "identity-ios-bitmap-raster-guard"
 IOS_DEFAULT_ACTION_SHEET_FOCUS = "identity-ios-default-action-sheet"
 IOS_DEFAULT_ACTION_SHEET_METHOD = "defaultActionSheetKeepsIPhoneCancelAndAnchorsIPad"
 IOS_ALERT_LIFECYCLE_GROUP = {
-    "classname": "io.github.apdelrahman1911.nativecmpkit.ui.dialog.NativeAlertLifecycleTest",
-    "source": "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dialog/NativeAlertLifecycleTest.kt",
+    "classname": "io.github.nativra.ui.dialog.NativeAlertLifecycleTest",
+    "source": "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/dialog/NativeAlertLifecycleTest.kt",
     "declared_methods": (
         IOS_MAIN_ALERT_METHOD,
         "presentedAlertUsesLatestActionAndTextFieldCallbacks",
@@ -554,8 +554,8 @@ IOS_ALERT_LIFECYCLE_GROUP = {
 UI_APPLICATION_FOCUS_SPECS = {
     IOS_BITMAP_RASTER_GUARD_FOCUS: {
         "groups": ({
-            "classname": "io.github.apdelrahman1911.nativecmpkit.ui.utils.ImageBitmapRasterGuardTest",
-            "source": "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/ImageBitmapRasterGuardTest.kt",
+            "classname": "io.github.nativra.ui.utils.ImageBitmapRasterGuardTest",
+            "source": "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/utils/ImageBitmapRasterGuardTest.kt",
             "methods": ("emptyOrOverflowedDimensionsStopBeforeReadingPixelsOrAllocating",),
         },),
         "scope": "One UIKit bitmap dimension guard before pixel reads and native allocation.",
@@ -563,8 +563,8 @@ UI_APPLICATION_FOCUS_SPECS = {
     IOS_MAIN_RANGE_HIGHLIGHT_FOCUS: {
         "groups": (
             {
-                "classname": "io.github.apdelrahman1911.nativecmpkit.ui.datepicker.NativeRangeHighlightTest",
-                "source": "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/datepicker/NativeRangeHighlightTest.kt",
+                "classname": "io.github.nativra.ui.datepicker.NativeRangeHighlightTest",
+                "source": "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/datepicker/NativeRangeHighlightTest.kt",
                 "methods": IOS_MAIN_RANGE_METHODS,
                 "declared_methods": (*IOS_MAIN_RANGE_METHODS,
                                      "malformedNativeCallbacksDoNotChangeTheRange",
@@ -574,8 +574,8 @@ UI_APPLICATION_FOCUS_SPECS = {
                                      "endpointAndRuleMutationTimeAndAllocationWorkStayBoundedAcrossRangeLengths"),
             },
             {
-                "classname": "io.github.apdelrahman1911.nativecmpkit.ui.utils.SystemVersionTest",
-                "source": "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/SystemVersionTest.kt",
+                "classname": "io.github.nativra.ui.utils.SystemVersionTest",
+                "source": "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/utils/SystemVersionTest.kt",
                 "methods": ("laterMajorReleasesSatisfyAMinorRequirement", "earlierReleasesDoNot", "majorOnlyChecksIgnoreTheMinor"),
             },
         ),
@@ -584,8 +584,8 @@ UI_APPLICATION_FOCUS_SPECS = {
     IOS_MAIN_IDENTITY_FOCUS: {
         "groups": (
             {
-                "classname": "io.github.apdelrahman1911.nativecmpkit.ui.navigation.NativeBarOwnershipTest",
-                "source": "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/navigation/NativeBarOwnershipTest.kt",
+                "classname": "io.github.nativra.ui.navigation.NativeBarOwnershipTest",
+                "source": "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/navigation/NativeBarOwnershipTest.kt",
                 "methods": IOS_MAIN_BAR_METHODS,
                 "declared_methods": (*IOS_MAIN_BAR_METHODS,
                                      "barLivesInsideItsHostAndContinuesMeasuringAfterLayoutChanges",
@@ -675,11 +675,11 @@ UI_APPLICATION_FOCUS_SPECS[secure_alert.FOCUS] = {
 
 
 UI_APPLICATION_FOCUS_SPECS["picker-ios-saver-failure-presentation"] = {
-    "module": "nativecmpkit-file-picker",
+    "module": "nativra-file-picker",
     "groups": (
         {
-            "classname": "io.github.apdelrahman1911.nativecmpkit.picker.FileSaverStagingFailurePresentationTest",
-            "source": "nativecmpkit-file-picker/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/FileSaverStagingFailurePresentationTest.kt",
+            "classname": "io.github.nativra.picker.FileSaverStagingFailurePresentationTest",
+            "source": "nativra-file-picker/src/iosTest/kotlin/io/github/nativra/picker/FileSaverStagingFailurePresentationTest.kt",
             "methods": (
                 "failedNativeByteWriteReportsErrorWithoutPresentingAPicker",
                 "failedNativeCopyReportsErrorWithoutPresentingOrDeletingTheCallerSource",
@@ -691,11 +691,11 @@ UI_APPLICATION_FOCUS_SPECS["picker-ios-saver-failure-presentation"] = {
     "scope": "Four actual UIKit FileSaver staging-failure presentation regressions (overlong leaf and POSIX 0555 read-only staging directory write/copy failures without presenting or deleting caller source).",
 }
 UI_APPLICATION_FOCUS_SPECS["webview-ios-cross-origin-authorization"] = {
-    "module": "nativecmpkit-webview",
+    "module": "nativra-webview",
     "groups": (
         {
-            "classname": "io.github.apdelrahman1911.nativecmpkit.ui.web.IosCrossOriginAuthorizationTest",
-            "source": "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosCrossOriginAuthorizationTest.kt",
+            "classname": "io.github.nativra.ui.web.IosCrossOriginAuthorizationTest",
+            "source": "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosCrossOriginAuthorizationTest.kt",
             "methods": (
                 "crossOriginRedirectNeverReceivesAuthorizationFromEitherPublicEntryPoint",
             ),
@@ -757,8 +757,8 @@ def ios_permission_safety_identities(focus: str = IOS_PERMISSION_SAFETY_FOCUS) -
 
 
 IOS_SAVE_WRITE_FOCUS = "ios-native-saver-write-failure"
-IOS_SAVE_WRITE_SOURCE = "nativecmpkit-file-picker/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/FileSaverStagingTest.kt"
-IOS_SAVE_WRITE_CLASS = "io.github.apdelrahman1911.nativecmpkit.picker.FileSaverStagingTest"
+IOS_SAVE_WRITE_SOURCE = "nativra-file-picker/src/iosTest/kotlin/io/github/nativra/picker/FileSaverStagingTest.kt"
+IOS_SAVE_WRITE_CLASS = "io.github.nativra.picker.FileSaverStagingTest"
 IOS_SAVE_WRITE_METHOD = "nativeWriteFalseCleansOnlyPrivateStagingAndNeverReturnsSuccess"
 IOS_SAVE_STAGING_METHODS = (
     "stagedFileKeepsTheRequestedName", "twoStagingsOfTheSameNameDoNotCollide",
@@ -794,8 +794,8 @@ def ios_save_write_identities() -> list[dict]:
 
 
 IOS_SWITCH_CANCELLATION_FOCUS = "ios-native-switch-cancellation"
-IOS_SWITCH_CANCELLATION_SOURCE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/controls/LiquidGlassControlTest.kt"
-IOS_SWITCH_CANCELLATION_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.controls.LiquidGlassControlTest"
+IOS_SWITCH_CANCELLATION_SOURCE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/controls/LiquidGlassControlTest.kt"
+IOS_SWITCH_CANCELLATION_CLASS = "io.github.nativra.ui.controls.LiquidGlassControlTest"
 IOS_SWITCH_CANCELLATION_METHODS = (
     "cancellationAcceptanceSecondPointerHandoffCommitsOnlyAtTheFinalUp",
     "cancellationAcceptanceDisposalCancelsTheDragAndCannotToggleTheReplacement",
@@ -823,8 +823,8 @@ def ios_switch_cancellation_identities() -> list[dict]:
 
 
 IOS_SWITCH_OWNERSHIP_FOCUS = "ios-native-switch-ownership"
-IOS_SWITCH_OWNERSHIP_SOURCE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/controls/LiquidGlassSwitchOwnershipTest.kt"
-IOS_SWITCH_OWNERSHIP_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.controls.LiquidGlassSwitchOwnershipTest"
+IOS_SWITCH_OWNERSHIP_SOURCE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/controls/LiquidGlassSwitchOwnershipTest.kt"
+IOS_SWITCH_OWNERSHIP_CLASS = "io.github.nativra.ui.controls.LiquidGlassSwitchOwnershipTest"
 IOS_SWITCH_OWNERSHIP_METHODS = (
     "delayedOwnerUpdateRestoresAuthoritativeThumbBeforeApplyingTheProposal",
     "thumbAndBothTrackEndsProposeOnceAndThresholdReturnDoesNotCommit",
@@ -838,8 +838,8 @@ UI_APPLICATION_FOCUS_SPECS[IOS_SWITCH_OWNERSHIP_FOCUS] = {
 
 
 IOS_SLIDER_NUMERIC_FOCUS = "ios-native-slider-numeric"
-IOS_SLIDER_NUMERIC_SOURCE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/slider/LiquidGlassSliderNumericTest.kt"
-IOS_SLIDER_NUMERIC_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.slider.LiquidGlassSliderNumericTest"
+IOS_SLIDER_NUMERIC_SOURCE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/slider/LiquidGlassSliderNumericTest.kt"
+IOS_SLIDER_NUMERIC_CLASS = "io.github.nativra.ui.slider.LiquidGlassSliderNumericTest"
 IOS_SLIDER_NUMERIC_METHODS = (
     "constantZeroNarrowAndUnboundedControlsRenderFiniteAndStayInert",
     "rangeGeometryAndRtlReplacementDuringLiveInputKeepsEveryFrameFinite",
@@ -851,20 +851,20 @@ UI_APPLICATION_FOCUS_SPECS[IOS_SLIDER_NUMERIC_FOCUS] = {
 }
 
 IOS_UI_STATE_FOCUS = "ios-native-remembered-state"
-IOS_TIME_STATE_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.timepicker.NativeTimeStateLifecycleAcceptanceTest"
-IOS_TIME_STATE_SOURCE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/timepicker/NativeTimeStateLifecycleAcceptanceTest.kt"
+IOS_TIME_STATE_CLASS = "io.github.nativra.ui.timepicker.NativeTimeStateLifecycleAcceptanceTest"
+IOS_TIME_STATE_SOURCE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/timepicker/NativeTimeStateLifecycleAcceptanceTest.kt"
 IOS_TIME_STATE_METHODS = (
     "identicalStateAndLiveNativeZoneLocaleChangesKeepTheCurrentOwner",
     "hoistedTimeSurvivesRealControllerReplacementAndOldActionsAreDetached",
 )
-IOS_SHEET_STATE_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.sheet.NativeSheetStateAcceptanceTest"
-IOS_SHEET_STATE_SOURCE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/sheet/NativeSheetStateAcceptanceTest.kt"
+IOS_SHEET_STATE_CLASS = "io.github.nativra.ui.sheet.NativeSheetStateAcceptanceTest"
+IOS_SHEET_STATE_SOURCE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/sheet/NativeSheetStateAcceptanceTest.kt"
 IOS_SHEET_STATE_METHODS = (
     "visibleRememberedSheetKeepsIdentityAndUsesTheNewPolicyAfterDensityChanges",
     "realSaveableRegistryRestoresTheVisibleSheetAndStructuralSkipChangesReplaceOnlyItsOwner",
 )
 IOS_UI_STATE_GROUPS = (
-    {"classname": "io.github.apdelrahman1911.nativecmpkit.ui.internal.NativeUiApplicationHostTest", "source": IOS_APPLICATION_SOURCES[1],
+    {"classname": "io.github.nativra.ui.internal.NativeUiApplicationHostTest", "source": IOS_APPLICATION_SOURCES[1],
      "methods": ("generatedBodyRunsOnOwnedWorkerWithActiveAttachedApplication",
                  "nativeObjectIdentityRejectsNullAndEqualButDistinctObjects",
                  "repeatedRealComposeRootsRecomposeDisposeAndRestoreTheirOwner",
@@ -878,8 +878,8 @@ UI_APPLICATION_FOCUS_SPECS[IOS_UI_STATE_FOCUS] = {
 }
 
 IOS_POPOVER_ANCHOR_FOCUS = "ui-native-popover-anchor"
-IOS_POPOVER_ANCHOR_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.dialog.NativePopoverAnchorTest"
-IOS_POPOVER_ANCHOR_SOURCE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dialog/NativePopoverAnchorTest.kt"
+IOS_POPOVER_ANCHOR_CLASS = "io.github.nativra.ui.dialog.NativePopoverAnchorTest"
+IOS_POPOVER_ANCHOR_SOURCE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/dialog/NativePopoverAnchorTest.kt"
 IOS_POPOVER_ANCHOR_METHODS = (
     "publicCompositionAnchorUsesLocalRectAndUpdatesWithoutRebuilding",
     "nativeBarButtonAndDetachedOrMissingViewUseTheDocumentedFallback",
@@ -905,9 +905,9 @@ UI_APPLICATION_FOCUS_SPECS[IOS_POPOVER_BAR_RECOVERY_FOCUS] = {
     "scope": "Only the original failed bar-button/detached/missing-view method: documented bar identity, attached native ownership and permissible presenter-provided source, followed by all original fallback/disposal assertions. Four accepted iPhone methods are reused only on unchanged applicable bodies, not selected again; iPad evidence has its own original source. Exact four-source compiler receipt, genuine ApplicationTest/Worker/native XML/runtime and owned cleanup remain mandatory. This is NOT actual OS rotation, split view, explicit regular/compact traits, physical/minimum-platform, consumer/API-ABI/security/release or whole UI-013 acceptance.",
 }
 
-IOS_POPOVER_GEOMETRY_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.dialog.NativePopoverGeometryTest"
-IOS_POPOVER_GEOMETRY_SOURCE = "nativecmpkit-ui/src/iosGeometryTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/dialog/NativePopoverGeometryTest.kt"
-IOS_POPOVER_GEOMETRY_SCENE_SOURCE = "nativecmpkit-ui/src/iosGeometryTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativePopoverGeometryScene.kt"
+IOS_POPOVER_GEOMETRY_CLASS = "io.github.nativra.ui.dialog.NativePopoverGeometryTest"
+IOS_POPOVER_GEOMETRY_SOURCE = "nativra-ui/src/iosGeometryTest/kotlin/io/github/nativra/ui/dialog/NativePopoverGeometryTest.kt"
+IOS_POPOVER_GEOMETRY_SCENE_SOURCE = "nativra-ui/src/iosGeometryTest/kotlin/io/github/nativra/ui/internal/NativePopoverGeometryScene.kt"
 IOS_POPOVER_GEOMETRY_METHODS = (
     "nativePortraitTraitsAndViewLocalAnchorUseTheOwnedScene",
     "nativeOSRotationRefreshesOwnedAnchorsAndRestoresTheOriginalOrientation",
@@ -923,8 +923,8 @@ for _focus, _method in zip(IOS_POPOVER_GEOMETRY_FOCUSES, IOS_POPOVER_GEOMETRY_ME
     }
 
 IOS_MODAL_OWNERSHIP_FOCUS = "ui-native-modal-ownership-batch"
-IOS_MODAL_OWNERSHIP_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.internal.NativeModalOwnershipBatchTest"
-IOS_MODAL_OWNERSHIP_SOURCE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeModalOwnershipBatchTest.kt"
+IOS_MODAL_OWNERSHIP_CLASS = "io.github.nativra.ui.internal.NativeModalOwnershipBatchTest"
+IOS_MODAL_OWNERSHIP_SOURCE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeModalOwnershipBatchTest.kt"
 IOS_MODAL_OWNERSHIP_METHODS = (
     "publicHideCancelsAQueuedSheetWithoutDismissingTheActualBlocker",
     "opposingPublicIntentsDuringNativePresentationCompleteTheirOwnWaiters",
@@ -943,8 +943,8 @@ UI_APPLICATION_FOCUS_SPECS[IOS_MODAL_OWNERSHIP_FOCUS] = {
 }
 
 IOS_MODAL_LIFECYCLE_FOCUS = "ui-native-modal-lifecycle-replacement"
-IOS_MODAL_LIFECYCLE_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.internal.NativeModalLifecycleReplacementTest"
-IOS_MODAL_LIFECYCLE_SOURCE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeModalLifecycleReplacementTest.kt"
+IOS_MODAL_LIFECYCLE_CLASS = "io.github.nativra.ui.internal.NativeModalLifecycleReplacementTest"
+IOS_MODAL_LIFECYCLE_SOURCE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeModalLifecycleReplacementTest.kt"
 IOS_MODAL_LIFECYCLE_METHODS = (
     "publicCompositionDisposalDuringNativeHideReleasesContentAndCanReopen",
     "hoistedStateReattachesToANewRealPresenterAndStaleOwnersCannotDetachItsReplacement",
@@ -965,8 +965,8 @@ UI_APPLICATION_FOCUS_SPECS[IOS_MODAL_LIFECYCLE_MEMORY_FOCUS] = {
 }
 
 IOS_MODAL_WORKER_MEMORY_FOCUS = "ui-native-modal-worker-memory-recovery"
-IOS_WORKER_OWNERSHIP_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.internal.NativeWorkerBridgeOwnershipTest"
-IOS_WORKER_OWNERSHIP_SOURCE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeWorkerBridgeOwnershipTest.kt"
+IOS_WORKER_OWNERSHIP_CLASS = "io.github.nativra.ui.internal.NativeWorkerBridgeOwnershipTest"
+IOS_WORKER_OWNERSHIP_SOURCE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeWorkerBridgeOwnershipTest.kt"
 IOS_WORKER_OWNERSHIP_METHODS = (
     "replacedPlainCompositionReleasesAnOwnerCreatedOnTheWorker",
     "pooledWorkerBridgePreservesMainResultAndExactThrowableIdentity",
@@ -982,8 +982,8 @@ UI_APPLICATION_FOCUS_SPECS[IOS_MODAL_WORKER_MEMORY_FOCUS] = {
 }
 
 IOS_MODAL_XCUI_FOCUS = "ui-native-modal-xcui-batch"
-IOS_MODAL_XCUI_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.internal.NativeModalXcuiBatchTest"
-IOS_MODAL_XCUI_SOURCE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeModalXcuiBatchTest.kt"
+IOS_MODAL_XCUI_CLASS = "io.github.nativra.ui.internal.NativeModalXcuiBatchTest"
+IOS_MODAL_XCUI_SOURCE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeModalXcuiBatchTest.kt"
 IOS_MODAL_XCUI_METHODS = (
     "liveAlertCallbacksAndKeyboardUseOnlyCurrentDescriptors",
     "reorderedAlertActionsAndConfirmCancelRemovalAreExactlyOnce",
@@ -1000,8 +1000,8 @@ UI_APPLICATION_FOCUS_SPECS[IOS_MODAL_XCUI_FOCUS] = {
 }
 
 IOS_SHEET_REPEAT_FOCUS = "ui-native-sheet-cancellation-repeat"
-IOS_SHEET_REPEAT_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.sheet.NativeSheetCancellationRepeatTest"
-IOS_SHEET_REPEAT_SOURCE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/sheet/NativeSheetCancellationRepeatTest.kt"
+IOS_SHEET_REPEAT_CLASS = "io.github.nativra.ui.sheet.NativeSheetCancellationRepeatTest"
+IOS_SHEET_REPEAT_SOURCE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/sheet/NativeSheetCancellationRepeatTest.kt"
 IOS_SHEET_REPEAT_METHODS = (
     "cancelledShowRepeatsWithANewNativeAnimationAndItsOwnCompletion",
     "cancelledHideRepeatsWithANewNativeAnimationAndItsOwnCompletion",
@@ -1028,8 +1028,8 @@ UI_APPLICATION_FOCUS_SPECS[IOS_TIME_STATE_RECOVERY_FOCUS] = {
 }
 
 IOS_SLIDER_LIFECYCLE_FOCUS = "ios-native-slider-input-lifecycle"
-IOS_SLIDER_LIFECYCLE_SOURCE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/slider/NativeSliderInputLifecycleAcceptanceTest.kt"
-IOS_SLIDER_LIFECYCLE_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.slider.NativeSliderInputLifecycleAcceptanceTest"
+IOS_SLIDER_LIFECYCLE_SOURCE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/slider/NativeSliderInputLifecycleAcceptanceTest.kt"
+IOS_SLIDER_LIFECYCLE_CLASS = "io.github.nativra.ui.slider.NativeSliderInputLifecycleAcceptanceTest"
 IOS_SLIDER_LIFECYCLE_METHODS = (
     "liquidEnabledAndLiveCallbacksFollowOnlyTheCurrentGestureOwner",
     "cupertinoEnabledAndLiveCallbacksFollowOnlyTheCurrentGestureOwner",
@@ -1065,8 +1065,8 @@ for _focus, _methods, _scope in (
     }
 
 IOS_VECTOR_THEME_FOCUS = "ios-native-vector-theme-ownership"
-IOS_VECTOR_THEME_SOURCE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/NativeVectorThemeAcceptanceTest.kt"
-IOS_VECTOR_THEME_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.utils.NativeVectorThemeAcceptanceTest"
+IOS_VECTOR_THEME_SOURCE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/utils/NativeVectorThemeAcceptanceTest.kt"
+IOS_VECTOR_THEME_CLASS = "io.github.nativra.ui.utils.NativeVectorThemeAcceptanceTest"
 IOS_VECTOR_THEME_METHODS = (
     "convertedVectorsKeepOriginalPixelsAndSupportActualNativeTemplateTint",
     "attachedOppositeAndInheritedThemesFollowOnlyTheirOwnNativeAppearanceOwner",
@@ -1094,12 +1094,12 @@ for _focus, _methods, _scope in (
     }
 # Full applications must retain the new real system-appearance acceptance case.
 IOS_APPLICATION_SOURCES += (IOS_VECTOR_THEME_SOURCE,)
-IOS_APPLICATION_HOST_SOURCES["nativecmpkit-ui"] = IOS_APPLICATION_SOURCES
+IOS_APPLICATION_HOST_SOURCES["nativra-ui"] = IOS_APPLICATION_SOURCES
 IOS_APPLICATION_CASES += (("utils.NativeVectorThemeAcceptanceTest", IOS_VECTOR_THEME_METHODS[-1]),)
 
 IOS_IMAGE_MEMORY_FOCUS = "ios-native-image-memory"
-IOS_IMAGE_MEMORY_SOURCE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/UIImageMemoryDiagnosticsTest.kt"
-IOS_IMAGE_MEMORY_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.utils.UIImageMemoryDiagnosticsTest"
+IOS_IMAGE_MEMORY_SOURCE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/utils/UIImageMemoryDiagnosticsTest.kt"
+IOS_IMAGE_MEMORY_CLASS = "io.github.nativra.ui.utils.UIImageMemoryDiagnosticsTest"
 IOS_IMAGE_MEMORY_METHODS = (
     "oneMegapixelRetainedImageSurvivesGcAtTheActualSnapshotBoundary",
     "repeatedRealNativeFailuresAndSuccessesBalanceEveryOwnedAllocation",
@@ -1123,48 +1123,48 @@ UI_APPLICATION_FOCUS_SPECS[IOS_IMAGE_PROFILE_RECOVERY_FOCUS] = {
     "scope": "Only the failed actual allocation-profile workload after its owning PID/readiness repair. This finite recovery alone ad-hoc signs its disposable verification app with one explicit get-task-allow flag and requires signed readback/owned-input cleanup; no elevated permissions or public binary signing, and attachment authorization is not inferred. Two accepted large-buffer/GC/allocation-failure methods and nine accepted UIImage methods are reused, not replayed. Default-runtime Darwin/Instruments/leaks remains separate from the preserved strict-startup failure. Actual correlated native allocation rows and PID-specific zero leaks, not test passes, must certify profiling. No ASan/strict-runtime/physical/minimum/ABI/consumer/security/release certification.",
 }
 IOS_APPLICATION_SOURCES += (IOS_IMAGE_MEMORY_SOURCE,)
-IOS_APPLICATION_HOST_SOURCES["nativecmpkit-ui"] = IOS_APPLICATION_SOURCES
+IOS_APPLICATION_HOST_SOURCES["nativra-ui"] = IOS_APPLICATION_SOURCES
 IOS_APPLICATION_CASES += (("utils.UIImageMemoryDiagnosticsTest", IOS_IMAGE_MEMORY_METHODS[-1]),)
 
 IOS_PICKER_BOUNDARY_FOCUS = "picker-ios-native-ownership"
 IOS_PICKER_BOUNDARY_GROUPS = (
-    {"classname": "io.github.apdelrahman1911.nativecmpkit.picker.internal.NativePickerApplicationHostTest",
+    {"classname": "io.github.nativra.picker.internal.NativePickerApplicationHostTest",
      "source": IOS_PICKER_APPLICATION_SOURCES[1],
      "methods": ("generatedBodyRunsOnOwnedWorkerWithActiveAttachedApplication",
                  "nativeObjectIdentityRejectsNullAndEqualButDistinctObjects",
                  "repeatedRealComposeRootsRecomposeDisposeAndRestoreTheirOwner",
                  "failedAssertionPreservesCauseAndReleasesRealCompositionAndPresenter")},
-    {"classname": "io.github.apdelrahman1911.nativecmpkit.picker.IosPickerFilterAcceptanceTest",
-     "source": "nativecmpkit-file-picker/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/IosPickerFilterAcceptanceTest.kt",
+    {"classname": "io.github.nativra.picker.IosPickerFilterAcceptanceTest",
+     "source": "nativra-file-picker/src/iosTest/kotlin/io/github/nativra/picker/IosPickerFilterAcceptanceTest.kt",
      "methods": ("applicationDocumentFilterAdmitsPdfOfficeAndZipNotJustApplicationBundles",
                  "explicitPdfWordAndSpreadsheetKeepSpecificNativeFilters",
                  "unknownAndMixedTypesFollowActualNativeRegistrationWithoutSilentWidening",
                  "emptyAndInvalidFiltersRejectBeforeAnyNativePickerIsConstructed")},
-    {"classname": "io.github.apdelrahman1911.nativecmpkit.picker.IosPickerRuntimeOwnershipTest",
-     "source": "nativecmpkit-file-picker/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/IosPickerRuntimeOwnershipTest.kt",
+    {"classname": "io.github.nativra.picker.IosPickerRuntimeOwnershipTest",
+     "source": "nativra-file-picker/src/iosTest/kotlin/io/github/nativra/picker/IosPickerRuntimeOwnershipTest.kt",
      "methods": ("actualAttachedCompetingAndDetachedPresentersCannotReplaceAnotherNativeOwner",
                  "cancellationDuringRealExportPresentationWaitsForNativeCompletionBeforeRemovingStaging",
                  "retainedPublicPhotoLauncherUsesFourNativeConfigurationSnapshotsAndCurrentCallback")},
-    {"classname": "io.github.apdelrahman1911.nativecmpkit.picker.NativePickedCopyBoundaryTest",
-     "source": "nativecmpkit-file-picker/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/NativePickedCopyBoundaryTest.kt",
+    {"classname": "io.github.nativra.picker.NativePickedCopyBoundaryTest",
+     "source": "nativra-file-picker/src/iosTest/kotlin/io/github/nativra/picker/NativePickedCopyBoundaryTest.kt",
      "methods": ("readableUnicodeCopySurvivesDeletedOriginAndUriRestorationDoesNotInventCopyAccess",
                  "sameNamesHaveIndependentBytesAndExplicitPersistenceOutlivesTemporaryRelease",
                  "repeatedRealCopyReadReleaseReturnsOwnedDirectoryAccountingToItsBaseline")},
     {"classname": IOS_SAVE_WRITE_CLASS, "source": IOS_SAVE_WRITE_SOURCE,
      "declared_methods": IOS_SAVE_WRITE_DECLARATIONS,
      "methods": IOS_SAVE_STAGING_METHODS},
-    {"classname": "io.github.apdelrahman1911.nativecmpkit.picker.PickedCopyOwnershipTest",
-     "source": "nativecmpkit-file-picker/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/PickedCopyOwnershipTest.kt",
+    {"classname": "io.github.nativra.picker.PickedCopyOwnershipTest",
+     "source": "nativra-file-picker/src/iosTest/kotlin/io/github/nativra/picker/PickedCopyOwnershipTest.kt",
      "methods": ("oneHundredSelectionsWithLimitOneCreateOnlyOneOwnedDirectory",
                  "cancellationBetweenCopiesRemovesEveryUnreturnedCopy",
                  "releasedUnicodeCopyDisappearsButTheSourceRemainsAndReleaseIsIdempotent")},
-    {"classname": "io.github.apdelrahman1911.nativecmpkit.picker.StagePickedUrlsTest",
-     "source": "nativecmpkit-file-picker/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/StagePickedUrlsTest.kt",
+    {"classname": "io.github.nativra.picker.StagePickedUrlsTest",
+     "source": "nativra-file-picker/src/iosTest/kotlin/io/github/nativra/picker/StagePickedUrlsTest.kt",
      "methods": ("everyReadableFileIsDeliveredWithoutAFailure",
                  "anUnreadableFileIsReportedAndTheOthersAreKept")},
 )
 UI_APPLICATION_FOCUS_SPECS[IOS_PICKER_BOUNDARY_FOCUS] = {
-    "module": "nativecmpkit-file-picker", "groups": IOS_PICKER_BOUNDARY_GROUPS,
+    "module": "nativra-file-picker", "groups": IOS_PICKER_BOUNDARY_GROUPS,
     "scope": "26 related actual UIKit/PhotosUI/type-database/Foundation/Compose picker methods, with real animation/admission and explicitly controlled delegate/source-removal inputs; no cloud-provider selection, swipe gesture, physical/minimum-platform or release certification. Accepted native write-failure/IO/Coil/other-host suites not replayed.",
 }
 
@@ -1174,25 +1174,25 @@ UI_APPLICATION_FOCUS_SPECS[IOS_PICKER_BOUNDARY_FOCUS] = {
 IOS_PICKER_RECOVERY_FOCUS = "picker-ios-native-ownership-recovery"
 IOS_PICKER_RECOVERY_GROUPS = (IOS_PICKER_BOUNDARY_GROUPS[0], IOS_PICKER_BOUNDARY_GROUPS[2])
 UI_APPLICATION_FOCUS_SPECS[IOS_PICKER_RECOVERY_FOCUS] = {
-    "module": "nativecmpkit-file-picker", "groups": IOS_PICKER_RECOVERY_GROUPS,
+    "module": "nativra-file-picker", "groups": IOS_PICKER_RECOVERY_GROUPS,
     "scope": "Seven failed/changed actual UIKit/Compose picker ownership and full application-host methods only. Original26-method plan and all protocol/XML/Worker/runtime/cleanup gates retained; no19-method completed subset or successful other-host replay, cloud/swipe/physical/minimum/release certification.",
 }
 
 IOS_PICKER_ADMISSION_FOCUS = "picker-ios-deferred-admission"
 IOS_DEFERRED_PRESENTATION_GROUP = {
-    "classname": "io.github.apdelrahman1911.nativecmpkit.picker.IosDeferredPresentationOwnershipTest",
-    "source": "nativecmpkit-file-picker/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/IosDeferredPresentationOwnershipTest.kt",
+    "classname": "io.github.nativra.picker.IosDeferredPresentationOwnershipTest",
+    "source": "nativra-file-picker/src/iosTest/kotlin/io/github/nativra/picker/IosDeferredPresentationOwnershipTest.kt",
     "methods": ("deferredVoidPresentationKeepsCancelledExportAndWeakDelegateUntilActualNativeCompletion",
                 "exceptionAfterQueuedPresentationCannotDeleteStagingBeforeActualNativeCompletion"),
 }
 IOS_PICKER_ADMISSION_GROUPS = (*IOS_PICKER_RECOVERY_GROUPS, IOS_DEFERRED_PRESENTATION_GROUP)
 UI_APPLICATION_FOCUS_SPECS[IOS_PICKER_ADMISSION_FOCUS] = {
-    "module": "nativecmpkit-file-picker", "groups": IOS_PICKER_ADMISSION_GROUPS,
+    "module": "nativra-file-picker", "groups": IOS_PICKER_ADMISSION_GROUPS,
     "scope": "Seven changed UIKit/Compose ownership and complete application-host methods plus two controlled deferred-call/real UIKit-completion regressions. Original26/7 selections, protocol/XML/Worker/runtime/binary/cleanup gates retained. No unchanged19-method Foundation/filter/copy/staging replay, OS-refusal/swipe/provider/physical/minimum/release certification.",
 }
 
 UI_APPLICATION_FOCUS_SPECS["identity-ios-picker-presentation"] = {
-    "module": "nativecmpkit-file-picker",
+    "module": "nativra-file-picker",
     "groups": ({**IOS_DEFERRED_PRESENTATION_GROUP,
                 "methods": ("exceptionAfterQueuedPresentationCannotDeleteStagingBeforeActualNativeCompletion",),
                 "declared_methods": IOS_DEFERRED_PRESENTATION_GROUP["methods"]},),
@@ -1201,14 +1201,14 @@ UI_APPLICATION_FOCUS_SPECS["identity-ios-picker-presentation"] = {
 
 # Missing IO-013/#50 C3 only. Keep all accepted picker/admission/IO selections unchanged.
 IOS_PICKER_PROVIDER_CANCELLATION_FOCUS = "picker-ios-provider-cancellation"
-IOS_PICKER_PROVIDER_CANCELLATION_CLASS = "io.github.apdelrahman1911.nativecmpkit.picker.NativePhotoProviderCancellationTest"
-IOS_PICKER_PROVIDER_CANCELLATION_SOURCE = "nativecmpkit-file-picker/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/NativePhotoProviderCancellationTest.kt"
+IOS_PICKER_PROVIDER_CANCELLATION_CLASS = "io.github.nativra.picker.NativePhotoProviderCancellationTest"
+IOS_PICKER_PROVIDER_CANCELLATION_SOURCE = "nativra-file-picker/src/iosTest/kotlin/io/github/nativra/picker/NativePhotoProviderCancellationTest.kt"
 IOS_PICKER_PROVIDER_CANCELLATION_METHODS = (
     "publicPhotoCancellationStopsAnInFlightNativeProviderCopyAndReleasesEarlierStaging",
     "activeRelaunchCancelsHeldProviderAndLateCompletionCannotFinishTheReplacement",
 )
 UI_APPLICATION_FOCUS_SPECS[IOS_PICKER_PROVIDER_CANCELLATION_FOCUS] = {
-    "module": "nativecmpkit-file-picker",
+    "module": "nativra-file-picker",
     "groups": ({"classname": IOS_PICKER_PROVIDER_CANCELLATION_CLASS,
                 "source": IOS_PICKER_PROVIDER_CANCELLATION_SOURCE,
                 "methods": IOS_PICKER_PROVIDER_CANCELLATION_METHODS,
@@ -1219,8 +1219,8 @@ UI_APPLICATION_FOCUS_SPECS[IOS_PICKER_PROVIDER_CANCELLATION_FOCUS] = {
 # New owning Share presentation/disposal regressions only. The sample is not a library host;
 # no accepted picker/provider/IO/browser or other-platform methods are selected by this focus.
 IOS_SHARE_PRESENTATION_FOCUS = "share-ios-presentation-disposal"
-IOS_SHARE_PRESENTATION_CLASS = "io.github.apdelrahman1911.nativecmpkit.share.IosSharePresentationOwnershipTest"
-IOS_SHARE_PRESENTATION_SOURCE = "nativecmpkit-share/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/IosSharePresentationOwnershipTest.kt"
+IOS_SHARE_PRESENTATION_CLASS = "io.github.nativra.share.IosSharePresentationOwnershipTest"
+IOS_SHARE_PRESENTATION_SOURCE = "nativra-share/src/iosTest/kotlin/io/github/nativra/share/IosSharePresentationOwnershipTest.kt"
 IOS_SHARE_PRESENTATION_METHODS = (
     "realAnimatedShareDisposalWaitsForNativePresentationAndDismissalBeforeLeaseRelease",
     "deferredNativeSharePresentationRetainsDisposedRequestWhileBothLinksAreNil",
@@ -1228,8 +1228,8 @@ IOS_SHARE_PRESENTATION_METHODS = (
     "disposedPublicShareLaunchersCalledFromDefaultAndIoCannotRestartNativeWork",
     "publicRememberedShareMainDefaultIoReentryAndDisposalUseCurrentCallbacks",
 )
-IOS_SHARE_REQUEST_CONTROL_CLASS = "io.github.apdelrahman1911.nativecmpkit.share.IosShareRequestTest"
-IOS_SHARE_REQUEST_CONTROL_SOURCE = "nativecmpkit-share/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/IosShareRequestTest.kt"
+IOS_SHARE_REQUEST_CONTROL_CLASS = "io.github.nativra.share.IosShareRequestTest"
+IOS_SHARE_REQUEST_CONTROL_SOURCE = "nativra-share/src/iosTest/kotlin/io/github/nativra/share/IosShareRequestTest.kt"
 IOS_SHARE_REQUEST_CONTROL_METHODS = (
     "preparedCancellationReleasesOnlyTheNeverPresentedRequestOnce",
     "nilNativeLinksDuringControlledPresentationCannotReleaseOrDismissTheRequest",
@@ -1237,9 +1237,9 @@ IOS_SHARE_REQUEST_CONTROL_METHODS = (
     "releasedRequestIgnoresLateCompletionsAndThrowingOwnerNotificationCannotRepeatCleanup",
 )
 UI_APPLICATION_FOCUS_SPECS[IOS_SHARE_PRESENTATION_FOCUS] = {
-    "module": "nativecmpkit-share",
+    "module": "nativra-share",
     "groups": (
-        {"classname": "io.github.apdelrahman1911.nativecmpkit.share.internal.NativeShareApplicationHostTest",
+        {"classname": "io.github.nativra.share.internal.NativeShareApplicationHostTest",
          "source": IOS_SHARE_APPLICATION_SOURCES[1],
          "methods": ("generatedBodyRunsOnOwnedWorkerWithActiveAttachedApplication",
                      "nativeObjectIdentityRejectsNullAndEqualButDistinctObjects",
@@ -1250,13 +1250,13 @@ UI_APPLICATION_FOCUS_SPECS[IOS_SHARE_PRESENTATION_FOCUS] = {
         {"classname": IOS_SHARE_PRESENTATION_CLASS, "source": IOS_SHARE_PRESENTATION_SOURCE,
          "methods": IOS_SHARE_PRESENTATION_METHODS},
     ),
-    "scope": "Thirteen new nativecmpkit-share library application methods only: four owning UIApplication/Worker/root/cleanup fixtures, four explicitly controlled Request transitions and five real UIKit/public ShareLauncher ownership regressions. Actual animated/deferred presentation and real dismissal callbacks own disposal cleanup; nil backlinks/timers do not. Main/Default/IO dispatch, current callbacks, reentry and stale/disposed suppression use genuine Compose/native controllers but controlled activity-terminal inputs, not user/recipient completion. Real sandbox-file scope objects execute, with no assumed successful security-scope start, bookmark grant, delayed/cross-process recipient access or original native occurrence. Sample saver tests are separate and never library evidence. No accepted picker/provider/IO/browser/other-host replay, #88/#81/#48/#100 closure, Main Thread Checker/concurrency-suite, physical/minimum/iPad/consumer/API-ABI/dependency/security/readiness/publishing certification.",
+    "scope": "Thirteen new nativra-share library application methods only: four owning UIApplication/Worker/root/cleanup fixtures, four explicitly controlled Request transitions and five real UIKit/public ShareLauncher ownership regressions. Actual animated/deferred presentation and real dismissal callbacks own disposal cleanup; nil backlinks/timers do not. Main/Default/IO dispatch, current callbacks, reentry and stale/disposed suppression use genuine Compose/native controllers but controlled activity-terminal inputs, not user/recipient completion. Real sandbox-file scope objects execute, with no assumed successful security-scope start, bookmark grant, delayed/cross-process recipient access or original native occurrence. Sample saver tests are separate and never library evidence. No accepted picker/provider/IO/browser/other-host replay, #88/#81/#48/#100 closure, Main Thread Checker/concurrency-suite, physical/minimum/iPad/consumer/API-ABI/dependency/security/readiness/publishing certification.",
 }
 
 IOS_SHARE_APPLICATION_REQUIRED_GROUPS = UI_APPLICATION_FOCUS_SPECS[IOS_SHARE_PRESENTATION_FOCUS]["groups"]
 
 UI_APPLICATION_FOCUS_SPECS["identity-ios-share-presentation"] = {
-    "module": "nativecmpkit-share",
+    "module": "nativra-share",
     "groups": ({"classname": IOS_SHARE_PRESENTATION_CLASS, "source": IOS_SHARE_PRESENTATION_SOURCE,
                 "methods": ("realAnimatedShareDisposalWaitsForNativePresentationAndDismissalBeforeLeaseRelease",),
                 "declared_methods": IOS_SHARE_PRESENTATION_METHODS},),
@@ -1266,9 +1266,9 @@ UI_APPLICATION_FOCUS_SPECS["identity-ios-share-presentation"] = {
 # Share188 failed FIRST/Main method only; all original thirteen bodies stay authored and enabled.
 IOS_SHARE_REMEMBERED_FAILURE_FOCUS = "share-ios-remembered-failure-observation"
 IOS_SHARE_REMEMBERED_FAILURE_METHOD = "publicRememberedShareMainDefaultIoReentryAndDisposalUseCurrentCallbacks"
-IOS_SHARE_TERMINAL_OBSERVATION_SOURCE = "nativecmpkit-share/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/internal/ShareTerminalInputObservation.kt"
+IOS_SHARE_TERMINAL_OBSERVATION_SOURCE = "nativra-share/src/iosTest/kotlin/io/github/nativra/share/internal/ShareTerminalInputObservation.kt"
 UI_APPLICATION_FOCUS_SPECS[IOS_SHARE_REMEMBERED_FAILURE_FOCUS] = {
-    "module": "nativecmpkit-share",
+    "module": "nativra-share",
     "groups": ({"classname": IOS_SHARE_PRESENTATION_CLASS, "source": IOS_SHARE_PRESENTATION_SOURCE,
                 "methods": (IOS_SHARE_REMEMBERED_FAILURE_METHOD,),
                 "declared_methods": IOS_SHARE_PRESENTATION_METHODS},),
@@ -1276,8 +1276,8 @@ UI_APPLICATION_FOCUS_SPECS[IOS_SHARE_REMEMBERED_FAILURE_FOCUS] = {
 }
 
 IOS_WEBVIEW_LIFECYCLE_FOCUS = "webview-ios-native-lifecycle"
-IOS_WEBVIEW_LIFECYCLE_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.web.IosWebViewLifecycleAcceptanceTest"
-IOS_WEBVIEW_LIFECYCLE_SOURCE = "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosWebViewLifecycleAcceptanceTest.kt"
+IOS_WEBVIEW_LIFECYCLE_CLASS = "io.github.nativra.ui.web.IosWebViewLifecycleAcceptanceTest"
+IOS_WEBVIEW_LIFECYCLE_SOURCE = "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosWebViewLifecycleAcceptanceTest.kt"
 IOS_WEBVIEW_LIFECYCLE_METHODS = (
     "creationHookSeesConfiguredCurrentNativeOwnerAndRemountCannotExposeThePriorView",
     "stableCompositionReplacementRebindsCallbacksStateNavigatorAndRealDocument",
@@ -1289,13 +1289,13 @@ IOS_WEBVIEW_LIFECYCLE_METHODS = (
 IOS_WEBVIEW_BRIDGE_METHOD = "nativeBridgeOwnershipAcceptsCurrentKvoAndDelegateButRejectsForeignAndNullViews"
 IOS_WEBVIEW_LIFECYCLE_DECLARATIONS = (IOS_WEBVIEW_BRIDGE_METHOD, *IOS_WEBVIEW_LIFECYCLE_METHODS)
 IOS_WEBVIEW_APPLICATION_SOURCES = (
-    "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/internal/NativeWebViewApplicationHost.kt",
-    "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/internal/NativeWebViewApplicationHostTest.kt",
-    "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/internal/NativeObjectIdentity.kt",
+    "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/internal/NativeWebViewApplicationHost.kt",
+    "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/internal/NativeWebViewApplicationHostTest.kt",
+    "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/internal/NativeObjectIdentity.kt",
 )
-IOS_APPLICATION_HOST_SOURCES["nativecmpkit-webview"] = IOS_WEBVIEW_APPLICATION_SOURCES
+IOS_APPLICATION_HOST_SOURCES["nativra-webview"] = IOS_WEBVIEW_APPLICATION_SOURCES
 IOS_WEBVIEW_LIFECYCLE_GROUPS = (
-    {"classname": "io.github.apdelrahman1911.nativecmpkit.ui.web.internal.NativeWebViewApplicationHostTest",
+    {"classname": "io.github.nativra.ui.web.internal.NativeWebViewApplicationHostTest",
      "source": IOS_WEBVIEW_APPLICATION_SOURCES[1],
      "methods": ("generatedBodyRunsOnOwnedWorkerWithActiveAttachedApplication",
                  "nativeObjectIdentityRejectsNullAndEqualButDistinctObjects",
@@ -1305,26 +1305,26 @@ IOS_WEBVIEW_LIFECYCLE_GROUPS = (
      "methods": IOS_WEBVIEW_LIFECYCLE_METHODS, "declared_methods": IOS_WEBVIEW_LIFECYCLE_DECLARATIONS},
 )
 UI_APPLICATION_FOCUS_SPECS[IOS_WEBVIEW_LIFECYCLE_FOCUS] = {
-    "module": "nativecmpkit-webview", "groups": IOS_WEBVIEW_LIFECYCLE_GROUPS,
+    "module": "nativra-webview", "groups": IOS_WEBVIEW_LIFECYCLE_GROUPS,
     "scope": "Ten actual library UIKit-host/WebKit creation, replacement, Unicode HTML, JavaScript and configuration cases. Native configuration flags are not physical swipes/video playback; no network/authentication, full host/device/minimum/ABI/consumer/security/release certification. Accepted UIImage, picker, Android history and desktop/browser methods are not replayed.",
 }
 IOS_WEBVIEW_RECOVERY_FOCUS = "webview-ios-native-lifecycle-recovery"
 UI_APPLICATION_FOCUS_SPECS[IOS_WEBVIEW_RECOVERY_FOCUS] = {
-    "module": "nativecmpkit-webview",
+    "module": "nativra-webview",
     "groups": ({"classname": IOS_WEBVIEW_LIFECYCLE_CLASS, "source": IOS_WEBVIEW_LIFECYCLE_SOURCE,
                 "methods": IOS_WEBVIEW_LIFECYCLE_DECLARATIONS},),
     "scope": "Six failed real WebKit lifecycle/document/value/configuration methods and one new controlled native bridge ownership method only. The four accepted unchanged application-host methods are reused, not replayed. All actual Worker/runtime/binary/install/owned cleanup and real document predicates remain required. No assertion/timeout relaxation, physical swipes/video/network/authentication/minimum/ABI/consumer/security/release certification.",
 }
 IOS_WEBVIEW_REMOUNT_RECOVERY_FOCUS = "webview-ios-native-remount-recovery"
 UI_APPLICATION_FOCUS_SPECS[IOS_WEBVIEW_REMOUNT_RECOVERY_FOCUS] = {
-    "module": "nativecmpkit-webview",
+    "module": "nativra-webview",
     "groups": ({"classname": IOS_WEBVIEW_LIFECYCLE_CLASS, "source": IOS_WEBVIEW_LIFECYCLE_SOURCE,
                 "methods": IOS_WEBVIEW_LIFECYCLE_METHODS[:1], "declared_methods": IOS_WEBVIEW_LIFECYCLE_DECLARATIONS},),
     "scope": "Only the failed real native creation/remount method with deterministic final native child detachment and a retained actual Compose wrapper. All original null-parent/disposal/remount/configuration assertions remain. Six accepted native methods and four accepted host methods are reused, not replayed. Actual Worker/runtime/binary/install/owned cleanup remains required; no physical/network/playback/minimum/ABI/consumer/security/release certification.",
 }
 IOS_WEBVIEW_REQUEST_FOCUS = "webview-ios-native-request-state"
-IOS_WEBVIEW_REQUEST_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.web.IosWebViewRequestAcceptanceTest"
-IOS_WEBVIEW_REQUEST_SOURCE = "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosWebViewRequestAcceptanceTest.kt"
+IOS_WEBVIEW_REQUEST_CLASS = "io.github.nativra.ui.web.IosWebViewRequestAcceptanceTest"
+IOS_WEBVIEW_REQUEST_SOURCE = "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosWebViewRequestAcceptanceTest.kt"
 IOS_WEBVIEW_REQUEST_FIXTURE = "scripts/ci/ios_webview_request_fixture.py"
 IOS_WEBVIEW_REQUEST_METHODS = (
     "nativeProvisionalTlsFailFailSuccessAndReloadResetOnlyCurrentPublicErrors",
@@ -1333,27 +1333,27 @@ IOS_WEBVIEW_REQUEST_METHODS = (
 IOS_WEBVIEW_REQUEST_GROUP = {"classname": IOS_WEBVIEW_REQUEST_CLASS, "source": IOS_WEBVIEW_REQUEST_SOURCE,
                              "methods": IOS_WEBVIEW_REQUEST_METHODS}
 UI_APPLICATION_FOCUS_SPECS[IOS_WEBVIEW_REQUEST_FOCUS] = {
-    "module": "nativecmpkit-webview", "groups": (IOS_WEBVIEW_REQUEST_GROUP,),
+    "module": "nativra-webview", "groups": (IOS_WEBVIEW_REQUEST_GROUP,),
     "scope": "Exactly two new genuine UIApplication/library-WK methods: certificate-free actual provisional TLS fail/fail, public state/native link/recovery/Reload, native-link HTTP302 and precommit Stop/client EOF/recovery. Accepted eleven WK/application-host methods reused, not selected. Owned localhost only; no DNS/system-offline, certificate trust, physical/minimum/ABI/consumer/security/release certification.",
 }
 IOS_WEBVIEW_DNS_FOCUS = "webview-ios-native-provisional-dns"
-IOS_WEBVIEW_DNS_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.web.IosWebViewProvisionalDnsAcceptanceTest"
-IOS_WEBVIEW_DNS_SOURCE = "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosWebViewProvisionalDnsAcceptanceTest.kt"
+IOS_WEBVIEW_DNS_CLASS = "io.github.nativra.ui.web.IosWebViewProvisionalDnsAcceptanceTest"
+IOS_WEBVIEW_DNS_SOURCE = "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosWebViewProvisionalDnsAcceptanceTest.kt"
 IOS_WEBVIEW_DNS_METHOD = "nativeProvisionalDnsFailFailResetsPreviousErrorBeforeCommitOnSameDocument"
 IOS_WEBVIEW_DNS_GROUP = {"classname": IOS_WEBVIEW_DNS_CLASS, "source": IOS_WEBVIEW_DNS_SOURCE,
                          "methods": (IOS_WEBVIEW_DNS_METHOD,)}
 UI_APPLICATION_FOCUS_SPECS[IOS_WEBVIEW_DNS_FOCUS] = {
-    "module": "nativecmpkit-webview", "groups": (IOS_WEBVIEW_DNS_GROUP,),
+    "module": "nativra-webview", "groups": (IOS_WEBVIEW_DNS_GROUP,),
     "scope": "Exactly one genuine UIApplication/library-WK provisional DNS fail/fail method from two fresh reserved-nonce HTTPS .invalid document links. Actual forwarded NSURLErrorDomain/CannotFindHost/-1003, previous-error reset before zero commits, retained native document/current WK owner and exact delegate/Compose/application cleanup are required. Existing system resolver is nondeterministic; timeout/offline/TLS/other errors refuse. No controlled resolver, resolver override, injected NSError, localhost TLS replay, physical/minimum/ABI/consumer/security/release certification. The thirteen other WK/application-host methods are compiled but not selected.",
 }
 IOS_WEBVIEW_REQUEST_DNS_FOCUS = "webview-ios-native-request-dns"
 UI_APPLICATION_FOCUS_SPECS[IOS_WEBVIEW_REQUEST_DNS_FOCUS] = {
-    "module": "nativecmpkit-webview", "groups": (IOS_WEBVIEW_REQUEST_GROUP, IOS_WEBVIEW_DNS_GROUP),
+    "module": "nativra-webview", "groups": (IOS_WEBVIEW_REQUEST_GROUP, IOS_WEBVIEW_DNS_GROUP),
     "scope": "Exactly three unexecuted genuine UIApplication/library-WK methods in one existing iPhone/Mac job: the unchanged two localhost request/TLS/Stop/redirect/Reload methods and one reserved-nonce provisional DNS fail/fail method. The localhost fixture/ATS lease is required only for the request group; DNS keeps its existing HTTPS .invalid/system-resolver and actual NSURLErrorDomain/CannotFindHost/-1003/zero-commit/previous-error-reset criteria. Eleven accepted WK/application-host methods are compiled but not selected. Exact Worker/runtime/binary/install/native/XML/owned application and fixture cleanup gates remain. No controlled resolver, resolver override, injected errors, arbitrary loads/certificate trust bypass, physical/minimum/ABI/consumer/security/release certification.",
 }
 for content_focus in content_policy.IOS_FOCUSES:
     UI_APPLICATION_FOCUS_SPECS[content_focus] = {
-        "module": "nativecmpkit-webview", "groups": content_policy.groups(content_focus),
+        "module": "nativra-webview", "groups": content_policy.groups(content_focus),
         "scope": content_policy.scope(content_focus),
     }
 IOS_WEBVIEW_APPLICATION_REQUIRED_GROUPS = (
@@ -1369,10 +1369,10 @@ IOS_WEBVIEW_UIKIT_FOCUS = "webview-ios-uikit-acceptance"
 IOS_WEBVIEW_CROSS_ORIGIN_FOCUS = "webview-ios-cross-origin-authorization"
 IOS_WEBVIEW_COOKIE_WIRE_FOCUS = "webview-ios-cookie-wire"
 UI_APPLICATION_FOCUS_SPECS[IOS_WEBVIEW_UIKIT_FOCUS] = {
-    "module": "nativecmpkit-webview",
+    "module": "nativra-webview",
     "groups": (*IOS_WEBVIEW_APPLICATION_REQUIRED_GROUPS, {
-        "classname": "io.github.apdelrahman1911.nativecmpkit.ui.web.IosWebViewMediaCapturePermissionTest",
-        "source": "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosWebViewMediaCapturePermissionTest.kt",
+        "classname": "io.github.nativra.ui.web.IosWebViewMediaCapturePermissionTest",
+        "source": "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosWebViewMediaCapturePermissionTest.kt",
         "methods": ("factoryInstallsDelegateBeforeOnCreatedAndReleaseClearsIt",
                     "callerDelegateReceivesDialogsWhileWrapperEnforcesMediaPolicy"),
     }),
@@ -1385,17 +1385,17 @@ for focus, classname, method in (
      "realWkScopedCookieHeadersKeepNativeMultiplicityAcrossHttpAndTrustedHttps"),
 ):
     UI_APPLICATION_FOCUS_SPECS[focus] = {
-        "module": "nativecmpkit-webview", "groups": ({
-            "classname": "io.github.apdelrahman1911.nativecmpkit.ui.web." + classname,
-            "source": "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/" + classname + ".kt",
+        "module": "nativra-webview", "groups": ({
+            "classname": "io.github.nativra.ui.web." + classname,
+            "source": "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/" + classname + ".kt",
             "methods": (method,),
         },),
         "scope": "One actual WKWebView wire method in a fresh owned signed UIKit application with its bound live fixture. Source checks and linking do not establish native acceptance.",
     }
 
 ANDROID_PHOTO_LIMIT_FOCUS = "android-photo-selection-limits"
-ANDROID_PHOTO_LIMIT_CLASS = "io.github.apdelrahman1911.nativecmpkit.picker.AndroidPhotoSelectionLimitDeviceTest"
-ANDROID_PHOTO_LIMIT_SOURCE = "nativecmpkit-file-picker/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/AndroidPhotoSelectionLimitDeviceTest.kt"
+ANDROID_PHOTO_LIMIT_CLASS = "io.github.nativra.picker.AndroidPhotoSelectionLimitDeviceTest"
+ANDROID_PHOTO_LIMIT_SOURCE = "nativra-file-picker/src/androidDeviceTest/kotlin/io/github/nativra/picker/AndroidPhotoSelectionLimitDeviceTest.kt"
 ANDROID_PHOTO_LIMIT_METHODS = (
     "invalidLimitsFailBeforeAnyNativeLaunch",
     "photoPickerUsesActualSystemMaximumAndOpensTheNativeActivity",
@@ -1405,11 +1405,11 @@ ANDROID_PHOTO_LIMIT_METHODS = (
 
 ANDROID_CROSS_ORIGIN_FOCUS = "android-cross-origin-authorization"
 ANDROID_DEVICE_ACCEPTANCE_SPECS = {
-    ANDROID_PHOTO_LIMIT_FOCUS: ("nativecmpkit-file-picker", ANDROID_PHOTO_LIMIT_CLASS,
+    ANDROID_PHOTO_LIMIT_FOCUS: ("nativra-file-picker", ANDROID_PHOTO_LIMIT_CLASS,
                               ANDROID_PHOTO_LIMIT_SOURCE, ANDROID_PHOTO_LIMIT_METHODS),
     ANDROID_CROSS_ORIGIN_FOCUS: (
-        "nativecmpkit-webview", "io.github.apdelrahman1911.nativecmpkit.ui.web.AndroidCrossOriginAuthorizationTest",
-        "nativecmpkit-webview/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/AndroidCrossOriginAuthorizationTest.kt",
+        "nativra-webview", "io.github.nativra.ui.web.AndroidCrossOriginAuthorizationTest",
+        "nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/AndroidCrossOriginAuthorizationTest.kt",
         ("crossOriginRedirectNeverReceivesAuthorizationFromEitherPublicEntryPoint",),
     ),
 }
@@ -1420,8 +1420,8 @@ def android_acceptance_identities(focus):
 
 
 ANDROID_NAV_BACK_FOCUS = "android-adaptive-navigation-back"
-ANDROID_NAV_BACK_CLASS = "io.github.apdelrahman1911.nativecmpkit.navigation.AndroidAdaptiveNavigationBackTest"
-ANDROID_NAV_BACK_SOURCE = "nativecmpkit-navigation/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/navigation/AndroidAdaptiveNavigationBackTest.kt"
+ANDROID_NAV_BACK_CLASS = "io.github.nativra.navigation.AndroidAdaptiveNavigationBackTest"
+ANDROID_NAV_BACK_SOURCE = "nativra-navigation/src/androidDeviceTest/kotlin/io/github/nativra/navigation/AndroidAdaptiveNavigationBackTest.kt"
 ANDROID_NAV_BACK_METHOD = "nativeSystemBackPopsOneVisitUsesCurrentOwnerAndUnregistersOnDispose"
 
 
@@ -1430,8 +1430,8 @@ def android_nav_back_identities() -> list[dict]:
 
 
 ANDROID_GEO_OWNERSHIP_FOCUS = "geo-android-owner-lifetime"
-ANDROID_GEO_OWNERSHIP_CLASS = "io.github.apdelrahman1911.nativecmpkit.geo.AndroidLocationOwnershipTest"
-ANDROID_GEO_OWNERSHIP_SOURCE = "nativecmpkit-geo/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/geo/AndroidLocationOwnershipTest.kt"
+ANDROID_GEO_OWNERSHIP_CLASS = "io.github.nativra.geo.AndroidLocationOwnershipTest"
+ANDROID_GEO_OWNERSHIP_SOURCE = "nativra-geo/src/androidDeviceTest/kotlin/io/github/nativra/geo/AndroidLocationOwnershipTest.kt"
 ANDROID_GEO_OWNERSHIP_METHOD = "nativeRebindingRestartAndTerminalCleanupReleaseOwnersDespiteRetainedCallbacks"
 
 
@@ -1442,9 +1442,9 @@ def android_geo_ownership_identities() -> list[dict]:
 ANDROID_GEO_PROVIDER_FOCUS = "geo-android-provider-contracts"
 ANDROID_GEO_PREREQUISITES_FOCUS = "geo-android-real-prerequisites"
 ANDROID_GEO_PROVIDER_FOCUSES = (ANDROID_GEO_PROVIDER_FOCUS, ANDROID_GEO_PREREQUISITES_FOCUS)
-ANDROID_GEO_PROVIDER_CLASS = "io.github.apdelrahman1911.nativecmpkit.geo.AndroidLocationProviderTest"
-ANDROID_GEO_PROVIDER_SOURCE = "nativecmpkit-geo/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/geo/AndroidLocationProviderTest.kt"
-ANDROID_GEO_PREREQUISITES_ANNOTATION = "io.github.apdelrahman1911.nativecmpkit.geo.AndroidGeoPrerequisiteVerification"
+ANDROID_GEO_PROVIDER_CLASS = "io.github.nativra.geo.AndroidLocationProviderTest"
+ANDROID_GEO_PROVIDER_SOURCE = "nativra-geo/src/androidDeviceTest/kotlin/io/github/nativra/geo/AndroidLocationProviderTest.kt"
+ANDROID_GEO_PREREQUISITES_ANNOTATION = "io.github.nativra.geo.AndroidGeoPrerequisiteVerification"
 ANDROID_GEO_PROVIDER_METHODS = (
     "nativeForegroundDeniedCoarseAndFinePermissionsUseRealGmsRegistration",
     "nativeRevocationKillsOnlyOwnedProbeAndRestartReportsDenied",
@@ -1469,14 +1469,14 @@ def android_geo_provider_filter(focus: str) -> str:
 def android_geo_probe_required(test_plan: dict) -> bool:
     return (test_plan.get("suite") == "android-device" and
             test_plan.get("explicit_test_focus") != ANDROID_GEO_OWNERSHIP_FOCUS and
-            any(item.get("module") == "nativecmpkit-geo" for item in test_plan["expected"]))
+            any(item.get("module") == "nativra-geo" for item in test_plan["expected"]))
 
 
 ANDROID_CAMERA_PROVIDER_FOCUS = "android-camera-provider-contracts"
 ANDROID_CAMERA_NO_HANDLER_FOCUS = "android-camera-no-handler-recovery"
 ANDROID_CAMERA_PROVIDER_FOCUSES = (ANDROID_CAMERA_PROVIDER_FOCUS, ANDROID_CAMERA_NO_HANDLER_FOCUS)
-ANDROID_CAMERA_PROVIDER_CLASS = "io.github.apdelrahman1911.nativecmpkit.camerapicker.AndroidCameraNativeProviderTest"
-ANDROID_CAMERA_PROVIDER_SOURCE = "nativecmpkit-camera-picker/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/camerapicker/AndroidCameraProviderTest.kt"
+ANDROID_CAMERA_PROVIDER_CLASS = "io.github.nativra.camerapicker.AndroidCameraNativeProviderTest"
+ANDROID_CAMERA_PROVIDER_SOURCE = "nativra-camera-picker/src/androidDeviceTest/kotlin/io/github/nativra/camerapicker/AndroidCameraProviderTest.kt"
 ANDROID_CAMERA_PROVIDER_METHODS = (
     "nativeCustomAndLegacyProvidersGrantForeignUidOutputAndRetainExactlyOneSuccess",
     "nativeMissingAuthorityWrongRootAndAbsentCameraHandlerFailWithoutOrphanOrDelivery",
@@ -1501,11 +1501,11 @@ def android_camera_provider_filter(focus: str) -> str:
 ANDROID_CAMERA_RESTORATION_FOCUS = "android-camera-real-restoration"
 ANDROID_CAMERA_DONT_KEEP_FOCUS = "android-camera-real-restoration-dont-keep"
 ANDROID_CAMERA_RESTORATION_FOCUSES = (ANDROID_CAMERA_RESTORATION_FOCUS, ANDROID_CAMERA_DONT_KEEP_FOCUS)
-ANDROID_CAMERA_RESTORATION_CLASS = "io.github.apdelrahman1911.nativecmpkit.camerapicker.AndroidCameraRestorationTest"
-ANDROID_CAMERA_RESTORATION_SOURCE = "nativecmpkit-camera-picker/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/camerapicker/AndroidCameraRestorationTest.kt"
-ANDROID_CAMERA_RESTORATION_CLIENT_SOURCE = "nativecmpkit-camera-picker/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/camerapicker/CameraRestorationVerificationActivity.kt"
-ANDROID_CAMERA_ALWAYS_FINISH_SOURCE = "nativecmpkit-camera-picker/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/camerapicker/OwnedAlwaysFinish.kt"
-ANDROID_CAMERA_SETTINGS_UI_SOURCE = "nativecmpkit-camera-picker/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/camerapicker/OwnedDeveloperSettingsUi.kt"
+ANDROID_CAMERA_RESTORATION_CLASS = "io.github.nativra.camerapicker.AndroidCameraRestorationTest"
+ANDROID_CAMERA_RESTORATION_SOURCE = "nativra-camera-picker/src/androidDeviceTest/kotlin/io/github/nativra/camerapicker/AndroidCameraRestorationTest.kt"
+ANDROID_CAMERA_RESTORATION_CLIENT_SOURCE = "nativra-camera-picker/src/androidDeviceTest/kotlin/io/github/nativra/camerapicker/CameraRestorationVerificationActivity.kt"
+ANDROID_CAMERA_ALWAYS_FINISH_SOURCE = "nativra-camera-picker/src/androidDeviceTest/kotlin/io/github/nativra/camerapicker/OwnedAlwaysFinish.kt"
+ANDROID_CAMERA_SETTINGS_UI_SOURCE = "nativra-camera-picker/src/androidDeviceTest/kotlin/io/github/nativra/camerapicker/OwnedDeveloperSettingsUi.kt"
 ANDROID_CAMERA_RESTORATION_METHODS = (
     "nativeDontKeepActivitiesRestoresOneReadableCapturedFile",
     "nativeRotationRecreatesCallerWhileExternalCaptureIsForeground",
@@ -1530,12 +1530,12 @@ def android_camera_restoration_filter(focus: str) -> str:
 
 def android_camera_receiver_required(test_plan: dict) -> bool:
     return (test_plan.get("suite") == "android-device" and
-            any(item.get("module") == "nativecmpkit-camera-picker" for item in test_plan["expected"]))
+            any(item.get("module") == "nativra-camera-picker" for item in test_plan["expected"]))
 
 
 ANDROID_SHARE_GRANT_FOCUS = "android-share-uri-grants"
-ANDROID_SHARE_GRANT_CLASS = "io.github.apdelrahman1911.nativecmpkit.share.AndroidShareGrantTest"
-ANDROID_SHARE_GRANT_SOURCE = "nativecmpkit-share/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/AndroidShareGrantTest.kt"
+ANDROID_SHARE_GRANT_CLASS = "io.github.nativra.share.AndroidShareGrantTest"
+ANDROID_SHARE_GRANT_SOURCE = "nativra-share/src/androidDeviceTest/kotlin/io/github/nativra/share/AndroidShareGrantTest.kt"
 ANDROID_SHARE_GRANT_METHODS = (
     "nativeLocalFileConversionIsReadableAfterPresentationAndRevocationIsEnforced",
     "nativeSafDocumentsAndMixedMimeClipDataRetainReadOnlyAccessAndCloseRealDescriptors",
@@ -1549,12 +1549,12 @@ def android_share_grant_identities() -> list[dict]:
 
 def android_share_recipient_required(test_plan: dict) -> bool:
     return (test_plan.get("suite") == "android-device" and
-            any(item.get("module") == "nativecmpkit-share" for item in test_plan["expected"]))
+            any(item.get("module") == "nativra-share" for item in test_plan["expected"]))
 
 
 ANDROID_POPUP_FOCUS = "android-webview-popup-policy"
-ANDROID_POPUP_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.web.AndroidWebViewPopupPolicyTest"
-ANDROID_POPUP_SOURCE = "nativecmpkit-webview/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/AndroidWebViewPopupPolicyTest.kt"
+ANDROID_POPUP_CLASS = "io.github.nativra.ui.web.AndroidWebViewPopupPolicyTest"
+ANDROID_POPUP_SOURCE = "nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/AndroidWebViewPopupPolicyTest.kt"
 ANDROID_POPUP_METHODS = (
     "defaultPolicyRejectsSameCrossOriginAndUntrustedBlankLinksAndKeepsParentHistory",
     "javascriptAutomaticAndMultipleWindowCombinationsHaveExplicitNativeOutcomes",
@@ -1567,15 +1567,15 @@ def android_popup_identities() -> list[dict]:
 
 
 ANDROID_WEBVIEW_REQUEST_FOCUS = "android-webview-request-state"
-ANDROID_WEBVIEW_REQUEST_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.web.AndroidWebViewRequestStateDeviceTest"
-ANDROID_WEBVIEW_REQUEST_ANNOTATION = "io.github.apdelrahman1911.nativecmpkit.ui.web.AndroidWebViewRequestVerification"
-ANDROID_WEBVIEW_REQUEST_SOURCE = "nativecmpkit-webview/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/AndroidWebViewRequestStateDeviceTest.kt"
+ANDROID_WEBVIEW_REQUEST_CLASS = "io.github.nativra.ui.web.AndroidWebViewRequestStateDeviceTest"
+ANDROID_WEBVIEW_REQUEST_ANNOTATION = "io.github.nativra.ui.web.AndroidWebViewRequestVerification"
+ANDROID_WEBVIEW_REQUEST_SOURCE = "nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/AndroidWebViewRequestStateDeviceTest.kt"
 ANDROID_WEBVIEW_REQUEST_METHOD = "twoHeldNativeTransportFailuresResetErrorsAndNativeReloadUsesCurrentOwnerUrl"
 ANDROID_WEBVIEW_REQUEST_METHODS = (
     ANDROID_WEBVIEW_REQUEST_METHOD,
     "publicNavigatorStopClosesHeldTransportAndActual302RedirectReloadUsesCurrentOwner",
 )
-ANDROID_WEBVIEW_REQUEST_HELPER = "nativecmpkit-webview/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/AndroidWebViewLifetimeDeviceTest.kt"
+ANDROID_WEBVIEW_REQUEST_HELPER = "nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/AndroidWebViewLifetimeDeviceTest.kt"
 ANDROID_WEBVIEW_STOP_REDIRECT_RECOVERY_FOCUS = "android-webview-stop-redirect-recovery"
 ANDROID_WEBVIEW_STOP_REDIRECT_RECOVERY_METHOD = ANDROID_WEBVIEW_REQUEST_METHODS[1]
 
@@ -1631,10 +1631,10 @@ def android_webview_request_fixtures() -> list[str]:
 
 
 WEBVIEW_CONTENT_FOCUS = "webview-browser-content-transitions"
-WEBVIEW_CONTENT_MODULE = "nativecmpkit-webview"
-WEBVIEW_CONTENT_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.web.BrowserWebViewContentAcceptanceTest"
-WEBVIEW_CONTENT_SOURCE = "nativecmpkit-webview/src/webTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/BrowserWebViewContentAcceptanceTest.kt"
-WEBVIEW_CONTENT_FIXTURE = "nativecmpkit-webview/karma.config.d/nativecmpkit-iframe-fixture.js"
+WEBVIEW_CONTENT_MODULE = "nativra-webview"
+WEBVIEW_CONTENT_CLASS = "io.github.nativra.ui.web.BrowserWebViewContentAcceptanceTest"
+WEBVIEW_CONTENT_SOURCE = "nativra-webview/src/webTest/kotlin/io/github/nativra/ui/web/BrowserWebViewContentAcceptanceTest.kt"
+WEBVIEW_CONTENT_FIXTURE = "nativra-webview/karma.config.d/nativra-iframe-fixture.js"
 WEBVIEW_CONTENT_METHODS = (
     "directAndRememberedContentTransitionsMatchNavigatorAttributesAndDocuments",
     "realCrossOriginCspAndFrameOptionsRefusalsCannotRetainOrReportTheOldDocument",
@@ -1661,10 +1661,10 @@ def webview_content_case_inventory(suite: str, cases: list[dict]) -> bool:
 
 
 WEBVIEW_REQUEST_FOCUS = "webview-browser-request-state"
-WEBVIEW_REQUEST_MODULE = "nativecmpkit-webview"
-WEBVIEW_REQUEST_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.web.BrowserWebViewRequestAcceptanceTest"
-WEBVIEW_REQUEST_SOURCE = "nativecmpkit-webview/src/webTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/BrowserWebViewRequestAcceptanceTest.kt"
-WEBVIEW_REQUEST_FIXTURE = "nativecmpkit-webview/karma.config.d/nativecmpkit-request-fixture.js"
+WEBVIEW_REQUEST_MODULE = "nativra-webview"
+WEBVIEW_REQUEST_CLASS = "io.github.nativra.ui.web.BrowserWebViewRequestAcceptanceTest"
+WEBVIEW_REQUEST_SOURCE = "nativra-webview/src/webTest/kotlin/io/github/nativra/ui/web/BrowserWebViewRequestAcceptanceTest.kt"
+WEBVIEW_REQUEST_FIXTURE = "nativra-webview/karma.config.d/nativra-request-fixture.js"
 WEBVIEW_REQUEST_METHODS = (
     "rejectedOptionsRetryAndNativeReloadResetErrorsAndRequestedMetadata",
     "realRedirectReloadAndOwnedNativeStopHaveDistinctRequestAndTerminalMetadata",
@@ -1692,11 +1692,11 @@ def webview_request_case_inventory(suite: str, cases: list[dict]) -> bool:
 
 
 WEBVIEW_OFFLINE_FOCUS = "webview-browser-offline-destination"
-WEBVIEW_OFFLINE_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.web.BrowserWebViewOfflineDestinationAcceptanceTest"
+WEBVIEW_OFFLINE_CLASS = "io.github.nativra.ui.web.BrowserWebViewOfflineDestinationAcceptanceTest"
 WEBVIEW_OFFLINE_METHOD = "previouslyReachableOwnedDestinationBecomesOfflineWithoutStoppingKarmaOrRetainingRequestState"
-WEBVIEW_OFFLINE_SOURCE = "nativecmpkit-webview/src/webTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/BrowserWebViewOfflineDestinationAcceptanceTest.kt"
+WEBVIEW_OFFLINE_SOURCE = "nativra-webview/src/webTest/kotlin/io/github/nativra/ui/web/BrowserWebViewOfflineDestinationAcceptanceTest.kt"
 WEBVIEW_OFFLINE_SOURCE_SHA256 = "9add3501a42dec5ed7a6d071254c5d70e5788e7631c9e74b492e06cc1abae7e5"
-WEBVIEW_OFFLINE_FIXTURE = "nativecmpkit-webview/karma.config.d/nativecmpkit-offline-fixture.js"
+WEBVIEW_OFFLINE_FIXTURE = "nativra-webview/karma.config.d/nativra-offline-fixture.js"
 WEBVIEW_OFFLINE_FIXTURE_SHA256 = "176fed5c2c7661cd4a0b9ad9171d156ac1fc43f4922c0e947d2040d6b57f8111"
 
 
@@ -1715,20 +1715,20 @@ def webview_offline_case_inventory(suite: str, cases: list[dict]) -> bool:
 
 
 SHARE_CLIPBOARD_NATIVE_FOCUS = "web-share-clipboard-native-contexts"
-SHARE_CLIPBOARD_NATIVE_CLASS = "io.github.apdelrahman1911.nativecmpkit.share.WebClipboardEnvironmentAcceptanceTest"
+SHARE_CLIPBOARD_NATIVE_CLASS = "io.github.nativra.share.WebClipboardEnvironmentAcceptanceTest"
 SHARE_CLIPBOARD_NATIVE_METHODS = (
     "secureContextWithAbsentClipboardApiReportsUnavailableWithoutPlatformCalls",
     "genuinelyInsecureHttpContextHasNoClipboardApiAndReportsUnavailable",
     "actualDeniedClipboardPermissionRejectsOneTrustedGestureWriteWithoutSuccess",
     "directTrustedGesturePreservesActivationAndCompletesOneActualOwnedTextWrite",
 )
-SHARE_CLIPBOARD_NATIVE_SOURCE = "nativecmpkit-share/src/webTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/WebClipboardEnvironmentAcceptanceTest.kt"
+SHARE_CLIPBOARD_NATIVE_SOURCE = "nativra-share/src/webTest/kotlin/io/github/nativra/share/WebClipboardEnvironmentAcceptanceTest.kt"
 SHARE_CLIPBOARD_NATIVE_SOURCE_SHA256 = "1163f6aa51a6041731003ac033ff992b1820814f6614261b3eb96de2fbc42f22"
-SHARE_CLIPBOARD_NATIVE_FIXTURE = "nativecmpkit-share/karma.config.d/nativecmpkit-clipboard-fixture.js"
+SHARE_CLIPBOARD_NATIVE_FIXTURE = "nativra-share/karma.config.d/nativra-clipboard-fixture.js"
 SHARE_CLIPBOARD_NATIVE_FIXTURE_SHA256 = "40f5e5449518ad0c24992f503da03ca4d258f33cc86aa264a57d77c3c40d4c87"
 SHARE_CLIPBOARD_NATIVE_HELPERS = {
-    "js": ("nativecmpkit-share/src/jsTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/WebClipboardNativeHarness.js.kt", "e35b02eb8daee3fbe2c3f02ace9e145538f2f874ea9b987553b627f67783c7cb"),
-    "wasm": ("nativecmpkit-share/src/wasmJsTest/kotlin/io/github/apdelrahman1911/nativecmpkit/share/WebClipboardNativeHarness.wasmJs.kt", "c4dc1988b63ad5dea80f72abb87481bed705619a118bdfad985028867de0b901"),
+    "js": ("nativra-share/src/jsTest/kotlin/io/github/nativra/share/WebClipboardNativeHarness.js.kt", "e35b02eb8daee3fbe2c3f02ace9e145538f2f874ea9b987553b627f67783c7cb"),
+    "wasm": ("nativra-share/src/wasmJsTest/kotlin/io/github/nativra/share/WebClipboardNativeHarness.wasmJs.kt", "c4dc1988b63ad5dea80f72abb87481bed705619a118bdfad985028867de0b901"),
 }
 
 
@@ -1773,16 +1773,16 @@ WEBVIEW_DESKTOP_STOP_ONLY_FOCUSES = (WEBVIEW_DESKTOP_STOP_WINDOWS_RECOVERY_FOCUS
 WEBVIEW_DESKTOP_REQUEST_FOCUSES = (WEBVIEW_DESKTOP_REQUEST_FOCUS, WEBVIEW_DESKTOP_REQUEST_STOP_FOCUS,
                                  WEBVIEW_DESKTOP_REQUEST_STOP_REDIRECT_FOCUS,
                                  *WEBVIEW_DESKTOP_STOP_ONLY_FOCUSES)
-WEBVIEW_DESKTOP_REQUEST_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.web.DesktopWebViewRequestStateAcceptanceTest"
+WEBVIEW_DESKTOP_REQUEST_CLASS = "io.github.nativra.ui.web.DesktopWebViewRequestStateAcceptanceTest"
 WEBVIEW_DESKTOP_REQUEST_METHOD = "twoHeldNativeTransportFailuresResetOldErrorsAndRecoverOnTheSameOwner"
-WEBVIEW_DESKTOP_REQUEST_SOURCE = "nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/DesktopWebViewRequestStateAcceptanceTest.kt"
+WEBVIEW_DESKTOP_REQUEST_SOURCE = "nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopWebViewRequestStateAcceptanceTest.kt"
 WEBVIEW_DESKTOP_REQUEST_SOURCE_SHA256 = "5769b6b558dd528db721ef4970b734aa055fdb22dadeb622c6c1798acf6405ea"
-WEBVIEW_DESKTOP_STOP_REDIRECT_CLASS = "io.github.apdelrahman1911.nativecmpkit.ui.web.DesktopWebViewStopRedirectAcceptanceTest"
+WEBVIEW_DESKTOP_STOP_REDIRECT_CLASS = "io.github.nativra.ui.web.DesktopWebViewStopRedirectAcceptanceTest"
 WEBVIEW_DESKTOP_STOP_METHOD = "publicStopCancelsOneHeldNativeRequestBeforeAnyResponseAndRecoversOnTheSameOwner"
 WEBVIEW_DESKTOP_REDIRECT_METHOD = "actual302RedirectAndPublicReloadKeepNativeRequestAndTerminalMetadataDistinct"
-WEBVIEW_DESKTOP_STOP_REDIRECT_SOURCE = "nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/DesktopWebViewStopRedirectAcceptanceTest.kt"
+WEBVIEW_DESKTOP_STOP_REDIRECT_SOURCE = "nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopWebViewStopRedirectAcceptanceTest.kt"
 WEBVIEW_DESKTOP_STOP_REDIRECT_SOURCE_SHA256 = "a3815e03ab7d4dea91e41f99edd790492cc24e2aa2742fb16e3fb9bb7e424ee3"
-WEBVIEW_DESKTOP_AWT_OWNER_SOURCE = "nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/BoundedDesktopAwtWindow.kt"
+WEBVIEW_DESKTOP_AWT_OWNER_SOURCE = "nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/BoundedDesktopAwtWindow.kt"
 WEBVIEW_DESKTOP_AWT_OWNER_SHA256 = "e3bff42576f712d99e9ad4b35722ec8fe86444fbfbdaa86781ba9a076f903abd"
 # Same five classifier identities as DesktopJavaFx.kt; declaration, not runtime acceptance.
 WEBVIEW_DESKTOP_REQUEST_HOSTS = frozenset({
@@ -1852,21 +1852,21 @@ WEBVIEW_IDENTITY_FOCUSES = (WEBVIEW_IDENTITY_FOCUS, WEBVIEW_IDENTITY_RECOVERY_FO
 WEBVIEW_IDENTITY_METHOD = "publicCreationReplacementAndRetainedRemountUseOnlyTheCurrentNativeOwner"
 WEBVIEW_IDENTITY_SPECS = {
     "desktop": {
-        "classname": "io.github.apdelrahman1911.nativecmpkit.ui.web.DesktopWebViewIdentityAcceptanceTest",
-        "source": "nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/DesktopWebViewIdentityAcceptanceTest.kt",
+        "classname": "io.github.nativra.ui.web.DesktopWebViewIdentityAcceptanceTest",
+        "source": "nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopWebViewIdentityAcceptanceTest.kt",
         "methods": (WEBVIEW_IDENTITY_METHOD,
                     "rapidReplacementBeforeRealFxCreationAndNavigationCannotResurrectDiscardedOwners",
                     "actualFxTypedValuesOffMainAndThrowingOrDetachedCallbacksAreExactlyOnce"),
     },
     "android-device": {
-        "classname": "io.github.apdelrahman1911.nativecmpkit.ui.web.AndroidWebViewIdentityAcceptanceTest",
-        "source": "nativecmpkit-webview/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/AndroidWebViewIdentityAcceptanceTest.kt",
+        "classname": "io.github.nativra.ui.web.AndroidWebViewIdentityAcceptanceTest",
+        "source": "nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/AndroidWebViewIdentityAcceptanceTest.kt",
         "methods": (WEBVIEW_IDENTITY_METHOD, "actualChromiumTypedValuesOffMainAndDetachedCallbacksAreExactlyOnce"),
     },
 }
 _BROWSER_IDENTITY_SPEC = {
-    "classname": "io.github.apdelrahman1911.nativecmpkit.ui.web.BrowserWebViewIdentityAcceptanceTest",
-    "source": "nativecmpkit-webview/src/webTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/BrowserWebViewIdentityAcceptanceTest.kt",
+    "classname": "io.github.nativra.ui.web.BrowserWebViewIdentityAcceptanceTest",
+    "source": "nativra-webview/src/webTest/kotlin/io/github/nativra/ui/web/BrowserWebViewIdentityAcceptanceTest.kt",
     "methods": ("publicCreationReplacementAndRetainedRemountUseOnlyTheCurrentIframeOwner",
                 "actualTrustedIframeTypedValuesAndCurrentOrDetachedCallbacksAreExactlyOnce"),
 }
@@ -1914,9 +1914,9 @@ def webview_identity_case_inventory(suite: str, cases: list[dict], focus: str = 
 
 
 BROWSER_COIL_READ_FOCUS = "browser-file-read-coil"
-BROWSER_COIL_READ_MODULE = "nativecmpkit-file-picker-coil"
-BROWSER_COIL_READ_CLASS = "io.github.apdelrahman1911.nativecmpkit.picker.coil.BrowserFileReadCoilAcceptanceTest"
-BROWSER_COIL_READ_SOURCE = "nativecmpkit-file-picker-coil/src/webTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/coil/BrowserFileReadCoilAcceptanceTest.kt"
+BROWSER_COIL_READ_MODULE = "nativra-file-picker-coil"
+BROWSER_COIL_READ_CLASS = "io.github.nativra.picker.coil.BrowserFileReadCoilAcceptanceTest"
+BROWSER_COIL_READ_SOURCE = "nativra-file-picker-coil/src/webTest/kotlin/io/github/nativra/picker/coil/BrowserFileReadCoilAcceptanceTest.kt"
 BROWSER_COIL_READ_METHODS = (
     "publicEmptyAndAllByteValuesCompleteOnceDespiteLateLoadAndAbort",
     "disposingActualCoilRequestDuringLargeReadAbortsAndDetachesTheRealReader",
@@ -1932,7 +1932,7 @@ def browser_coil_read_identities() -> list[dict]:
 
 def browser_coil_read_fixture(suite: str) -> str:
     target = "jsTest" if suite == "js" else "wasmJsTest"
-    return BROWSER_COIL_READ_MODULE + "/src/" + target + "/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/coil/BrowserReaderProbe.kt"
+    return BROWSER_COIL_READ_MODULE + "/src/" + target + "/kotlin/io/github/nativra/picker/coil/BrowserReaderProbe.kt"
 
 
 def browser_coil_read_case_inventory(suite: str, cases: list[dict]) -> bool:
@@ -1956,8 +1956,8 @@ PICKER_LIFETIME_SOURCE = native_test_policy.PICKER_COMPOSE_SOURCE
 PICKER_LIFETIME_METHODS = native_test_policy.PICKER_COMPOSE_METHODS
 
 DESKTOP_SAVER_STATE_FOCUS = picker_dialog_context.SAVER_STATE_FOCUS
-DESKTOP_SAVER_STATE_CLASS = "io.github.apdelrahman1911.nativecmpkit.picker.NativeDesktopSaverStateTest"
-DESKTOP_SAVER_STATE_SOURCE = "nativecmpkit-file-picker/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/NativeDesktopSaverStateTest.kt"
+DESKTOP_SAVER_STATE_CLASS = "io.github.nativra.picker.NativeDesktopSaverStateTest"
+DESKTOP_SAVER_STATE_SOURCE = "nativra-file-picker/src/desktopTest/kotlin/io/github/nativra/picker/NativeDesktopSaverStateTest.kt"
 DESKTOP_SAVER_STATE_METHOD = "retainedSaverSnapshotsExplicitAndCompositionLocalParentsSettingsAndCurrentCallbacks"
 
 LINUX_PICKER_PORTAL_FOCUS = "picker-linux-portal-functionality"
@@ -1992,22 +1992,22 @@ WEBVIEW_LIFETIME_FOCUS = "webview-native-lifetime"
 WEBVIEW_MEDIA_FOCUS = "webview-native-media"
 WEBVIEW_ANDROID_MEDIA_FOCUS = "webview-android-native-media"
 WEBVIEW_LIFETIME_FOCUSES = {WEBVIEW_LIFETIME_FOCUS, WEBVIEW_MEDIA_FOCUS, WEBVIEW_ANDROID_MEDIA_FOCUS}
-WEBVIEW_LIFETIME_MODULE = "nativecmpkit-webview"
+WEBVIEW_LIFETIME_MODULE = "nativra-webview"
 WEBVIEW_DEVICE_FIXTURES = (
-    "nativecmpkit-webview/src/androidDeviceTest/AndroidManifest.xml",
-    "nativecmpkit-webview/src/androidDeviceTest/res/xml/nativecmpkit_webview_test_network_security.xml",
+    "nativra-webview/src/androidDeviceTest/AndroidManifest.xml",
+    "nativra-webview/src/androidDeviceTest/res/xml/nativra_webview_test_network_security.xml",
 )
 WEBVIEW_LIFETIME_SPECS = {
     "desktop": (
-        {"classname": "io.github.apdelrahman1911.nativecmpkit.ui.web.DesktopWebViewLifetimeTest",
-         "source": "nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/DesktopWebViewLifetimeTest.kt",
+        {"classname": "io.github.nativra.ui.web.DesktopWebViewLifetimeTest",
+         "source": "nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopWebViewLifetimeTest.kt",
          "methods": (
              "retainedStateCannotRetainRepeatedRealNativeViewsOrEngines",
              "throwingDisposeCannotKeepItsViewOrStopAnotherRealWindow",
              "disposingARealWindowClosesItsSlowConnectionAndStopsTheLiveMediaDocument",
          )},
-        {"classname": "io.github.apdelrahman1911.nativecmpkit.ui.web.JavaFxWebViewTest",
-         "source": "nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/JavaFxWebViewTest.kt",
+        {"classname": "io.github.nativra.ui.web.JavaFxWebViewTest",
+         "source": "nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/JavaFxWebViewTest.kt",
          "methods": ("disposalBeforeQueuedCreationCannotResurrectState",
                      "nativeLinkRedirectReloadAndHistoryKeepRequestedAndRestoredUrlsCurrent"),
          "declared_methods": (
@@ -2019,8 +2019,8 @@ WEBVIEW_LIFETIME_SPECS = {
          )},
     ),
     "android-device": (
-        {"classname": "io.github.apdelrahman1911.nativecmpkit.ui.web.AndroidWebViewLifetimeDeviceTest",
-         "source": "nativecmpkit-webview/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/AndroidWebViewLifetimeDeviceTest.kt",
+        {"classname": "io.github.nativra.ui.web.AndroidWebViewLifetimeDeviceTest",
+         "source": "nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/AndroidWebViewLifetimeDeviceTest.kt",
          "methods": (
              "retainedStateReleasesRepeatedRealActivitiesAndViewsAndRestoresSerializedNativeState",
              "compositionDisposalClosesItsRealSlowConnectionAndStopsTheLiveMediaDocument",
@@ -2069,8 +2069,8 @@ def validate_webview_device_network_fixture(root: Path) -> None:
     apps = manifest.findall("application")
     activities = apps[0].findall("activity") if len(apps) == 1 else []
     if (len(apps) != 1 or apps[0].get(ns + "usesCleartextTraffic") != "false" or
-            apps[0].get(ns + "networkSecurityConfig") != "@xml/nativecmpkit_webview_test_network_security" or
-            not any(a.get(ns + "name") == "io.github.apdelrahman1911.nativecmpkit.ui.web.WebViewLifetimeActivity" and
+            apps[0].get(ns + "networkSecurityConfig") != "@xml/nativra_webview_test_network_security" or
+            not any(a.get(ns + "name") == "io.github.nativra.ui.web.WebViewLifetimeActivity" and
                     a.get(ns + "exported") == "false" for a in activities) or
             not any(p.get(ns + "name") == "android.permission.INTERNET" for p in manifest.findall("uses-permission"))):
         raise ValueError("Device networking must remain test-only with a nonexported real Activity")
@@ -2087,11 +2087,11 @@ def validate_webview_device_network_fixture(root: Path) -> None:
 # These incompatible API/flavor methods are finite-only, never a hidden skipped
 # addition to unrestricted API35/default authored-suite execution.
 ANDROID_STORAGE_MODULE = storage_plan.MODULE
-ANDROID_STORAGE_PROJECT = ":nativecmpkit-permissions:nativecmpkit-permissions-core"
+ANDROID_STORAGE_PROJECT = ":nativra-permissions:nativra-permissions-core"
 ANDROID_STORAGE_CLASS = storage_plan.CLASS
 ANDROID_STORAGE_FOCUSES = frozenset(row.profile for row in storage_plan.ROWS)
-ANDROID_STORAGE_SOURCE = ANDROID_STORAGE_MODULE + "/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/AndroidStorageCompatibilityTest.kt"
-ANDROID_STORAGE_SOURCES = tuple(ANDROID_STORAGE_MODULE + "/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/" + name + ".kt"
+ANDROID_STORAGE_SOURCE = ANDROID_STORAGE_MODULE + "/src/androidDeviceTest/kotlin/io/github/nativra/permissions/AndroidStorageCompatibilityTest.kt"
+ANDROID_STORAGE_SOURCES = tuple(ANDROID_STORAGE_MODULE + "/src/androidDeviceTest/kotlin/io/github/nativra/permissions/" + name + ".kt"
     for name in ("AndroidStorageCompatibilityTest", "OwnedStorageProbe", "StorageTestDocumentsProvider"))
 FINITE_ONLY_DEVICE_MODULES = (ANDROID_STORAGE_MODULE,)
 # Shared core hosts require one exact storage or permission/media focus.
@@ -2138,27 +2138,27 @@ def allowed_test_focus(suite: str, modules: tuple[str, ...] | None, focus: str) 
             (focus == calendar_native.FOCUS and suite == "ios" and modules == (calendar_native.MODULE,)) or
             (focus == macos_share_native.FOCUS and suite == "desktop" and modules == (macos_share_native.MODULE,)) or
             (focus == share_missing.FOCUS and suite == "desktop" and modules == (share_missing.MODULE,)) or
-            (focus == PICKER_LIFETIME_FOCUS and suite == "desktop" and modules == ("nativecmpkit-file-picker",)) or
-            (focus in ANDROID_PERMISSION_DEVICE_SPECS and suite == "android-device" and modules == ("nativecmpkit-permissions/core",)) or
-            (focus == ANDROID_NAV_BACK_FOCUS and suite == "android-device" and modules == ("nativecmpkit-navigation",)) or
-            (focus == ANDROID_GEO_OWNERSHIP_FOCUS and suite == "android-device" and modules == ("nativecmpkit-geo",)) or
-            (focus in ANDROID_GEO_PROVIDER_FOCUSES and suite == "android-device" and modules == ("nativecmpkit-geo",)) or
-            (focus in ANDROID_CAMERA_FOCUSES and suite == "android-device" and modules == ("nativecmpkit-camera-picker",)) or
-            (focus == ANDROID_SHARE_GRANT_FOCUS and suite == "android-device" and modules == ("nativecmpkit-share",)) or
-            (focus == ANDROID_POPUP_FOCUS and suite == "android-device" and modules == ("nativecmpkit-webview",)) or
-            (focus == ANDROID_WEBVIEW_REQUEST_FOCUS and suite == "android-device" and modules == ("nativecmpkit-webview",)) or
-            (focus == ANDROID_WEBVIEW_STOP_REDIRECT_RECOVERY_FOCUS and suite == "android-device" and modules == ("nativecmpkit-webview",)) or
+            (focus == PICKER_LIFETIME_FOCUS and suite == "desktop" and modules == ("nativra-file-picker",)) or
+            (focus in ANDROID_PERMISSION_DEVICE_SPECS and suite == "android-device" and modules == ("nativra-permissions/core",)) or
+            (focus == ANDROID_NAV_BACK_FOCUS and suite == "android-device" and modules == ("nativra-navigation",)) or
+            (focus == ANDROID_GEO_OWNERSHIP_FOCUS and suite == "android-device" and modules == ("nativra-geo",)) or
+            (focus in ANDROID_GEO_PROVIDER_FOCUSES and suite == "android-device" and modules == ("nativra-geo",)) or
+            (focus in ANDROID_CAMERA_FOCUSES and suite == "android-device" and modules == ("nativra-camera-picker",)) or
+            (focus == ANDROID_SHARE_GRANT_FOCUS and suite == "android-device" and modules == ("nativra-share",)) or
+            (focus == ANDROID_POPUP_FOCUS and suite == "android-device" and modules == ("nativra-webview",)) or
+            (focus == ANDROID_WEBVIEW_REQUEST_FOCUS and suite == "android-device" and modules == ("nativra-webview",)) or
+            (focus == ANDROID_WEBVIEW_STOP_REDIRECT_RECOVERY_FOCUS and suite == "android-device" and modules == ("nativra-webview",)) or
             (focus == WEBVIEW_CONTENT_FOCUS and suite in {"js", "wasm"} and modules == (WEBVIEW_CONTENT_MODULE,)) or
             (focus == WEBVIEW_REQUEST_FOCUS and suite in {"js", "wasm"} and modules == (WEBVIEW_REQUEST_MODULE,)) or
-            (focus == WEBVIEW_OFFLINE_FOCUS and suite in {"js", "wasm"} and modules == ("nativecmpkit-webview",)) or
-            (focus == SHARE_CLIPBOARD_NATIVE_FOCUS and suite in {"js", "wasm"} and modules == ("nativecmpkit-share",)) or
-            (focus in WEBVIEW_DESKTOP_REQUEST_FOCUSES and suite == "desktop" and modules == ("nativecmpkit-webview",)) or
-            (focus in desktop_security_plan.FOCUSES and suite == "desktop" and modules == ("nativecmpkit-webview",)) or
-            (focus in WEBVIEW_IDENTITY_FOCUSES and suite in WEBVIEW_IDENTITY_SPECS and modules == ("nativecmpkit-webview",) and
+            (focus == WEBVIEW_OFFLINE_FOCUS and suite in {"js", "wasm"} and modules == ("nativra-webview",)) or
+            (focus == SHARE_CLIPBOARD_NATIVE_FOCUS and suite in {"js", "wasm"} and modules == ("nativra-share",)) or
+            (focus in WEBVIEW_DESKTOP_REQUEST_FOCUSES and suite == "desktop" and modules == ("nativra-webview",)) or
+            (focus in desktop_security_plan.FOCUSES and suite == "desktop" and modules == ("nativra-webview",)) or
+            (focus in WEBVIEW_IDENTITY_FOCUSES and suite in WEBVIEW_IDENTITY_SPECS and modules == ("nativra-webview",) and
              (focus != WEBVIEW_IDENTITY_RECOVERY_FOCUS or suite in {"desktop", "android-device"}) and
              (focus != WEBVIEW_REMOUNT_RECOVERY_FOCUS or suite == "android-device")) or
-            (focus == DESKTOP_SAVER_STATE_FOCUS and suite == "desktop" and modules == ("nativecmpkit-file-picker",)) or
-            (focus in LINUX_PICKER_PORTAL_FOCUSES and suite == "desktop" and modules == ("nativecmpkit-file-picker",)) or
+            (focus == DESKTOP_SAVER_STATE_FOCUS and suite == "desktop" and modules == ("nativra-file-picker",)) or
+            (focus in LINUX_PICKER_PORTAL_FOCUSES and suite == "desktop" and modules == ("nativra-file-picker",)) or
             (focus == WEBVIEW_LIFETIME_FOCUS and suite in WEBVIEW_LIFETIME_SPECS and
              modules == (WEBVIEW_LIFETIME_MODULE,)) or
             (focus == WEBVIEW_MEDIA_FOCUS and suite == "desktop" and modules == (WEBVIEW_LIFETIME_MODULE,)) or
@@ -2167,34 +2167,34 @@ def allowed_test_focus(suite: str, modules: tuple[str, ...] | None, focus: str) 
              modules == (NATIVE_SHARE_BOUNDARY_MODULE,)) or
             (focus == DATE_TRANSACTION_FOCUS and suite in DATE_TRANSACTION_SOURCE_SETS and
              modules == (DATE_TRANSACTION_MODULE,)) or
-            (focus == UI_DATE_YEAR_MATERIAL_FOCUS and suite == "desktop" and modules == ("nativecmpkit-ui",)) or
-            (focus in DROPDOWN_FOCUSES and suite in DROPDOWN_SOURCE_SETS and modules == ("nativecmpkit-ui",) and
+            (focus == UI_DATE_YEAR_MATERIAL_FOCUS and suite == "desktop" and modules == ("nativra-ui",)) or
+            (focus in DROPDOWN_FOCUSES and suite in DROPDOWN_SOURCE_SETS and modules == ("nativra-ui",) and
              (focus != DROPDOWN_ANDROID_RECOVERY_FOCUS or suite == "android-device")) or
-            (focus in ANDROID_IO_REMOTE_FOCUSES and suite == "android-device" and modules == ("nativecmpkit-io",)) or
-            (focus == ANDROID_IO_PROVIDER_FOCUS and suite == "android-device" and modules == ("nativecmpkit-io",)) or
-            (focus == ANDROID_IO_UNAVAILABLE_FOCUS and suite == "android-device" and modules == ("nativecmpkit-io",)) or
-            (focus == ANDROID_IO_DEFAULT_DECODE_FOCUS and suite == "android-device" and modules == ("nativecmpkit-io",)) or
-            (focus in ANDROID_IO_NAMED_SYSTEM_FOCUSES and suite == "android-device" and modules == ("nativecmpkit-io",)) or
-            (focus == ANDROID_IO_REFERENCE_FOCUS and suite == "android-device" and modules == ("nativecmpkit-io",)) or
+            (focus in ANDROID_IO_REMOTE_FOCUSES and suite == "android-device" and modules == ("nativra-io",)) or
+            (focus == ANDROID_IO_PROVIDER_FOCUS and suite == "android-device" and modules == ("nativra-io",)) or
+            (focus == ANDROID_IO_UNAVAILABLE_FOCUS and suite == "android-device" and modules == ("nativra-io",)) or
+            (focus == ANDROID_IO_DEFAULT_DECODE_FOCUS and suite == "android-device" and modules == ("nativra-io",)) or
+            (focus in ANDROID_IO_NAMED_SYSTEM_FOCUSES and suite == "android-device" and modules == ("nativra-io",)) or
+            (focus == ANDROID_IO_REFERENCE_FOCUS and suite == "android-device" and modules == ("nativra-io",)) or
             (focus == ANDROID_IO_OVERSIZE_FOCUS and suite == "android-device" and
-             modules == ("nativecmpkit-io",)) or
+             modules == ("nativra-io",)) or
             (focus in ANDROID_SAVE_IDENTITY_FOCUSES and suite == "android-device" and
-             modules == ("nativecmpkit-file-picker",)) or
+             modules == ("nativra-file-picker",)) or
             (focus == UNSUPPORTED_PERMISSION_FOCUS and suite in UNSUPPORTED_PERMISSION_SOURCE_SETS and
              modules == (UNSUPPORTED_PERMISSION_MODULE,)) or
             ((focus == IOS_PERMISSION_FOCUS or focus in IOS_PERMISSION_SAFETY_SPECS) and suite == "ios" and
              modules == (IOS_PERMISSION_MODULE,)) or
             (focus == ANDROID_PERMISSION_COMPLETION_FOCUS and suite == "android-host" and
              modules == (IOS_PERMISSION_MODULE,)) or
-            (focus == IOS_SAVE_WRITE_FOCUS and suite == "ios" and modules == ("nativecmpkit-file-picker",)) or
+            (focus == IOS_SAVE_WRITE_FOCUS and suite == "ios" and modules == ("nativra-file-picker",)) or
             (focus == BROWSER_COIL_READ_FOCUS and suite in {"js", "wasm"} and modules == (BROWSER_COIL_READ_MODULE,)) or
             (focus in UI_APPLICATION_FOCUS_SPECS and suite == "ios" and
-             modules == (UI_APPLICATION_FOCUS_SPECS[focus].get("module", "nativecmpkit-ui"),)))
+             modules == (UI_APPLICATION_FOCUS_SPECS[focus].get("module", "nativra-ui"),)))
 
 
 def unsupported_permission_source(suite: str) -> str:
-    return ("nativecmpkit-permissions/core/src/" + UNSUPPORTED_PERMISSION_SOURCE_SETS[suite] +
-            "/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/UnsupportedPublicFactoryTest.kt")
+    return ("nativra-permissions/core/src/" + UNSUPPORTED_PERMISSION_SOURCE_SETS[suite] +
+            "/kotlin/io/github/nativra/permissions/UnsupportedPublicFactoryTest.kt")
 
 
 def unsupported_permission_methods(suite: str) -> tuple[str, ...]:
@@ -2227,7 +2227,7 @@ def unsupported_permission_case_inventory(suite: str, cases: list[dict]) -> bool
 
 
 def date_transaction_source(suite: str) -> str:
-    return ("nativecmpkit-ui/src/" + DATE_TRANSACTION_SOURCE_SETS[suite] + "/" +
+    return ("nativra-ui/src/" + DATE_TRANSACTION_SOURCE_SETS[suite] + "/" +
             DATE_TRANSACTION_PACKAGE_PATH + "CompactDateTransactionAcceptanceTest.kt")
 
 
@@ -2237,11 +2237,11 @@ def date_transaction_identities() -> list[dict]:
 
 
 def dropdown_source(suite: str) -> str:
-    return "nativecmpkit-ui/src/" + DROPDOWN_SOURCE_SETS[suite] + DROPDOWN_PACKAGE_PATH + "MaterialDropdownAcceptanceTest.kt"
+    return "nativra-ui/src/" + DROPDOWN_SOURCE_SETS[suite] + DROPDOWN_PACKAGE_PATH + "MaterialDropdownAcceptanceTest.kt"
 
 
 def dropdown_platform_source(suite: str) -> str:
-    return "nativecmpkit-ui/src/" + DROPDOWN_SOURCE_SETS[suite] + DROPDOWN_PACKAGE_PATH + "MaterialDropdownPlatformTest.kt"
+    return "nativra-ui/src/" + DROPDOWN_SOURCE_SETS[suite] + DROPDOWN_PACKAGE_PATH + "MaterialDropdownPlatformTest.kt"
 
 
 def dropdown_methods(focus: str = DROPDOWN_FOCUS, *, suite: str = "android-device") -> tuple[str, ...]:
@@ -2333,16 +2333,16 @@ def validate_android_io_remote_documents_plan(test_plan: dict) -> None:
     if (type(contract) is not dict or set(contract) != {"package", "source_fixture", "verification_api_level", "source_contract"} or
             contract.get("package") != remote.PACKAGE or contract.get("source_fixture") != remote.FIXTURE or
             type(contract.get("verification_api_level")) is not int or contract["verification_api_level"] != 35 or
-            type(expected) is not list or len(expected) != 1 or test_plan.get("explicit_module_subset") != ["nativecmpkit-io"] or
+            type(expected) is not list or len(expected) != 1 or test_plan.get("explicit_module_subset") != ["nativra-io"] or
             test_plan.get("complete_suite_requested") is not False or test_plan.get("android_io_documents") is not None):
-        raise ValueError("Only the separate exact API35 nativecmpkit-io remote source/fixture plan is admitted")
+        raise ValueError("Only the separate exact API35 nativra-io remote source/fixture plan is admitted")
     item = expected[0]
     dependencies = tuple(remote.KOTLIN + name + ".kt" for name in remote.KOTLIN_NAMES) + tuple(remote.REUSED_PINS)
-    if (type(item) is not dict or item.get("module") != "nativecmpkit-io" or item.get("project") != ":nativecmpkit-io" or
-            item.get("task") != ":nativecmpkit-io:connectedAndroidDeviceTest" or
-            item.get("report_directory") != "nativecmpkit-io/build/outputs/androidTest-results/connected/androidMain" or
+    if (type(item) is not dict or item.get("module") != "nativra-io" or item.get("project") != ":nativra-io" or
+            item.get("task") != ":nativra-io:connectedAndroidDeviceTest" or
+            item.get("report_directory") != "nativra-io/build/outputs/androidTest-results/connected/androidMain" or
             item.get("utp_results_directory") != item.get("report_directory") or
-            item.get("agp_declared_xml_directory") != "nativecmpkit-io/build/intermediates/android_test_results/androidMain/connectedAndroidDeviceTest" or
+            item.get("agp_declared_xml_directory") != "nativra-io/build/intermediates/android_test_results/androidMain/connectedAndroidDeviceTest" or
             item.get("test_filter") != remote.instrumentation_filter(focus) or item.get("test_filter_argument") != "class" or
             item.get("test_exclusion_annotation") is not None or item.get("required_testcases") != list(remote.identities(focus)) or
             type(item.get("verification_api_level")) is not int or item["verification_api_level"] != 35 or
@@ -2358,7 +2358,7 @@ def android_io_documents_required(test_plan: dict) -> bool:
     return (test_plan.get("suite") == "android-device" and
             (test_plan.get("explicit_test_focus") in {ANDROID_IO_PROVIDER_FOCUS, ANDROID_IO_UNAVAILABLE_FOCUS, ANDROID_IO_DEFAULT_DECODE_FOCUS, ANDROID_IO_REFERENCE_FOCUS} or
              (test_plan.get("explicit_test_focus") is None and any(
-                 item.get("module") == "nativecmpkit-io" and ANDROID_IO_PROVIDER_SOURCE in item.get("test_source_files", [])
+                 item.get("module") == "nativra-io" and ANDROID_IO_PROVIDER_SOURCE in item.get("test_source_files", [])
                  for item in test_plan.get("expected", [])))))
 
 
@@ -2481,7 +2481,7 @@ def projects(root: Path) -> dict[str, str]:
             raise ValueError("Unrecognized included Gradle project path")
         if original.startswith(":sample:"):
             continue
-        if not original.startswith(":nativecmpkit-"):
+        if not original.startswith(":nativra-"):
             raise ValueError("Unknown non-sample project; classify its library test coverage explicitly")
         parts = original[1:].split(":")
         module = "/".join(parts)
@@ -2505,7 +2505,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         camera_callback.validate_discovery(suite, only_modules, focus, ANDROID_CAMERA_FOCUSES)
     if suite == "android-device" and only_modules and ANDROID_STORAGE_MODULE in only_modules and focus not in ANDROID_FINITE_CORE_DEVICE_FOCUSES:
         raise ValueError("Explicit storage device requests require one exact finite API/flavor profile")
-    if suite == "android-device" and focus is None and (not only_modules or "nativecmpkit-io" in only_modules):
+    if suite == "android-device" and focus is None and (not only_modules or "nativra-io" in only_modules):
         # Requested-domain admission is independent of class/file existence or a synthetic minimum.
         raise ValueError("Unfiltered Android discovery requires a qualified remote IO fixture route; full aggregate is blocked")
     task_name, inherited = SUITES[suite]
@@ -2522,7 +2522,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
                        # This owner-only opt-in input tree is excluded from ordinary
                        # source-set inheritance. Its exact four-file init script and
                        # geometry focus must admit it explicitly before compilation.
-                       and not (module == "nativecmpkit-ui" and path.name == "iosGeometryTest")
+                       and not (module == "nativra-ui" and path.name == "iosGeometryTest")
                        and source_files(root, path.relative_to(root).as_posix())}
             if unknown:
                 raise ValueError(f"Unknown test source sets in {module}: {sorted(unknown)}; update hierarchy mapping")
@@ -2546,7 +2546,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
             # is an empty intermediate. Preserve both contracts explicitly;
             # do not discover arbitrary XML or count protobuf inventories as tests.
             actual_task = (IOS_APPLICATION_TASK if suite == "ios" and (
-                           (module in IOS_APPLICATION_HOST_SOURCES and not (module == "nativecmpkit-file-picker" and focus == IOS_SAVE_WRITE_FOCUS)) or
+                           (module in IOS_APPLICATION_HOST_SOURCES and not (module == "nativra-file-picker" and focus == IOS_SAVE_WRITE_FOCUS)) or
                            (module == camera_ios.MODULE and focus in camera_ios.FOCUSES)) else task_name)
             if suite == "ios" and module == ui_related.MODULE and focus in ui_related.SPLIT_FOCUSES:
                 actual_task = ui_related.task_name(focus)
@@ -2600,7 +2600,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         for item in selected:
             if item["module"] == native_test_policy.MODULE and native_test_policy.SOURCE not in item["test_source_files"]:
                 raise ValueError("Required native share scenario source is missing; do not silently reduce native coverage")
-            if item["module"] == "nativecmpkit-file-picker" and PICKER_LIFETIME_SOURCE not in item["test_source_files"]:
+            if item["module"] == "nativra-file-picker" and PICKER_LIFETIME_SOURCE not in item["test_source_files"]:
                 raise ValueError("Required picker Compose/JNI scenario source is missing; do not silently reduce native coverage")
     result = {"schema_version": 1, "suite": suite, "inherited_test_source_sets": list(inherited),
             "expected": selected, "uncovered": uncovered,
@@ -2734,7 +2734,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
         if (methods != list(ANDROID_CAMERA_RESTORATION_METHODS) or
                 "class AndroidCameraRestorationTest" not in source or
-                "package io.github.apdelrahman1911.nativecmpkit.camerapicker" not in source or
+                "package io.github.nativra.camerapicker" not in source or
                 "class CameraRestorationVerificationActivity" not in client or
                 any(name not in selected[0]["test_source_files"] for name in
                     (ANDROID_CAMERA_RESTORATION_SOURCE, ANDROID_CAMERA_RESTORATION_CLIENT_SOURCE, ANDROID_CAMERA_ALWAYS_FINISH_SOURCE, ANDROID_CAMERA_SETTINGS_UI_SOURCE)) or
@@ -2751,7 +2751,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
         if (methods != list(ANDROID_CAMERA_PROVIDER_METHODS) or
                 "class AndroidCameraNativeProviderTest" not in source or
-                "package io.github.apdelrahman1911.nativecmpkit.camerapicker" not in source or
+                "package io.github.nativra.camerapicker" not in source or
                 ANDROID_CAMERA_PROVIDER_SOURCE not in selected[0]["test_source_files"] or
                 re.search(r"@(Ignore|Disabled|IgnoredTest)\b", source)):
             raise ValueError("Android camera declarations changed; review the exact four-method selection")
@@ -2766,7 +2766,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
         if (methods != list(ANDROID_SHARE_GRANT_METHODS) or
                 "class AndroidShareGrantTest" not in source or
-                "package io.github.apdelrahman1911.nativecmpkit.share" not in source or
+                "package io.github.nativra.share" not in source or
                 ANDROID_SHARE_GRANT_SOURCE not in selected[0]["test_source_files"] or
                 re.search(r"@(Ignore|Disabled|IgnoredTest)\b", source)):
             raise ValueError("Android sharing declarations changed; review the exact three-method selection")
@@ -2779,7 +2779,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
         if (methods != list(ANDROID_GEO_PROVIDER_METHODS) or
                 "class AndroidLocationProviderTest" not in source or
-                "package io.github.apdelrahman1911.nativecmpkit.geo" not in source or
+                "package io.github.nativra.geo" not in source or
                 ANDROID_GEO_PROVIDER_SOURCE not in selected[0]["test_source_files"] or
                 re.search(r"@(Ignore|Disabled|IgnoredTest)\b", source)):
             raise ValueError("Android geo provider declarations changed; review the exact five-method inventory and finite subset")
@@ -2794,7 +2794,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
         if (methods != [ANDROID_GEO_OWNERSHIP_METHOD] or
                 "class AndroidLocationOwnershipTest" not in source or
-                "package io.github.apdelrahman1911.nativecmpkit.geo" not in source or
+                "package io.github.nativra.geo" not in source or
                 ANDROID_GEO_OWNERSHIP_SOURCE not in selected[0]["test_source_files"] or
                 re.search(r"@(Ignore|Disabled|IgnoredTest)\b", source)):
             raise ValueError("Android geo declarations changed; review the exact one-method ownership selection")
@@ -2807,7 +2807,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
         if (methods != [ANDROID_NAV_BACK_METHOD] or
                 "class AndroidAdaptiveNavigationBackTest" not in source or
-                "package io.github.apdelrahman1911.nativecmpkit.navigation" not in source or
+                "package io.github.nativra.navigation" not in source or
                 ANDROID_NAV_BACK_SOURCE not in selected[0]["test_source_files"] or
                 re.search(r"@(Ignore|Disabled|IgnoredTest)\b", source)):
             raise ValueError("Android navigation declarations changed; review the exact one-method native selection")
@@ -2820,7 +2820,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
         if (methods != list(ANDROID_WEBVIEW_REQUEST_METHODS) or
                 "class AndroidWebViewRequestStateDeviceTest" not in source or
-                "package io.github.apdelrahman1911.nativecmpkit.ui.web" not in source or
+                "package io.github.nativra.ui.web" not in source or
                 not {ANDROID_WEBVIEW_REQUEST_SOURCE, ANDROID_WEBVIEW_REQUEST_HELPER} <= set(selected[0]["test_source_files"]) or
                 re.search(r"@(Ignore|Disabled|IgnoredTest)\b", source)):
             raise ValueError("Android WebView Stop recovery retains both original declarations; review the exact one-method API35 selection")
@@ -2838,7 +2838,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
         if (methods != list(ANDROID_WEBVIEW_REQUEST_METHODS) or
                 "class AndroidWebViewRequestStateDeviceTest" not in source or
-                "package io.github.apdelrahman1911.nativecmpkit.ui.web" not in source or
+                "package io.github.nativra.ui.web" not in source or
                 not {ANDROID_WEBVIEW_REQUEST_SOURCE, ANDROID_WEBVIEW_REQUEST_HELPER} <= set(selected[0]["test_source_files"]) or
                 re.search(r"@(Ignore|Disabled|IgnoredTest)\b", source)):
             raise ValueError("Android WebView request declarations changed; review the exact two-method API35 selection")
@@ -2856,7 +2856,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
         if (len(methods) != len(ANDROID_POPUP_METHODS) or set(methods) != set(ANDROID_POPUP_METHODS) or
                 "class AndroidWebViewPopupPolicyTest" not in source or
-                "package io.github.apdelrahman1911.nativecmpkit.ui.web" not in source or
+                "package io.github.nativra.ui.web" not in source or
                 ANDROID_POPUP_SOURCE not in selected[0]["test_source_files"] or
                 re.search(r"@(Ignore|Disabled|IgnoredTest)\b", source)):
             raise ValueError("Android popup declarations changed; review the exact three-method native selection")
@@ -3010,12 +3010,12 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         result["android_io_remote_documents"] = {"package": remote.PACKAGE, "source_fixture": remote.FIXTURE,
             "verification_api_level": 35, "source_contract": remote.source_contract(root)}
         validate_android_io_remote_documents_plan(result)
-        result["scope"] = "Only the two NEW controlled-loopback TCP DocumentsProvider methods, or one justified missing-only follow-up, on exact owned API35 nativecmpkit-io. Real system tree grants/live HTTP/public bounded source and separate framework pending-open CancellationSignal before PFD transfer remain native assertions. Not commercial cloud/account, Downloads, process restart, automatic coroutine/post-transfer cancellation, TLS/security, full IO/device/consumer/API-ABI or issue/release acceptance; Downloads remains unresolved, not N/A."
+        result["scope"] = "Only the two NEW controlled-loopback TCP DocumentsProvider methods, or one justified missing-only follow-up, on exact owned API35 nativra-io. Real system tree grants/live HTTP/public bounded source and separate framework pending-open CancellationSignal before PFD transfer remain native assertions. Not commercial cloud/account, Downloads, process restart, automatic coroutine/post-transfer cancellation, TLS/security, full IO/device/consumer/API-ABI or issue/release acceptance; Downloads remains unresolved, not N/A."
     elif focus == ANDROID_IO_PROVIDER_FOCUS:
         source = safe_path(root, ANDROID_IO_PROVIDER_SOURCE).read_text(encoding="utf-8")
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
         if (methods != list(ANDROID_IO_PROVIDER_METHODS) or
-                "class AndroidIoProviderLifecycleTest" not in source or "package io.github.apdelrahman1911.nativecmpkit.io" not in source or
+                "class AndroidIoProviderLifecycleTest" not in source or "package io.github.nativra.io" not in source or
                 ANDROID_IO_PROVIDER_SOURCE not in selected[0]["test_source_files"] or
                 ANDROID_IO_DEVICE_SOURCE not in selected[0]["test_source_files"] or
                 re.search(r"@(Ignore|Disabled|IgnoredTest)\b", source)):
@@ -3029,7 +3029,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
         if (methods != [ANDROID_IO_UNAVAILABLE_METHOD] or
                 not re.search(r"\bclass\s+AndroidIoUnavailableProviderTest\b", source) or
-                not re.search(r"(?m)^package\s+io\.github\.apdelrahman1911\.nativecmpkit\.io\s*$", source) or
+                not re.search(r"(?m)^package\s+io\.github\.nativra\.io\s*$", source) or
                 any(relative not in selected[0]["test_source_files"] for relative in ANDROID_IO_UNAVAILABLE_SOURCE_DEPENDENCIES) or
                 re.search(r"@(Ignore|Disabled|IgnoredTest)\b", source) or
                 source.count("= runBlocking(Dispatchers.IO)") != 1):
@@ -3042,7 +3042,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         source = safe_path(root, ANDROID_IO_DEFAULT_DECODE_SOURCE).read_text(encoding="utf-8")
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
         if (methods != list(ANDROID_IO_DEFAULT_DECODE_METHODS) or
-                "class AndroidIoDefaultDecodeTest" not in source or "package io.github.apdelrahman1911.nativecmpkit.io" not in source or
+                "class AndroidIoDefaultDecodeTest" not in source or "package io.github.nativra.io" not in source or
                 ANDROID_IO_DEFAULT_DECODE_SOURCE not in selected[0]["test_source_files"] or
                 ANDROID_IO_DEVICE_SOURCE not in selected[0]["test_source_files"] or
                 re.search(r"@(Ignore|Disabled|IgnoredTest)\b", source) or
@@ -3071,7 +3071,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
         if (methods != list(ANDROID_IO_REFERENCE_METHODS) or
                 not re.search(r"\bclass\s+AndroidIoReferenceRegressionTest\b", source) or
-                not re.search(r"(?m)^package\s+io\.github\.apdelrahman1911\.nativecmpkit\.io\s*$", source) or
+                not re.search(r"(?m)^package\s+io\.github\.nativra\.io\s*$", source) or
                 any(relative not in selected[0]["test_source_files"] for relative in ANDROID_IO_REFERENCE_SOURCE_DEPENDENCIES) or
                 re.search(r"@(Ignore|Disabled|IgnoredTest)\b", source)):
             raise ValueError("Android IO reference declarations or native dependencies changed; review the exact three methods")
@@ -3085,7 +3085,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         if (len(methods) != len(ANDROID_IO_DEVICE_METHODS) or
                 set(methods) != set(ANDROID_IO_DEVICE_METHODS) or
                 "class KmpFileDeviceTest" not in source or
-                "package io.github.apdelrahman1911.nativecmpkit.io" not in source):
+                "package io.github.nativra.io" not in source):
             raise ValueError("Android IO declarations changed; review the exact failed-method selection")
         result["explicit_test_focus"] = focus
         # AndroidJUnitRunner's supported class#method form, not a KGP filter or
@@ -3099,7 +3099,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
         if (methods != list(spec.get("declared_methods", spec["methods"])) or spec["source"] not in selected[0]["test_source_files"] or
                 "class " + spec["classname"].rsplit(".", 1)[1] not in source or
-                "package io.github.apdelrahman1911.nativecmpkit.permissions" not in source or re.search(r"@(Ignore|Disabled|IgnoredTest)\b", source)):
+                "package io.github.nativra.permissions" not in source or re.search(r"@(Ignore|Disabled|IgnoredTest)\b", source)):
             raise ValueError("Native permission declarations changed; review the exact new finite selection")
         if focus == ANDROID_PERMISSION_DEMO_RECOVERY_FOCUS:
             validate_android_permission_demo_recovery_annotation(root, selected[0]["test_source_files"])
@@ -3156,7 +3156,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         source = safe_path(root, IOS_SAVE_WRITE_SOURCE).read_text(encoding="utf-8")
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
         if (len(methods) != len(IOS_SAVE_WRITE_DECLARATIONS) or set(methods) != set(IOS_SAVE_WRITE_DECLARATIONS) or
-                "class FileSaverStagingTest" not in source or "package io.github.apdelrahman1911.nativecmpkit.picker" not in source):
+                "class FileSaverStagingTest" not in source or "package io.github.nativra.picker" not in source):
             raise ValueError("iOS saver declarations changed; review the exact native failure selection")
         result["explicit_test_focus"] = focus
         selected[0]["test_filter"] = IOS_SAVE_WRITE_CLASS + "." + IOS_SAVE_WRITE_METHOD
@@ -3167,7 +3167,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
         if (len(methods) != len(IOS_PERMISSION_METHODS) or set(methods) != set(IOS_PERMISSION_METHODS) or
                 "class IOSPublicPermissionFactoryTest" not in source or
-                "package io.github.apdelrahman1911.nativecmpkit.permissions" not in source):
+                "package io.github.nativra.permissions" not in source):
             raise ValueError("iOS public permission declarations changed; review the seven-method selection")
         result["explicit_test_focus"] = focus
         selected[0]["test_filter"] = IOS_PERMISSION_CLASS
@@ -3179,7 +3179,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         declared = dropdown_methods(suite=suite)
         if (len(methods) != len(declared) or set(methods) != set(declared) or
                 "class MaterialDropdownAcceptanceTest" not in source or
-                "package io.github.apdelrahman1911.nativecmpkit.ui.dropdown" not in source or "@Ignore" in source or
+                "package io.github.nativra.ui.dropdown" not in source or "@Ignore" in source or
                 DROPDOWN_SCENARIOS_SOURCE not in selected[0]["test_source_files"] or
                 dropdown_platform_source(suite) not in selected[0]["test_source_files"]):
             raise ValueError("Dropdown contract declarations changed; review the exact target method inventory")
@@ -3194,7 +3194,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
         if (len(methods) != len(DATE_TRANSACTION_METHODS) or set(methods) != set(DATE_TRANSACTION_METHODS) or
                 "class CompactDateTransactionAcceptanceTest" not in source or
-                "package io.github.apdelrahman1911.nativecmpkit.ui.datepicker" not in source or
+                "package io.github.nativra.ui.datepicker" not in source or
                 DATE_TRANSACTION_SCENARIOS_SOURCE not in selected[0]["test_source_files"]):
             raise ValueError("Date transaction declarations changed; review the exact four-method selection")
         result["explicit_test_focus"] = focus
@@ -3234,7 +3234,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         source = safe_path(root, DESKTOP_SAVER_STATE_SOURCE).read_text(encoding="utf-8")
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
         if (methods != [DESKTOP_SAVER_STATE_METHOD] or "class NativeDesktopSaverStateTest" not in source or
-                "package io.github.apdelrahman1911.nativecmpkit.picker" not in source or DESKTOP_SAVER_STATE_SOURCE not in selected[0]["test_source_files"]):
+                "package io.github.nativra.picker" not in source or DESKTOP_SAVER_STATE_SOURCE not in selected[0]["test_source_files"]):
             raise ValueError("Desktop saver state declarations changed; review the exact owning method")
         result["explicit_test_focus"] = focus
         selected[0]["test_filter"] = DESKTOP_SAVER_STATE_CLASS
@@ -3244,7 +3244,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         source = safe_path(root, LINUX_PICKER_PORTAL_SOURCE).read_text(encoding="utf-8")
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
         if (tuple(methods) != LINUX_PICKER_PORTAL_METHODS or "class NativeLinuxPortalFunctionalityTest" not in source or
-                "package io.github.apdelrahman1911.nativecmpkit.picker" not in source or LINUX_PICKER_PORTAL_SOURCE not in selected[0]["test_source_files"]):
+                "package io.github.nativra.picker" not in source or LINUX_PICKER_PORTAL_SOURCE not in selected[0]["test_source_files"]):
             raise ValueError("Real Linux GTK functionality declarations changed; review all three owning methods")
         result["explicit_test_focus"] = focus
         selected[0]["test_filter"] = linux_picker_portal_filter(focus)
@@ -3256,7 +3256,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
         if (len(methods) != len(PICKER_LIFETIME_METHODS) or set(methods) != set(PICKER_LIFETIME_METHODS) or
                 "class NativePickerComposeLifetimeTest" not in source or
-                "package io.github.apdelrahman1911.nativecmpkit.picker" not in source or PICKER_LIFETIME_SOURCE not in selected[0]["test_source_files"]):
+                "package io.github.nativra.picker" not in source or PICKER_LIFETIME_SOURCE not in selected[0]["test_source_files"]):
             raise ValueError("Picker Compose/JNI declarations changed; review the exact eight-method batch")
         result["explicit_test_focus"] = focus
         selected[0]["test_filter"] = PICKER_LIFETIME_CLASS
@@ -3267,7 +3267,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         methods = re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source)
         if (len(methods) != len(BROWSER_COIL_READ_METHODS) or set(methods) != set(BROWSER_COIL_READ_METHODS) or
                 "class BrowserFileReadCoilAcceptanceTest" not in source or
-                "package io.github.apdelrahman1911.nativecmpkit.picker.coil" not in source or
+                "package io.github.nativra.picker.coil" not in source or
                 browser_coil_read_fixture(suite) not in selected[0]["test_source_files"]):
             raise ValueError("Browser IO/Coil declarations or real reader fixture changed; review the exact five methods")
         result["explicit_test_focus"] = focus
@@ -3280,7 +3280,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         declared = unsupported_permission_methods(suite)
         if (len(methods) != len(declared) or set(methods) != set(declared) or
                 "class UnsupportedPublicFactoryTest" not in source or
-                "package io.github.apdelrahman1911.nativecmpkit.permissions" not in source or
+                "package io.github.nativra.permissions" not in source or
                 UNSUPPORTED_PERMISSION_FIXTURE not in selected[0]["test_source_files"]):
             raise ValueError("Public unsupported permission declarations changed; review the exact target method inventory")
         result["explicit_test_focus"] = focus
@@ -3293,7 +3293,7 @@ def plan(root: Path, suite: str, minimum_modules: tuple[str, ...] | None = None,
         if (len(methods) != len(NATIVE_SHARE_BOUNDARY_METHODS) or
                 set(methods) != set(NATIVE_SHARE_BOUNDARY_METHODS) or
                 "class NativeLoaderBoundaryIntegrationTest" not in source or
-                "package io.github.apdelrahman1911.nativecmpkit.share.platform" not in source):
+                "package io.github.nativra.share.platform" not in source):
             raise ValueError("Native boundary test declarations changed; review the exact finite selection")
         result["explicit_test_focus"] = focus
         selected[0]["test_filter"] = NATIVE_SHARE_BOUNDARY_CLASS
@@ -3366,7 +3366,7 @@ def android_permission_demo_required(test_plan: dict) -> bool:
     return (test_plan.get("suite") == "android-device" and
         test_plan.get("explicit_test_focus") in ANDROID_PERMISSION_DEVICE_SPECS and
         test_plan.get("explicit_test_focus") not in permission_lifecycle.FOCUSES and any(
-            item.get("module") == "nativecmpkit-permissions/core" for item in test_plan.get("expected", [])))
+            item.get("module") == "nativra-permissions/core" for item in test_plan.get("expected", [])))
 
 
 def android_permission_lifecycle_required(test_plan: dict) -> bool:
@@ -3382,7 +3382,7 @@ def validate_android_permission_demo_plan(test_plan: dict) -> None:
         if helper is not None:
             raise ValueError("No permission fixture on unrelated or accepted suites")
         return
-    if (not isinstance(helper, dict) or helper.get("package") != "io.github.apdelrahman1911.nativecmpkit.verification.permissiondemo" or
+    if (not isinstance(helper, dict) or helper.get("package") != "io.github.nativra.verification.permissiondemo" or
             helper.get("source_fixture") != "tests/consumer/android-permission-demo" or
             not isinstance(helper.get("source_contract"), dict) or helper["source_contract"].get("source_policy_verified") is not True or
             helper["source_contract"].get("native_or_compile_success_inferred") is not False or
@@ -3439,10 +3439,10 @@ def validate_test_focus(test_plan: dict) -> bool:
         spec = ANDROID_PERMISSION_DEVICE_SPECS[focus]
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-permissions/core" or
-                expected[0].get("project") != ":nativecmpkit-permissions:nativecmpkit-permissions-core" or
-                expected[0].get("task") != ":nativecmpkit-permissions:nativecmpkit-permissions-core:connectedAndroidDeviceTest" or
-                expected[0].get("report_directory") != "nativecmpkit-permissions/core/build/outputs/androidTest-results/connected/androidMain" or
+                expected[0]["module"] != "nativra-permissions/core" or
+                expected[0].get("project") != ":nativra-permissions:nativra-permissions-core" or
+                expected[0].get("task") != ":nativra-permissions:nativra-permissions-core:connectedAndroidDeviceTest" or
+                expected[0].get("report_directory") != "nativra-permissions/core/build/outputs/androidTest-results/connected/androidMain" or
                 expected[0].get("test_filter") != android_permission_device_filter(focus) or
                 expected[0].get("test_filter_argument") != ("annotation" if focus == ANDROID_PERMISSION_DEMO_RECOVERY_FOCUS else None) or
                 expected[0].get("test_exclusion_annotation") is not None or
@@ -3467,9 +3467,9 @@ def validate_test_focus(test_plan: dict) -> bool:
     if focus == ANDROID_IO_PROVIDER_FOCUS:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-io" or expected[0].get("project") != ":nativecmpkit-io" or
-                expected[0]["task"] != ":nativecmpkit-io:" + SUITES["android-device"][0] or
-                expected[0].get("report_directory") != "nativecmpkit-io/build/outputs/androidTest-results/connected/androidMain" or
+                expected[0]["module"] != "nativra-io" or expected[0].get("project") != ":nativra-io" or
+                expected[0]["task"] != ":nativra-io:" + SUITES["android-device"][0] or
+                expected[0].get("report_directory") != "nativra-io/build/outputs/androidTest-results/connected/androidMain" or
                 expected[0].get("test_filter") != ANDROID_IO_PROVIDER_CLASS or
                 expected[0].get("required_testcases") != android_io_provider_identities() or
                 any(source not in expected[0]["test_source_files"] for source in (ANDROID_IO_PROVIDER_SOURCE, ANDROID_IO_DEVICE_SOURCE))):
@@ -3478,11 +3478,11 @@ def validate_test_focus(test_plan: dict) -> bool:
     if focus == ANDROID_IO_UNAVAILABLE_FOCUS:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-io" or expected[0].get("project") != ":nativecmpkit-io" or
-                expected[0]["task"] != ":nativecmpkit-io:" + SUITES["android-device"][0] or
-                expected[0].get("report_directory") != "nativecmpkit-io/build/outputs/androidTest-results/connected/androidMain" or
+                expected[0]["module"] != "nativra-io" or expected[0].get("project") != ":nativra-io" or
+                expected[0]["task"] != ":nativra-io:" + SUITES["android-device"][0] or
+                expected[0].get("report_directory") != "nativra-io/build/outputs/androidTest-results/connected/androidMain" or
                 expected[0].get("utp_results_directory") != expected[0].get("report_directory") or
-                expected[0].get("agp_declared_xml_directory") != "nativecmpkit-io/build/intermediates/android_test_results/androidMain/connectedAndroidDeviceTest" or
+                expected[0].get("agp_declared_xml_directory") != "nativra-io/build/intermediates/android_test_results/androidMain/connectedAndroidDeviceTest" or
                 expected[0].get("test_filter") != ANDROID_IO_UNAVAILABLE_CLASS + "#" + ANDROID_IO_UNAVAILABLE_METHOD or
                 expected[0].get("test_filter_argument") is not None or expected[0].get("test_exclusion_annotation") is not None or
                 expected[0].get("required_testcases") != android_io_unavailable_identities() or
@@ -3492,9 +3492,9 @@ def validate_test_focus(test_plan: dict) -> bool:
     if focus == ANDROID_IO_DEFAULT_DECODE_FOCUS:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-io" or expected[0].get("project") != ":nativecmpkit-io" or
-                expected[0]["task"] != ":nativecmpkit-io:" + SUITES["android-device"][0] or
-                expected[0].get("report_directory") != "nativecmpkit-io/build/outputs/androidTest-results/connected/androidMain" or
+                expected[0]["module"] != "nativra-io" or expected[0].get("project") != ":nativra-io" or
+                expected[0]["task"] != ":nativra-io:" + SUITES["android-device"][0] or
+                expected[0].get("report_directory") != "nativra-io/build/outputs/androidTest-results/connected/androidMain" or
                 expected[0].get("test_filter") != ANDROID_IO_DEFAULT_DECODE_CLASS or
                 expected[0].get("required_testcases") != android_io_default_decode_identities() or
                 any(source not in expected[0]["test_source_files"] for source in (ANDROID_IO_DEFAULT_DECODE_SOURCE, ANDROID_IO_DEVICE_SOURCE))):
@@ -3505,11 +3505,11 @@ def validate_test_focus(test_plan: dict) -> bool:
         named_system.validate_source_receipt(test_plan.get("android_io_named_system_source"))
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-io" or expected[0].get("project") != ":nativecmpkit-io" or
-                expected[0]["task"] != ":nativecmpkit-io:" + SUITES["android-device"][0] or
-                expected[0].get("report_directory") != "nativecmpkit-io/build/outputs/androidTest-results/connected/androidMain" or
+                expected[0]["module"] != "nativra-io" or expected[0].get("project") != ":nativra-io" or
+                expected[0]["task"] != ":nativra-io:" + SUITES["android-device"][0] or
+                expected[0].get("report_directory") != "nativra-io/build/outputs/androidTest-results/connected/androidMain" or
                 expected[0].get("utp_results_directory") != expected[0].get("report_directory") or
-                expected[0].get("agp_declared_xml_directory") != "nativecmpkit-io/build/intermediates/android_test_results/androidMain/connectedAndroidDeviceTest" or
+                expected[0].get("agp_declared_xml_directory") != "nativra-io/build/intermediates/android_test_results/androidMain/connectedAndroidDeviceTest" or
                 expected[0].get("test_filter") != android_io_named_system_filter(focus) or
                 expected[0].get("test_filter_argument") is not None or expected[0].get("test_exclusion_annotation") is not None or
                 expected[0].get("required_testcases") != android_io_named_system_identities(focus) or
@@ -3520,11 +3520,11 @@ def validate_test_focus(test_plan: dict) -> bool:
     if focus == ANDROID_IO_REFERENCE_FOCUS:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-io" or expected[0].get("project") != ":nativecmpkit-io" or
-                expected[0]["task"] != ":nativecmpkit-io:" + SUITES["android-device"][0] or
-                expected[0].get("report_directory") != "nativecmpkit-io/build/outputs/androidTest-results/connected/androidMain" or
+                expected[0]["module"] != "nativra-io" or expected[0].get("project") != ":nativra-io" or
+                expected[0]["task"] != ":nativra-io:" + SUITES["android-device"][0] or
+                expected[0].get("report_directory") != "nativra-io/build/outputs/androidTest-results/connected/androidMain" or
                 expected[0].get("utp_results_directory") != expected[0].get("report_directory") or
-                expected[0].get("agp_declared_xml_directory") != "nativecmpkit-io/build/intermediates/android_test_results/androidMain/connectedAndroidDeviceTest" or
+                expected[0].get("agp_declared_xml_directory") != "nativra-io/build/intermediates/android_test_results/androidMain/connectedAndroidDeviceTest" or
                 expected[0].get("test_filter") != ANDROID_IO_REFERENCE_CLASS or
                 expected[0].get("test_filter_argument") is not None or expected[0].get("test_exclusion_annotation") is not None or
                 expected[0].get("required_testcases") != android_io_reference_identities() or
@@ -3534,7 +3534,7 @@ def validate_test_focus(test_plan: dict) -> bool:
     if focus in ANDROID_CAMERA_RESTORATION_FOCUSES:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-camera-picker" or expected[0]["task"] != ":nativecmpkit-camera-picker:" + SUITES["android-device"][0] or
+                expected[0]["module"] != "nativra-camera-picker" or expected[0]["task"] != ":nativra-camera-picker:" + SUITES["android-device"][0] or
                 expected[0].get("test_filter") != android_camera_restoration_filter(focus) or
                 expected[0].get("required_testcases") != android_camera_restoration_identities(focus) or
                 any(name not in expected[0]["test_source_files"] for name in
@@ -3544,7 +3544,7 @@ def validate_test_focus(test_plan: dict) -> bool:
     if focus in ANDROID_CAMERA_PROVIDER_FOCUSES:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-camera-picker" or expected[0]["task"] != ":nativecmpkit-camera-picker:" + SUITES["android-device"][0] or
+                expected[0]["module"] != "nativra-camera-picker" or expected[0]["task"] != ":nativra-camera-picker:" + SUITES["android-device"][0] or
                 expected[0].get("test_filter") != android_camera_provider_filter(focus) or
                 expected[0].get("required_testcases") != android_camera_provider_identities(focus) or
                 ANDROID_CAMERA_PROVIDER_SOURCE not in expected[0]["test_source_files"]):
@@ -3553,7 +3553,7 @@ def validate_test_focus(test_plan: dict) -> bool:
     if focus == ANDROID_SHARE_GRANT_FOCUS:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-share" or expected[0]["task"] != ":nativecmpkit-share:" + SUITES["android-device"][0] or
+                expected[0]["module"] != "nativra-share" or expected[0]["task"] != ":nativra-share:" + SUITES["android-device"][0] or
                 expected[0].get("test_filter") != ANDROID_SHARE_GRANT_CLASS or
                 expected[0].get("required_testcases") != android_share_grant_identities() or
                 ANDROID_SHARE_GRANT_SOURCE not in expected[0]["test_source_files"]):
@@ -3562,7 +3562,7 @@ def validate_test_focus(test_plan: dict) -> bool:
     if focus in ANDROID_GEO_PROVIDER_FOCUSES:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-geo" or expected[0]["task"] != ":nativecmpkit-geo:" + SUITES["android-device"][0] or
+                expected[0]["module"] != "nativra-geo" or expected[0]["task"] != ":nativra-geo:" + SUITES["android-device"][0] or
                 expected[0].get("test_filter") != android_geo_provider_filter(focus) or
                 expected[0].get("required_testcases") != android_geo_provider_identities(focus) or
                 ANDROID_GEO_PROVIDER_SOURCE not in expected[0]["test_source_files"]):
@@ -3571,7 +3571,7 @@ def validate_test_focus(test_plan: dict) -> bool:
     if focus == ANDROID_GEO_OWNERSHIP_FOCUS:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-geo" or expected[0]["task"] != ":nativecmpkit-geo:" + SUITES["android-device"][0] or
+                expected[0]["module"] != "nativra-geo" or expected[0]["task"] != ":nativra-geo:" + SUITES["android-device"][0] or
                 expected[0].get("test_filter") != ANDROID_GEO_OWNERSHIP_CLASS or
                 expected[0].get("required_testcases") != android_geo_ownership_identities() or
                 ANDROID_GEO_OWNERSHIP_SOURCE not in expected[0]["test_source_files"]):
@@ -3580,7 +3580,7 @@ def validate_test_focus(test_plan: dict) -> bool:
     if focus == ANDROID_NAV_BACK_FOCUS:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-navigation" or expected[0]["task"] != ":nativecmpkit-navigation:" + SUITES["android-device"][0] or
+                expected[0]["module"] != "nativra-navigation" or expected[0]["task"] != ":nativra-navigation:" + SUITES["android-device"][0] or
                 expected[0].get("test_filter") != ANDROID_NAV_BACK_CLASS or
                 expected[0].get("required_testcases") != android_nav_back_identities() or
                 ANDROID_NAV_BACK_SOURCE not in expected[0]["test_source_files"]):
@@ -3589,11 +3589,11 @@ def validate_test_focus(test_plan: dict) -> bool:
     if focus == ANDROID_WEBVIEW_STOP_REDIRECT_RECOVERY_FOCUS:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-webview" or expected[0].get("project") != ":nativecmpkit-webview" or
-                expected[0]["task"] != ":nativecmpkit-webview:" + SUITES["android-device"][0] or
-                expected[0].get("report_directory") != "nativecmpkit-webview/build/outputs/androidTest-results/connected/androidMain" or
+                expected[0]["module"] != "nativra-webview" or expected[0].get("project") != ":nativra-webview" or
+                expected[0]["task"] != ":nativra-webview:" + SUITES["android-device"][0] or
+                expected[0].get("report_directory") != "nativra-webview/build/outputs/androidTest-results/connected/androidMain" or
                 expected[0].get("utp_results_directory") != expected[0].get("report_directory") or
-                expected[0].get("agp_declared_xml_directory") != "nativecmpkit-webview/build/intermediates/android_test_results/androidMain/connectedAndroidDeviceTest" or
+                expected[0].get("agp_declared_xml_directory") != "nativra-webview/build/intermediates/android_test_results/androidMain/connectedAndroidDeviceTest" or
                 expected[0].get("test_filter") != android_webview_stop_redirect_recovery_filter() or
                 expected[0].get("test_filter_argument") != "class" or expected[0].get("test_exclusion_annotation") is not None or
                 expected[0].get("required_testcases") != android_webview_stop_redirect_recovery_identities() or
@@ -3605,9 +3605,9 @@ def validate_test_focus(test_plan: dict) -> bool:
     if focus == ANDROID_WEBVIEW_REQUEST_FOCUS:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-webview" or
-                expected[0]["task"] != ":nativecmpkit-webview:" + SUITES["android-device"][0] or
-                expected[0]["report_directory"] != "nativecmpkit-webview/build/outputs/androidTest-results/connected/androidMain" or
+                expected[0]["module"] != "nativra-webview" or
+                expected[0]["task"] != ":nativra-webview:" + SUITES["android-device"][0] or
+                expected[0]["report_directory"] != "nativra-webview/build/outputs/androidTest-results/connected/androidMain" or
                 expected[0].get("test_filter") != android_webview_request_filter() or
                 expected[0].get("test_filter_argument") != "annotation" or
                 expected[0].get("required_testcases") != android_webview_request_identities() or
@@ -3619,7 +3619,7 @@ def validate_test_focus(test_plan: dict) -> bool:
     if focus == ANDROID_POPUP_FOCUS:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-webview" or expected[0]["task"] != ":nativecmpkit-webview:" + SUITES["android-device"][0] or
+                expected[0]["module"] != "nativra-webview" or expected[0]["task"] != ":nativra-webview:" + SUITES["android-device"][0] or
                 expected[0].get("test_filter") != ANDROID_POPUP_CLASS or
                 expected[0].get("required_testcases") != android_popup_identities() or
                 ANDROID_POPUP_SOURCE not in expected[0]["test_source_files"]):
@@ -3630,7 +3630,7 @@ def validate_test_focus(test_plan: dict) -> bool:
         if (not allowed_test_focus(suite, tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
                 expected[0]["module"] != WEBVIEW_CONTENT_MODULE or
-                expected[0]["task"] != ":nativecmpkit-webview:" + SUITES[suite][0] or
+                expected[0]["task"] != ":nativra-webview:" + SUITES[suite][0] or
                 expected[0].get("test_filter") != WEBVIEW_CONTENT_CLASS or
                 expected[0].get("required_testcases") != webview_content_identities() or
                 WEBVIEW_CONTENT_SOURCE not in expected[0]["test_source_files"] or
@@ -3642,7 +3642,7 @@ def validate_test_focus(test_plan: dict) -> bool:
         if (not allowed_test_focus(suite, tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
                 expected[0]["module"] != WEBVIEW_REQUEST_MODULE or
-                expected[0]["task"] != ":nativecmpkit-webview:" + SUITES[suite][0] or
+                expected[0]["task"] != ":nativra-webview:" + SUITES[suite][0] or
                 expected[0].get("test_filter") != WEBVIEW_REQUEST_CLASS or
                 expected[0].get("required_testcases") != webview_request_identities() or
                 WEBVIEW_REQUEST_SOURCE not in expected[0]["test_source_files"] or
@@ -3654,9 +3654,9 @@ def validate_test_focus(test_plan: dict) -> bool:
         sources = share_clipboard_native_sources(suite)
         if (not allowed_test_focus(suite, tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-share" or expected[0].get("project") != ":nativecmpkit-share" or
-                expected[0]["task"] != ":nativecmpkit-share:" + SUITES[suite][0] or
-                expected[0].get("report_directory") != "nativecmpkit-share/build/test-results/" + SUITES[suite][0] or
+                expected[0]["module"] != "nativra-share" or expected[0].get("project") != ":nativra-share" or
+                expected[0]["task"] != ":nativra-share:" + SUITES[suite][0] or
+                expected[0].get("report_directory") != "nativra-share/build/test-results/" + SUITES[suite][0] or
                 expected[0].get("test_filter") != SHARE_CLIPBOARD_NATIVE_CLASS or
                 expected[0].get("required_testcases") != share_clipboard_native_identities() or
                 type(expected[0].get("required_original_xml")) is not int or expected[0]["required_original_xml"] != 1 or
@@ -3672,9 +3672,9 @@ def validate_test_focus(test_plan: dict) -> bool:
         suite = test_plan["suite"]
         if (not allowed_test_focus(suite, tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-webview" or expected[0].get("project") != ":nativecmpkit-webview" or
-                expected[0]["task"] != ":nativecmpkit-webview:" + SUITES[suite][0] or
-                expected[0].get("report_directory") != "nativecmpkit-webview/build/test-results/" + SUITES[suite][0] or
+                expected[0]["module"] != "nativra-webview" or expected[0].get("project") != ":nativra-webview" or
+                expected[0]["task"] != ":nativra-webview:" + SUITES[suite][0] or
+                expected[0].get("report_directory") != "nativra-webview/build/test-results/" + SUITES[suite][0] or
                 expected[0].get("test_filter") != WEBVIEW_OFFLINE_CLASS + "." + WEBVIEW_OFFLINE_METHOD or
                 expected[0].get("required_testcases") != webview_offline_identities() or
                 expected[0].get("test_source_files") != [WEBVIEW_OFFLINE_SOURCE, WEBVIEW_OFFLINE_FIXTURE] or
@@ -3691,9 +3691,9 @@ def validate_test_focus(test_plan: dict) -> bool:
         sources = desktop_security_plan.selected_sources(focus)
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-webview" or expected[0].get("project") != ":nativecmpkit-webview" or
-                expected[0]["task"] != ":nativecmpkit-webview:desktopTest" or
-                expected[0].get("report_directory") != "nativecmpkit-webview/build/test-results/desktopTest" or
+                expected[0]["module"] != "nativra-webview" or expected[0].get("project") != ":nativra-webview" or
+                expected[0]["task"] != ":nativra-webview:desktopTest" or
+                expected[0].get("report_directory") != "nativra-webview/build/test-results/desktopTest" or
                 expected[0].get("test_filter") != ",".join(route["selectors"]) or
                 expected[0].get("required_testcases") != list(route["required_testcases"]) or
                 type(expected[0].get("required_original_xml")) is not int or
@@ -3709,9 +3709,9 @@ def validate_test_focus(test_plan: dict) -> bool:
         sources = webview_desktop_request_sources(focus)
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-webview" or expected[0].get("project") != ":nativecmpkit-webview" or
-                expected[0]["task"] != ":nativecmpkit-webview:desktopTest" or
-                expected[0].get("report_directory") != "nativecmpkit-webview/build/test-results/desktopTest" or
+                expected[0]["module"] != "nativra-webview" or expected[0].get("project") != ":nativra-webview" or
+                expected[0]["task"] != ":nativra-webview:desktopTest" or
+                expected[0].get("report_directory") != "nativra-webview/build/test-results/desktopTest" or
                 expected[0].get("test_filter") != webview_desktop_request_filter(focus) or
                 expected[0].get("required_testcases") != webview_desktop_request_identities(focus) or
                 expected[0].get("test_source_files") != list(sources) or
@@ -3728,7 +3728,7 @@ def validate_test_focus(test_plan: dict) -> bool:
         spec = WEBVIEW_IDENTITY_SPECS.get(suite)
         if (not allowed_test_focus(suite, tuple(test_plan["explicit_module_subset"]), focus) or spec is None or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-webview" or expected[0]["task"] != ":nativecmpkit-webview:" + SUITES[suite][0] or
+                expected[0]["module"] != "nativra-webview" or expected[0]["task"] != ":nativra-webview:" + SUITES[suite][0] or
                 expected[0].get("test_filter") != webview_identity_filter(suite, focus) or
                 expected[0].get("required_testcases") != webview_identity_identities(suite, focus) or
                 spec["source"] not in expected[0]["test_source_files"]):
@@ -3737,7 +3737,7 @@ def validate_test_focus(test_plan: dict) -> bool:
     if focus == DESKTOP_SAVER_STATE_FOCUS:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-file-picker" or expected[0]["task"] != ":nativecmpkit-file-picker:desktopTest" or
+                expected[0]["module"] != "nativra-file-picker" or expected[0]["task"] != ":nativra-file-picker:desktopTest" or
                 expected[0].get("test_filter") != DESKTOP_SAVER_STATE_CLASS or
                 expected[0].get("required_testcases") != desktop_saver_state_identities() or
                 DESKTOP_SAVER_STATE_SOURCE not in expected[0]["test_source_files"]):
@@ -3746,7 +3746,7 @@ def validate_test_focus(test_plan: dict) -> bool:
     if focus in LINUX_PICKER_PORTAL_FOCUSES:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-file-picker" or expected[0]["task"] != ":nativecmpkit-file-picker:desktopTest" or
+                expected[0]["module"] != "nativra-file-picker" or expected[0]["task"] != ":nativra-file-picker:desktopTest" or
                 expected[0].get("test_filter") != linux_picker_portal_filter(focus) or
                 expected[0].get("required_testcases") != linux_picker_portal_identities(focus) or
                 LINUX_PICKER_PORTAL_SOURCE not in expected[0]["test_source_files"]):
@@ -3755,7 +3755,7 @@ def validate_test_focus(test_plan: dict) -> bool:
     if focus == PICKER_LIFETIME_FOCUS:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-file-picker" or expected[0]["task"] != ":nativecmpkit-file-picker:desktopTest" or
+                expected[0]["module"] != "nativra-file-picker" or expected[0]["task"] != ":nativra-file-picker:desktopTest" or
                 expected[0].get("test_filter") != PICKER_LIFETIME_CLASS or
                 expected[0].get("required_testcases") != picker_lifetime_identities() or
                 PICKER_LIFETIME_SOURCE not in expected[0]["test_source_files"]):
@@ -3766,7 +3766,7 @@ def validate_test_focus(test_plan: dict) -> bool:
         if (not allowed_test_focus(suite, tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
                 expected[0]["module"] != BROWSER_COIL_READ_MODULE or
-                expected[0]["task"] != ":nativecmpkit-file-picker-coil:" + SUITES[suite][0] or
+                expected[0]["task"] != ":nativra-file-picker-coil:" + SUITES[suite][0] or
                 expected[0].get("test_filter") != BROWSER_COIL_READ_CLASS or
                 expected[0].get("required_testcases") != browser_coil_read_identities() or
                 BROWSER_COIL_READ_SOURCE not in expected[0]["test_source_files"] or
@@ -3776,8 +3776,8 @@ def validate_test_focus(test_plan: dict) -> bool:
     if focus in ANDROID_SAVE_IDENTITY_FOCUSES:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-file-picker" or
-                expected[0]["task"] != ":nativecmpkit-file-picker:connectedAndroidDeviceTest" or
+                expected[0]["module"] != "nativra-file-picker" or
+                expected[0]["task"] != ":nativra-file-picker:connectedAndroidDeviceTest" or
                 expected[0].get("test_filter") != android_save_identity_filter() or
                 expected[0].get("test_filter_argument") != "annotation" or
                 expected[0].get("test_exclusion_annotation") != (ANDROID_SAVE_CALIBRATION_ANNOTATION
@@ -3790,8 +3790,8 @@ def validate_test_focus(test_plan: dict) -> bool:
     if focus == ANDROID_IO_OVERSIZE_FOCUS:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-io" or
-                expected[0]["task"] != ":nativecmpkit-io:connectedAndroidDeviceTest" or
+                expected[0]["module"] != "nativra-io" or
+                expected[0]["task"] != ":nativra-io:connectedAndroidDeviceTest" or
                 expected[0].get("test_filter") != ANDROID_IO_DEVICE_CLASS + "#" + ANDROID_IO_OVERSIZE_METHOD or
                 expected[0].get("required_testcases") != android_io_oversize_identities() or
                 ANDROID_IO_DEVICE_SOURCE not in expected[0]["test_source_files"]):
@@ -3800,9 +3800,9 @@ def validate_test_focus(test_plan: dict) -> bool:
     if focus == UI_DATE_YEAR_MATERIAL_FOCUS:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-ui" or expected[0].get("project") != ":nativecmpkit-ui" or
-                expected[0].get("task") != ":nativecmpkit-ui:desktopTest" or
-                expected[0].get("report_directory") != "nativecmpkit-ui/build/test-results/desktopTest" or
+                expected[0]["module"] != "nativra-ui" or expected[0].get("project") != ":nativra-ui" or
+                expected[0].get("task") != ":nativra-ui:desktopTest" or
+                expected[0].get("report_directory") != "nativra-ui/build/test-results/desktopTest" or
                 expected[0].get("native_test_host") is not None or
                 expected[0].get("test_filter") != UI_DATE_YEAR_MATERIAL_CLASS or
                 expected[0].get("required_testcases") != ui_date_year_material_identities() or
@@ -3826,16 +3826,16 @@ def validate_test_focus(test_plan: dict) -> bool:
             raise ValueError("Invalid finite two-method native WK loopback fixture identity")
         if focus in UI_DATE_YEAR_NATIVE_FOCUSES and (len(expected) != 1 or
                 UI_DATE_YEAR_SHARED_SOURCE not in expected[0].get("test_source_files", []) or
-                expected[0].get("project") != ":nativecmpkit-ui" or
-                expected[0].get("report_directory") != "nativecmpkit-ui/build/test-results/" + IOS_APPLICATION_TASK):
+                expected[0].get("project") != ":nativra-ui" or
+                expected[0].get("report_directory") != "nativra-ui/build/test-results/" + IOS_APPLICATION_TASK):
             raise ValueError("Invalid finite important alert/year application source/report plan")
         if focus == UI_ALERT_RECOVERY_FOCUS and (len(expected) != 1 or
-                expected[0].get("project") != ":nativecmpkit-ui" or
-                expected[0].get("report_directory") != "nativecmpkit-ui/build/test-results/" + IOS_APPLICATION_TASK):
+                expected[0].get("project") != ":nativra-ui" or
+                expected[0].get("report_directory") != "nativra-ui/build/test-results/" + IOS_APPLICATION_TASK):
             raise ValueError("Invalid finite four-method important alert recovery source/report plan")
         if focus in (IOS_SHARE_PRESENTATION_FOCUS, IOS_SHARE_REMEMBERED_FAILURE_FOCUS) and (len(expected) != 1 or
-                expected[0].get("project") != ":nativecmpkit-share" or
-                expected[0].get("report_directory") != "nativecmpkit-share/build/test-results/" + IOS_APPLICATION_TASK or
+                expected[0].get("project") != ":nativra-share" or
+                expected[0].get("report_directory") != "nativra-share/build/test-results/" + IOS_APPLICATION_TASK or
                 any(path not in expected[0].get("test_source_files", []) for path in IOS_SHARE_APPLICATION_SOURCES)):
             raise ValueError("New Share disposal plan requires its exact owning app sources/project/report tree")
         if focus == IOS_SHARE_REMEMBERED_FAILURE_FOCUS and (len(expected) != 1 or
@@ -3845,7 +3845,7 @@ def validate_test_focus(test_plan: dict) -> bool:
                 any(name not in expected[0].get("test_source_files", []) for name in
                     (IOS_POPOVER_GEOMETRY_SOURCE, IOS_POPOVER_GEOMETRY_SCENE_SOURCE))):
             raise ValueError("OS geometry plan requires both exact opt-in library test inputs")
-        application_module = UI_APPLICATION_FOCUS_SPECS[focus].get("module", "nativecmpkit-ui")
+        application_module = UI_APPLICATION_FOCUS_SPECS[focus].get("module", "nativra-ui")
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
                 expected[0]["module"] != application_module or
@@ -3862,7 +3862,7 @@ def validate_test_focus(test_plan: dict) -> bool:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
                 expected[0]["module"] != IOS_PERMISSION_MODULE or
-                expected[0]["task"] != ":nativecmpkit-permissions:nativecmpkit-permissions-core:testAndroidHostTest" or
+                expected[0]["task"] != ":nativra-permissions:nativra-permissions-core:testAndroidHostTest" or
                 expected[0].get("test_filter") != ANDROID_PERMISSION_COMPLETION_CLASS or
                 expected[0].get("required_testcases") != android_permission_completion_identities() or
                 ANDROID_PERMISSION_COMPLETION_SOURCE not in expected[0]["test_source_files"]):
@@ -3891,9 +3891,9 @@ def validate_test_focus(test_plan: dict) -> bool:
     if focus == share_missing.FOCUS:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != share_missing.MODULE or expected[0].get("project") != ":nativecmpkit-share" or
+                expected[0]["module"] != share_missing.MODULE or expected[0].get("project") != ":nativra-share" or
                 expected[0]["task"] != share_missing.TASK or
-                expected[0].get("report_directory") != "nativecmpkit-share/build/test-results/desktopTest" or
+                expected[0].get("report_directory") != "nativra-share/build/test-results/desktopTest" or
                 expected[0].get("test_filter") != share_missing.FILTER or
                 expected[0].get("test_filter_argument") is not None or
                 expected[0].get("test_exclusion_annotation") is not None or
@@ -3908,7 +3908,7 @@ def validate_test_focus(test_plan: dict) -> bool:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
                 expected[0]["module"] != IOS_PERMISSION_MODULE or
-                expected[0]["task"] != ":nativecmpkit-permissions:nativecmpkit-permissions-core:iosSimulatorArm64Test" or
+                expected[0]["task"] != ":nativra-permissions:nativra-permissions-core:iosSimulatorArm64Test" or
                 expected[0].get("test_filter") != spec["classname"] or
                 expected[0].get("required_testcases") != ios_permission_safety_identities(focus) or
                 spec["source"] not in expected[0]["test_source_files"]):
@@ -3919,7 +3919,7 @@ def validate_test_focus(test_plan: dict) -> bool:
         if (not allowed_test_focus(suite, tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
                 expected[0]["module"] != WEBVIEW_LIFETIME_MODULE or
-                expected[0]["task"] != ":nativecmpkit-webview:" + SUITES[suite][0] or
+                expected[0]["task"] != ":nativra-webview:" + SUITES[suite][0] or
                 expected[0].get("test_filter") != webview_lifetime_filter(suite, focus) or
                 expected[0].get("required_testcases") != webview_lifetime_identities(suite, focus) or
                 not all(g["source"] in expected[0]["test_source_files"] for g in webview_lifetime_groups(suite, focus)) or
@@ -3929,8 +3929,8 @@ def validate_test_focus(test_plan: dict) -> bool:
     if focus == IOS_SAVE_WRITE_FOCUS:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-file-picker" or
-                expected[0]["task"] != ":nativecmpkit-file-picker:iosSimulatorArm64Test" or
+                expected[0]["module"] != "nativra-file-picker" or
+                expected[0]["task"] != ":nativra-file-picker:iosSimulatorArm64Test" or
                 expected[0].get("test_filter") != IOS_SAVE_WRITE_CLASS + "." + IOS_SAVE_WRITE_METHOD or
                 expected[0].get("required_testcases") != ios_save_write_identities() or
                 IOS_SAVE_WRITE_SOURCE not in expected[0]["test_source_files"]):
@@ -3940,7 +3940,7 @@ def validate_test_focus(test_plan: dict) -> bool:
         if (not allowed_test_focus(test_plan["suite"], tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
                 expected[0]["module"] != IOS_PERMISSION_MODULE or
-                expected[0]["task"] != ":nativecmpkit-permissions:nativecmpkit-permissions-core:iosSimulatorArm64Test" or
+                expected[0]["task"] != ":nativra-permissions:nativra-permissions-core:iosSimulatorArm64Test" or
                 expected[0].get("test_filter") != IOS_PERMISSION_CLASS or
                 expected[0].get("required_testcases") != ios_permission_identities() or
                 IOS_PERMISSION_SOURCE not in expected[0]["test_source_files"]):
@@ -3951,7 +3951,7 @@ def validate_test_focus(test_plan: dict) -> bool:
         if (not allowed_test_focus(suite, tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
                 expected[0]["module"] != UNSUPPORTED_PERMISSION_MODULE or
-                expected[0]["task"] != ":nativecmpkit-permissions:nativecmpkit-permissions-core:" + SUITES[suite][0] or
+                expected[0]["task"] != ":nativra-permissions:nativra-permissions-core:" + SUITES[suite][0] or
                 expected[0].get("test_filter") != UNSUPPORTED_PERMISSION_CLASS or
                 expected[0].get("required_testcases") != unsupported_permission_identities(suite) or
                 unsupported_permission_source(suite) not in expected[0]["test_source_files"] or
@@ -3962,7 +3962,7 @@ def validate_test_focus(test_plan: dict) -> bool:
         suite = test_plan["suite"]
         if (not allowed_test_focus(suite, tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
-                expected[0]["module"] != "nativecmpkit-ui" or expected[0]["task"] != ":nativecmpkit-ui:" + SUITES[suite][0] or
+                expected[0]["module"] != "nativra-ui" or expected[0]["task"] != ":nativra-ui:" + SUITES[suite][0] or
                 expected[0].get("test_filter") != dropdown_filter(focus) or
                 expected[0].get("required_testcases") != dropdown_identities(focus, suite=suite) or
                 dropdown_source(suite) not in expected[0]["test_source_files"] or
@@ -3975,7 +3975,7 @@ def validate_test_focus(test_plan: dict) -> bool:
         if (not allowed_test_focus(suite, tuple(test_plan["explicit_module_subset"]), focus) or
                 test_plan["complete_suite_requested"] is not False or len(expected) != 1 or
                 expected[0]["module"] != DATE_TRANSACTION_MODULE or
-                expected[0]["task"] != ":nativecmpkit-ui:" + SUITES[suite][0] or
+                expected[0]["task"] != ":nativra-ui:" + SUITES[suite][0] or
                 expected[0].get("test_filter") != DATE_TRANSACTION_CLASS or
                 expected[0].get("required_testcases") != date_transaction_identities() or
                 date_transaction_source(suite) not in expected[0]["test_source_files"] or
@@ -3985,7 +3985,7 @@ def validate_test_focus(test_plan: dict) -> bool:
     if (focus != NATIVE_SHARE_BOUNDARY_FOCUS or test_plan["suite"] != "desktop" or
             test_plan["complete_suite_requested"] is not False or
             test_plan["explicit_module_subset"] != [NATIVE_SHARE_BOUNDARY_MODULE] or len(expected) != 1 or
-            expected[0]["module"] != NATIVE_SHARE_BOUNDARY_MODULE or expected[0]["task"] != ":nativecmpkit-share:desktopTest" or
+            expected[0]["module"] != NATIVE_SHARE_BOUNDARY_MODULE or expected[0]["task"] != ":nativra-share:desktopTest" or
             expected[0].get("test_filter") != NATIVE_SHARE_BOUNDARY_CLASS or
             expected[0].get("required_testcases") != native_share_boundary_identities() or
             NATIVE_SHARE_BOUNDARY_SOURCE not in expected[0]["test_source_files"]):
@@ -4660,7 +4660,7 @@ def gradle_command(suite: str, test_plan: dict, simulator: str | None = None, *,
         macos_share_native.validate_host(platform.system(), platform.machine())
     if test_plan.get("explicit_test_focus") == share_missing.FOCUS:
         share_missing.validate_host(platform.system(), platform.machine())
-        if os.environ.get("NATIVECMPKIT_NATIVE_UI_TESTS") != "true":
+        if os.environ.get("NATIVRA_NATIVE_UI_TESTS") != "true":
             raise ValueError("Share630 timeout execution requires the exact native GUI opt-in")
         if (share_missing.source_contract(root, test_plan["expected"][0]["test_source_files"]) !=
                 test_plan["expected"][0][share_missing.CONTRACT_KEY]):
@@ -4709,50 +4709,50 @@ def gradle_command(suite: str, test_plan: dict, simulator: str | None = None, *,
         command.extend(["--init-script", "scripts/ci/ios_popover_bar_compile.init.gradle.kts"])
     if test_plan.get("explicit_test_focus") in IOS_POPOVER_GEOMETRY_FOCUSES:
         command.extend(["--init-script", "scripts/ci/ios_popover_geometry_compile.init.gradle.kts",
-                        "-PnativecmpkitPopoverGeometryFocus=" + test_plan["explicit_test_focus"]])
+                        "-PnativraPopoverGeometryFocus=" + test_plan["explicit_test_focus"]])
     if test_plan.get("explicit_test_focus") in desktop_security_plan.FOCUSES:
         command.extend(["--init-script", desktop_security_plan.INIT_SCRIPT,
-                        "-PnativecmpkitDesktopSecurityFocus=" + test_plan["explicit_test_focus"]])
+                        "-PnativraDesktopSecurityFocus=" + test_plan["explicit_test_focus"]])
     if simulator:
-        command.append(f"-PnativecmpkitSimulatorDevice={simulator}")
+        command.append(f"-PnativraSimulatorDevice={simulator}")
     if test_plan.get("explicit_test_focus") == IOS_IMAGE_MEMORY_FOCUS:
-        command.append("-PnativecmpkitImageMemoryDiagnostics=true")
+        command.append("-PnativraImageMemoryDiagnostics=true")
     elif test_plan.get("explicit_test_focus") in IOS_IMAGE_DARWIN_FOCUSES:
-        command.append("-PnativecmpkitImageMemoryDiagnostics=darwin-tools")
+        command.append("-PnativraImageMemoryDiagnostics=darwin-tools")
     if android_serial:
         # AGP9.4.0's inspected ProjectOptions reads this exact runner-argument
         # prefix. A native hang becomes a reported failure, never a passing skip.
-        command.extend(["--no-parallel", "--stacktrace", f"-PnativecmpkitAndroidDeviceSerial={android_serial}",
+        command.extend(["--no-parallel", "--stacktrace", f"-PnativraAndroidDeviceSerial={android_serial}",
                         "-Pandroid.testInstrumentationRunnerArguments.timeout_msec=120000"])
         if android_geo_probe_required(test_plan):
-            command.append("-Pandroid.testInstrumentationRunnerArguments.nativecmpkitOwnedGeoProbe=true")
+            command.append("-Pandroid.testInstrumentationRunnerArguments.nativraOwnedGeoProbe=true")
         if android_camera_receiver_required(test_plan):
-            command.append("-Pandroid.testInstrumentationRunnerArguments.nativecmpkitOwnedCameraReceiver=true")
+            command.append("-Pandroid.testInstrumentationRunnerArguments.nativraOwnedCameraReceiver=true")
         if test_plan.get("explicit_test_focus") == camera_callback.FOCUS:
             command.append("-P" + camera_callback.GRADLE_PROPERTY + "=" + camera_callback.FOCUS)
         if android_share_recipient_required(test_plan):
-            command.append("-Pandroid.testInstrumentationRunnerArguments.nativecmpkitOwnedShareRecipient=true")
+            command.append("-Pandroid.testInstrumentationRunnerArguments.nativraOwnedShareRecipient=true")
         if io_required and not for_assembly:
             # This bit is only emitted after exact source/APK/manifest/private-key
             # identity passed, never for an assembly-only or standalone command.
-            command.append("-Pandroid.testInstrumentationRunnerArguments.nativecmpkitOwnedIoDocuments=true")
+            command.append("-Pandroid.testInstrumentationRunnerArguments.nativraOwnedIoDocuments=true")
         if remote_required and not for_assembly:
             # Preparation identity only; neither this argument nor a source receipt proves native success.
-            command.append("-Pandroid.testInstrumentationRunnerArguments.nativecmpkitOwnedRemoteIoDocuments=true")
+            command.append("-Pandroid.testInstrumentationRunnerArguments.nativraOwnedRemoteIoDocuments=true")
         if lifecycle_required and not for_assembly:
-            command.extend(["-Pandroid.testInstrumentationRunnerArguments.nativecmpkitOwnedPermissionLifecycle=true",
-                            "-Pandroid.testInstrumentationRunnerArguments.nativecmpkitPermissionLifecycleFocus=" + test_plan["explicit_test_focus"]])
+            command.extend(["-Pandroid.testInstrumentationRunnerArguments.nativraOwnedPermissionLifecycle=true",
+                            "-Pandroid.testInstrumentationRunnerArguments.nativraPermissionLifecycleFocus=" + test_plan["explicit_test_focus"]])
         if permission_required and not for_assembly:
-            command.append("-Pandroid.testInstrumentationRunnerArguments.nativecmpkitOwnedPermissionDemo=true")
+            command.append("-Pandroid.testInstrumentationRunnerArguments.nativraOwnedPermissionDemo=true")
         if storage_required and not for_assembly:
             receipt = android_storage_probe_receipt
-            fields = {"nativecmpkitOwnedStorageProbe": "true", "nativecmpkitStorageProfile": receipt["profile"],
-                "nativecmpkitStorageApi": str(receipt["verification_api_level"]), "nativecmpkitStorageFlavor": receipt["flavor"],
-                "nativecmpkitStorageTarget": str(receipt["target_sdk"]), "nativecmpkitStorageInstalledUid": str(receipt["installed_uid"]),
-                "nativecmpkitStorageApkSha256": receipt["source_apk_sha256"],
-                "nativecmpkitStorageReporterApkSha256": receipt["reporter_policy"]["source_apk_sha256"],
-                "nativecmpkitStorageCertificateSha256": receipt["apk_policy"]["certificate_sha256"],
-                "nativecmpkitStorageCaseNonce": receipt["case_nonce"]}
+            fields = {"nativraOwnedStorageProbe": "true", "nativraStorageProfile": receipt["profile"],
+                "nativraStorageApi": str(receipt["verification_api_level"]), "nativraStorageFlavor": receipt["flavor"],
+                "nativraStorageTarget": str(receipt["target_sdk"]), "nativraStorageInstalledUid": str(receipt["installed_uid"]),
+                "nativraStorageApkSha256": receipt["source_apk_sha256"],
+                "nativraStorageReporterApkSha256": receipt["reporter_policy"]["source_apk_sha256"],
+                "nativraStorageCertificateSha256": receipt["apk_policy"]["certificate_sha256"],
+                "nativraStorageCaseNonce": receipt["case_nonce"]}
             command.extend("-Pandroid.testInstrumentationRunnerArguments." + key + "=" + value for key, value in fields.items())
         if boundary_focus:
             item = test_plan["expected"][0]
@@ -4761,7 +4761,7 @@ def gradle_command(suite: str, test_plan: dict, simulator: str | None = None, *,
                                                                              ANDROID_PERMISSION_DEMO_RECOVERY_FOCUS}) else "class"
             command.append("-Pandroid.testInstrumentationRunnerArguments." + argument + "=" + item["test_filter"])
             if test_plan["explicit_test_focus"] == WEBVIEW_ANDROID_MEDIA_FOCUS:
-                command.append("-Pandroid.testInstrumentationRunnerArguments.nativecmpkitWebViewHeapDiagnostic=true")
+                command.append("-Pandroid.testInstrumentationRunnerArguments.nativraWebViewHeapDiagnostic=true")
             if test_plan["explicit_test_focus"] == ANDROID_SAVE_IDENTITY_RECOVERY_FOCUS:
                 command.append("-Pandroid.testInstrumentationRunnerArguments.notAnnotation=" + ANDROID_SAVE_CALIBRATION_ANNOTATION)
     if kotlin_user_home is not None:
@@ -4842,7 +4842,7 @@ def execution_markers(log: Path) -> Counter:
     if log.is_file():
         with log.open(encoding="utf-8", errors="replace") as handle:
             for line in handle:
-                match = re.match(r"^NATIVECMPKIT_TEST_RUNTIME task=(:[a-zA-Z0-9:_-]+) gradle=", line)
+                match = re.match(r"^NATIVRA_TEST_RUNTIME task=(:[a-zA-Z0-9:_-]+) gradle=", line)
                 if match:
                     markers[match.group(1)] += 1
     return markers
@@ -4888,9 +4888,9 @@ def ios_application_environment(root: Path, output: Path, test_plan: dict) -> di
     relative = (output / subdirectory).relative_to(root).as_posix()
     safe_path(root, relative)
     environment = os.environ.copy()
-    if environment.get("NATIVECMPKIT_UIKIT_RESULT_ROOT") not in (None, relative):
+    if environment.get("NATIVRA_UIKIT_RESULT_ROOT") not in (None, relative):
         raise ValueError("Inherited UIKit receipt selector differs from this fresh owned output")
-    environment["NATIVECMPKIT_UIKIT_RESULT_ROOT"] = relative
+    environment["NATIVRA_UIKIT_RESULT_ROOT"] = relative
     return environment
 
 
@@ -4906,8 +4906,8 @@ def collect_ios_application_receipts(root: Path, test_plan: dict, output: Path, 
     # Full iOS plans can own both independent UI and picker test applications.
     # Never merge their protocol/XML/binary/session identities or count them twice.
     for expected in test_plan["expected"]:
-        if (expected["module"] == "nativecmpkit-ui" or
-                (expected["module"] == "nativecmpkit-file-picker" and test_plan.get("explicit_test_focus") != IOS_SAVE_WRITE_FOCUS) or
+        if (expected["module"] == "nativra-ui" or
+                (expected["module"] == "nativra-file-picker" and test_plan.get("explicit_test_focus") != IOS_SAVE_WRITE_FOCUS) or
                 expected.get("native_test_host") == "genuine-uikit-application"):
             review = collect_one_ios_application_receipt(root, test_plan, output, started_ns, ended_ns,
                                                          context, modules, expected)
@@ -5058,7 +5058,7 @@ def collect_one_ios_application_receipt(root: Path, test_plan: dict, output: Pat
         start, end = (int(t.timestamp() * 1_000_000_000) for t in times)
         need(started_ns - 2_000_000_000 <= start <= end <= ended_ns + 2_000_000_000, "Application lifecycle lies outside the fresh run")
         token = sessions[0].name
-        need(document.get("bundle_id") == "io.github.apdelrahman1911.nativecmpkit.verification.ui.r" +
+        need(document.get("bundle_id") == "io.github.nativra.verification.ui.r" +
              context["source_revision"][:12] + ".t" + token, "Application bundle is not this owned source/session")
         # Import after this module is fully loaded; the transport uses the same
         # safe-path/hash contract and the real Mach-O load-command reader.
@@ -5124,14 +5124,14 @@ def collect_one_ios_application_receipt(root: Path, test_plan: dict, output: Pat
         counts = case_counts(protocol["testcases"])
         need(protocol.get("counts") == counts and all(type(v) is int for v in protocol["counts"].values()) and counts["executed"] > 0,
              "Application counts differ from complete actual testcase elements")
-        full_groups = ({"nativecmpkit-file-picker": IOS_PICKER_BOUNDARY_GROUPS,
-                        "nativecmpkit-webview": IOS_WEBVIEW_APPLICATION_REQUIRED_GROUPS,
-                        "nativecmpkit-share": IOS_SHARE_APPLICATION_REQUIRED_GROUPS}.get(expected["module"], ()))
+        full_groups = ({"nativra-file-picker": IOS_PICKER_BOUNDARY_GROUPS,
+                        "nativra-webview": IOS_WEBVIEW_APPLICATION_REQUIRED_GROUPS,
+                        "nativra-share": IOS_SHARE_APPLICATION_REQUIRED_GROUPS}.get(expected["module"], ()))
         required = ({(group["classname"], name)
                      for group in ui_application_focus_groups(test_plan["explicit_test_focus"])
                      for name in group["methods"]} if focused_ui else
                     {(group["classname"], name) for group in full_groups for name in group["methods"]}
-                    if full_groups else {("io.github.apdelrahman1911.nativecmpkit.ui." + c, n) for c, n in IOS_APPLICATION_CASES})
+                    if full_groups else {("io.github.nativra.ui." + c, n) for c, n in IOS_APPLICATION_CASES})
         if focused_ui:
             need(cases.keys() == required, "Focused application must execute exactly all selected methods")
         need(required <= cases.keys(), "Required native presenter/host/identity/image-lifetime cases were not discovered")
@@ -5466,7 +5466,7 @@ def run(root: Path, suite: str, output_relative: str, simulator: str | None, tim
         receipt["task_execution_markers"] = {item["task"]: markers[item["task"]] for item in test_plan["expected"]}
         receipt.update(collect_reports(root, test_plan, started_ns, ended_ns, markers,
                                        host_system=context["host"]["system"],
-                                       native_ui_opt_in=os.environ.get("NATIVECMPKIT_NATIVE_UI_TESTS") == "true"))
+                                       native_ui_opt_in=os.environ.get("NATIVRA_NATIVE_UI_TESTS") == "true"))
         applications = collect_ios_application_receipts(root, test_plan, output, started_ns, ended_ns, context, receipt["modules"])
         receipt["ios_applications"] = applications["ios_applications"]
         receipt["errors"].extend(applications["errors"])

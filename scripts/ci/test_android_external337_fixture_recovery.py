@@ -79,7 +79,7 @@ class External337FixtureRecoveryControls(unittest.TestCase):
 
     def test_private_synthetic_config_hash_is_raw_and_changes_without_source_projection(self):
         changed_digest = selected_digest(ROOT)
-        with tempfile.TemporaryDirectory(prefix="nativecmpkit-ci337-raw-config-") as name:
+        with tempfile.TemporaryDirectory(prefix="nativra-ci337-raw-config-") as name:
             path = Path(name) / "avd/synthetic-config"
             self.assertFalse(path.is_relative_to(ROOT))
             path.parent.mkdir()
@@ -94,7 +94,7 @@ class External337FixtureRecoveryControls(unittest.TestCase):
         relative = "scripts/ci/android_device_tests.py"
         current = self.current[relative]
         previous = bridge.current_source_for_history(relative, current)
-        with tempfile.TemporaryDirectory(prefix="nativecmpkit-ci337-source-digest-") as name:
+        with tempfile.TemporaryDirectory(prefix="nativra-ci337-source-digest-") as name:
             root = Path(name)
             path = root / relative
             path.parent.mkdir(parents=True)
@@ -151,7 +151,7 @@ class External337FixtureRecoveryControls(unittest.TestCase):
         inputs = literal(self.sources[FF], "EXPECTED_INPUT_SHA256")
         boundary = namespace["boundary"]
         boundary(self, FF, ROOT)
-        with tempfile.TemporaryDirectory(prefix="nativecmpkit-ci337-preimport-") as name:
+        with tempfile.TemporaryDirectory(prefix="nativra-ci337-preimport-") as name:
             root = Path(name)
             for relative in inputs:
                 path = root / relative

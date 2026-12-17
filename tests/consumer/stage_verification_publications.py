@@ -17,7 +17,7 @@ from tempfile import TemporaryDirectory
 from collect_native_licenses import collect
 from verify_artifacts import InvalidArtifact
 
-MODULES = ("nativecmpkit-file-picker", "nativecmpkit-share")
+MODULES = ("nativra-file-picker", "nativra-share")
 
 
 def prepare(root: Path, cache_roots: list[Path]) -> dict:
@@ -54,8 +54,8 @@ def stage(root: Path, cache_roots: list[Path], targets: str, prepare_only: bool 
     if prepare_only:
         return 0
     return subprocess.run([str(root / "gradlew"), "--no-daemon", "--max-workers=2",
-                           "stageVerificationPublications", "-PnativecmpkitVerification=true",
-                           "-PnativecmpkitVerificationTargets=" + targets], cwd=root).returncode
+                           "stageVerificationPublications", "-PnativraVerification=true",
+                           "-PnativraVerificationTargets=" + targets], cwd=root).returncode
 
 
 def main() -> int:

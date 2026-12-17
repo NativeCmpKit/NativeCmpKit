@@ -27,7 +27,7 @@ class FakeOwnedProcess:
 
 class DesktopMediaContextTests(unittest.TestCase):
     def plan(self, suite="desktop", selected=True):
-        return {"suite": suite, "expected": [{"module": "nativecmpkit-webview" if selected else "nativecmpkit-io",
+        return {"suite": suite, "expected": [{"module": "nativra-webview" if selected else "nativra-io",
                 "test_source_files": [audio.MEDIA_SOURCE] if selected else []}]}
 
     def test_other_targets_modules_and_nonlinux_hosts_do_not_start_tools_or_mutate_environment(self):
@@ -53,7 +53,7 @@ class DesktopMediaContextTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="") as directory:
             root = Path(directory).resolve()
             if hosted_path:
-                root /= "home/runner/work/NativeCmpKit/NativeCmpKit"
+                root /= "home/runner/work/Nativra/Nativra"
             output = root / "build/ci-verification" / ("identity-linux-desktop" if hosted_path else "test")
             output.mkdir(parents=True)
             expected_socket = output / "desktop-audio/native"

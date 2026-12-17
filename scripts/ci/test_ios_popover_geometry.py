@@ -70,8 +70,8 @@ class PopoverGeometryControls(unittest.TestCase):
             focus = geometry.FOCUSES[index]
             self.assertEqual({"include": [{"slot": "ios-" + kind, "suite": "ios", "runner": "macos-26",
                 "arch": "arm64", "python": "python3", "simulator-kind": kind,
-                "test-modules": "nativecmpkit-ui", "test-focus": focus}]}, workflow.matrix("ios-popover-geometry-" + kind))
-            plan = library.plan(ROOT, "ios", only_modules=("nativecmpkit-ui",), focus=focus)
+                "test-modules": "nativra-ui", "test-focus": focus}]}, workflow.matrix("ios-popover-geometry-" + kind))
+            plan = library.plan(ROOT, "ios", only_modules=("nativra-ui",), focus=focus)
             self.assertEqual([{"classname": "iosSimulatorArm64ApplicationTest." + geometry.CLASS,
                 "name": geometry.METHODS[index] + "[iosSimulatorArm64]"}], plan["expected"][0]["required_testcases"])
             self.assertFalse(plan["complete_suite_requested"])
@@ -82,13 +82,13 @@ class PopoverGeometryControls(unittest.TestCase):
     def test_foreign_suite_module_and_modified_host_cannot_select_geometry(self):
         import ios_popover_geometry_plan as geometry
         for focus in geometry.FOCUSES:
-            for suite, modules in (("desktop", ("nativecmpkit-ui",)), ("ios", ("nativecmpkit-share",)), ("ios", None)):
+            for suite, modules in (("desktop", ("nativra-ui",)), ("ios", ("nativra-share",)), ("ios", None)):
                 self.assertFalse(library.allowed_test_focus(suite, modules, focus))
         for kind in ("iphone", "ipad"):
             profile = "ios-popover-geometry-" + kind
             with patch.dict(workflow.PROFILES, {profile: ("desktop-macos-arm64",)}), self.assertRaises(ValueError):
                 workflow.matrix(profile)
-            with patch.dict(workflow.MODULE_SUBSETS, {profile: "nativecmpkit-share"}), self.assertRaises(ValueError):
+            with patch.dict(workflow.MODULE_SUBSETS, {profile: "nativra-share"}), self.assertRaises(ValueError):
                 workflow.matrix(profile)
 
     def test_recorded_booted_idiom_and_minimum_native_os_are_required(self):
@@ -108,11 +108,11 @@ class PopoverGeometryControls(unittest.TestCase):
         self.assertIs(False, info["UIApplicationSceneManifest"]["UIApplicationSupportsMultipleScenes"])
         self.assertIs(False, info["UIRequiresFullScreen"])
         configurations = info["UIApplicationSceneManifest"]["UISceneConfigurations"]
-        self.assertEqual([{"UISceneConfigurationName": "NativeCmpKitGeometry", "UISceneClassName": "UIWindowScene",
-            "UISceneDelegateClassName": "NativeCmpKitPopoverGeometrySceneDelegate"}],
+        self.assertEqual([{"UISceneConfigurationName": "NativraGeometry", "UISceneClassName": "UIWindowScene",
+            "UISceneDelegateClassName": "NativraPopoverGeometrySceneDelegate"}],
             configurations["UIWindowSceneSessionRoleApplication"])
         for index, kind in enumerate(("iphone", "ipad")):
-            self.assertEqual({"NATIVECMPKIT_OWNED_POPOVER_GEOMETRY": "1", "NATIVECMPKIT_POPOVER_GEOMETRY_IDIOM": kind},
+            self.assertEqual({"NATIVRA_OWNED_POPOVER_GEOMETRY": "1", "NATIVRA_POPOVER_GEOMETRY_IDIOM": kind},
                 geometry.launch_environment(simulator(kind), geometry.FOCUSES[index]))
             fixture = geometry.application_fixture(ROOT, simulator(kind), geometry.FOCUSES[index])
             self.assertIs(False, fixture["real_split_view_verified"])
@@ -123,8 +123,8 @@ class PopoverGeometryControls(unittest.TestCase):
         original = {"PATH": "/usr/bin", "UNRELATED_SETTING": "synthetic"}
         for index, kind in enumerate(("iphone", "ipad")):
             environment = geometry.process_launch_environment(simulator(kind), geometry.FOCUSES[index], environment=original)
-            self.assertEqual(original | {"SIMCTL_CHILD_NATIVECMPKIT_OWNED_POPOVER_GEOMETRY": "1",
-                "SIMCTL_CHILD_NATIVECMPKIT_POPOVER_GEOMETRY_IDIOM": kind}, environment)
+            self.assertEqual(original | {"SIMCTL_CHILD_NATIVRA_OWNED_POPOVER_GEOMETRY": "1",
+                "SIMCTL_CHILD_NATIVRA_POPOVER_GEOMETRY_IDIOM": kind}, environment)
             environment["PATH"] = "changed copy"
             self.assertEqual({"PATH": "/usr/bin", "UNRELATED_SETTING": "synthetic"}, original)
             fixture = geometry.application_fixture(ROOT, simulator(kind), geometry.FOCUSES[index])
@@ -133,8 +133,8 @@ class PopoverGeometryControls(unittest.TestCase):
 
     def test_foreign_inherited_geometry_environment_refuses_instead_of_overriding(self):
         import ios_popover_geometry_plan as geometry
-        for key, value in (("SIMCTL_CHILD_NATIVECMPKIT_OWNED_POPOVER_GEOMETRY", "0"),
-                           ("SIMCTL_CHILD_NATIVECMPKIT_POPOVER_GEOMETRY_IDIOM", "ipad")):
+        for key, value in (("SIMCTL_CHILD_NATIVRA_OWNED_POPOVER_GEOMETRY", "0"),
+                           ("SIMCTL_CHILD_NATIVRA_POPOVER_GEOMETRY_IDIOM", "ipad")):
             with self.assertRaises(ValueError):
                 geometry.process_launch_environment(simulator(), geometry.FOCUSES[0], environment={key: value})
         for environment in ([], {"PATH": False}, {1: "/usr/bin"}):
@@ -144,15 +144,15 @@ class PopoverGeometryControls(unittest.TestCase):
     def test_exact_five_input_compiler_and_one_method_filter(self):
         import ios_popover_geometry_plan as geometry
         source = (ROOT / geometry.INIT_SCRIPT).read_text()
-        self.assertEqual(list(geometry.SOURCES), re.findall(r'"(nativecmpkit-ui/src/ios[^"\n]+\.kt)"', source))
+        self.assertEqual(list(geometry.SOURCES), re.findall(r'"(nativra-ui/src/ios[^"\n]+\.kt)"', source))
         self.assertIn('common.setFrom(emptyList<Any>())', source)
-        self.assertIn('compilation.inputs.property("nativecmpkitPopoverGeometryFocus", focus!!)', source)
+        self.assertIn('compilation.inputs.property("nativraPopoverGeometryFocus", focus!!)', source)
         self.assertNotIn('sourceSets.getByName', source)
         for index, focus in enumerate(geometry.FOCUSES):
-            plan = library.plan(ROOT, "ios", only_modules=("nativecmpkit-ui",), focus=focus)
+            plan = library.plan(ROOT, "ios", only_modules=("nativra-ui",), focus=focus)
             command = library.gradle_command("ios", plan, UDID)
             self.assertEqual(1, command.count(geometry.INIT_SCRIPT))
-            self.assertIn("-PnativecmpkitPopoverGeometryFocus=" + focus, command)
+            self.assertIn("-PnativraPopoverGeometryFocus=" + focus, command)
             self.assertEqual([geometry.CLASS + "." + geometry.METHODS[index]],
                 [command[i + 1] for i, value in enumerate(command) if value == "--tests"])
 
@@ -164,7 +164,7 @@ class PopoverGeometryControls(unittest.TestCase):
                 target = root / name; target.parent.mkdir(parents=True, exist_ok=True); target.write_bytes((ROOT / name).read_bytes())
             receipt = root / geometry.RECEIPT; receipt.parent.mkdir(parents=True, exist_ok=True)
             focus = geometry.FOCUSES[0]
-            document = {"task": ":nativecmpkit-ui:compileTestKotlinIosSimulatorArm64", "focus": focus,
+            document = {"task": ":nativra-ui:compileTestKotlinIosSimulatorArm64", "focus": focus,
                 "source_sha256": {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in geometry.SOURCES},
                 "effective_sources": list(geometry.SOURCES), "excluded_unrelated_test_sources": True,
                 "production_source_sets_changed": False, "native_tests_executed": 0,
@@ -234,7 +234,7 @@ class PopoverGeometryControls(unittest.TestCase):
         import ios_popover_geometry_plan as geometry
         scene = (ROOT / geometry.SCENE).read_text()
         host = (ROOT / geometry.HOST).read_text()
-        self.assertIn('@ExportObjCClass(name = "NativeCmpKitPopoverGeometrySceneDelegate")', scene)
+        self.assertIn('@ExportObjCClass(name = "NativraPopoverGeometrySceneDelegate")', scene)
         self.assertLess(scene.index("connected = windowScene"), scene.index("owner().connectOwnedPopoverGeometryScene"))
         self.assertIn("override fun sceneDidBecomeActive(scene: UIScene)", scene)
         self.assertIn("sameNativeObject(connected, scene)", scene)
@@ -289,7 +289,7 @@ class PopoverGeometryControls(unittest.TestCase):
         self.assertNotIn("iosGeometryTest", library.KNOWN_TEST_SETS)
         for suite, focus in (("ios", library.IOS_POPOVER_BAR_RECOVERY_FOCUS),
                              ("desktop", library.DATE_TRANSACTION_FOCUS)):
-            plan = library.plan(ROOT, suite, only_modules=("nativecmpkit-ui",), focus=focus)
+            plan = library.plan(ROOT, suite, only_modules=("nativra-ui",), focus=focus)
             self.assertNotIn(geometry.NATIVE, plan["expected"][0]["test_source_files"])
             self.assertNotIn(geometry.SCENE, plan["expected"][0]["test_source_files"])
             self.assertNotIn("iosGeometryTest", plan["expected"][0]["test_source_sets"])

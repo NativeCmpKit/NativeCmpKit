@@ -23,9 +23,9 @@ import verify_artifacts as gate
 
 
 BASELINE = "af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6"
-NAV_ROOT = "nativecmpkit-navigation/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/navigation/"
-UI_ROOT = "nativecmpkit-ui/src/iosMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/"
-COMMON_SLIDER = "nativecmpkit-ui/src/commonMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/slider/CupertinoSlider.kt"
+NAV_ROOT = "nativra-navigation/src/commonMain/kotlin/io.github.nativra/navigation/"
+UI_ROOT = "nativra-ui/src/iosMain/kotlin/io/github/nativra/ui/"
+COMMON_SLIDER = "nativra-ui/src/commonMain/kotlin/io/github/nativra/ui/slider/CupertinoSlider.kt"
 COMMON_SLIDER_ADDITION = "6eb7c66eb01b390353100c63882cd102846c7b8d"
 COMMON_SLIDER_PARENT = "94d2492e99d5cbc060409d94d9f88febd06222d5"
 ARCHIVED_NAMESPACE = json.loads((gate.ROOT / "docs/migration/identity.json").read_text())["public_kotlin_namespace"]
@@ -71,7 +71,7 @@ def archive_bytes(entries: dict[str, bytes]) -> bytes:
 
 
 class DerivedApacheSourceTest(unittest.TestCase):
-    def test_known_ui_copyright_headers_and_nativecmpkit_change_notices_are_explicit(self):
+    def test_known_ui_copyright_headers_and_nativra_change_notices_are_explicit(self):
         paths = {COMMON_SLIDER: "Copyright (c) 2023-2024. Compose Cupertino project and open source contributors.",
                  **{UI_ROOT + "utils/" + name + ".kt": "Copyright 2025 Kyant"
                     for name in ("DragGestureInspector", "DampedDragAnimation", "InteractiveHighlight")}}
@@ -82,7 +82,7 @@ class DerivedApacheSourceTest(unittest.TestCase):
                 self.assertIn(APACHE_BODY, text)
                 self.assertIn("The exact originally copied revision is unknown", text)
                 self.assertIn("licenses/derived-apache-introduction-history.json", text)
-                self.assertIn("// Modified for nativeCmpkit (2026-10-24):", text)
+                self.assertIn("// Modified for nativra (2026-10-24):", text)
 
     def test_existing_navigation_headers_and_pinned_full_license_bytes_are_retained(self):
         copyrights = {"NavArgument": "Copyright 2018 The Android Open Source Project",
@@ -94,7 +94,7 @@ class DerivedApacheSourceTest(unittest.TestCase):
             with self.subTest(source=name):
                 self.assertTrue(text.startswith("/*\n * " + copyright_text + "\n"))
                 self.assertIn(APACHE_BODY, text)
-                self.assertIn("Adapted for NativeCmpKit and nativeCmpkit. Modified 2026-10-24:", text)
+                self.assertIn("Adapted for Nativra and nativra. Modified 2026-10-24:", text)
         for path, digest in {
             "LICENSE": "188187b988999fc9f6ecdae6ba6e49e4f53f0488ec5af68acbfff3b2cf0c8722",
             "licenses/compose-cupertino-Apache-2.0.txt": "f9a85c61ba4fe8bacc300053b3384b5fc7d9f585a08dc7b9a465b7c0716c4f50",
@@ -323,14 +323,14 @@ class DerivedApacheArtifactTest(unittest.TestCase):
             modules=[module], targets=[target])
 
     def test_published_navigation_keeps_derived_notice_checks_and_unknown_roots_are_refused(self):
-        declared = self.verifier("nativecmpkit-ui").all_modules
+        declared = self.verifier("nativra-ui").all_modules
         self.assertEqual(23, len(declared))
-        self.assertIn("nativecmpkit-geo", declared)
-        navigation = self.verifier("nativecmpkit-navigation")
+        self.assertIn("nativra-geo", declared)
+        navigation = self.verifier("nativra-navigation")
         self.assertEqual(set(declared), set(navigation.all_modules))
-        self.assertTrue(navigation.expected_derived_apache_sources["nativecmpkit-navigation"])
+        self.assertTrue(navigation.expected_derived_apache_sources["nativra-navigation"])
         with self.assertRaisesRegex(gate.InvalidArtifact, "Unknown selected module"):
-            self.verifier("nativecmpkit-fixture-unknown")
+            self.verifier("nativra-fixture-unknown")
 
     @staticmethod
     def applicable_sources(verifier, module, target):
@@ -339,7 +339,7 @@ class DerivedApacheArtifactTest(unittest.TestCase):
 
     @staticmethod
     def notices(verifier, module=None):
-        prefix = gate.NOTICE_PREFIX if module is None else gate.NOTICE_PREFIX + "nativecmpkit-" + module.removeprefix("nativecmpkit-") + "/"
+        prefix = gate.NOTICE_PREFIX if module is None else gate.NOTICE_PREFIX + "nativra-" + module.removeprefix("nativra-") + "/"
         return {prefix + name: data for name, data in verifier.expected_notices.items()}
 
     def inspect(self, module, target, kind, entries):
@@ -367,14 +367,14 @@ class DerivedApacheArtifactTest(unittest.TestCase):
                     result = self.inspect(module, target, "sources", entries)
                     self.assert_passes(result)
                     self.assertEqual(len(expected), sum(":derived-apache-source:" in row["name"] for row in result.checks))
-                    if module == "nativecmpkit-ui" and target not in gate.DERIVED_APACHE_ALL_SOURCE_TARGETS:
+                    if module == "nativra-ui" and target not in gate.DERIVED_APACHE_ALL_SOURCE_TARGETS:
                         self.assertEqual(1, len(expected), "Do not fabricate iOS source applicability on desktop/Android/web")
 
     def test_missing_or_modified_source_header_and_body_is_rejected(self):
-        module = "nativecmpkit-ui"
+        module = "nativra-ui"
         verifier = self.verifier(module)
         expected = self.applicable_sources(verifier, module, "metadata")
-        entry = "commonMain/io/github/apdelrahman1911/nativecmpkit/ui/slider/CupertinoSlider.kt"
+        entry = "commonMain/io/github/nativra/ui/slider/CupertinoSlider.kt"
         original = expected[entry]
         for mutated in (None, original.replace(b"Copyright (c) 2023-2024. Compose Cupertino project and open source contributors.", b"", 1), original + b"\n// altered source\n"):
             entries = {**self.notices(verifier, module), **expected}
@@ -388,7 +388,7 @@ class DerivedApacheArtifactTest(unittest.TestCase):
                     for check in result.checks))
 
     def test_wrong_source_set_path_does_not_satisfy_inherited_source_retention(self):
-        module = "nativecmpkit-navigation"
+        module = "nativra-navigation"
         verifier = self.verifier(module)
         expected = self.applicable_sources(verifier, module, "metadata")
         entry = next(iter(expected))
@@ -399,13 +399,13 @@ class DerivedApacheArtifactTest(unittest.TestCase):
             for check in result.checks))
 
     def test_source_notice_omission_truncation_and_foreign_module_prefix_fail_closed(self):
-        module = "nativecmpkit-ui"
+        module = "nativra-ui"
         verifier = self.verifier(module)
         expected = self.applicable_sources(verifier, module, "metadata")
         original = {**self.notices(verifier, module), **expected}
         for name in ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "licenses/compose-cupertino-Apache-2.0.txt",
                      "licenses/android-liquid-glass-Apache-2.0.txt", "licenses/derived-apache-introduction-history.json"):
-            entry = gate.NOTICE_PREFIX + "nativecmpkit-ui/" + name
+            entry = gate.NOTICE_PREFIX + "nativra-ui/" + name
             for mutation in ("missing", "truncated"):
                 entries = original.copy()
                 if mutation == "missing":
@@ -416,7 +416,7 @@ class DerivedApacheArtifactTest(unittest.TestCase):
                     result = self.inspect(module, "metadata", "sources", entries)
                     self.assertTrue(any(not check["passed"] and check["name"].endswith(":notice:" + name)
                         for check in result.checks))
-        foreign = {**{name.replace("/nativecmpkit-ui/", "/nativecmpkit-core/", 1): data
+        foreign = {**{name.replace("/nativra-ui/", "/nativra-core/", 1): data
             for name, data in self.notices(verifier, module).items()}, **expected}
         result = self.inspect(module, "metadata", "sources", foreign)
         self.assertTrue(any(not check["passed"] and ":notice:" in check["name"] for check in result.checks))
@@ -430,7 +430,7 @@ class DerivedApacheArtifactTest(unittest.TestCase):
                     entries["classes.jar"] = archive_bytes({})
                 with self.subTest(module=module, target=target):
                     self.assert_passes(self.inspect(module, target, kind, entries))
-                    entry = gate.NOTICE_PREFIX + "nativecmpkit-" + module.removeprefix("nativecmpkit-") + "/licenses/androidx-aosp-NOTICE.txt"
+                    entry = gate.NOTICE_PREFIX + "nativra-" + module.removeprefix("nativra-") + "/licenses/androidx-aosp-NOTICE.txt"
                     del entries[entry]
                     result = self.inspect(module, target, kind, entries)
                     self.assertTrue(any(not row["passed"] and row["name"].endswith(":notice:licenses/androidx-aosp-NOTICE.txt")
@@ -462,7 +462,7 @@ class DerivedApacheArtifactTest(unittest.TestCase):
         (directory / (prefix + "-notices.zip")).write_bytes(archive_bytes(self.notices(verifier)))
         (directory / (prefix + ".pom")).write_text(f'''<project xmlns="http://maven.apache.org/POM/4.0.0">
 <modelVersion>4.0.0</modelVersion><groupId>{gate.GROUP}</groupId><artifactId>{module}</artifactId><version>{self.VERSION}</version>
-<name>NativeCmpKit - {module.removeprefix("nativecmpkit-")}</name><url>{gate.DESTINATION}</url>
+<name>Nativra - {module.removeprefix("nativra-")}</name><url>{gate.DESTINATION}</url>
 <licenses><license><name>Apache-2.0</name></license></licenses><scm><url>{gate.DESTINATION}</url></scm>
 <issueManagement><url>{gate.DESTINATION}/issues</url></issueManagement>
 <developers><developer><id>Apdelrahman1911</id></developer><developer><id>MohamedRejeb</id></developer></developers></project>''')
@@ -503,12 +503,12 @@ class DerivedApacheArtifactTest(unittest.TestCase):
                 self.assertIn(module + ":notice-archive-present", failed)
 
     def test_unrelated_core_source_archives_do_not_gain_nav_ui_source_rules(self):
-        verifier = self.verifier("nativecmpkit-core")
+        verifier = self.verifier("nativra-core")
         result = self.inspect(
-            "nativecmpkit-core",
+            "nativra-core",
             "metadata",
             "sources",
-            {**self.notices(verifier, "nativecmpkit-core"), "fixture.kt": b"// unchanged unrelated policy\n"},
+            {**self.notices(verifier, "nativra-core"), "fixture.kt": b"// unchanged unrelated policy\n"},
         )
         self.assert_passes(result)
         self.assertEqual([], [row for row in result.checks if ":derived-apache-" in row["name"]])

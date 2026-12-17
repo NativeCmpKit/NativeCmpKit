@@ -9,8 +9,8 @@ from test_verify_artifacts import RepositoryFixtureBase
 
 
 class GradleOwningComponentTest(RepositoryFixtureBase):
-    ROOT_MODULE = "nativecmpkit-core"
-    TARGET_MODULE = "nativecmpkit-core-desktop"
+    ROOT_MODULE = "nativra-core"
+    TARGET_MODULE = "nativra-core-desktop"
 
     def metadata_path(self, coordinate: str) -> Path:
         return self.directory(coordinate) / f"{coordinate}-{self.VERSION}.module"
@@ -77,7 +77,7 @@ class GradleOwningComponentTest(RepositoryFixtureBase):
         self.owning_fixture()
         original = self.read_metadata(self.TARGET_MODULE)
         for key, value in [("group", gate.UPSTREAM_GROUP),
-                           ("module", "nativecmpkit-io"), ("version", "0.1.0-preview.2")]:
+                           ("module", "nativra-io"), ("version", "0.1.0-preview.2")]:
             with self.subTest(key=key):
                 target = json.loads(json.dumps(original))
                 target["component"][key] = value
@@ -91,7 +91,7 @@ class GradleOwningComponentTest(RepositoryFixtureBase):
         for url in ["https://example.invalid/owner.module", "/tmp/owner.module",
                     good + "?query=1", good + "#fragment", good.replace("../", "%2e%2e/", 1),
                     good.replace("../", "%252e%252e/", 1), good.replace("/", "\\"),
-                    "../../../outside.module", good.replace(self.ROOT_MODULE, "nativecmpkit-io")]:
+                    "../../../outside.module", good.replace(self.ROOT_MODULE, "nativra-io")]:
             with self.subTest(url=url):
                 target = json.loads(json.dumps(original))
                 target["component"]["url"] = url
@@ -127,7 +127,7 @@ class GradleOwningComponentTest(RepositoryFixtureBase):
     def test_owner_redirect_must_match_exact_target_coordinate_and_url(self):
         self.owning_fixture()
         original = self.read_metadata(self.ROOT_MODULE)
-        for key, value in [("group", gate.UPSTREAM_GROUP), ("module", "nativecmpkit-io-desktop"),
+        for key, value in [("group", gate.UPSTREAM_GROUP), ("module", "nativra-io-desktop"),
                            ("version", "0.1.0-preview.2"), ("url", "https://example.invalid/target.module")]:
             with self.subTest(key=key):
                 root = json.loads(json.dumps(original))

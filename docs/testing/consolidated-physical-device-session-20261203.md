@@ -5,7 +5,7 @@ originally assigned 15 issues to the physical bench; after post-merge cross-brow
 and strict browser-icon qualification on `main` (`11ab46064` / `9e0fe5aef`), **#49**
 (iOS Safari download) and **#97** (TalkBack/VoiceOver semantics) also graduate to
 physical-only acceptance (**17 physical-device issues total**). The row IDs reuse the
-[existing device qualification guide](nativecmpkit-physical-device-verification.md)
+[existing device qualification guide](nativra-physical-device-verification.md)
 where the scenarios overlap. D1 adds the desktop MIME acceptance, W3 adds physical
 iOS Safari Blob downloads, and A1 adds screen-reader verification for `CupertinoIcon`.
 Execute only the issue IDs listed for each row below. Parts of the previous guide that
@@ -67,7 +67,7 @@ adb -s "$android_serial" shell getprop ro.build.fingerprint
 adb -s "$android_serial" shell dumpsys webviewupdate
 adb -s "$android_serial" install -r "$1"
 adb -s "$android_serial" shell am start -W \
-  -n io.github.apdelrahman1911.nativecmpkit.sample/.MainActivity
+  -n io.github.nativra.sample/.MainActivity
 ```
 
 For an admitted focused APK, set `focused_apk` to its exact path and
@@ -95,19 +95,19 @@ DerivedData directory.
 
 ```sh
 xcrun devicectl list devices
-xcodebuild -project sample/ios/NativeCmpKit.xcodeproj -scheme NativeCmpKit \
+xcodebuild -project sample/ios/Nativra.xcodeproj -scheme Nativra \
   -configuration Debug -destination "id=${ios_device:?}" \
   -derivedDataPath "${ios_build_dir:?}" -allowProvisioningUpdates \
   DEVELOPMENT_TEAM="${ios_team:?}" build
-ios_app="$ios_build_dir/Build/Products/Debug-iphoneos/NativeCmpKit.app"
+ios_app="$ios_build_dir/Build/Products/Debug-iphoneos/Nativra.app"
 test -d "$ios_app" || exit 1
 /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$ios_app/Info.plist"
 codesign -d --entitlements :- "$ios_app"
-ditto -c -k --keepParent "$ios_app" "$ios_build_dir/NativeCmpKit-device.zip"
-shasum -a 256 "$ios_build_dir/NativeCmpKit-device.zip"
+ditto -c -k --keepParent "$ios_app" "$ios_build_dir/Nativra-device.zip"
+shasum -a 256 "$ios_build_dir/Nativra-device.zip"
 xcrun devicectl device install app --device "$ios_device" "$ios_app"
 xcrun devicectl device process launch --device "$ios_device" \
-  io.github.apdelrahman1911.nativecmpkit.sample
+  io.github.nativra.sample
 ```
 
 Below the stock target's 18.5 floor, or for permission/export variants, use

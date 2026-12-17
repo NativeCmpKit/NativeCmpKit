@@ -85,7 +85,7 @@ def api_request(
         headers={
             "Authorization": auth_header,
             "Accept": "application/json",
-            "User-Agent": "NativeCmpKit-Quota-Diagnostics/1.0",
+            "User-Agent": "Nativra-Quota-Diagnostics/1.0",
         },
         data=b"" if method == "POST" else None,
     )
@@ -228,8 +228,8 @@ def diagnose(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--namespace", default="io.github.nativecmpkit")
-    parser.add_argument("--artifact", default="nativecmpkit-core")
+    parser.add_argument("--namespace", default="io.github.nativra")
+    parser.add_argument("--artifact", default="nativra-core")
     parser.add_argument("--version", action="append", dest="versions", default=[])
     parser.add_argument("--deployment-id", action="append", dest="deployment_ids", default=[])
     parser.add_argument("--cleanup-stale", action="store_true")

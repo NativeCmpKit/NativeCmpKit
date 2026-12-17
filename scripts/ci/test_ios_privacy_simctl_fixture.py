@@ -19,7 +19,7 @@ import ios_ui_application as transport
 UDID = "01234567-1234-1234-1234-0123456789ab"
 REVISION = "a" * 40
 NONCE = "b" * 32
-BUNDLE = f"io.github.apdelrahman1911.nativecmpkit.verification.ui.r{REVISION[:12]}.t{NONCE}"
+BUNDLE = f"io.github.nativra.verification.ui.r{REVISION[:12]}.t{NONCE}"
 HASH = "c" * 64
 
 
@@ -41,7 +41,7 @@ def marker(scenario, step, phase="observed", pid=123, nonce=NONCE, **overrides):
     if phase == "observed":
         values.update(fixture.expected_readback(scenario, step, {"precise": "true"}))
     values.update(overrides)
-    return "NATIVECMPKIT_PRIVACY " + " ".join(f"{key}={value}" for key, value in values.items())
+    return "NATIVRA_PRIVACY " + " ".join(f"{key}={value}" for key, value in values.items())
 
 
 def start(protocol, *, header=True):
@@ -258,7 +258,7 @@ class ProtocolTests(unittest.TestCase):
             marker("location-sequence", 0, pid=456), marker("location-sequence", 0, pid=2**31),
             marker("location-sequence", 0, state="always"), marker("location-sequence", 0, location="3"),
             marker("location-sequence", 0) + " pid=123", marker("location-sequence", 0) + " extra=yes",
-            "NATIVECMPKIT_PRIVACY phase=observed", marker("location-sequence", 0, "unknown")]
+            "NATIVRA_PRIVACY phase=observed", marker("location-sequence", 0, "unknown")]
         for bad in variants:
             with self.subTest(marker=bad):
                 protocol = self.protocol()
@@ -343,7 +343,7 @@ class FileAndEnvironmentTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             data = Path(directory).resolve()
             fixture.acknowledge(data, NONCE, 1)
-            path = data / "Documents" / f"nativecmpkit-privacy-{NONCE}-1.ack"
+            path = data / "Documents" / f"nativra-privacy-{NONCE}-1.ack"
             self.assertEqual(path.read_text(), f"{NONCE}:1")
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
             with self.assertRaises(FileExistsError):
@@ -363,11 +363,11 @@ class FileAndEnvironmentTests(unittest.TestCase):
             self.assertEqual(list(other.iterdir()), [])
 
     def test_child_environment_cannot_override_scenario_or_inject_library(self):
-        with patch.dict(os.environ, {"SIMCTL_CHILD_DYLD_INSERT_LIBRARIES": "secret", "SIMCTL_CHILD_NATIVECMPKIT_PRIVACY_NONCE": "bad"}):
+        with patch.dict(os.environ, {"SIMCTL_CHILD_DYLD_INSERT_LIBRARIES": "secret", "SIMCTL_CHILD_NATIVRA_PRIVACY_NONCE": "bad"}):
             environment = fixture.launch_environment("calendar-write", NONCE)
         self.assertNotIn("SIMCTL_CHILD_DYLD_INSERT_LIBRARIES", environment)
-        self.assertEqual(environment["SIMCTL_CHILD_NATIVECMPKIT_PRIVACY_NONCE"], NONCE)
-        self.assertEqual(environment["SIMCTL_CHILD_NATIVECMPKIT_SIMCTL_PRIVACY_STATE"], "calendar-write")
+        self.assertEqual(environment["SIMCTL_CHILD_NATIVRA_PRIVACY_NONCE"], NONCE)
+        self.assertEqual(environment["SIMCTL_CHILD_NATIVRA_SIMCTL_PRIVACY_STATE"], "calendar-write")
 
     def test_external_touch_driver_requires_owned_bundle_and_uses_real_xctest_events(self):
         with self.assertRaises(ValueError):
@@ -383,7 +383,7 @@ class MockSimulator:
     """Only temporary files and mocked control operations; never invokes simctl."""
     def __init__(self, root):
         self.commands = []
-        self.app = root / "installed" / "NativeCmpkitLibraryTests.app"
+        self.app = root / "installed" / "NativraLibraryTests.app"
         self.data = root / "data"
         self.data.mkdir()
         self.failure = None
@@ -436,7 +436,7 @@ class RunnerTests(unittest.TestCase):
         for step in range(len(protocol.spec.steps)):
             if step:
                 protocol.feed(marker(protocol.scenario_name, step, "ready", nonce=protocol.nonce))
-                ack = self.device.data / "Documents" / f"nativecmpkit-privacy-{protocol.nonce}-{step}.ack"
+                ack = self.device.data / "Documents" / f"nativra-privacy-{protocol.nonce}-{step}.ack"
                 self.assertEqual(ack.read_text(), f"{protocol.nonce}:{step}")
                 ack.unlink()
             protocol.feed(marker(protocol.scenario_name, step, nonce=protocol.nonce))

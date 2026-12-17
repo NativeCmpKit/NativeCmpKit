@@ -16,7 +16,7 @@ import zipfile
 import integrity_model as m
 import integrity as driver
 
-GROUP = "org.nativecmpkit.fixture"
+GROUP = "org.nativra.fixture"
 GROUP_DIRECTORY = GROUP.replace(".", "/")
 BASE_BUILD = '''repositories { maven { url = uri("repo") } }
 configurations {
@@ -25,7 +25,7 @@ configurations {
         canBeConsumed = false
     }
 }
-dependencies { add("fixtureClasspath", "org.nativecmpkit.fixture:parent:1.0") }
+dependencies { add("fixtureClasspath", "org.nativra.fixture:parent:1.0") }
 '''
 CASES = (
     "baseline-check", "wrong-jar-sha", "wrong-pom-sha", "missing-hash", "missing-host-lock",
@@ -44,10 +44,10 @@ LOCK_CASE_BUILDS = {
     "missing-configuration-lock": BASE_BUILD + '''configurations {
     newUnrecordedClasspath { canBeResolved = true; canBeConsumed = false }
 }
-dependencies { add("newUnrecordedClasspath", "org.nativecmpkit.fixture:extra:1.0") }
+dependencies { add("newUnrecordedClasspath", "org.nativra.fixture:extra:1.0") }
 ''',
-    "added-dependency": BASE_BUILD + 'dependencies { add("fixtureClasspath", "org.nativecmpkit.fixture:extra:1.0") }\n',
-    "removed-dependency": BASE_BUILD + 'configurations.fixtureClasspath.exclude(group: "org.nativecmpkit.fixture", module: "leaf")\n',
+    "added-dependency": BASE_BUILD + 'dependencies { add("fixtureClasspath", "org.nativra.fixture:extra:1.0") }\n',
+    "removed-dependency": BASE_BUILD + 'configurations.fixtureClasspath.exclude(group: "org.nativra.fixture", module: "leaf")\n',
 }
 
 
@@ -136,7 +136,7 @@ def create(root: Path, *, case: str = "baseline-check", base_state: Path | None 
     for source in driver.TOOL_DIRECTORY.iterdir():
         if source.is_file() and source.suffix in {".py", ".gradle", ".md"}:
             put(root, "scripts/dependencies/" + source.name, source.read_bytes())
-    settings = 'rootProject.name = "nativecmpkit-dependency-fixture"\n'
+    settings = 'rootProject.name = "nativra-dependency-fixture"\n'
     if included:
         settings += 'includeBuild("included")\n'
     put(root, "settings.gradle", settings.encode())
@@ -171,7 +171,7 @@ def create(root: Path, *, case: str = "baseline-check", base_state: Path | None 
         add_future_leaf(root)
         build.write_text(BASE_BUILD + '''dependencies {
     constraints {
-        add("fixtureClasspath", "org.nativecmpkit.fixture:leaf:1.1") {
+        add("fixtureClasspath", "org.nativra.fixture:leaf:1.1") {
             version { strictly("1.1") }
         }
     }
@@ -182,10 +182,10 @@ def create(root: Path, *, case: str = "baseline-check", base_state: Path | None 
     elif case not in {"baseline-check", "missing-hash"}:
         raise m.IntegrityError("Unknown controlled fixture case")
     if included:
-        put(root, "included/settings.gradle", b'rootProject.name = "nativecmpkit-fixture-included"\n')
+        put(root, "included/settings.gradle", b'rootProject.name = "nativra-fixture-included"\n')
         put(root, "included/build.gradle", b'''repositories { maven { url = uri("../repo") } }
 configurations { fixtureClasspath { canBeResolved = true; canBeConsumed = false } }
-dependencies { add("fixtureClasspath", "org.nativecmpkit.fixture:extra:1.0") }
+dependencies { add("fixtureClasspath", "org.nativra.fixture:extra:1.0") }
 ''')
         child_trust = dict(trust)
         if wrong_included_hash:
@@ -419,7 +419,7 @@ def exact_lock_case_evidence(root: Path, case: str, marker: dict, diagnostics: l
     baseline_modules = {(GROUP, "parent", "1.0"), (GROUP, "leaf", "1.0")}
     try:
         if (m.read_regular(root / "build.gradle", 64 * 1024) != LOCK_CASE_BUILDS[case].encode() or
-                m.read_regular(root / "settings.gradle", 64 * 1024) != b'rootProject.name = "nativecmpkit-dependency-fixture"\n' or
+                m.read_regular(root / "settings.gradle", 64 * 1024) != b'rootProject.name = "nativra-dependency-fixture"\n' or
                 any(m.read_regular(root / name, 64 * 1024) != data for name, data in repository.items()) or
                 m.parse_metadata(m.read_regular(root / "gradle/verification-metadata.xml", m.MAX_XML)) != known_metadata()):
             return None

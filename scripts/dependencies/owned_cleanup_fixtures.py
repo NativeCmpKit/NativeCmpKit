@@ -29,7 +29,7 @@ CASES = ("normal", "timeout", "sigint", "sigterm", "timeout-term-resistant")
 HOLD = '''
 // Deterministic finite hold of the exact acquisition graph, not library/native work.
 gradle.taskGraph.whenReady { graph ->
-    if (!graph.hasTask(":nativeCmpkitDependencyGraph")) throw new GradleException("Unexpected owned task")
+    if (!graph.hasTask(":nativraDependencyGraph")) throw new GradleException("Unexpected owned task")
     def target = file("build/dependency-integrity/bootstrap/owned-cancel-ready.json")
     target.parentFile.mkdirs()
     target.text = groovy.json.JsonOutput.toJson([record_type: "owned-cancellation-hold", pid: ProcessHandle.current().pid(), hold_milliseconds: 60000])
@@ -57,7 +57,7 @@ def create(root: Path, case: str) -> dict:
     for source in d.TOOL_DIRECTORY.iterdir():
         if source.is_file() and source.suffix in {".py", ".gradle", ".md"}:
             f.put(root, "scripts/dependencies/" + source.name, source.read_bytes())
-    f.put(root, "settings.gradle", b'rootProject.name = "nativecmpkit-dependency-fixture"\n')
+    f.put(root, "settings.gradle", b'rootProject.name = "nativra-dependency-fixture"\n')
     script = f.BASE_BUILD + (RESIST_TERM if case == "timeout-term-resistant" else "") + (HOLD if case != "normal" else "")
     f.put(root, "build.gradle", script.encode())
     for module, version in (("parent", "1.0"), ("leaf", "1.0"), ("extra", "1.0")):

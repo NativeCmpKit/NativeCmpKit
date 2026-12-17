@@ -27,15 +27,15 @@ import runtime_context as runtime
 
 PROFILE = "ios-appinfo-shape"
 OUTPUT = "build/ci-verification/apple-appinfo-shape"
-BINARY = "nativecmpkit-ui/build/bin/iosSimulatorArm64/applicationDebugTest/application.kexe"
-LINK_TASK = ":nativecmpkit-ui:linkApplicationDebugTestIosSimulatorArm64"
+BINARY = "nativra-ui/build/bin/iosSimulatorArm64/applicationDebugTest/application.kexe"
+LINK_TASK = ":nativra-ui:linkApplicationDebugTestIosSimulatorArm64"
 LINK_COMMAND = ["./gradlew", "--no-daemon", "--no-parallel", "--max-workers=1",
                 "--no-configuration-cache", "--no-build-cache", "--console=plain", LINK_TASK]
 LINK_SECONDS, RESERVE_MIB = 1200, 8192
 HELP_RECEIPT = "docs/development/evidence/apple-appinfo-exact-template-20261101/actual006/receipt.json"
 SOURCE_INPUTS = ("scripts/ci/apple_appinfo_shape_route.py", "scripts/ci/apple_appinfo_shape.py",
                  "scripts/ci/apple_appinfo_capability.py", "scripts/ci/ios_ui_application.py",
-                 "nativecmpkit-ui/build.gradle.kts", application.HOST_SOURCE)
+                 "nativra-ui/build.gradle.kts", application.HOST_SOURCE)
 FALSE_FLAGS = ("appinfo_output_schema_observed", "subsequent_appinfo_ready", "registration_observed",
                "root_cause_proven", "native_functionality_verified", "profile_passed",
                "packages_published", "release_readiness_certified",
@@ -158,7 +158,7 @@ def installation_prerequisite_observed(document: dict) -> bool:
 
 
 def selected_environment(device: str, output: str) -> dict:
-    values = {"NATIVECMPKIT_UIKIT_SIMULATOR": device, "NATIVECMPKIT_UIKIT_RESULT_ROOT": output}
+    values = {"NATIVRA_UIKIT_SIMULATOR": device, "NATIVRA_UIKIT_RESULT_ROOT": output}
     before = {key: os.environ.get(key) for key in values}
     need(all(before[key] in (None, value) for key, value in values.items()), "conflicting_native_environment")
     os.environ.update(values)
@@ -166,7 +166,7 @@ def selected_environment(device: str, output: str) -> dict:
 
 
 def restore_environment(before: dict, device: str, output: str):
-    values = {"NATIVECMPKIT_UIKIT_SIMULATOR": device, "NATIVECMPKIT_UIKIT_RESULT_ROOT": output}
+    values = {"NATIVRA_UIKIT_SIMULATOR": device, "NATIVRA_UIKIT_RESULT_ROOT": output}
     need(all(os.environ.get(key) == value for key, value in values.items()), "native_environment_changed")
     for key, value in before.items():
         if value is None:
@@ -290,7 +290,7 @@ def main() -> int:
     if args.simulator is None:
         parser.error("run requires one task-recorded explicit simulator UUID")
     receipt = run(args.simulator)
-    print("NATIVECMPKIT_APPINFO_SDK_PREREQUISITE observed=" +
+    print("NATIVRA_APPINFO_SDK_PREREQUISITE observed=" +
           str(receipt["sdk_prerequisite_available"]).lower(), flush=True)
     return 0 if receipt["sdk_prerequisite_available"] else 2
 

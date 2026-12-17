@@ -15,7 +15,7 @@ class DarwinKitLinuxEnvTests(unittest.TestCase):
             "UUID": "11111111-2222-3333-4444-555555555555",
             "TeamIdentifier": ["7CGZ2343AA"],
             "Entitlements": {
-                "application-identifier": "7CGZ2343AA.io.github.apdelrahman1911.nativecmpkit.sample.debug",
+                "application-identifier": "7CGZ2343AA.io.github.nativra.sample.debug",
                 "get-task-allow": True,
             },
         }
@@ -41,8 +41,8 @@ class DarwinKitLinuxEnvTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"GHCR_TOKEN": "tok-2"}, clear=True):
             self.assertEqual(dk.require_ghcr_token("x86sim"), "tok-2")
 
-    def test_default_ghcr_ref_is_private_nativecmpkit_package(self):
-        self.assertEqual(dk.DEFAULT_GHCR_SDK_REF, "ghcr.io/nativecmpkit/darwinkit-apple-sdk:xcode-26")
+    def test_default_ghcr_ref_is_private_nativra_package(self):
+        self.assertEqual(dk.DEFAULT_GHCR_SDK_REF, "ghcr.io/nativra/darwinkit-apple-sdk:xcode-26")
 
     def test_pinned_constants_match_darwinkit_v1_1_5(self):
         self.assertEqual(dk.PINNED_DARWINKIT_VERSION, "v1.1.5")

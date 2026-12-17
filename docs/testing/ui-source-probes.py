@@ -99,7 +99,7 @@ def main():
     print("No app coroutine code, Compose runtime, Material implementation or UIKit is loaded.", flush=True)
     print("Heap limit256MiB; all sources/JAR output isolated in TemporaryDirectory; cache read-only.", flush=True)
     subprocess.run(["java", "-version"], check=True)
-    with tempfile.TemporaryDirectory(prefix="nativecmpkit-ui-probes-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="nativra-ui-probes-") as tmp:
         work = Path(tmp)
         files = []
         manifest = []

@@ -1,9 +1,9 @@
 # Independent package consumer and release checks
 
 This is **not a sample application or an included producer project**. It resolves
-all 23 NativeCmpKit candidate publication roots from an explicitly supplied **local
+all 23 Nativra candidate publication roots from an explicitly supplied **local
 Maven repository**. It never uses `project(...)`, `includeBuild`, `mavenLocal`, a
-producer source directory, or a remote fallback for `io.github.nativecmpkit`.
+producer source directory, or a remote fallback for `io.github.nativra`.
 Missing artifacts must fail. Third-party dependencies still come from Google,
 Maven Central and the Gradle Plugin Portal.
 
@@ -54,7 +54,7 @@ metadata+desktop and reuses all six IO methods **byte-identically**, plus one ne
 actual loaded-class JAR-origin/hash method. Finite `consumer-core-io` verification
 stages four actual publications and copies that fixture independently; all seven
 named methods/two fresh XML, four exact resolved classpaths and source/staging/
-runtime bindings are mandatory. No project/composite/source/old-NativeCmpKit/Maven-local
+runtime bindings are mandatory. No project/composite/source/old-Nativra/Maven-local
 or remote candidate-group fallback is allowed. The records for this diagnostic
 cover its two selected publication roots.
 
@@ -86,13 +86,13 @@ allowed solely in the isolated local repository:
 
 ```sh
 ./gradlew stageVerificationPublications \
-  -PnativecmpkitVerification=true \
-  -PnativecmpkitVerificationTargets=desktop \
-  -PnativeCmpkit.version=0.1.0-preview.1 \
+  -PnativraVerification=true \
+  -PnativraVerificationTargets=desktop \
+  -Pnativra.version=0.1.0-preview.1 \
   --max-workers=2 --no-configuration-cache
 ```
 
-`nativecmpkitVerificationTargets=all` requires suitable trusted producer hosts
+`nativraVerificationTargets=all` requires suitable trusted producer hosts
 and the full target/native assembly described by the build owner. No remote or
 Central publication may bypass signing/verification using this local-only flag.
 
@@ -102,18 +102,18 @@ methods on one intended host**:
 
 ```sh
 ./gradlew -p tests/consumer verifyCandidateResolution verifyNativeConsumerResults \
-  -PnativecmpkitRepository="$PWD/build/verification-repo" \
-  -PnativecmpkitVersion=0.1.0-preview.1 \
-  -PconsumerTargets=desktop -PnativecmpkitConsumerTestFocus=native \
-  -PnativecmpkitExpectedNativeRevision="$REVIEWED_PRODUCER_REVISION" \
-  -PnativecmpkitProducerSourceRoot="$REVIEWED_PRODUCER_ROOT" \
+  -PnativraRepository="$PWD/build/verification-repo" \
+  -PnativraVersion=0.1.0-preview.1 \
+  -PconsumerTargets=desktop -PnativraConsumerTestFocus=native \
+  -PnativraExpectedNativeRevision="$REVIEWED_PRODUCER_REVISION" \
+  -PnativraProducerSourceRoot="$REVIEWED_PRODUCER_ROOT" \
   --no-build-cache --max-workers=2 --no-configuration-cache
 ```
 
 This is the **prepared task contract, not an executed Gradle/JNI pass**. The
 fixture resolves all 23 roots and compiles the public API probes. The native
 focus selects the original three JNI methods. Omit
-`nativecmpkitConsumerTestFocus=native` and use `desktopTest` for the full
+`nativraConsumerTestFocus=native` and use `desktopTest` for the full
 19-method inventory, with the same independent producer properties. Do not
 replay accepted methods merely to fill a report; the lead checks applicability.
 
@@ -247,12 +247,12 @@ producer-host defect independently.
 
 ## ABI snapshots
 
-The snapshot inspects JVM declarations in the current NativeCmpKit namespace.
+The snapshot inspects JVM declarations in the current Nativra namespace.
 Use the auditor from the historical revision when inspecting the old namespace.
 
 ```sh
 python3 tests/consumer/jvm_abi.py snapshot \
-  --jar nativecmpkit-io-desktop=/absolute/candidate/nativecmpkit-io-desktop-0.1.0-preview.1.jar \
+  --jar nativra-io-desktop=/absolute/candidate/nativra-io-desktop-0.1.0-preview.1.jar \
   --revision <full-source-commit> --provenance '<inspected-build-receipt>' \
   --output build/candidate-jvm-abi.json
 
@@ -294,14 +294,14 @@ was not weakened or replaced with alternative source scaffolding.
 ## Rust dependency notice collection
 
 After the native owner settles and fetches the exact lockfiles, export metadata
-with `scripts/native/artifacts.py metadata --module nativecmpkit-file-picker` (repeat for
+with `scripts/native/artifacts.py metadata --module nativra-file-picker` (repeat for
 share). This is locked/offline metadata, not a build. Then:
 
 ```sh
 python3 tests/consumer/collect_native_licenses.py \
-  --metadata build/native-metadata/nativecmpkit-file-picker.json \
+  --metadata build/native-metadata/nativra-file-picker.json \
   --registry-cache /absolute/public-cargo-cache/registry/cache/<crates-io-index> \
-  --output build/native-notices/nativecmpkit-file-picker
+  --output build/native-notices/nativra-file-picker
 ```
 
 Repeat for share. The output must be empty/new; no unrelated files are deleted.
@@ -333,8 +333,8 @@ through a file-specific blank-at-EOF exception, not altered/rehashed text. Real
 Git fixtures verify index/checkout bytes with `core.autocrlf=true` and retain
 the other whitespace guards; this is not Windows runtime verification.
 
-Accompanying ZIPs use `META-INF/nativecmpkit/{LICENSE,NOTICE,...}`. Embedded
-JAR/AAR copies use `META-INF/nativecmpkit/<retained-project-name>/{LICENSE,NOTICE,...}`
+Accompanying ZIPs use `META-INF/nativra/{LICENSE,NOTICE,...}`. Embedded
+JAR/AAR copies use `META-INF/nativra/<retained-project-name>/{LICENSE,NOTICE,...}`
 to avoid introducing duplicate legal resource paths when several libraries are
 packaged together. Native dependency texts are already scoped by owning module.
 
@@ -376,7 +376,7 @@ Check the Gradle task outcomes for fresh execution.
 
 For the offline API anchor check, supply the four locally staged JVM JARs, the
 Picker and Share JNI export listings from those native builds, and the generated
-`NativeCmpKit.h` from linking the `:sample:common` framework on an Apple host.
+`Nativra.h` from linking the `:sample:common` framework on an Apple host.
 Generate the listings using `nm -D --defined-only` on Linux, `nm -gU` on macOS
 or `dumpbin /exports` on Windows.
 
@@ -385,7 +385,7 @@ python3 tests/consumer/check_public_api_contract.py \
   --core-jar "$core_desktop_jar" --io-jar "$io_desktop_jar" \
   --file-picker-jar "$picker_desktop_jar" --share-jar "$share_desktop_jar" \
   --file-picker-exports "$picker_export_table" --share-exports "$share_export_table" \
-  --framework-header "$nativecmpkit_header"
+  --framework-header "$nativra_header"
 ```
 
 The gate checks the public namespace and representative JVM signatures, both
@@ -395,7 +395,7 @@ Compose 1.12.0 baseline pins. Use the independent Gradle consumer on the same
 staged revision to exercise that toolchain. Full JVM member deltas are covered
 by the separate snapshot command above. Run
 `cargo test --locked --test appkit_stress_post_task65` in
-`nativecmpkit-share/native`. On macOS the standalone executable also stresses
+`nativra-share/native`. On macOS the standalone executable also stresses
 the production main-queue cancellation path without requiring a key window.
-Set `NATIVECMPKIT_STRESS_LIVE_PICKER=1` in an interactive macOS session with a
+Set `NATIVRA_STRESS_LIVE_PICKER=1` in an interactive macOS session with a
 supported picker to include the live-window case.

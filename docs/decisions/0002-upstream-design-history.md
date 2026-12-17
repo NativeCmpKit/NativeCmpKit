@@ -6,7 +6,7 @@
   bodies/comments. Inferred rationale is explicitly marked. Raw authors,
   timestamps, IDs, links, reviews and timelines are in
   `docs/migration/upstream-metadata/`.
-- **Migration policy:** See ADR 0001 for nativeCmpkit identity/compatibility.
+- **Migration policy:** See ADR 0001 for nativra identity/compatibility.
 
 ## Why keep this record
 

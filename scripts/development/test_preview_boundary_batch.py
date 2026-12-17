@@ -12,24 +12,24 @@ class PreviewBoundaryBatchTests(unittest.TestCase):
     def test_root_executes_the_same_version_policy_as_convention_junit_and_does_not_apply_publisher(self):
         source = (ROOT / "build.gradle.kts").read_text()
         self.assertIn('id("module.publication").apply(false)', source)
-        self.assertIn('PublicationVersionPolicy.validate(nativeCmpkitVersion.get())', source)
-        self.assertIn('version = nativeCmpkitVersion.get()', source)
+        self.assertIn('PublicationVersionPolicy.validate(nativraVersion.get())', source)
+        self.assertIn('version = nativraVersion.get()', source)
         self.assertNotIn('require(Regex("(?:0|[1-9]', source)
-        policy = ROOT / "convention-plugins/src/main/kotlin/io/github/apdelrahman1911/nativecmpkit/buildlogic/PublicationVersionPolicy.kt"
+        policy = ROOT / "convention-plugins/src/main/kotlin/io/github/nativra/buildlogic/PublicationVersionPolicy.kt"
         self.assertTrue(policy.is_file())
 
     def test_maps_has_no_source_api_or_publisher_and_media_scheduler_are_excluded_not_permissions(self):
         settings = (ROOT / "settings.gradle.kts").read_text()
-        self.assertIn('\":nativecmpkit-maps\"', settings)
-        for name in ('nativecmpkit-media', 'nativecmpkit-notifications'):
+        self.assertIn('\":nativra-maps\"', settings)
+        for name in ('nativra-media', 'nativra-notifications'):
             self.assertNotIn(f'\":{name}\"', settings)
-        self.assertIn('\":nativecmpkit-permissions:notifications\"', settings)
-        maps = (ROOT / "nativecmpkit-maps/build.gradle.kts").read_text()
+        self.assertIn('\":nativra-permissions:notifications\"', settings)
+        maps = (ROOT / "nativra-maps/build.gradle.kts").read_text()
         self.assertNotIn('module.publication', maps)
-        self.assertEqual([], list((ROOT / "nativecmpkit-maps/src").rglob('*.kt')))
+        self.assertEqual([], list((ROOT / "nativra-maps/src").rglob('*.kt')))
         modules = json.loads((ROOT / "docs/migration/current-identity.json").read_text())['modules']
         self.assertEqual(23, len(modules))
-        self.assertTrue(all(module['source_directory'] not in {'nativecmpkit-maps', 'nativecmpkit-media', 'nativecmpkit-notifications'} for module in modules))
+        self.assertTrue(all(module['source_directory'] not in {'nativra-maps', 'nativra-media', 'nativra-notifications'} for module in modules))
 
     def test_future_experimental_enabling_keeps_explicit_upstream_references_and_release_gates(self):
         roadmap = (ROOT / "docs/roadmap/README.md").read_text()
@@ -73,7 +73,7 @@ class PreviewBoundaryBatchTests(unittest.TestCase):
                 self.assertEqual(allowed.strip(), push[0].strip())
                 self.assertIn("github.ref == 'refs/heads/development/preview-hardening'", text)
             if path.name == 'release.yml':
-                self.assertIn("github.repository == 'NativeCmpKit/NativeCmpKit' && github.ref_type == 'tag'", text)
+                self.assertIn("github.repository == 'Nativra/Nativra' && github.ref_type == 'tag'", text)
                 self.assertIn('git merge-base --is-ancestor HEAD refs/remotes/origin/main', text)
                 self.assertIn('python3 -B scripts/migration/plan_tag_release.py --ref "$GITHUB_REF"', text)
             self.assertIn('workflow_dispatch:', text)
@@ -86,7 +86,7 @@ class PreviewBoundaryBatchTests(unittest.TestCase):
         self.assert_reviewed_workflow_policy(ROOT)
 
     def fixture_workflows(self):
-        temporary = tempfile.TemporaryDirectory(prefix='nativecmpkit-workflow-boundary-')
+        temporary = tempfile.TemporaryDirectory(prefix='nativra-workflow-boundary-')
         self.addCleanup(temporary.cleanup)
         root = Path(temporary.name)
         directory = root / '.github/workflows'

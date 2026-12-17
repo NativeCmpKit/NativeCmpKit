@@ -14,7 +14,7 @@ from ios_popover_anchor_plan import _ordinary_bytes
 
 ROOT = Path(__file__).resolve().parents[2]
 PATHS = (
-    "nativecmpkit-share/native/tests/appkit_lifecycle/cases.rs",
+    "nativra-share/native/tests/appkit_lifecycle/cases.rs",
     "scripts/ci/macos_share_appkit_lifecycle.py",
     "scripts/ci/test_macos_share_missing_only.py",
 )

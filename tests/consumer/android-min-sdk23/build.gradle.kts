@@ -4,40 +4,40 @@ import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 
 plugins { id("com.android.application") version "9.4.0" }
 
-val candidateVersion = providers.gradleProperty("nativecmpkitVersion").get()
+val candidateVersion = providers.gradleProperty("nativraVersion").get()
 require(Regex("[0-9]+\\.[0-9]+\\.[0-9]+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?").matches(candidateVersion))
-val candidateGroup = "io.github.nativecmpkit"
+val candidateGroup = "io.github.nativra"
 val candidateModules = listOf(
-    "nativecmpkit-camera-picker",
-    "nativecmpkit-core",
-    "nativecmpkit-cupertino-icons",
-    "nativecmpkit-file-picker",
-    "nativecmpkit-file-picker-coil",
-    "nativecmpkit-geo",
-    "nativecmpkit-io",
-    "nativecmpkit-navigation",
-    "nativecmpkit-permissions",
-    "nativecmpkit-permissions-background-location",
-    "nativecmpkit-permissions-bluetooth",
-    "nativecmpkit-permissions-calendar",
-    "nativecmpkit-permissions-camera",
-    "nativecmpkit-permissions-contacts",
-    "nativecmpkit-permissions-core",
-    "nativecmpkit-permissions-gallery",
-    "nativecmpkit-permissions-location",
-    "nativecmpkit-permissions-microphone",
-    "nativecmpkit-permissions-notifications",
-    "nativecmpkit-permissions-wifi",
-    "nativecmpkit-share",
-    "nativecmpkit-ui",
-    "nativecmpkit-webview",
+    "nativra-camera-picker",
+    "nativra-core",
+    "nativra-cupertino-icons",
+    "nativra-file-picker",
+    "nativra-file-picker-coil",
+    "nativra-geo",
+    "nativra-io",
+    "nativra-navigation",
+    "nativra-permissions",
+    "nativra-permissions-background-location",
+    "nativra-permissions-bluetooth",
+    "nativra-permissions-calendar",
+    "nativra-permissions-camera",
+    "nativra-permissions-contacts",
+    "nativra-permissions-core",
+    "nativra-permissions-gallery",
+    "nativra-permissions-location",
+    "nativra-permissions-microphone",
+    "nativra-permissions-notifications",
+    "nativra-permissions-wifi",
+    "nativra-share",
+    "nativra-ui",
+    "nativra-webview",
 )
 
 android {
-    namespace = "nativecmpkit.consumer.minsdk"
+    namespace = "nativra.consumer.minsdk"
     compileSdk = 37
     defaultConfig {
-        applicationId = "nativecmpkit.consumer.minsdk"
+        applicationId = "nativra.consumer.minsdk"
         minSdk = 23
         targetSdk = 37
     }
@@ -53,7 +53,7 @@ dependencies { candidateModules.forEach { implementation("$candidateGroup:$it:$c
 tasks.register("verifyCandidateBindings") {
     outputs.upToDateWhen { false }
     doLast {
-        val repository = file(providers.gradleProperty("nativecmpkitRepository").get())
+        val repository = file(providers.gradleProperty("nativraRepository").get())
         val seen = mutableSetOf<String>()
         for (artifact in configurations.getByName("debugRuntimeClasspath").incoming.artifacts.artifacts) {
             val id = artifact.id.componentIdentifier

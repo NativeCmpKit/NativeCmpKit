@@ -96,7 +96,7 @@ class RelatedUiNativeWiringControls(unittest.TestCase):
         self.assertEqual([1, 3], list(map(len, selected)))
         self.assertEqual(original, selected[0] | selected[1])
         for focus in (customization, remaining):
-            plan = library.plan(ROOT, "ios", only_modules=("nativecmpkit-ui",), focus=focus)
+            plan = library.plan(ROOT, "ios", only_modules=("nativra-ui",), focus=focus)
             self.assertTrue(related.validate_plan(plan))
             self.assertEqual(related.FOCUSES[0], related.runtime_focus(focus))
             self.assertEqual(related.sources(related.FOCUSES[0]), related.sources(focus))
@@ -108,7 +108,7 @@ class RelatedUiNativeWiringControls(unittest.TestCase):
             with self.subTest(focus=focus):
                 selectors = related.selectors(focus)
                 self.assertEqual([case], [selector.rsplit(".", 1)[1] for selector in selectors])
-                plan = library.plan(ROOT, "ios", only_modules=("nativecmpkit-ui",), focus=focus)
+                plan = library.plan(ROOT, "ios", only_modules=("nativra-ui",), focus=focus)
                 self.assertTrue(related.validate_plan(plan))
                 self.assertEqual(600, application.application_timeout_seconds(focus))
 
@@ -117,14 +117,14 @@ class RelatedUiNativeWiringControls(unittest.TestCase):
         definitions = {target.id: node.value for node in tree.body if isinstance(node, ast.Assign)
                        for target in node.targets if isinstance(target, ast.Name) and target.id in {"PROFILES", "MODULE_SUBSETS"}}
         for profile, focus in zip(PROFILES, related.FOCUSES):
-            for name, wanted in (("PROFILES", ("ios-iphone",)), ("MODULE_SUBSETS", "nativecmpkit-ui")):
+            for name, wanted in (("PROFILES", ("ios-iphone",)), ("MODULE_SUBSETS", "nativra-ui")):
                 node = definitions[name]; value = next(value for key, value in zip(node.keys, node.values)
                                                       if isinstance(key, ast.Constant) and key.value == profile)
                 self.assertEqual(wanted, ast.literal_eval(value))
                 self.assertFalse(any(isinstance(child, (ast.Name, ast.Attribute)) for child in ast.walk(value)))
             runner = "macos-15" if profile == "ios-ui-adaptive-pre26" else "macos-26"
             row = {"slot": "ios-iphone", "suite": "ios", "runner": runner, "arch": "arm64", "python": "python3",
-                   "simulator-kind": "iphone", "test-modules": "nativecmpkit-ui", "test-focus": focus}
+                   "simulator-kind": "iphone", "test-modules": "nativra-ui", "test-focus": focus}
             self.assertEqual({"include": [row]}, workflow.matrix(profile))
             for field, bad in (("runner", "macos-15"), ("arch", "x64"), ("python", "python"),
                                ("suite", "desktop"), ("simulator-kind", "ipad"), ("extra", "unknown")):
@@ -138,12 +138,12 @@ class RelatedUiNativeWiringControls(unittest.TestCase):
     def test_native_registry_and_gradle_requests_select_only_exact_ten_or_four(self):
         for focus in related.FOCUSES:
             self.assertEqual(related.focus_spec(focus), library.UI_APPLICATION_FOCUS_SPECS[focus])
-            plan = library.plan(ROOT, "ios", only_modules=("nativecmpkit-ui",), focus=focus)
+            plan = library.plan(ROOT, "ios", only_modules=("nativra-ui",), focus=focus)
             self.assertTrue(related.validate_plan(plan)); self.assertTrue(library.validate_test_focus(plan))
             command = library.gradle_command("ios", plan, NEW_UUID, root=ROOT)
             self.assertIn(related.init_script(focus), command)
             self.assertIn("-P" + related.focus_property(focus) + "=" + focus, command)
-            self.assertIn("-PnativecmpkitSimulatorDevice=" + NEW_UUID, command)
+            self.assertIn("-PnativraSimulatorDevice=" + NEW_UUID, command)
             self.assertEqual(related.native_request(focus), command[command.index(related.TASK):])
             self.assertNotIn("scripts/ci/ui_drag_shader_compile.init.gradle.kts", command)
             self.assertNotIn("scripts/ci/adaptive_controls_compile.init.gradle.kts", command)
@@ -151,7 +151,7 @@ class RelatedUiNativeWiringControls(unittest.TestCase):
 
     def test_native_plan_rejects_source_task_module_focus_and_hash_contract_broadening(self):
         focus = related.FOCUSES[1]; original = model_plan(focus)
-        for key, value in (("task", ":nativecmpkit-ui:allTests"), ("project", ":other"), ("module", "nativecmpkit-core"),
+        for key, value in (("task", ":nativra-ui:allTests"), ("project", ":other"), ("module", "nativra-core"),
                            ("test_source_sets", ["commonTest", "iosTest"]), ("test_source_files", []),
                            ("test_filter", "*"), ("required_testcases", []),
                            ("report_directory", "foreign"), ("ui_related_source_contract", {})):
@@ -162,7 +162,7 @@ class RelatedUiNativeWiringControls(unittest.TestCase):
                            ("schema_version", True)):
             changed = copy.deepcopy(original); changed["expected"][0]["ui_related_source_contract"][key] = value
             with self.assertRaises(ValueError): related.validate_plan(changed)
-        for key, value in (("suite", "desktop"), ("explicit_module_subset", ["nativecmpkit-ui", "nativecmpkit-core"]),
+        for key, value in (("suite", "desktop"), ("explicit_module_subset", ["nativra-ui", "nativra-core"]),
                            ("complete_suite_requested", True), ("explicit_test_focus", "ui-native-adaptive-ios26plus")):
             changed = copy.deepcopy(original); changed[key] = value
             with self.assertRaises(ValueError): library.validate_test_focus(changed)

@@ -1,5 +1,5 @@
 import UIKit
-import NativeCmpKitWebViewConsumer
+import NativraWebViewConsumer
 
 @main
 final class ConsumerApp: UIResponder, UIApplicationDelegate {

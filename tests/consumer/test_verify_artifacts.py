@@ -27,15 +27,15 @@ def zip_bytes(entries: dict[str, bytes]) -> bytes:
 class CupertinoFontResourceTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.font = (gate.ROOT / "nativecmpkit-cupertino-icons/src/commonMain/composeResources/font/sf_symbols.ttf").read_bytes()
+        cls.font = (gate.ROOT / "nativra-cupertino-icons/src/commonMain/composeResources/font/sf_symbols.ttf").read_bytes()
         cls.license = (gate.ROOT / "licenses/cupertino-icons-MIT.txt").read_bytes()
         cls.provenance = (gate.ROOT / "licenses/cupertino-icons-provenance.json").read_bytes()
 
     def entries(self, prefix=""):
         root = prefix + gate.CUPERTINO_RESOURCE_PREFIX
         return {root + "font/sf_symbols.ttf": self.font,
-                root + "files/nativecmpkit/cupertino-icons-MIT.txt": self.license,
-                root + "files/nativecmpkit/cupertino-icons-provenance.json": self.provenance}
+                root + "files/nativra/cupertino-icons-MIT.txt": self.license,
+                root + "files/nativra/cupertino-icons-provenance.json": self.provenance}
 
     def inspect(self, entries, prefix=""):
         with zipfile.ZipFile(io.BytesIO(zip_bytes(entries))) as archive:
@@ -67,8 +67,8 @@ class CupertinoFontResourceTest(unittest.TestCase):
                 self.inspect(entries, "assets/")
 
     def test_modified_font_truncated_copyright_or_stale_provenance_is_rejected(self):
-        for suffix in ("font/sf_symbols.ttf", "files/nativecmpkit/cupertino-icons-MIT.txt",
-                       "files/nativecmpkit/cupertino-icons-provenance.json"):
+        for suffix in ("font/sf_symbols.ttf", "files/nativra/cupertino-icons-MIT.txt",
+                       "files/nativra/cupertino-icons-provenance.json"):
             entries = self.entries()
             path = gate.CUPERTINO_RESOURCE_PREFIX + suffix
             entries[path] = entries[path][:-1]
@@ -76,7 +76,7 @@ class CupertinoFontResourceTest(unittest.TestCase):
                 self.inspect(entries)
 
     def test_committed_resource_copies_are_canonical_and_public_font_is_unchanged(self):
-        resource = gate.ROOT / "nativecmpkit-cupertino-icons/src/commonMain/composeResources/files/nativecmpkit"
+        resource = gate.ROOT / "nativra-cupertino-icons/src/commonMain/composeResources/files/nativra"
         self.assertEqual(self.license, (resource / "cupertino-icons-MIT.txt").read_bytes())
         self.assertEqual(self.provenance, (resource / "cupertino-icons-provenance.json").read_bytes())
         self.assertEqual(gate.CUPERTINO_FONT_SHA256, hashlib.sha256(self.font).hexdigest())
@@ -85,14 +85,14 @@ class CupertinoFontResourceTest(unittest.TestCase):
     def test_owning_maven_verifier_rejects_empty_android_and_resource_archives(self):
         with tempfile.TemporaryDirectory() as temporary:
             repo = Path(temporary)
-            for target, name in (("android", "nativecmpkit-cupertino-icons-android-0.1.0-preview.1.aar"),
-                                 ("wasmJs", "nativecmpkit-cupertino-icons-0.1.0-preview.1.kotlin_resources.zip")):
+            for target, name in (("android", "nativra-cupertino-icons-android-0.1.0-preview.1.aar"),
+                                 ("wasmJs", "nativra-cupertino-icons-0.1.0-preview.1.kotlin_resources.zip")):
                 path = repo / name
                 path.write_bytes(zip_bytes({}))
                 verifier = gate.ArtifactVerifier(gate.ROOT, repo, "0.1.0-preview.1",
-                    modules=["nativecmpkit-cupertino-icons"], targets=[target])
-                verifier.archive(path, "nativecmpkit-cupertino-icons" + gate.TARGET_SUFFIXES[target],
-                    "nativecmpkit-cupertino-icons", target)
+                    modules=["nativra-cupertino-icons"], targets=[target])
+                verifier.archive(path, "nativra-cupertino-icons" + gate.TARGET_SUFFIXES[target],
+                    "nativra-cupertino-icons", target)
                 failures = [c for c in verifier.checks if not c["passed"]]
                 with self.subTest(target=target):
                     self.assertTrue(any(c["name"].endswith(":retained-font-resource" if target == "android"
@@ -156,8 +156,8 @@ class SafeFormatTest(unittest.TestCase):
                 gate.archive_names(archive)
 
     def test_valid_archive_no_extraction(self):
-        with zipfile.ZipFile(io.BytesIO(zip_bytes({"META-INF/nativecmpkit/LICENSE": b"license"}))) as archive:
-            self.assertEqual({"META-INF/nativecmpkit/LICENSE"}, gate.archive_names(archive))
+        with zipfile.ZipFile(io.BytesIO(zip_bytes({"META-INF/nativra/LICENSE": b"license"}))) as archive:
+            self.assertEqual({"META-INF/nativra/LICENSE"}, gate.archive_names(archive))
 
     def test_source_digest_is_deterministic(self):
         self.assertEqual(gate.source_digest({"z": "2", "a": "1"}), gate.source_digest({"a": "1", "z": "2"}))
@@ -240,8 +240,8 @@ class NativeHeaderTest(unittest.TestCase):
                 self.assertFalse(gate.binary_platform(b"not-a-native-library", platform))
 
     def test_native_name_module_isolation(self):
-        self.assertEqual("libnativecmpkit_filepicker_native.so", gate.native_filename("nativecmpkit-file-picker", "linux-x64"))
-        self.assertEqual("nativecmpkit_share_native.dll", gate.native_filename("nativecmpkit-share", "windows-x64"))
+        self.assertEqual("libnativra_filepicker_native.so", gate.native_filename("nativra-file-picker", "linux-x64"))
+        self.assertEqual("nativra_share_native.dll", gate.native_filename("nativra-share", "windows-x64"))
 
 
 class RepositoryFixtureBase(unittest.TestCase):
@@ -254,11 +254,11 @@ class RepositoryFixtureBase(unittest.TestCase):
         self.repo.mkdir()
         (self.root / "docs/migration").mkdir(parents=True)
         (self.root / "licenses").mkdir()
-        (self.root / "docs/migration/current-identity.json").write_text(json.dumps({"modules": [{"new_artifact": "nativecmpkit-core"}]}))
+        (self.root / "docs/migration/current-identity.json").write_text(json.dumps({"modules": [{"new_artifact": "nativra-core"}]}))
         for name in ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "licenses/fixture.txt"):
             (self.root / name).write_text("complete fixture notice " + name)
-        self.make_publication("nativecmpkit-core", metadata=True)
-        self.make_publication("nativecmpkit-core-desktop")
+        self.make_publication("nativra-core", metadata=True)
+        self.make_publication("nativra-core-desktop")
 
     def tearDown(self):
         self.temp.cleanup()
@@ -272,11 +272,11 @@ class RepositoryFixtureBase(unittest.TestCase):
         prefix = f"{coordinate}-{self.VERSION}"
         notices = {gate.NOTICE_PREFIX + name: (self.root / name).read_bytes() for name in ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "licenses/fixture.txt")}
         (directory / (prefix + "-notices.zip")).write_bytes(zip_bytes(notices))
-        embedded = {name.replace(gate.NOTICE_PREFIX, gate.NOTICE_PREFIX + "nativecmpkit-core/", 1): data for name, data in notices.items()}
+        embedded = {name.replace(gate.NOTICE_PREFIX, gate.NOTICE_PREFIX + "nativra-core/", 1): data for name, data in notices.items()}
         (directory / (prefix + ".jar")).write_bytes(zip_bytes(embedded | {"fixture.txt": b"artifact-body"}))
         (directory / (prefix + ".pom")).write_text(f'''<project xmlns="http://maven.apache.org/POM/4.0.0">
 <groupId>{gate.GROUP}</groupId><artifactId>{coordinate}</artifactId><version>{self.VERSION}</version>
-<name>NativeCmpKit - core</name>
+<name>Nativra - core</name>
 <url>{gate.DESTINATION}</url><scm><url>{gate.DESTINATION}</url></scm>
 <issueManagement><url>{gate.DESTINATION}/issues</url></issueManagement>
 <licenses><license><name>Apache-2.0</name></license></licenses>
@@ -286,8 +286,8 @@ class RepositoryFixtureBase(unittest.TestCase):
         variants = [{"name": "runtimeElements", "files": [{"name": artifact.name, "url": artifact.name,
                      "size": artifact.stat().st_size, "sha256": gate.sha256(artifact)}]}]
         if metadata:
-            variants.append({"name": "desktop", "available-at": {"group": gate.GROUP, "module": "nativecmpkit-core-desktop", "version": self.VERSION,
-                "url": f"../../nativecmpkit-core-desktop/{self.VERSION}/nativecmpkit-core-desktop-{self.VERSION}.module"}})
+            variants.append({"name": "desktop", "available-at": {"group": gate.GROUP, "module": "nativra-core-desktop", "version": self.VERSION,
+                "url": f"../../nativra-core-desktop/{self.VERSION}/nativra-core-desktop-{self.VERSION}.module"}})
         (directory / (prefix + ".module")).write_text(json.dumps({"formatVersion": "1.1", "component": {
             "group": gate.GROUP, "module": coordinate, "version": self.VERSION}, "variants": variants}))
 
@@ -297,12 +297,12 @@ class RepositoryFixtureBase(unittest.TestCase):
 
 class RepositoryFixtureTest(RepositoryFixtureBase):
     def test_packaged_legacy_class_path_and_binary_reference_are_refused(self):
-        coordinate = "nativecmpkit-core-desktop"
+        coordinate = "nativra-core-desktop"
         jar = self.directory(coordinate) / f"{coordinate}-{self.VERSION}.jar"
         legacy = gate.UPSTREAM_GROUP.replace(".", "/")
         jar.write_bytes(zip_bytes({f"{legacy}/Old.class": b"class bytes", "Current.class": legacy.encode()}))
         verifier = gate.ArtifactVerifier(self.root, self.repo, self.VERSION, targets=["desktop"], native_platforms=["linux-x64"])
-        verifier.archive(jar, coordinate, "nativecmpkit-core", "desktop")
+        verifier.archive(jar, coordinate, "nativra-core", "desktop")
         check = next(row for row in verifier.checks if row["name"].endswith(":no-legacy-namespace"))
         self.assertFalse(check["passed"])
         self.assertEqual(["Current.class", f"{legacy}/Old.class"], json.loads(check["detail"]))
@@ -313,7 +313,7 @@ class RepositoryFixtureTest(RepositoryFixtureBase):
             "default/ir/strings.knt": gate.UPSTREAM_GROUP.replace(".", "_").encode(),
             "default/linkdata/module": gate.SUPERSEDED_PREVIEW_GROUP.encode(),
             "default/linkdata/current.knm": gate.GROUP.encode(),
-            "META-INF/nativecmpkit/NOTICE": gate.UPSTREAM_GROUP.encode(),
+            "META-INF/nativra/NOTICE": gate.UPSTREAM_GROUP.encode(),
         }
         with zipfile.ZipFile(io.BytesIO(zip_bytes(entries))) as archive:
             self.assertEqual(["AndroidManifest.xml", "default/ir/strings.knt", "default/linkdata/module"],
@@ -324,7 +324,7 @@ class RepositoryFixtureTest(RepositoryFixtureBase):
         for group in gate.SUPERSEDED_GROUPS:
             verifier.dependency(group, "foreign-core", self.VERSION, "foreign")
         verifier.dependency("org.jetbrains.kotlin", "kotlin-stdlib", "2.4.20", "ordinary")
-        self.assertEqual([False, False, True], [check["passed"] for check in verifier.checks])
+        self.assertEqual([False] * len(gate.SUPERSEDED_GROUPS) + [True], [check["passed"] for check in verifier.checks])
 
     def test_current_pom_display_name_is_required_for_root_and_target(self):
         result = self.run_gate()
@@ -333,13 +333,13 @@ class RepositoryFixtureTest(RepositoryFixtureBase):
         self.assertTrue(all(c["passed"] for c in checks))
 
     def test_old_wrong_or_missing_pom_display_names_fail_closed(self):
-        for coordinate in ("nativecmpkit-core", "nativecmpkit-core-desktop"):
+        for coordinate in ("nativra-core", "nativra-core-desktop"):
             path = self.directory(coordinate) / f"{coordinate}-{self.VERSION}.pom"
             original = path.read_text()
-            for replacement in ("<name>Calf - core</name>", "<name>nativeCmpkit - core</name>",
-                                "<name>NativeCmpKit - another-module</name>", ""):
+            for replacement in ("<name>Calf - core</name>", "<name>nativra - core</name>",
+                                "<name>Nativra - another-module</name>", ""):
                 with self.subTest(coordinate=coordinate, replacement=replacement):
-                    path.write_text(original.replace("<name>NativeCmpKit - core</name>", replacement))
+                    path.write_text(original.replace("<name>Nativra - core</name>", replacement))
                     checks = [c for c in self.run_gate()["checks"]
                               if c["name"] == coordinate + ":pom-display-name"]
                     self.assertEqual(1, len(checks))
@@ -354,45 +354,45 @@ class RepositoryFixtureTest(RepositoryFixtureBase):
         self.assertEqual(8, len(result["artifact_files"]))
 
     def test_missing_target_fails_closed(self):
-        (self.directory("nativecmpkit-core-desktop") / f"nativecmpkit-core-desktop-{self.VERSION}.module").unlink()
+        (self.directory("nativra-core-desktop") / f"nativra-core-desktop-{self.VERSION}.module").unlink()
         self.assertFalse(self.run_gate()["success"])
 
     def test_wrong_pom_group_fails(self):
-        path = self.directory("nativecmpkit-core") / f"nativecmpkit-core-{self.VERSION}.pom"
+        path = self.directory("nativra-core") / f"nativra-core-{self.VERSION}.pom"
         path.write_text(path.read_text().replace(gate.GROUP, "org.example.incorrect"))
         self.assertFalse(self.run_gate()["success"])
 
     def test_missing_companion_notice_fails(self):
-        (self.directory("nativecmpkit-core") / f"nativecmpkit-core-{self.VERSION}-notices.zip").unlink()
+        (self.directory("nativra-core") / f"nativra-core-{self.VERSION}-notices.zip").unlink()
         self.assertFalse(self.run_gate()["success"])
 
     def test_truncated_notice_bytes_fail(self):
-        path = self.directory("nativecmpkit-core") / f"nativecmpkit-core-{self.VERSION}-notices.zip"
+        path = self.directory("nativra-core") / f"nativra-core-{self.VERSION}-notices.zip"
         path.write_bytes(zip_bytes({gate.NOTICE_PREFIX + "LICENSE": b"truncated"}))
         self.assertFalse(self.run_gate()["success"])
 
     def test_native_payload_in_nonowning_jar_fails(self):
-        directory = self.directory("nativecmpkit-core-desktop")
-        path = directory / f"nativecmpkit-core-desktop-{self.VERSION}.jar"
+        directory = self.directory("nativra-core-desktop")
+        path = directory / f"nativra-core-desktop-{self.VERSION}.jar"
         with zipfile.ZipFile(path, "a") as archive:
-            archive.writestr("native/linux-x64/libnativecmpkit_share_native.so", b"bogus")
+            archive.writestr("native/linux-x64/libnativra_share_native.so", b"bogus")
         self.assertFalse(self.run_gate()["success"])
 
     def test_tampered_jar_module_hash_fails(self):
-        path = self.directory("nativecmpkit-core-desktop") / f"nativecmpkit-core-desktop-{self.VERSION}.jar"
+        path = self.directory("nativra-core-desktop") / f"nativra-core-desktop-{self.VERSION}.jar"
         with path.open("ab") as stream:
             stream.write(b"unapproved change")
         self.assertFalse(self.run_gate()["success"])
 
     def test_upstream_transitive_coordinate_fails(self):
-        path = self.directory("nativecmpkit-core-desktop") / f"nativecmpkit-core-desktop-{self.VERSION}.module"
+        path = self.directory("nativra-core-desktop") / f"nativra-core-desktop-{self.VERSION}.module"
         data = json.loads(path.read_text())
-        data["variants"][0]["dependencies"] = [{"group": "io.github.nativecmpkit", "module": "nativecmpkit-io", "version": {"requires": "1.0.0"}}]
+        data["variants"][0]["dependencies"] = [{"group": "io.github.nativra", "module": "nativra-io", "version": {"requires": "1.0.0"}}]
         path.write_text(json.dumps(data))
         self.assertFalse(self.run_gate()["success"])
 
     def test_publisher_javafx_classifier_fails(self):
-        path = self.directory("nativecmpkit-core-desktop") / f"nativecmpkit-core-desktop-{self.VERSION}.pom"
+        path = self.directory("nativra-core-desktop") / f"nativra-core-desktop-{self.VERSION}.pom"
         text = path.read_text().replace("</project>", '''<dependencies><dependency><groupId>org.openjfx</groupId><artifactId>javafx-web</artifactId>
             <version>21.0.13</version><classifier>linux</classifier></dependency></dependencies></project>''')
         path.write_text(text)
@@ -415,17 +415,17 @@ class RepositoryFixtureTest(RepositoryFixtureBase):
         self.assertFalse(result["success"])
 
     def test_empty_target_variants_cannot_hide_a_missing_library(self):
-        path = self.directory("nativecmpkit-core-desktop") / f"nativecmpkit-core-desktop-{self.VERSION}.module"
+        path = self.directory("nativra-core-desktop") / f"nativra-core-desktop-{self.VERSION}.module"
         data = json.loads(path.read_text())
         data["variants"][0]["files"] = []
         path.write_text(json.dumps(data))
         self.assertFalse(self.run_gate()["success"])
 
     def test_metadata_listed_companion_still_requires_notices(self):
-        directory = self.directory("nativecmpkit-core-desktop")
-        companion = directory / f"nativecmpkit-core-desktop-{self.VERSION}-notices.zip"
+        directory = self.directory("nativra-core-desktop")
+        companion = directory / f"nativra-core-desktop-{self.VERSION}-notices.zip"
         companion.write_bytes(zip_bytes({"wrong.txt": b"no notices"}))
-        path = directory / f"nativecmpkit-core-desktop-{self.VERSION}.module"
+        path = directory / f"nativra-core-desktop-{self.VERSION}.module"
         data = json.loads(path.read_text())
         data["variants"][0]["files"].append({"name": companion.name, "url": companion.name,
             "size": companion.stat().st_size, "sha256": gate.sha256(companion)})
@@ -436,7 +436,7 @@ class RepositoryFixtureTest(RepositoryFixtureBase):
 class NativeContractFixtureTest(RepositoryFixtureBase):
     """Synthetic ELF/oracle/Cargo fixtures. Never counted as native execution."""
 
-    MODULE = "nativecmpkit-file-picker"
+    MODULE = "nativra-file-picker"
     PLATFORM = "linux-x64"
 
     def setUp(self):
@@ -444,10 +444,10 @@ class NativeContractFixtureTest(RepositoryFixtureBase):
         (self.root / self.MODULE / "native").mkdir(parents=True)
         manifest = self.root / self.MODULE / "native/Cargo.toml"
         lock = self.root / self.MODULE / "native/Cargo.lock"
-        manifest.write_text('[package]\nname="nativecmpkit-filepicker-native"\nversion="0.1.0"\n')
+        manifest.write_text('[package]\nname="nativra-filepicker-native"\nversion="0.1.0"\n')
         lock.write_text('''version = 4
 [[package]]
-name = "nativecmpkit-filepicker-native"
+name = "nativra-filepicker-native"
 version = "0.1.0"
 [[package]]
 name = "example"
@@ -469,7 +469,7 @@ checksum = "''' + "3" * 64 + '"\n')
         self.payload = bytes(payload)
         self.manifest = {
             "schemaVersion": 1, "module": self.MODULE, "platform": self.PLATFORM,
-            "rustTarget": "x86_64-unknown-linux-gnu", "filename": "libnativecmpkit_filepicker_native.so",
+            "rustTarget": "x86_64-unknown-linux-gnu", "filename": "libnativra_filepicker_native.so",
             "sha256": hashlib.sha256(self.payload).hexdigest(), "size": len(self.payload),
             "abiVersion": 1, "crateVersion": "0.1.0", "libraryVersion": self.VERSION,
             "rustToolchain": "1.98.0", "rustcVersion": "rustc 1.98.0 (fixture)",
@@ -478,7 +478,7 @@ checksum = "''' + "3" * 64 + '"\n')
             "sourceFiles": self.sources, "sourceSha256": gate.source_digest(self.sources),
         }
         self.metadata = metadata_fixture(manifest_hash=gate.sha256(manifest), lock_hash=gate.sha256(lock))
-        self.notice_prefix = "META-INF/nativecmpkit/native-dependencies/" + self.MODULE + "/"
+        self.notice_prefix = "META-INF/nativra/native-dependencies/" + self.MODULE + "/"
         self.notice_path = self.notice_prefix + "example-1.0.0/LICENSE"
         self.notice_bytes = b"Copyright Example\nPermission is granted.\n"
         self.license_report = {
@@ -498,8 +498,8 @@ checksum = "''' + "3" * 64 + '"\n')
                                      expected_native_revision="a" * 40, allow_dirty_native_diagnostic=True)
 
     def check_native(self, without=None):
-        entries = {"native/linux-x64/libnativecmpkit_filepicker_native.so": self.payload,
-                   f"META-INF/nativecmpkit/native/{self.MODULE}/linux-x64.json": json.dumps(self.manifest).encode()}
+        entries = {"native/linux-x64/libnativra_filepicker_native.so": self.payload,
+                   f"META-INF/nativra/native/{self.MODULE}/linux-x64.json": json.dumps(self.manifest).encode()}
         if without:
             entries.pop(without)
         verifier = self.verifier()
@@ -534,7 +534,7 @@ checksum = "''' + "3" * 64 + '"\n')
         self.assert_passes(self.check_native())
 
     def test_native_manifest_missing_fails(self):
-        self.assert_fails(self.check_native(without=f"META-INF/nativecmpkit/native/{self.MODULE}/linux-x64.json"), "native-present")
+        self.assert_fails(self.check_native(without=f"META-INF/nativra/native/{self.MODULE}/linux-x64.json"), "native-present")
 
     def test_native_payload_tampering_fails(self):
         self.payload += b"tamper"

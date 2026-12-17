@@ -40,7 +40,7 @@ def queries(document: dict) -> list[dict]:
 def request_batch(batch: list[dict]) -> list[dict]:
     request = Request("https://api.osv.dev/v1/querybatch",
                       data=json.dumps({"queries": batch}).encode(),
-                      headers={"Content-Type": "application/json", "User-Agent": "NativeCmpKit-trust-review"})
+                      headers={"Content-Type": "application/json", "User-Agent": "Nativra-trust-review"})
     with urlopen(request, timeout=60) as response:
         data = json.load(response)
     results = data["results"]

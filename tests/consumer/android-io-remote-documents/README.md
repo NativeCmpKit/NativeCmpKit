@@ -2,14 +2,14 @@
 
 **Source fixture, not a published artifact, Maven consumer, sample application or
 commercial cloud provider.** No native execution is implied by source guards or
-by this README. The library's self-instrumenting `nativecmpkit-io` tests are the real caller.
+by this README. The library's self-instrumenting `nativra-io` tests are the real caller.
 
 ## Native ownership and data
 
-* Helper package: `io.github.apdelrahman1911.nativecmpkit.verification.ioremotedocuments`.
+* Helper package: `io.github.nativra.verification.ioremotedocuments`.
 * Its main process owns a real `ServerSocket` bound to literal `127.0.0.1` and a
   fresh ephemeral port, plus one nonce's random 4,097-byte/131,073-byte arrays.
-* Its `:nativecmpkit_io_remote_provider` process runs `DocumentsProvider`, real
+* Its `:nativra_io_remote_provider` process runs `DocumentsProvider`, real
   `Socket` clients and reliable pipes. These two processes share the helper's UID,
   but that UID differs from the reporter's. They are not independent machines.
 * Exported control/witness services require the exact signature permission and
@@ -24,14 +24,14 @@ by this README. The library's self-instrumenting `nativecmpkit-io` tests are the
 
 The real native implicit `ACTION_OPEN_DOCUMENT_TREE` opens stock DocumentsUI.
 `EXTRA_INITIAL_URI` is only a navigation hint. Unchanged `NamedSystemDocumentsUi`
-selects the uniquely owned `NativeCmpKitIo55-<nonce>` child folder and installed
+selects the uniquely owned `NativraIo55-<nonce>` child folder and installed
 Use/Allow controls; no drawer completeness, private navigation or synthetic grant.
 The returned authority, folder ID and read/persistable/prefix grant are checked
 before public metadata/persistence. Actual optional write grant is recorded.
 
 ## Exactly two NEW native methods
 
-Class `io.github.apdelrahman1911.nativecmpkit.io.AndroidIoRemoteDocumentsTest`:
+Class `io.github.nativra.io.AndroidIoRemoteDocumentsTest`:
 
 1. `controlledRemoteTreeMetadataAndBoundedSourceCloseAreBackedByLiveHttp`:
    public folder metadata immediately and after Activity destruction/bookmark

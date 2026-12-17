@@ -16,7 +16,7 @@ import webview_consumer as c
 def resolution(host='linux-x64', mode='module'):
     target = c.MODULE + '-desktop'
     canonical = target + '-' + c.VERSION + '.jar'
-    label = 'nativecmpkit-webview-desktop-' + c.VERSION + '.jar'
+    label = 'nativra-webview-desktop-' + c.VERSION + '.jar'
     directory = c.GROUP.replace('.', '/') + '/' + target + '/' + c.VERSION + '/'
     artifact, metadata = directory + canonical, directory + target + '-' + c.VERSION + '.module'
     staged = {artifact: {'bytes': 17, 'sha256': 'a' * 64}, metadata: {'bytes': 31, 'sha256': 'b' * 64}}
@@ -102,7 +102,7 @@ class WebViewConsumerControllerTests(unittest.TestCase):
         original, staged = resolution()
         cases = [deepcopy(original) for _ in range(2)]
         cases[0]['resolved_artifacts'].append(deepcopy(cases[0]['resolved_artifacts'][0]))
-        cases[1]['resolved_artifacts'][0]['module'] = 'nativecmpkit-io-desktop'
+        cases[1]['resolved_artifacts'][0]['module'] = 'nativra-io-desktop'
         for group in c.SUPERSEDED_GROUPS:
             modified = deepcopy(original)
             modified['resolved_artifacts'][0]['group'] = group
@@ -188,7 +188,7 @@ class WebViewConsumerControllerTests(unittest.TestCase):
                 directory.mkdir(parents=True)
                 output.mkdir()
                 log = output / 'consumer.log'
-                log.write_text('NATIVECMPKIT_WEBVIEW_CONSUMER_TEST task=:test gradle=9.7.1 java=17 mode=module\n')
+                log.write_text('NATIVRA_WEBVIEW_CONSUMER_TEST task=:test gradle=9.7.1 java=17 mode=module\n')
                 methods = sorted(c.METHODS)
                 if mutation == 'missing': methods.pop()
                 if mutation == 'extra': methods.append('notReviewed')
@@ -212,11 +212,11 @@ class WebViewConsumerControllerTests(unittest.TestCase):
         producer = c.commands(c.ROOT, None, host='linux-x64')
         self.assertIn('--stacktrace', producer, 'Expose an actual producer failure location without exporting the full log')
         self.assertEqual([
-            ':nativecmpkit-webview:publishKotlinMultiplatformPublicationToNativecmpkitVerificationRepository',
-            ':nativecmpkit-webview:publishDesktopPublicationToNativecmpkitVerificationRepository',
+            ':nativra-webview:publishKotlinMultiplatformPublicationToNativraVerificationRepository',
+            ':nativra-webview:publishDesktopPublicationToNativraVerificationRepository',
         ], [value for value in producer if value.startswith(':')])
-        self.assertIn('-PnativecmpkitVerification=true', producer)
-        self.assertIn('-PnativecmpkitVerificationTargets=desktop', producer)
+        self.assertIn('-PnativraVerification=true', producer)
+        self.assertIn('-PnativraVerificationTargets=desktop', producer)
         self.assertFalse(any('allowPublishing' in value or 'MavenCentral' in value for value in producer))
         opt_in = '-Pkotlin.internal.mpp.allowMultiplatformPublicationsOnUnsupportedHost=true'
         for host in c.HOSTS:
@@ -224,7 +224,7 @@ class WebViewConsumerControllerTests(unittest.TestCase):
                 self.assertEqual(int(host == 'linux-arm64'), c.commands(c.ROOT, None, host=host).count(opt_in))
         for mode in c.MODES:
             child = c.commands(c.ROOT, c.ROOT / 'build/ci-webview-consumer/fixture', mode)
-            self.assertIn('-PnativecmpkitMetadataMode=' + mode, child)
+            self.assertIn('-PnativraMetadataMode=' + mode, child)
             self.assertIn('test', child)
             self.assertFalse(any('allowPublishing' in value or value.startswith('publish') for value in child))
             self.assertNotIn(opt_in, child)
@@ -240,12 +240,12 @@ class WebViewConsumerControllerTests(unittest.TestCase):
             'release_readiness_certified': False,
         }
         artifact_verifier = SimpleNamespace(ArtifactVerifier=Mock(return_value=package))
-        tasks = [f':nativecmpkit-webview:publish{name}PublicationToNativecmpkitVerificationRepository'
+        tasks = [f':nativra-webview:publish{name}PublicationToNativraVerificationRepository'
                  for name in ('Desktop', 'KotlinMultiplatform')]
 
         def execute(root, command, log, *_args, **_kwargs):
             self.assertEqual(c.commands(root, None, host='linux-arm64'), command)
-            text = ''.join(f'NATIVECMPKIT_WEBVIEW_STAGE task={task} group={c.GROUP} version={c.VERSION}\n'
+            text = ''.join(f'NATIVRA_WEBVIEW_STAGE task={task} group={c.GROUP} version={c.VERSION}\n'
                            for task in markers)
             log.write_text(text, encoding='utf-8')
             return {'exit_code': 0}
@@ -362,7 +362,7 @@ class CacheScandirBoundTests(unittest.TestCase):
     """Tooling-only bounded cache observations; no dependency/native acceptance."""
 
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix="nativecmpkit-cache-scandir-tooling-")
+        temporary = tempfile.TemporaryDirectory(prefix="nativra-cache-scandir-tooling-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         self.cache = self.root / (c.CACHE + '/caches/modules-2')

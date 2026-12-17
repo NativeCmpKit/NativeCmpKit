@@ -1,4 +1,4 @@
-<!-- nativecmpkit-upstream-sync:674932206:471 -->
+<!-- nativra-upstream-sync:674932206:471 -->
 <!-- source-fingerprint:2df6f6e7b7d7db7d1c1e8f2dd789ec3f0be9083555ae785ed35f4fd7978f140a -->
 ## Current upstream context: Calf #471
 
@@ -15,12 +15,12 @@ PR499 implements selected tint, pre-iOS26 unselected tint and title color only. 
 **Next step:** Preserve only the remaining styling requirements; design optional typography/font-resource mapping and iOS26 appearance support without changing unspecified native defaults.
 
 Primary tracking: #167. Related existing tickets: none additional.
-**Lifecycle:** keep the existing nativeCmpkit issue state and unrelated labels/content unchanged. Do not close a broader remaining bug because an old upstream symptom is source-addressed.
+**Lifecycle:** keep the existing nativra issue state and unrelated labels/content unchanged. Do not close a broader remaining bug because an old upstream symptom is source-addressed.
 
 ### Current-source assessment locations
-- [`calf-ui/src/commonMain/kotlin/com/mohamedrejeb/calf/ui/navigation/UIKitNavigationBarConfiguration.kt:6-22`](https://github.com/Apdelrahman1911/nativeCmpkit/blob/af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6/calf-ui/src/commonMain/kotlin/com/mohamedrejeb/calf/ui/navigation/UIKitNavigationBarConfiguration.kt#L6-L22) — `UIKitNavigationBarConfiguration`
-- [`calf-ui/src/commonMain/kotlin/com/mohamedrejeb/calf/ui/navigation/UIKitTabBarConfiguration.kt:6-24`](https://github.com/Apdelrahman1911/nativeCmpkit/blob/af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6/calf-ui/src/commonMain/kotlin/com/mohamedrejeb/calf/ui/navigation/UIKitTabBarConfiguration.kt#L6-L24) — `UIKitTabBarConfiguration`
-- [`calf-ui/src/iosMain/kotlin/com/mohamedrejeb/calf/ui/navigation/TabBarManager.kt:64-87`](https://github.com/Apdelrahman1911/nativeCmpkit/blob/af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6/calf-ui/src/iosMain/kotlin/com/mohamedrejeb/calf/ui/navigation/TabBarManager.kt#L64-L87) — `updateConfiguration`
+- [`calf-ui/src/commonMain/kotlin/com/mohamedrejeb/calf/ui/navigation/UIKitNavigationBarConfiguration.kt:6-22`](https://github.com/Apdelrahman1911/nativra/blob/af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6/calf-ui/src/commonMain/kotlin/com/mohamedrejeb/calf/ui/navigation/UIKitNavigationBarConfiguration.kt#L6-L22) — `UIKitNavigationBarConfiguration`
+- [`calf-ui/src/commonMain/kotlin/com/mohamedrejeb/calf/ui/navigation/UIKitTabBarConfiguration.kt:6-24`](https://github.com/Apdelrahman1911/nativra/blob/af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6/calf-ui/src/commonMain/kotlin/com/mohamedrejeb/calf/ui/navigation/UIKitTabBarConfiguration.kt#L6-L24) — `UIKitTabBarConfiguration`
+- [`calf-ui/src/iosMain/kotlin/com/mohamedrejeb/calf/ui/navigation/TabBarManager.kt:64-87`](https://github.com/Apdelrahman1911/nativra/blob/af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6/calf-ui/src/iosMain/kotlin/com/mohamedrejeb/calf/ui/navigation/TabBarManager.kt#L64-L87) — `updateConfiguration`
 
 ### Original issue description (verbatim Markdown)
 ````markdown
@@ -65,12 +65,12 @@ I'm not sure how we can pass the typography from common to iOS, also maybe the u
 ````
 
 ### Relevant history and immutable evidence
-- [Fresh original issue record](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261103T191006Z/source/issues/471/detail.json)
-- [Full original comments](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261103T191006Z/source/issues/471/comments.json)
-- [Full public timeline: 6 entries](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261103T191006Z/source/issues/471/timeline.json)
-- [Verified snapshot receipt](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261103T191006Z/receipt.json) and [SHA256SUMS](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261103T191006Z/SHA256SUMS)
+- [Fresh original issue record](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261103T191006Z/source/issues/471/detail.json)
+- [Full original comments](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261103T191006Z/source/issues/471/comments.json)
+- [Full public timeline: 6 entries](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261103T191006Z/source/issues/471/timeline.json)
+- [Verified snapshot receipt](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261103T191006Z/receipt.json) and [SHA256SUMS](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261103T191006Z/SHA256SUMS)
 - Earlier original edit diffs, release/PR history and available attachment copies remain in `docs/migration/upstream-metadata/`; that frozen archive was not rewritten.
 - `2026-03-24T12:33:47Z`: `labeled` by [MohamedRejeb](https://github.com/MohamedRejeb) ([event](https://api.github.com/repos/MohamedRejeb/Calf/issues/events/23850577695)); label `enhancement`.
 - `2026-03-24T12:33:47Z`: `labeled` by [MohamedRejeb](https://github.com/MohamedRejeb) ([event](https://api.github.com/repos/MohamedRejeb/Calf/issues/events/23850577712)); label `ui`.
 - `2026-03-31T08:07:07Z`: `labeled` by [MohamedRejeb](https://github.com/MohamedRejeb) ([event](https://api.github.com/repos/MohamedRejeb/Calf/issues/events/24065148482)); label `ios`.
-- `2026-10-24T16:25:07Z`: `cross-referenced` by [Apdelrahman1911](https://github.com/Apdelrahman1911) ([event](https://github.com/MohamedRejeb/Calf/issues/471)); [[Low][Upstream #471] Feature request: iOS-native styling customization for AdaptiveNavigationBar and AdaptiveTopBar](https://github.com/Apdelrahman1911/nativeCmpkit/issues/167).
+- `2026-10-24T16:25:07Z`: `cross-referenced` by [Apdelrahman1911](https://github.com/Apdelrahman1911) ([event](https://github.com/MohamedRejeb/Calf/issues/471)); [[Low][Upstream #471] Feature request: iOS-native styling customization for AdaptiveNavigationBar and AdaptiveTopBar](https://github.com/Apdelrahman1911/nativra/issues/167).

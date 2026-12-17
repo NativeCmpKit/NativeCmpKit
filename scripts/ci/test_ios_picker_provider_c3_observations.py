@@ -17,17 +17,17 @@ from unittest.mock import patch
 
 import ios_ui_application as a
 
-BUNDLE = "io.github.apdelrahman1911.nativecmpkit.verification.ui.r" + "a" * 12 + ".t" + "b" * 32
-CASE = ("io.github.apdelrahman1911.nativecmpkit.picker.NativePhotoProviderCancellationTest",
+BUNDLE = "io.github.nativra.verification.ui.r" + "a" * 12 + ".t" + "b" * 32
+CASE = ("io.github.nativra.picker.NativePhotoProviderCancellationTest",
         "publicPhotoCancellationStopsAnInFlightNativeProviderCopyAndReleasesEarlierStaging")
 FILTER = "--ktest_gradle_filter=" + ".".join(CASE)
 ARGS = ["--ktest_logger=TEAMCITY", "--ktest_no_exit_code", FILTER]
-HOST = {"module": "nativecmpkit-file-picker", **a.APPLICATION_HOSTS["nativecmpkit-file-picker"]}
+HOST = {"module": "nativra-file-picker", **a.APPLICATION_HOSTS["nativra-file-picker"]}
 FOCUS = a.lt.IOS_PICKER_PROVIDER_CANCELLATION_FOCUS
-EXE = Path("/private/owned-nonce/NativeCmpkitLibraryTests.app") / a.APP_EXECUTABLE
+EXE = Path("/private/owned-nonce/NativraLibraryTests.app") / a.APP_EXECUTABLE
 MISSING = "Missing native Worker/application completion"
-ACTIVE = "NATIVECMPKIT_UIKIT_ACTIVE mainWorker=1 ownedWorker=2"
-COMPLETE = "NATIVECMPKIT_UIKIT_COMPLETED runnerExit=0 workerTerminated=true"
+ACTIVE = "NATIVRA_UIKIT_ACTIVE mainWorker=1 ownedWorker=2"
+COMPLETE = "NATIVRA_UIKIT_COMPLETED runnerExit=0 workerTerminated=true"
 
 
 def frame(event, name):
@@ -50,8 +50,8 @@ class ProviderC3ObservationRouteControls(unittest.TestCase):
 
     def test_full_other_module_focus_duplicate_extra_wildcard_or_malformed_route_stays_out(self):
         cases = [(HOST, None, ARGS[:2]), (HOST, "picker-ios-batch", ARGS),
-                 ({**HOST, "module": "nativecmpkit-ui"}, FOCUS, ARGS),
-                 ({**HOST, "task": ":nativecmpkit-ui:iosSimulatorArm64ApplicationTest"}, FOCUS, ARGS),
+                 ({**HOST, "module": "nativra-ui"}, FOCUS, ARGS),
+                 ({**HOST, "task": ":nativra-ui:iosSimulatorArm64ApplicationTest"}, FOCUS, ARGS),
                  ({**HOST, "binary_directory": "foreign"}, FOCUS, ARGS),
                  (HOST, FOCUS, ARGS + [FILTER]), (HOST, FOCUS, ARGS[:2] + [ARGS[0]]),
                  (HOST, FOCUS, ARGS[:2] + [FILTER + "," + FILTER]),
@@ -118,10 +118,10 @@ class ProviderC3ExactPidControls(unittest.TestCase):
 
     def test_invalid_pid_or_unowned_relative_path_never_starts_a_command(self):
         for pid, path in [(None, EXE), (True, EXE), (0, EXE), (-1, EXE), (2**31, EXE), ("321", EXE),
-                          (321, Path("relative/NativeCmpkitLibraryTests.app") / a.APP_EXECUTABLE),
+                          (321, Path("relative/NativraLibraryTests.app") / a.APP_EXECUTABLE),
                           (321, EXE.parent / "foreign"), (321, Path("/private/foreign.app") / a.APP_EXECUTABLE),
-                          (321, str(EXE)), (321, Path("/private/unsafe\n/NativeCmpkitLibraryTests.app") / a.APP_EXECUTABLE),
-                          (321, Path("/" + "a" * 4096 + "/NativeCmpkitLibraryTests.app") / a.APP_EXECUTABLE)]:
+                          (321, str(EXE)), (321, Path("/private/unsafe\n/NativraLibraryTests.app") / a.APP_EXECUTABLE),
+                          (321, Path("/" + "a" * 4096 + "/NativraLibraryTests.app") / a.APP_EXECUTABLE)]:
             with self.subTest(pid=pid, path=path), patch.object(a, "execute_control") as command:
                 self.assertEqual("unavailable", a.observe_preverified_owned_launch_pid(pid, path)["state"])
                 command.assert_not_called()
@@ -211,14 +211,14 @@ class ProviderC3FailureBoundaryControls(unittest.TestCase):
         self.assertNotIn("provider_c3_installed_executable=None", source)
         forward = next(node for node in ast.walk(run) if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "forward_application")
         self.assertTrue(any(keyword.arg is None and isinstance(keyword.value, ast.Name) and keyword.value.id == "diagnostic_options" for keyword in forward.keywords))
-        host = (root / "nativecmpkit-file-picker/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/internal/NativePickerApplicationHost.kt").read_text()
+        host = (root / "nativra-file-picker/src/iosTest/kotlin/io/github/nativra/picker/internal/NativePickerApplicationHost.kt").read_text()
         body = host.split("fun nativeApplicationMain(arguments: Array<String>) {", 1)[1]
         self.assertLess(body.index("UIApplicationMain(0, null, null, NSStringFromClass(delegate))"), body.index("if (arguments.size == 3"))
         self.assertIn("arguments.toSet() == setOf(", body)
         for literal in ARGS[:2]: self.assertIn('"' + literal + '"', body)
         self.assertIn('"--ktest_gradle_filter=' + CASE[0] + '." +', body)
         self.assertIn('"' + CASE[1] + '"', body)
-        self.assertEqual(1, body.count('println("NATIVECMPKIT_UIKIT_MAIN_RETURNED")'))
+        self.assertEqual(1, body.count('println("NATIVRA_UIKIT_MAIN_RETURNED")'))
 
 
 if __name__ == "__main__":

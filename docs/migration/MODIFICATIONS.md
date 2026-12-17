@@ -52,7 +52,7 @@ no major architectural rewrite or broad dependency upgrade occurred. Identified
 functional, performance and security issues are documented for follow-up, not
 silently marked fixed. Experimental/stub modules are not promoted to supported
 features. Original `v0.*` tags and preserved non-main branches are historical Calf
-refs, not a newly validated nativeCmpkit release line. Historical release records
+refs, not a newly validated nativra release line. Historical release records
 are archived only; no release or package was published.
 
 ## Independence and limitations

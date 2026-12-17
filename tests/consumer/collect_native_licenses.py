@@ -140,7 +140,7 @@ def _collect_to(metadata_path: Path, cache_roots: list[Path], output: Path,
             raise InvalidArtifact("Explicit existing public VCS supplement catalog is required")
         supplements = load_supplements(vcs_supplements, data["packages"], source_root=source_root)
         for supplement in supplements.values():
-            prefix = f"META-INF/nativecmpkit/native-dependencies/{module}/{supplement.identity}/"
+            prefix = f"META-INF/nativra/native-dependencies/{module}/{supplement.identity}/"
             for entry, content in (supplement.license_payloads(prefix) | supplement.provenance_payloads(prefix)).items():
                 relative_notice_path(entry)
                 if entry in held_supplement_payloads and held_supplement_payloads[entry] != content:
@@ -193,13 +193,13 @@ def _collect_to(metadata_path: Path, cache_roots: list[Path], output: Path,
                 if not isinstance(package.get("license"), str) or not package["license"].strip():
                     report["gaps"].append({"package": identity, "reason": "License expression missing; collected texts require manual classification"})
                 for relative, content in sorted(texts.items()):
-                    entry = f"META-INF/nativecmpkit/native-dependencies/{module}/{identity}/{relative}"
+                    entry = f"META-INF/nativra/native-dependencies/{module}/{identity}/{relative}"
                     target = output / entry
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_bytes(content)
                     record["files"].append({"path": entry, "bytes": len(content), "sha256": hashlib.sha256(content).hexdigest()})
                 if external:
-                    prefix = f"META-INF/nativecmpkit/native-dependencies/{module}/{identity}/"
+                    prefix = f"META-INF/nativra/native-dependencies/{module}/{identity}/"
                     record["files"] = supplement.license_entries(prefix)
                     record["external_vcs_material"] = supplement.material_record(prefix)
                     for entry, content in (supplement.license_payloads(prefix) | supplement.provenance_payloads(prefix)).items():
@@ -215,7 +215,7 @@ def _collect_to(metadata_path: Path, cache_roots: list[Path], output: Path,
     if not any(item.get("source_kind") == "crates.io" for item in report["packages"]):
         report["gaps"].append({"reason": "No registry dependency packages were provided"})
     report["complete_material_collection"] = not report["gaps"]
-    path = output / f"META-INF/nativecmpkit/native-dependencies/{module}/licenses-report.json"
+    path = output / f"META-INF/nativra/native-dependencies/{module}/licenses-report.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     # Preserve only the bytes checked above against the strict sanitized schema,

@@ -1,9 +1,9 @@
 /*
- * Copyright (c) 2026 NativeCmpKit contributors.
+ * Copyright (c) 2026 Nativra contributors.
  * SPDX-License-Identifier: Apache-2.0
  *
  * Dependency-level public JavaFX network cancellation regression.
- * Not NativeCmpKit public Stop, Windows, packaged-consumer or release acceptance.
+ * Not Nativra public Stop, Windows, packaged-consumer or release acceptance.
  * There is no private loader property override or reflective cancellation.
  */
 import java.io.ByteArrayOutputStream;
@@ -116,11 +116,11 @@ public final class JavaFxPublicCancellationProbe {
         HeldPeer(String kind) throws IOException {
             this.kind = kind;
             String nonce = UUID.randomUUID().toString().replace("-", "");
-            title = "NativeCmpKitDependency" + nonce;
+            title = "NativraDependency" + nonce;
             path = "/held-" + nonce;
             listener = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"));
             listener.setSoTimeout(5_000);
-            thread = new Thread(this::serve, "nativecmpkit-owned-held-" + nonce);
+            thread = new Thread(this::serve, "nativra-owned-held-" + nonce);
             thread.setDaemon(true);
             thread.start();
         }
@@ -196,10 +196,10 @@ public final class JavaFxPublicCancellationProbe {
         final CountDownLatch admitted = new CountDownLatch(1), release = new CountDownLatch(1), ended = new CountDownLatch(1);
         CompletePeer(boolean gated) throws IOException {
             String nonce = UUID.randomUUID().toString().replace("-", "");
-            title = "NativeCmpKitRecovery" + nonce; path = "/recovery-" + nonce;
+            title = "NativraRecovery" + nonce; path = "/recovery-" + nonce;
             listener = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")); listener.setSoTimeout(5_000);
             if (!gated) release.countDown();
-            thread = new Thread(this::serve, "nativecmpkit-owned-complete-" + nonce);
+            thread = new Thread(this::serve, "nativra-owned-complete-" + nonce);
             thread.setDaemon(true); thread.start();
         }
         String url() { return "http://127.0.0.1:" + listener.getLocalPort() + path; }

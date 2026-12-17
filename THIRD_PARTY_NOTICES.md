@@ -1,19 +1,19 @@
 # Third-party notices
 
-NativeCmpKit retains Calf's Apache-2.0 source license and attribution; see
+Nativra retains Calf's Apache-2.0 source license and attribution; see
 `LICENSE` and `NOTICE`. Third-party components keep their own licenses. This
 document is not a certification of every transitive dependency's licensing.
 
 ## Embedded Jodd utilities and MIME database
 
-The `jodd` sources/resources in `nativecmpkit-file-picker` retain their complete
+The `jodd` sources/resources in `nativra-file-picker` retain their complete
 upstream two-clause BSD license headers:
 
-- `src/desktopMain/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/internal/jodd/io/IOUtil.kt`
-- `src/desktopMain/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/internal/jodd/net/MimeTypes.kt`
-- `src/desktopMain/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/internal/jodd/util/Wildcard.kt`
-- `src/desktopMain/resources/io/github/apdelrahman1911/nativecmpkit/picker/internal/jodd/net/MimeTypes.properties`
-- `src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/picker/internal/jodd/net/MimeTypesTest.kt`
+- `src/desktopMain/kotlin/io/github/nativra/picker/internal/jodd/io/IOUtil.kt`
+- `src/desktopMain/kotlin/io/github/nativra/picker/internal/jodd/net/MimeTypes.kt`
+- `src/desktopMain/kotlin/io/github/nativra/picker/internal/jodd/util/Wildcard.kt`
+- `src/desktopMain/resources/io/github/nativra/picker/internal/jodd/net/MimeTypes.properties`
+- `src/desktopTest/kotlin/io/github/nativra/picker/internal/jodd/net/MimeTypesTest.kt`
 
 Copyright (c) 2003-present, Jodd Team (http://jodd.org).
 The five existing headers were compared and have identical license text
@@ -35,7 +35,7 @@ match the Rust 1.0.0 source bytes. [CESU-8 source](https://github.com/emk/cesu8-
 
 ## Cupertino Icons font
 
-`nativecmpkit-cupertino-icons/src/commonMain/composeResources/font/sf_symbols.ttf` is
+`nativra-cupertino-icons/src/commonMain/composeResources/font/sf_symbols.ttf` is
 the **CupertinoIcons Version 1.08** font, not Apple's proprietary SF Symbols
 font. On 2026-10-24 its 257,628 bytes were verified byte-for-byte against
 Flutter's `cupertino_icons` package at commit
@@ -57,7 +57,7 @@ notice addition.
 
 ## Apple SF Symbol name constants
 
-`nativecmpkit-ui/src/commonMain/kotlin/io/github/apdelrahman1911/nativecmpkit/sf/symbols/SFSymbol.kt`
+`nativra-ui/src/commonMain/kotlin/io/github/nativra/sf/symbols/SFSymbol.kt`
 contains string identifiers passed to Apple's system image APIs; it does
 not contain the Apple SF Symbols font or image outlines. The identifier
 catalogue and Cupertino Icons font are different components. System symbol
@@ -76,7 +76,7 @@ The reference source at observation commit
 > Copyright (c) 2023-2024. Compose Cupertino project and open source contributors.
 
 It is licensed under Apache License2.0. Preserve this source attribution along
-with the Calf and NativeCmpKit adaptation history. The upstream license is retained
+with the Calf and Nativra adaptation history. The upstream license is retained
 verbatim in
 [licenses/compose-cupertino-Apache-2.0.txt](licenses/compose-cupertino-Apache-2.0.txt),
 including its separate JetBrains2020-2021/respective-authors attribution.
@@ -86,17 +86,17 @@ including its separate JetBrains2020-2021/respective-authors attribution.
 
 This reference identifies observed attribution, **not** the exact version
 originally copied into Calf. Retained Calf history establishes the slider
-introduction. NativeCmpKit commit `6eb7c66eb01b390353100c63882cd102846c7b8d`
+introduction. Nativra commit `6eb7c66eb01b390353100c63882cd102846c7b8d`
 then adds the common path and deletes the historical iOS path. Git reports
 separate A/D events, not a detected rename or byte-identical move. Neither
 observation establishes the original third-party copy revision;
 see [introduction trace](licenses/derived-apache-introduction-history.json).
-The current adaptation is in `nativecmpkit-ui/src/commonMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/slider/CupertinoSlider.kt`
+The current adaptation is in `nativra-ui/src/commonMain/kotlin/io/github/nativra/ui/slider/CupertinoSlider.kt`
 and retains the known source copyright/license header and Calf change notice.
 
 ## Kyant AndroidLiquidGlass sample adaptations
 
-The following `nativecmpkit-ui/src/iosMain/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/` files are
+The following `nativra-ui/src/iosMain/kotlin/io/github/nativra/ui/` files are
 adapted from the AndroidLiquidGlass reference implementation:
 
 - `button/LiquidGlassButton.kt`
@@ -171,10 +171,10 @@ not the supported cancellation-fixed runtime.
 
 OpenJFX derives from OpenJDK `jfx21u`, tag `21.0.13.1+1`, commit
 `5497f2f46abff58bea405b310fb6c9670686709e`. Copyright Oracle and/or its
-affiliates and the respective OpenJFX contributors. NativeCmpKit's 2026 loader
+affiliates and the respective OpenJFX contributors. Nativra's 2026 loader
 cancellation modification retains the GPL version 2 with Classpath Exception.
 The source lock also identifies the macOS Media and Windows WebKit build patches.
-These dependencies are not relicensed under NativeCmpKit's Apache-2.0 license.
+These dependencies are not relicensed under Nativra's Apache-2.0 license.
 
 Preserve [GPLv2 with Classpath Exception](tests/dependency/javafx-http2-cancellation/LICENSE-GPLv2-Classpath.txt),
 [ADDITIONAL_LICENSE_INFO](tests/dependency/javafx-http2-cancellation/ADDITIONAL_LICENSE_INFO),

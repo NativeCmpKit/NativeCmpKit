@@ -18,7 +18,7 @@ import verify_artifacts as gate
 
 
 ROOT = Path(__file__).resolve().parents[2]
-NATIVE_OWNERS = {"nativecmpkit-file-picker", "nativecmpkit-share"}
+NATIVE_OWNERS = {"nativra-file-picker", "nativra-share"}
 NOTICE_METHODS = {
     "test_independent_notice_gate_accepts_exact_source_bound_material_only",
     "test_notice_gate_rejects_changed_external_repository",
@@ -104,7 +104,7 @@ class NativeVerifierCallerWiringTest(unittest.TestCase):
         sample.setUp()
         self.addCleanup(sample.tearDown)
         identity = json.loads((sample.source / "docs/migration/current-identity.json").read_text())
-        self.assertEqual({"nativecmpkit-file-picker"}, {row["new_artifact"] for row in identity["modules"]})
+        self.assertEqual({"nativra-file-picker"}, {row["new_artifact"] for row in identity["modules"]})
         entries = sample.actual_entries()
         original = gate.ArtifactVerifier
         with mock.patch.object(gate, "ArtifactVerifier", wraps=original) as constructor:
@@ -129,8 +129,8 @@ class NativeVerifierCallerWiringTest(unittest.TestCase):
     def test_real_nonnative_controllers_keep_explicit_non_native_module_scopes(self):
         sites = constructor_sites()
         for filename, function, constant, expected, expression in (
-            ("core_io_consumer.py", "verify_static", "ROOTS", ("nativecmpkit-core", "nativecmpkit-io"), "list(ROOTS)"),
-            ("webview_consumer.py", "run", "MODULE", "nativecmpkit-webview", "[MODULE]"),
+            ("core_io_consumer.py", "verify_static", "ROOTS", ("nativra-core", "nativra-io"), "list(ROOTS)"),
+            ("webview_consumer.py", "run", "MODULE", "nativra-webview", "[MODULE]"),
         ):
             source = "scripts/ci/" + filename
             tree = ast.parse((ROOT / source).read_text())
@@ -146,7 +146,7 @@ class NativeVerifierCallerWiringTest(unittest.TestCase):
         self.assertEqual({identity}, {key for key, scope in CALLER_SCOPES.items() if scope == "material-only"})
         call = constructor_sites()[identity]
         keywords = {keyword.arg: keyword.value for keyword in call.keywords}
-        self.assertEqual(["nativecmpkit-file-picker"], ast.literal_eval(keywords["modules"]))
+        self.assertEqual(["nativra-file-picker"], ast.literal_eval(keywords["modules"]))
         self.assertEqual(["metadata"], ast.literal_eval(keywords["targets"]))
         self.assertEqual(["linux-x64"], ast.literal_eval(keywords["native_platforms"]))
         self.assertNotIn("expected_native_revision", keywords)  # No fabricated native producer claim.

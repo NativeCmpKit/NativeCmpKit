@@ -13,7 +13,7 @@ import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-NATIVE = "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/IosWebViewRequestAcceptanceTest.kt"
+NATIVE = "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosWebViewRequestAcceptanceTest.kt"
 DNS_GUARD = "scripts/ci/test_ios_webview_request_dns_focus.py"
 BOUNDARY_GUARD = "scripts/ci/test_ios_webview_request_callback_boundary.py"
 BASE_NATIVE_SHA256 = "216d0eb5ef0a9ce2c90b83aae8642a7e09004a837415ccca80ade319662e9230"

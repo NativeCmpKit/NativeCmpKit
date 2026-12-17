@@ -8,7 +8,7 @@ Source: `MohamedRejeb/Calf` at `af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6`. Desti
 
 This is verified read-only reconciliation, not a claim that the lead has posted the drafts. Each draft retains full original description, labels, public discussion and attributed history links.
 
-| Calf | Primary nativeCmpkit | Disposition | Required action |
+| Calf | Primary nativra | Disposition | Required action |
 |---|---|---|---|
 | [#27](https://github.com/MohamedRejeb/Calf/issues/27) Add Maps Support | #151 | covered_by_finding | no-op-context-current |
 | [#34](https://github.com/MohamedRejeb/Calf/issues/34) Camera issue in webview iOS | #168 | needs_reproduction | no-op-context-current |

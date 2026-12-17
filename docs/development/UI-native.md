@@ -249,7 +249,7 @@ verify NoDates/null=false, sparse 367-day rules, later ties/effective-bound chan
 and observable localized live-region/state-description plus guarded/disabled
 submission. A host owns its business validation and localized announcement policy;
 this is not a built-in translation or spoken VoiceOver/native-presentation claim.
-[#158](https://github.com/Apdelrahman1911/nativeCmpkit/issues/158) closed immediately
+[#158](https://github.com/Apdelrahman1911/nativra/issues/158) closed immediately
 after both original criteria/source/results review. Baseline/history remain.
 
 ### Native ownership and bounded range rendering
@@ -305,7 +305,7 @@ Stale completions do not revive a dismissed owner. Pure common tests exercise
 queueing, repeated requests, reopen-during-dismiss and terminal disposal. These
 are state-machine tests, **not substitutes for UIKit lifecycle tests**.
 
-`NativePresentationQueue` coordinates only nativeCmpkit alerts and sheets sharing
+`NativePresentationQueue` coordinates only nativra alerts and sheets sharing
 a parent controller. A replacing owner waits for actual native dismissal, not
 just removal from Compose. It never dismisses another library's/application's
 controller. It does not promise arbitration with unrelated native presenters.
@@ -450,10 +450,10 @@ execution, including its UIKitView anchor interaction configuration.
 - `iosTest/sheet/NativeSheetLifecycleTest.kt` — three policy/presentation functions.
 - `iosTest/dropdown/NativeDropDownLifecycleTest.kt` — one real menu lifecycle function.
 
-Use `:nativecmpkit-ui:desktopTest` under Xvfb and the Android-host, JS and Wasm
-suites where configured. `:nativecmpkit-ui:compileTestKotlinIosSimulatorArm64`
+Use `:nativra-ui:desktopTest` under Xvfb and the Android-host, JS and Wasm
+suites where configured. `:nativra-ui:compileTestKotlinIosSimulatorArm64`
 compiles the Kotlin/Native tests and main sources. Run the UIKit suite with
-`:nativecmpkit-ui:iosSimulatorArm64ApplicationTest` on the selected simulator.
+`:nativra-ui:iosSimulatorArm64ApplicationTest` on the selected simulator.
 The new UICalendarView tests require iOS 16+, and the native-menu lifecycle test
 explicitly requires 17.4+; older-version fallback tests remain separate gaps,
 not tests silently skipped by these helpers.

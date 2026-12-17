@@ -113,7 +113,7 @@ def main():
     import runtime_context
     before = library.snapshot_inputs(ROOT)
     token = secrets.token_hex(16)
-    bundle = "io.github.apdelrahman1911.nativecmpkit.verification.ui.r" + revision[:12] + ".t" + token
+    bundle = "io.github.nativra.verification.ui.r" + revision[:12] + ".t" + token
     driver = StartupDriver(ROOT, args.simulator, bundle, token, execute)
     started = time.monotonic()
     receipt = {"schema_version": 1, "source_revision": revision, "source_inputs_before": before,

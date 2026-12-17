@@ -108,16 +108,16 @@ class PlatformAcceptanceWorkflowTests(unittest.TestCase):
             self.assertEqual(0, runner.ios_lane("macos-ios26-libraries", "owned-udid"))
         gradle.assert_called_once()
         option, *tasks = gradle.call_args.args
-        self.assertEqual("-PnativecmpkitSimulatorDevice=owned-udid", option)
-        self.assertIn(":nativecmpkit-permissions:nativecmpkit-permissions-location:iosSimulatorArm64Test", tasks)
-        self.assertIn(":nativecmpkit-permissions:nativecmpkit-permissions-background-location:iosSimulatorArm64Test", tasks)
+        self.assertEqual("-PnativraSimulatorDevice=owned-udid", option)
+        self.assertIn(":nativra-permissions:nativra-permissions-location:iosSimulatorArm64Test", tasks)
+        self.assertIn(":nativra-permissions:nativra-permissions-background-location:iosSimulatorArm64Test", tasks)
         for module in ("share", "camera-picker", "webview", "file-picker"):
-            self.assertNotIn(f":nativecmpkit-{module}:iosSimulatorArm64Test", tasks)
+            self.assertNotIn(f":nativra-{module}:iosSimulatorArm64Test", tasks)
 
     def test_ios26_focused_lane_runs_every_target_even_if_an_earlier_target_fails(self):
-        option = "-PnativecmpkitSimulatorDevice=owned-udid"
+        option = "-PnativraSimulatorDevice=owned-udid"
         expected_gradle = [
-            (option, ":nativecmpkit-file-picker:iosSimulatorArm64Test",
+            (option, ":nativra-file-picker:iosSimulatorArm64Test",
              "--tests", "*FilePickerSelectionLimitTest*",
              "--tests", "*PickerContractTest*",
              "--tests", "*IosPickerContractTest*",
@@ -139,17 +139,17 @@ class PlatformAcceptanceWorkflowTests(unittest.TestCase):
             self.assertEqual(1, runner.ios_lane("macos-ios26-uikit-apps", "owned-udid"))
         ordinary, camera, camera_extra = [call.args for call in gradle.call_args_list]
         self.assertEqual(
-            ("-PnativecmpkitSimulatorDevice=owned-udid", ":nativecmpkit-webview:iosSimulatorArm64ApplicationTest",
-             ":nativecmpkit-share:iosSimulatorArm64ApplicationTest", ":nativecmpkit-ui:iosSimulatorArm64ApplicationTest",
-             ":nativecmpkit-file-picker:iosSimulatorArm64ApplicationTest"),
+            ("-PnativraSimulatorDevice=owned-udid", ":nativra-webview:iosSimulatorArm64ApplicationTest",
+             ":nativra-share:iosSimulatorArm64ApplicationTest", ":nativra-ui:iosSimulatorArm64ApplicationTest",
+             ":nativra-file-picker:iosSimulatorArm64ApplicationTest"),
             ordinary,
         )
-        self.assertIn("-PnativecmpkitSimulatorDevice=owned-udid", camera)
-        self.assertIn("-PnativecmpkitCameraIosFocus=ios-camera-ownership-memory-callback", camera)
-        self.assertIn(":nativecmpkit-camera-picker:iosSimulatorArm64ApplicationTest", camera)
+        self.assertIn("-PnativraSimulatorDevice=owned-udid", camera)
+        self.assertIn("-PnativraCameraIosFocus=ios-camera-ownership-memory-callback", camera)
+        self.assertIn(":nativra-camera-picker:iosSimulatorArm64ApplicationTest", camera)
         self.assertEqual(5, camera.count("--tests"))
-        self.assertIn("-PnativecmpkitCameraApplication=true", camera_extra)
-        self.assertIn(":nativecmpkit-camera-picker:iosSimulatorArm64ApplicationTest", camera_extra)
+        self.assertIn("-PnativraCameraApplication=true", camera_extra)
+        self.assertIn(":nativra-camera-picker:iosSimulatorArm64ApplicationTest", camera_extra)
 
     def test_desktop_lanes_select_standalone_cookie_classes_and_share_toolchain_environment(self):
         cookie_classes = [
@@ -169,8 +169,8 @@ class PlatformAcceptanceWorkflowTests(unittest.TestCase):
 
             args, kwargs = gradle.call_args
             selectors = ["*StartupTest", *cookie_classes, *(["*State*", "*Content*"] if macos else [])]
-            self.assertEqual((":nativecmpkit-file-picker:desktopTest", ":nativecmpkit-share:desktopTest",
-                              ":nativecmpkit-webview:desktopTest"), args[:3])
+            self.assertEqual((":nativra-file-picker:desktopTest", ":nativra-share:desktopTest",
+                              ":nativra-webview:desktopTest"), args[:3])
             self.assertEqual(tuple(runner.test_options(selectors)), args[3:])
             env = kwargs["env"]
             self.assertEqual([str(Path("/rust/bin")), "/tools"], env["PATH"].split(os.pathsep))
@@ -183,7 +183,7 @@ class PlatformAcceptanceWorkflowTests(unittest.TestCase):
             if macos:
                 selected.assert_called_once()
                 self.assertEqual("/selected-xcode", env["DEVELOPER_DIR"])
-                self.assertEqual("true", env["NATIVECMPKIT_NATIVE_UI_TESTS"])
+                self.assertEqual("true", env["NATIVRA_NATIVE_UI_TESTS"])
                 self.assertEqual(("xcrun", "--sdk", "macosx", "--find", "clang"), execute.call_args_list[0].args)
                 self.assertEqual(("cc", "--version"), execute.call_args_list[1].args)
                 self.assertEqual(("rustc", "--version"), execute.call_args_list[2].args[-2:])

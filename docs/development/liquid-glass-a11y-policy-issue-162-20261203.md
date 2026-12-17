@@ -20,9 +20,9 @@ Local baseline `d0316e389f91cd7e1b61ab090402ac7c6eb32bc0` plus the TASK-46 sourc
 ```sh
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 xvfb-run -a \
   vps-build run --profile normal --label task46-ui-a11y -- ./gradlew \
-  :nativecmpkit-ui:compileKotlinIosSimulatorArm64 \
-  :nativecmpkit-ui:compileTestKotlinIosSimulatorArm64 \
-  :nativecmpkit-ui:desktopTest --max-workers=2 --no-configuration-cache
+  :nativra-ui:compileKotlinIosSimulatorArm64 \
+  :nativra-ui:compileTestKotlinIosSimulatorArm64 \
+  :nativra-ui:desktopTest --max-workers=2 --no-configuration-cache
 ```
 
 Exit 0. Two UI iOS simulator arm64 Kotlin compilation tasks executed successfully, one for production and one for tests. Gradle reported 45 actionable tasks, with 34 executed and 11 restored from cache. The desktop test task was restored from cache and contributed zero executed tests in this run.
@@ -34,7 +34,7 @@ A separate desktop run requested fresh execution.
 ```sh
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 xvfb-run -a \
   vps-build run --profile normal --label task46-ui-a11y -- ./gradlew \
-  :nativecmpkit-ui:desktopTest --rerun --max-workers=2 --no-configuration-cache
+  :nativra-ui:desktopTest --rerun --max-workers=2 --no-configuration-cache
 ```
 
 Exit 130 after canceling the queued retry. The VPS gate required 9.0 GiB of available memory and reported 7.7 GiB at cancellation. The desktop cache contained 206 passing cases across 37 suites, with zero failures, errors or skips. The requested command and retry together executed zero fresh desktop tests.

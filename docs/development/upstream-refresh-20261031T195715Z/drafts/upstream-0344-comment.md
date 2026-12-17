@@ -1,4 +1,4 @@
-<!-- nativecmpkit-upstream-sync:674932206:344 -->
+<!-- nativra-upstream-sync:674932206:344 -->
 <!-- source-fingerprint:f1eff7e147d05b67dc047753f038fc0b1acd1715e53cbe2725a229418c9004ff -->
 ## Current upstream context: Calf #344
 
@@ -15,10 +15,10 @@ The historical stack shows direct JavaFX settings writes on AWT-EventQueue. Base
 **Next step:** Keep a settings-on-EDT regression test in the desktop matrix; do not recreate the old wrong-thread-settings bug as confirmed. Track distinct startup/lifecycle risks through NATIVE-018/NATIVE-002.
 
 Primary tracking: #75. Related existing tickets: none additional.
-**Lifecycle:** keep the existing nativeCmpkit issue state and unrelated labels/content unchanged. Do not close a broader remaining bug because an old upstream symptom is source-addressed.
+**Lifecycle:** keep the existing nativra issue state and unrelated labels/content unchanged. Do not close a broader remaining bug because an old upstream symptom is source-addressed.
 
 ### Current-source assessment locations
-- [`calf-webview/src/desktopMain/kotlin/com.mohamedrejeb.calf/ui/web/WebView.desktop.kt:200-221`](https://github.com/Apdelrahman1911/nativeCmpkit/blob/af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6/calf-webview/src/desktopMain/kotlin/com.mohamedrejeb.calf/ui/web/WebView.desktop.kt#L200-L221) — `WebViewState.applySetting / WebView.applySettings`
+- [`calf-webview/src/desktopMain/kotlin/com.mohamedrejeb.calf/ui/web/WebView.desktop.kt:200-221`](https://github.com/Apdelrahman1911/nativra/blob/af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6/calf-webview/src/desktopMain/kotlin/com.mohamedrejeb.calf/ui/web/WebView.desktop.kt#L200-L221) — `WebViewState.applySetting / WebView.applySettings`
 
 ### Original issue description (verbatim Markdown)
 ````markdown
@@ -78,10 +78,10 @@ Can there be a way to inject settings right in `rememberWebViewState()` to avoid
 ````
 
 ### Relevant history and immutable evidence
-- [Fresh original issue record](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261031T195715Z/source/issues/344/detail.json)
-- [Full original comments](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261031T195715Z/source/issues/344/comments.json)
-- [Full public timeline: 6 entries](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261031T195715Z/source/issues/344/timeline.json)
-- [Verified snapshot receipt](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261031T195715Z/receipt.json) and [SHA256SUMS](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261031T195715Z/SHA256SUMS)
+- [Fresh original issue record](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261031T195715Z/source/issues/344/detail.json)
+- [Full original comments](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261031T195715Z/source/issues/344/comments.json)
+- [Full public timeline: 6 entries](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261031T195715Z/source/issues/344/timeline.json)
+- [Verified snapshot receipt](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261031T195715Z/receipt.json) and [SHA256SUMS](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261031T195715Z/SHA256SUMS)
 - Earlier original edit diffs, release/PR history and available attachment copies remain in `docs/migration/upstream-metadata/`; that frozen archive was not rewritten.
 - `2025-07-24T10:19:43Z`: `renamed` by [StefanOltmann](https://github.com/StefanOltmann) ([event](https://api.github.com/repos/MohamedRejeb/Calf/issues/events/18792341732)).
-- `2026-10-24T16:19:11Z`: `cross-referenced` by [Apdelrahman1911](https://github.com/Apdelrahman1911) ([event](https://github.com/MohamedRejeb/Calf/issues/344)); [[Medium][NATIVE-018] Desktop initializes JFXPanel during composition despite historical nested-event-loop crashes](https://github.com/Apdelrahman1911/nativeCmpkit/issues/75).
+- `2026-10-24T16:19:11Z`: `cross-referenced` by [Apdelrahman1911](https://github.com/Apdelrahman1911) ([event](https://github.com/MohamedRejeb/Calf/issues/344)); [[Medium][NATIVE-018] Desktop initializes JFXPanel during composition despite historical nested-event-loop crashes](https://github.com/Apdelrahman1911/nativra/issues/75).

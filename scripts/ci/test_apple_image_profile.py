@@ -13,7 +13,7 @@ import apple_image_profile as p
 import ios_ui_application as app
 
 DEVICE = "11111111-1111-1111-1111-111111111111"
-BUNDLE = "io.github.apdelrahman1911.nativecmpkit.verification.ui.r" + "a" * 12 + ".t" + "b" * 32
+BUNDLE = "io.github.nativra.verification.ui.r" + "a" * 12 + ".t" + "b" * 32
 PID = 12345
 PRIVATE = "private-profile-value-must-not-be-exported"
 
@@ -27,7 +27,7 @@ class AppleImageProfileTests(unittest.TestCase):
         self.output.mkdir(parents=True)
         self.data = self.root / "11111111-2222-3333-4444-555555555555"
         (self.data / "tmp").mkdir(parents=True)
-        self.installed = self.root / "NativeCmpkitLibraryTests.app"
+        self.installed = self.root / "NativraLibraryTests.app"
         self.installed.mkdir()
         self.binary = self.installed / app.APP_EXECUTABLE
         self.binary.write_bytes(b"Synthetic installed identity, not an executable native test")

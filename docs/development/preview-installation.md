@@ -9,7 +9,7 @@ these prospective instructions do not change that control policy.
 ## Kotlin Multiplatform dependencies
 
 Keep Google and Maven Central for third-party Kotlin/Compose/Android dependencies.
-Scope the nativeCmpkit registry exclusively to its group:
+Scope the nativra registry exclusively to its group:
 
 ```kotlin
 // settings.gradle.kts
@@ -18,15 +18,15 @@ dependencyResolutionManagement {
         exclusiveContent {
             forRepository {
                 maven {
-                    name = "NativeCmpkitGitHub"
-                    url = uri("https://maven.pkg.github.com/NativeCmpKit/NativeCmpKit")
+                    name = "NativraGitHub"
+                    url = uri("https://maven.pkg.github.com/Nativra/Nativra")
                     credentials {
-                        username = providers.environmentVariable("NATIVECMPKIT_GITHUB_USER").orNull
-                        password = providers.environmentVariable("NATIVECMPKIT_GITHUB_TOKEN").orNull
+                        username = providers.environmentVariable("NATIVRA_GITHUB_USER").orNull
+                        password = providers.environmentVariable("NATIVRA_GITHUB_TOKEN").orNull
                     }
                 }
             }
-            filter { includeGroup("io.github.apdelrahman1911.nativecmpkit") }
+            filter { includeGroup("io.github.nativra") }
         }
         google()
         mavenCentral()
@@ -46,11 +46,11 @@ arguments. Do not reuse a publishing token just to consume public packages.
 // build.gradle.kts — DRAFT coordinates until release verification completes
 kotlin {
     sourceSets.commonMain.dependencies {
-        implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-io:0.1.0-preview.1")
-        implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-file-picker:0.1.0-preview.1")
+        implementation("io.github.nativra:nativra-io:0.1.0-preview.1")
+        implementation("io.github.nativra:nativra-file-picker:0.1.0-preview.1")
         // Choose only modules used by your application:
-        implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-ui:0.1.0-preview.1")
-        implementation("io.github.apdelrahman1911.nativecmpkit:nativecmpkit-permissions:0.1.0-preview.1")
+        implementation("io.github.nativra:nativra-ui:0.1.0-preview.1")
+        implementation("io.github.nativra:nativra-permissions:0.1.0-preview.1")
     }
 }
 ```
@@ -66,12 +66,12 @@ acceptance remains a release gate rather than a property inferred from a POM.
 ## Retained source imports
 
 ```kotlin
-import io.github.apdelrahman1911.nativecmpkit.io.KmpFile
-import io.github.apdelrahman1911.nativecmpkit.io.source
-import io.github.apdelrahman1911.nativecmpkit.picker.rememberFilePickerLauncher
+import io.github.nativra.io.KmpFile
+import io.github.nativra.io.source
+import io.github.nativra.picker.rememberFilePickerLauncher
 ```
 
-Keep the public namespaces deliberately. Remove the old `io.github.apdelrahman1911.nativecmpkit`
+Keep the public namespaces deliberately. Remove the old `io.github.nativra`
 Maven artifacts when replacing them: adding old and new artifacts together
 creates duplicate public classes. Core/resource/JNI/framework names are not a
 reason to perform a global search-and-replace.
@@ -85,8 +85,8 @@ because a common function exists.
 
 ## Desktop WebView runtime
 
-After adding `nativecmpkit-webview`, select JavaFX for the **consumer/installer
-destination**, not the nativeCmpkit publisher. For example, a Linux-x64 desktop
+After adding `nativra-webview`, select JavaFX for the **consumer/installer
+destination**, not the nativra publisher. For example, a Linux-x64 desktop
 application uses:
 
 ```kotlin
@@ -113,7 +113,7 @@ Every planned Maven coordinate carries an accompanying `-notices.zip` with
 complete LICENSE/NOTICE/third-party material. Relevant JAR/AAR distributions also
 embed notices; compiled KLIBs are not rewritten to inject extra files.
 Module-scoped embedded paths avoid duplicate Android/JVM resource names when
-several nativeCmpkit modules are used together. Preserve
+several nativra modules are used together. Preserve
 the accompanying notices when redistributing applications/frameworks/browser
 assets, including the CupertinoIcons font's MIT attribution and native crate
 licenses. Source-tree notices alone do not automatically enter a consuming app.

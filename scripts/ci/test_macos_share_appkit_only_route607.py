@@ -72,7 +72,7 @@ def write_json(path, value):
 
 
 def model_context():
-    return {"repository": "NativeCmpKit/NativeCmpKit", "workflow": "NativeCmpKit verification", "job": "library-tests",
+    return {"repository": "Nativra/Nativra", "workflow": "Nativra verification", "job": "library-tests",
             "run_id": "777777", "run_attempt": "1", "source_revision": "b" * 40,
             "ref": "refs/heads/development/model-fixture-not-a-real-run", "profile": route.PROFILE,
             "slot": route.SLOT, "entry_focus": route.ENTRY_FOCUS, "effective_focus": route.EFFECTIVE_FOCUS}
@@ -83,7 +83,7 @@ def model_environment():
     return {"GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY": context["repository"], "GITHUB_WORKFLOW": context["workflow"],
             "GITHUB_JOB": context["job"], "GITHUB_RUN_ID": context["run_id"], "GITHUB_RUN_ATTEMPT": context["run_attempt"],
             "GITHUB_SHA": context["source_revision"], "GITHUB_REF": context["ref"], "SLOT": route.SLOT, "SUITE": "desktop",
-            "TEST_MODULES": route.MODULE, "TEST_FOCUS": route.ENTRY_FOCUS, "NATIVECMPKIT_NATIVE_UI_TESTS": "true"}
+            "TEST_MODULES": route.MODULE, "TEST_FOCUS": route.ENTRY_FOCUS, "NATIVRA_NATIVE_UI_TESTS": "true"}
 
 
 def args(operation="plan"):
@@ -93,8 +93,8 @@ def args(operation="plan"):
 
 
 def declared_native_names(names):
-    return {name for name in names if name.startswith(("nativecmpkit-share/native/", "nativecmpkit-share/src/desktopMain/")) or
-            name in {"nativecmpkit-share/build.gradle.kts", "rust-toolchain.toml", "scripts/native/artifacts.py",
+    return {name for name in names if name.startswith(("nativra-share/native/", "nativra-share/src/desktopMain/")) or
+            name in {"nativra-share/build.gradle.kts", "rust-toolchain.toml", "scripts/native/artifacts.py",
                      "convention-plugins/src/main/kotlin/NativeLibraries.kt"}}
 
 
@@ -147,9 +147,9 @@ def model(*, workspace_bundle=False):
                     "cleanup": {"leader_reaped": True, "group_empty": True, "clean": True,
                                 "forced": False, "term_sent": False, "kill_sent": False}}
         compilation = execution(route.PARENT, "cargo", 900001, base, b"UNEXECUTED cargo fixture; not a compiler result\n")
-        artifact = {"relative_path": binary_name, "package": "nativecmpkit-share-native@0.1.0", "test_target": "appkit_lifecycle",
-                    "source_path": "nativecmpkit-share/native/tests/appkit_lifecycle_main.rs",
-                    "source_sha256": before["nativecmpkit-share/native/tests/appkit_lifecycle_main.rs"], "rust_target": "aarch64-apple-darwin",
+        artifact = {"relative_path": binary_name, "package": "nativra-share-native@0.1.0", "test_target": "appkit_lifecycle",
+                    "source_path": "nativra-share/native/tests/appkit_lifecycle_main.rs",
+                    "source_sha256": before["nativra-share/native/tests/appkit_lifecycle_main.rs"], "rust_target": "aarch64-apple-darwin",
                     "macho_file_type": "MH_EXECUTE", "fresh_cargo_artifact": True, "diagnostics": {"errors": 0, "warnings": 0}, **file}
         cases, reports, runs = [], [], []
         for index, case in enumerate(route.CASES):
@@ -167,20 +167,20 @@ def model(*, workspace_bundle=False):
                    "case": case, **identity(original)}
             case_row = {"classname": route.CLASS, "name": case, "status": "passed"}
             marker = {"name": case, "passed": True, "live": 0, "registry": 0, "cleanup": True}
-            stdout = f"NATIVECMPKIT_APPKIT_CASE name={case} passed=true seconds=0.100000 live=0 registry=0 cleanup=true\n"
+            stdout = f"NATIVRA_APPKIT_CASE name={case} passed=true seconds=0.100000 live=0 registry=0 cleanup=true\n"
             bundle_fields = {}
             native_executable = binary_name
             if workspace_bundle:
-                contents = child_dir / "NativeCmpKitAppKitLifecycle.app/Contents"
+                contents = child_dir / "NativraAppKitLifecycle.app/Contents"
                 bundled = contents / "MacOS/appkit_lifecycle"
                 bundled.parent.mkdir(parents=True)
                 shutil.copyfile(binary, bundled)
                 bundled.chmod(0o700)
                 info = contents / "Info.plist"
-                identifier = f"io.github.apdelrahman1911.nativecmpkit.appkit.verification.{index:032x}"
+                identifier = f"io.github.nativra.appkit.verification.{index:032x}"
                 info.write_bytes(plistlib.dumps({
                     "CFBundleExecutable": "appkit_lifecycle", "CFBundleIdentifier": identifier,
-                    "CFBundleInfoDictionaryVersion": "6.0", "CFBundleName": "NativeCmpKit AppKit Lifecycle",
+                    "CFBundleInfoDictionaryVersion": "6.0", "CFBundleName": "Nativra AppKit Lifecycle",
                     "CFBundlePackageType": "APPL", "CFBundleShortVersionString": "1.0", "CFBundleVersion": "1",
                 }))
                 native_executable = bundled.relative_to(root).as_posix()
@@ -190,7 +190,7 @@ def model(*, workspace_bundle=False):
                                       "executable_identity": identity(bundled),
                                       "info_plist": info.relative_to(root).as_posix(), "info_identity": identity(info)},
                 }
-                stdout = f"NATIVECMPKIT_APPKIT_BUNDLE pid={pid}\n" + stdout
+                stdout = f"NATIVRA_APPKIT_BUNDLE pid={pid}\n" + stdout
             native_execution = execution(folder, "native", pid, start, stdout.encode())
             record = {"case": case, "passed": True, "errors": [], "phase": "final-custody",
                       "native_case_arguments": ["--case=" + case], "native_command": [native_executable, "--case=" + case],
@@ -225,8 +225,8 @@ def model(*, workspace_bundle=False):
                    "native_inputs_after": {"count": len(native), "sha256": digest("".join(f"{d}  {n}\n" for n, d in sorted(native.items())).encode())},
                    "runtime_before": runtime, "runtime_after": runtime, "compilation": compilation,
                    "artifact_before": artifact, "artifact_after": file,
-                   "control_failure_witness": {"source_path": "nativecmpkit-share/native/tests/appkit_lifecycle/cases.rs",
-                                               "source_sha256": before["nativecmpkit-share/native/tests/appkit_lifecycle/cases.rs"],
+                   "control_failure_witness": {"source_path": "nativra-share/native/tests/appkit_lifecycle/cases.rs",
+                                               "source_sha256": before["nativra-share/native/tests/appkit_lifecycle/cases.rs"],
                                                "compiled_with_admitted_executable": True, "source_bound_failed_control_gate_verified": True,
                                                "raw_control_flag_exported": False, "raw_control_flag_independently_observed": False},
                    "native_reports": summary, "native_case_runs": runs, "reports_after": {"inventory_captured": True}}
@@ -395,7 +395,7 @@ class AppKitOnly607Tests(unittest.TestCase):
             self.assertEqual(route.workflow_context(), model_context())
         for key, wrong in (("GITHUB_ACTIONS", "false"), ("GITHUB_RUN_ID", "0001"), ("GITHUB_RUN_ATTEMPT", "0"),
                            ("GITHUB_SHA", "B" * 40), ("GITHUB_REF", "refs/heads/main"), ("GITHUB_JOB", "another"),
-                           ("TEST_FOCUS", "macos-native-share-lifecycle"), ("NATIVECMPKIT_NATIVE_UI_TESTS", "1")):
+                           ("TEST_FOCUS", "macos-native-share-lifecycle"), ("NATIVRA_NATIVE_UI_TESTS", "1")):
             with self.subTest(key=key), patch.dict(os.environ, {**values, key: wrong}, clear=True), self.assertRaises(ValueError):
                 route.workflow_context()
         with patch.dict(os.environ, {}, clear=True), self.assertRaises(ValueError):
@@ -403,7 +403,7 @@ class AppKitOnly607Tests(unittest.TestCase):
 
     def test_migration_appkit_admission_requires_the_exact_repository_workflow_and_profile(self):
         workflow, job, profile = route.IDENTITY_WORKFLOW
-        wf_ref = "NativeCmpKit/NativeCmpKit/.github/workflows/build-native-libs.yml@" + route.IDENTITY_REF
+        wf_ref = "Nativra/Nativra/.github/workflows/build-native-libs.yml@" + route.IDENTITY_REF
         environment = {**model_environment(), "GITHUB_WORKFLOW": workflow, "GITHUB_JOB": job,
                        "GITHUB_REF": route.IDENTITY_REF, "GITHUB_WORKFLOW_REF": wf_ref,
                        "GITHUB_EVENT_NAME": "workflow_dispatch", "IDENTITY_PROFILE": profile}
@@ -412,7 +412,7 @@ class AppKitOnly607Tests(unittest.TestCase):
             self.assertEqual(expected, route.workflow_context())
         for name, wrong in (("GITHUB_WORKFLOW_REF", wf_ref.replace("build-native-libs", "gradle")),
                             ("GITHUB_EVENT_NAME", "push"), ("IDENTITY_PROFILE", "identity-apple-package"),
-                            ("GITHUB_REF", "refs/heads/main"), ("GITHUB_REPOSITORY", "Unrelated/NativeCmpKit")):
+                            ("GITHUB_REF", "refs/heads/main"), ("GITHUB_REPOSITORY", "Unrelated/Nativra")):
             with self.subTest(name=name), patch.dict(os.environ, {**environment, name: wrong}, clear=True), self.assertRaises(ValueError):
                 route.workflow_context()
         source = (ROOT / ".github/workflows/build-native-libs.yml").read_text()
@@ -724,7 +724,7 @@ class AppKitOnly607Tests(unittest.TestCase):
             self.assertFalse(stored["fresh_JVM_XML_created"])
             self.assertEqual(list((root / route.OUTPUT).iterdir()), [root / route.OUTPUT / "receipt.json"])
             self.assertEqual(stored["JNI_tests_executed_here"], 0); self.assertFalse(stored["release_ready"])
-        for key, value in (("module", ["nativecmpkit-ui"]), ("suite", "ios"), ("output", "build/ci-verification/foreign"),
+        for key, value in (("module", ["nativra-ui"]), ("suite", "ios"), ("output", "build/ci-verification/foreign"),
                            ("reserve_mib", True), ("timeout", True), ("simulator", "fake-udid")):
             arguments = args("run"); setattr(arguments, key, value)
             with self.subTest(key=key), self.assertRaises(ValueError):

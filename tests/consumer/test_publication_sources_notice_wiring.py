@@ -30,9 +30,9 @@ class PublicationSourcesNoticeWiringTest(unittest.TestCase):
         source = self.source()
         compact = re.sub(r"\s+", "", source)
         self.assertIn('valrootNotices=listOf("LICENSE","NOTICE","THIRD_PARTY_NOTICES.md").map(root::file)', compact)
-        self.assertIn('from(rootNotices){into("META-INF/nativecmpkit/$moduleName")}', compact)
+        self.assertIn('from(rootNotices){into("META-INF/nativra/$moduleName")}', compact)
         self.assertIn('exclude("native-dependency-supplements/**")', compact)
-        self.assertIn('into("META-INF/nativecmpkit/$moduleName/licenses")', compact)
+        self.assertIn('into("META-INF/nativra/$moduleName/licenses")', compact)
         self.assertIn('tasks.withType<Zip>().matching{it.name.endsWith("Aar")}'
             '.configureEach{from(prepareEmbedded)}', compact)
         self.assertNotIn('archiveClassifier.set("notices")', compact)

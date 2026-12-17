@@ -6,7 +6,7 @@ This is a **test/tooling correction**, not a production camera API change or a
 receipt of Android camera behavior. Frozen source:
 `ac487941316626cc4b19546ab70f939d98c1c52d`.
 
-[Run 41762135079, attempt 1](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/41762135079)
+[Run 41762135079, attempt 1](https://github.com/Apdelrahman1911/nativra/actions/runs/41762135079)
 remains **FAILED**. The original controller recorded `home-header`, inner
 `parse_home_task:63`, caller `snapshot:948`, 19 recents rows and a 13-row task.
 Framing and custody passed. The failure-only observation recorded failed

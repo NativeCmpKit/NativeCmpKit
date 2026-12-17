@@ -8,25 +8,25 @@ import java.security.MessageDigest
 // Compile-only adaptive/drag scripts, old native selections and normal sources stay unchanged.
 // This exact eleven-file union is not certified by either prior six/seven-source test KLIB.
 gradle.projectsEvaluated {
-    val project = rootProject.findProject(":nativecmpkit-ui") ?: return@projectsEvaluated
-    val focus = rootProject.providers.gradleProperty("nativecmpkitUiRelatedFocus").orNull
+    val project = rootProject.findProject(":nativra-ui") ?: return@projectsEvaluated
+    val focus = rootProject.providers.gradleProperty("nativraUiRelatedFocus").orNull
     val branches = mapOf(
         "ui-native-adaptive-drag-shader-ios26plus" to listOf(
-            "io.github.apdelrahman1911.nativecmpkit.ui.slider.AdaptiveSliderNativeMatrixTest.ios26PublicStepsTapDragAndAccessibilityMatrix",
-            "io.github.apdelrahman1911.nativecmpkit.ui.slider.AdaptiveSliderNativeMatrixTest.ios26PublicNegativeStepsAreRejected",
-            "io.github.apdelrahman1911.nativecmpkit.ui.controls.AdaptiveControlCustomizationMatrixTest.ios26CustomColorsContentAndInteractionsSurviveDarkAndLargeText",
-            "io.github.apdelrahman1911.nativecmpkit.ui.toolbar.AdaptiveToolbarFallbackNativeTest.ios26EmptyItemsRenderMaterialSlotsAndCallerPlacement",
-            "io.github.apdelrahman1911.nativecmpkit.ui.utils.DampedDragLifecycleRegressionTest.cancellationFromActualStartAndStopCallbacksCannotRecreateFeedbackAndNextGestureRecovers",
-            "io.github.apdelrahman1911.nativecmpkit.ui.utils.DampedDragLifecycleRegressionTest.removingAnActiveActualModifierLeavesNoReleaseWorkInTheCallerScopeAndRangeReplacementRecovers",
-            "io.github.apdelrahman1911.nativecmpkit.ui.utils.DampedDragLifecycleRegressionTest.thousandSustainedUpdatesTraceActualJobTreesAcrossFramesAndRepressWithoutCancellingSiblingWork",
-            "io.github.apdelrahman1911.nativecmpkit.ui.utils.InteractiveHighlightResourceLifecycleTest.disposingAPressedRetainedModifierClosesItsRealBuilderStopsPixelsAndNeverRestartsItsJobs",
-            "io.github.apdelrahman1911.nativecmpkit.ui.utils.InteractiveHighlightResourceLifecycleTest.removingAnActualPressedHighlightClosesItsBuilderAndNewCompositionUsesANewOwnedResource",
-            "io.github.apdelrahman1911.nativecmpkit.ui.button.LiquidButtonConstructionTraceTest.hundredActualPublicButtonsKeepOptionalShaderConstructionAtZeroThroughInputDisableAndRecreation",
+            "io.github.nativra.ui.slider.AdaptiveSliderNativeMatrixTest.ios26PublicStepsTapDragAndAccessibilityMatrix",
+            "io.github.nativra.ui.slider.AdaptiveSliderNativeMatrixTest.ios26PublicNegativeStepsAreRejected",
+            "io.github.nativra.ui.controls.AdaptiveControlCustomizationMatrixTest.ios26CustomColorsContentAndInteractionsSurviveDarkAndLargeText",
+            "io.github.nativra.ui.toolbar.AdaptiveToolbarFallbackNativeTest.ios26EmptyItemsRenderMaterialSlotsAndCallerPlacement",
+            "io.github.nativra.ui.utils.DampedDragLifecycleRegressionTest.cancellationFromActualStartAndStopCallbacksCannotRecreateFeedbackAndNextGestureRecovers",
+            "io.github.nativra.ui.utils.DampedDragLifecycleRegressionTest.removingAnActiveActualModifierLeavesNoReleaseWorkInTheCallerScopeAndRangeReplacementRecovers",
+            "io.github.nativra.ui.utils.DampedDragLifecycleRegressionTest.thousandSustainedUpdatesTraceActualJobTreesAcrossFramesAndRepressWithoutCancellingSiblingWork",
+            "io.github.nativra.ui.utils.InteractiveHighlightResourceLifecycleTest.disposingAPressedRetainedModifierClosesItsRealBuilderStopsPixelsAndNeverRestartsItsJobs",
+            "io.github.nativra.ui.utils.InteractiveHighlightResourceLifecycleTest.removingAnActualPressedHighlightClosesItsBuilderAndNewCompositionUsesANewOwnedResource",
+            "io.github.nativra.ui.button.LiquidButtonConstructionTraceTest.hundredActualPublicButtonsKeepOptionalShaderConstructionAtZeroThroughInputDisableAndRecreation",
         ),
     )
     check(focus in branches) { "Explicit related UI iOS26+ focus required; no default host or broad test selection" }
     val selectors = branches.getValue(focus!!)
-    val applicationRequest = listOf(":nativecmpkit-ui:iosSimulatorArm64ApplicationTest") +
+    val applicationRequest = listOf(":nativra-ui:iosSimulatorArm64ApplicationTest") +
         selectors.flatMap { listOf("--tests", it) }
     check(gradle.startParameter.taskNames == applicationRequest) {
         "Adaptive native init accepts only its exact ten related application methods; no standalone compiler/full/publish task"
@@ -34,22 +34,22 @@ gradle.projectsEvaluated {
     check(System.getProperty("os.name") == "Mac OS X" && System.getProperty("os.arch") in setOf("aarch64", "arm64")) {
         "Adaptive native execution requires the actual Arm64 Apple host, never a skipped Linux compile substitute"
     }
-    val simulator = rootProject.providers.gradleProperty("nativecmpkitSimulatorDevice").orNull
+    val simulator = rootProject.providers.gradleProperty("nativraSimulatorDevice").orNull
     check(simulator != null && Regex("[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}").matches(simulator)) {
         "Adaptive native execution requires the same explicit recorded simulator UDID as the original transport"
     }
     val paths = listOf(
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/controls/AdaptiveControlNativeHost.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/slider/AdaptiveSliderNativeMatrixTest.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/controls/AdaptiveControlCustomizationMatrixTest.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/toolbar/AdaptiveToolbarFallbackNativeTest.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiApplicationHost.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeObjectIdentity.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/DampedDragLifecycleRegressionTest.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/InteractiveHighlightResourceLifecycleTest.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/button/LiquidButtonConstructionTraceTest.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/UiDragShaderTestHost.kt",
-        "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/PointerCancellation.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/controls/AdaptiveControlNativeHost.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/slider/AdaptiveSliderNativeMatrixTest.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/controls/AdaptiveControlCustomizationMatrixTest.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/toolbar/AdaptiveToolbarFallbackNativeTest.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiApplicationHost.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeObjectIdentity.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/utils/DampedDragLifecycleRegressionTest.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/utils/InteractiveHighlightResourceLifecycleTest.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/button/LiquidButtonConstructionTraceTest.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/utils/UiDragShaderTestHost.kt",
+        "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/PointerCancellation.kt",
     )
     val files = paths.map { relative ->
         val file = rootProject.file(relative)
@@ -78,7 +78,7 @@ gradle.projectsEvaluated {
     project.tasks.getByName("iosSimulatorArm64ApplicationTest").doFirst {
         verifySources()
         check(gradle.startParameter.taskNames == applicationRequest &&
-            rootProject.providers.gradleProperty("nativecmpkitSimulatorDevice").orNull == simulator)
+            rootProject.providers.gradleProperty("nativraSimulatorDevice").orNull == simulator)
         val hashes = paths.zip(files).associate { (relative, file) ->
             relative to MessageDigest.getInstance("SHA-256").digest(file.readBytes())
                 .joinToString("") { "%02x".format(it.toInt() and 255) }
@@ -92,6 +92,6 @@ gradle.projectsEvaluated {
             "compiler_executions_attested" to 0, "apple_links_attested" to 0, "native_tests_executed" to 0,
             "scope" to "Source/selection admission only; original fresh native XML/runtime/cleanup decide results",
         ))) + "\n")
-        logger.lifecycle("NATIVECMPKIT_UI_RELATED_NATIVE_ADMISSION methods=10 sources=11 nativeTestsExecuted=0")
+        logger.lifecycle("NATIVRA_UI_RELATED_NATIVE_ADMISSION methods=10 sources=11 nativeTestsExecuted=0")
     }
 }

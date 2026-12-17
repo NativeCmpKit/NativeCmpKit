@@ -1,24 +1,24 @@
-# NativeCmpKit maintainer instructions
+# Nativra maintainer instructions
 
-NativeCmpKit is a Kotlin Multiplatform component library derived from Calf.
+Nativra is a Kotlin Multiplatform component library derived from Calf.
 Use `development/preview-hardening` for migration and verification. Preserve all
 imported Git history, tags, authorship, license, and upstream attribution. The
 `upstream` remote is read-only. The historical `gh-pages` branch is archival.
 
 ## Project identity
 
-- Public Kotlin packages and the Maven group use `io.github.apdelrahman1911.nativecmpkit`.
-  Library Gradle projects, directories, and artifact IDs use `nativecmpkit-*`.
+- Public Kotlin packages and the Maven group use `io.github.nativra`.
+  Library Gradle projects, directories, and artifact IDs use `nativra-*`.
   Keep the Android namespaces, opt-ins, native filenames, and JNI exports aligned
-  with that identity. Use `NativeCmpKit` for the Swift framework and
-  `io.github.apdelrahman1911.nativecmpkit.framework` for its bundle identifier.
+  with that identity. Use `Nativra` for the Swift framework and
+  `io.github.nativra.framework` for its bundle identifier.
 - The generated Cupertino resource package is
-  `io.github.apdelrahman1911.nativecmpkit.nativecmpkit_cupertino_icons.generated.resources`.
-- The Gradle property names are case-sensitive. Use `nativeCmpkit.version`,
-  `nativeCmpkit.allowPublishing`, `nativecmpkitVerification`,
-  `nativecmpkitVerificationTargets`, and `nativecmpkitNativeMode`.
+  `io.github.nativra.nativra_cupertino_icons.generated.resources`.
+- The Gradle property names are case-sensitive. Use `nativra.version`,
+  `nativra.allowPublishing`, `nativraVerification`,
+  `nativraVerificationTargets`, and `nativraNativeMode`.
 - Find build projects and sample projects in [settings.gradle.kts](settings.gradle.kts).
-  `nativecmpkit-maps` contains a build file. The media and notifications modules
+  `nativra-maps` contains a build file. The media and notifications modules
   are outside the current build. Maven staging covers all 23 roots, including
   Geo and Navigation. See the [identity manifest](docs/migration/current-identity.json).
 - Supported Kotlin targets are Android, desktop JVM, JS, WasmJS, iOS arm64, and
@@ -72,8 +72,8 @@ WebView engine in its own runtime. For Linux picker cancellation use a real
 owned desktop session and portal. Use a macOS runner to verify AppKit JNI paths.
 
 For isolated publication checks, run `stageVerificationPublications` with
-`-PnativecmpkitVerification=true` and the requested
-`-PnativecmpkitVerificationTargets=desktop` or `all`. The isolated output is
+`-PnativraVerification=true` and the requested
+`-PnativraVerificationTargets=desktop` or `all`. The isolated output is
 `build/verification-repo`. Require full artifact and consumer evidence before
 reporting publication readiness.
 
@@ -82,7 +82,7 @@ reporting publication readiness.
 Keep original receipts, archived upstream snapshots, CI fixtures, and dated
 evidence byte-for-byte. Record new results under `docs/development/`. Use the top
 of [the development log](docs/development/README.md) and the
-[identity migration record](docs/development/nativecmpkit-identity-migration.md)
+[identity migration record](docs/development/nativra-identity-migration.md)
 for checkpoints. Historical instructions remain available in Git.
 
 `scripts/ci/test_javafx_ordinary_success_trace.py` is owner-protected. Exclude it

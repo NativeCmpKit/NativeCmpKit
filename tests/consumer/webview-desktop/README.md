@@ -1,4 +1,4 @@
-# NativeCmpKit packaged desktop WebView consumer
+# Nativra packaged desktop WebView consumer
 
 Independent **WebView-only** verification, not a sample, the successful Core/IO
 consumer, or the full publication release gate. Two real public tests run with both

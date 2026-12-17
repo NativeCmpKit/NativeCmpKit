@@ -1,6 +1,6 @@
-# Modified for nativeCmpkit (2026-10-26): owner-authorized, library-only verification.
+# Modified for nativra (2026-10-26): owner-authorized, library-only verification.
 # Verification only. Use Actions from the repository's SHA-pinned allowlist.
-name: NativeCmpKit verification
+name: Nativra verification
 
 on:
   workflow_dispatch:
@@ -42,12 +42,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: nativecmpkit-library-${{ github.ref }}-${{ inputs.profile }}
+  group: nativra-library-${{ github.ref }}-${{ inputs.profile }}
   cancel-in-progress: false
 
 jobs:
   tooling:
-    if: github.repository == 'NativeCmpKit/NativeCmpKit' && github.event_name == 'workflow_dispatch'
+    if: github.repository == 'Nativra/Nativra' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -112,7 +112,7 @@ jobs:
           PRODUCER_ATTEMPT: ${{ inputs.producer_attempt }}
           PRODUCER_JOB_ID: ${{ inputs.producer_job_id }}
           PRODUCER_ARTIFACT_ID: ${{ inputs.producer_artifact_id }}
-          NATIVECMPKIT_ACTIONS_READ_TOKEN: ${{ inputs.offline_tooling_mode == 'reuse' && github.token || '' }}
+          NATIVRA_ACTIONS_READ_TOKEN: ${{ inputs.offline_tooling_mode == 'reuse' && github.token || '' }}
         run: |
           arguments=(--mode "$TOOLING_MODE" --output-dir build/ci-tooling-reuse/tooling-execution)
           case "$TOOLING_MODE" in
@@ -128,7 +128,7 @@ jobs:
             *) echo 'Unrecognized explicit offline tooling mode' >&2; exit 2 ;;
           esac
           python3 -B scripts/ci/offline_tooling_provenance.py "${arguments[@]}"
-          unset NATIVECMPKIT_ACTIONS_READ_TOKEN
+          unset NATIVRA_ACTIONS_READ_TOKEN
           python3 -B - <<'PYTHON'
           import os, sys
           mode = os.environ["TOOLING_MODE"]
@@ -223,7 +223,7 @@ jobs:
                                 "Observed original ZIP byte count required")
                   reuser = reuse.producer_context(before)
                   reuser.update({"revision": before["source"]["revision"], "tree": before["source"]["tree"], "job_id": None})
-                  capsule = {"schema": "nativecmpkit-offline-reuse-workflow668-review-v1",
+                  capsule = {"schema": "nativra-offline-reuse-workflow668-review-v1",
                              "producer": {"repository": reuse.REPOSITORY, "workflow": reuse.WORKFLOW, "branch": reuse.BRANCH,
                                           "revision": before["source"]["revision"], "tree": before["source"]["tree"], **ids},
                              "reuser": reuser,
@@ -562,7 +562,7 @@ jobs:
       - name: Dependencies only, never compiled sample outputs or test results
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          key: nativecmpkit-sample-deps-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.mode }}-${{ steps.runtime.outputs.fingerprint }}-${{ steps.cache-inputs.outputs.digest }}
+          key: nativra-sample-deps-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.mode }}-${{ steps.runtime.outputs.fingerprint }}-${{ steps.cache-inputs.outputs.digest }}
           path: |
             ~/.gradle/wrapper/dists
             ~/.gradle/caches/modules-2
@@ -665,7 +665,7 @@ jobs:
       SERIAL_SIMULATOR_KIND: ${{ matrix.serial-simulator-kind }}
       # These macOS desktop slots REQUIRE real AppKit GUI/cancellation execution.
       # A headless/assumption skip is failure, never an eligible N/A or UI pass.
-      NATIVECMPKIT_NATIVE_UI_TESTS: ${{ matrix.native-ui || 'false' }}
+      NATIVRA_NATIVE_UI_TESTS: ${{ matrix.native-ui || 'false' }}
       CARGO_BUILD_JOBS: '2'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -707,11 +707,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y libgtk-3-dev libwayland-dev xvfb xauth
-          if [[ -z "$TEST_MODULES" || ",$TEST_MODULES," == *",nativecmpkit-file-picker,"* ]]; then
+          if [[ -z "$TEST_MODULES" || ",$TEST_MODULES," == *",nativra-file-picker,"* ]]; then
             # Genuine owned private GTK/FileChooser portal, never an existing user bus.
             sudo apt-get install --no-install-recommends -y xdg-desktop-portal xdg-desktop-portal-gtk xdotool
           fi
-          if [[ -z "$TEST_MODULES" || ",$TEST_MODULES," == *",nativecmpkit-webview,"* ]]; then
+          if [[ -z "$TEST_MODULES" || ",$TEST_MODULES," == *",nativra-webview,"* ]]; then
             # Real JavaFX/GStreamer media needs clocked output on a sound-card-free
             # runner. The helper owns an authenticated local PulseAudio null sink;
             # it never starts a global service or substitutes the native decoder.
@@ -817,7 +817,7 @@ jobs:
           # No prefix restore keys, project outputs, native target dirs, build-cache
           # entries, test XML or configuration caches. Hash verification/locks still
           # need independent trust review; a cache is never build provenance.
-          key: nativecmpkit-deps-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.slot }}-${{ matrix.suite }}-${{ steps.cache-inputs.outputs.selection }}-${{ steps.runtime.outputs.fingerprint }}-${{ steps.cache-inputs.outputs.digest }}
+          key: nativra-deps-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.slot }}-${{ matrix.suite }}-${{ steps.cache-inputs.outputs.selection }}-${{ steps.runtime.outputs.fingerprint }}-${{ steps.cache-inputs.outputs.digest }}
           enableCrossOsArchive: false
           path: |
             ~/.gradle/wrapper/dists
@@ -848,9 +848,9 @@ jobs:
           import json, os
           plan = json.load(open("build/ci-plan/plan.json"))
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              output.write("reports<<NATIVECMPKIT_REPORTS\n")
+              output.write("reports<<NATIVRA_REPORTS\n")
               output.write("\n".join(item["report_directory"] + "/**/TEST-*.xml" for item in plan["expected"]))
-              output.write("\nNATIVECMPKIT_REPORTS\n")
+              output.write("\nNATIVRA_REPORTS\n")
           PY
       - name: Capture missing-host Desktop dependency graphs without native replay
         if: ${{ !cancelled() && steps.plan.outcome == 'success' && (inputs.profile == 'webview-desktop-security-regressions' || inputs.profile == 'webview-desktop-security-linux-arm64-windows-pair' || inputs.profile == 'webview-desktop-security-macos-pair') }}
@@ -918,7 +918,7 @@ jobs:
           # The first controller already archives its exact fresh XML. Its failure
           # remains failed; this independent API23 check cannot hide or replace it.
           "$PYTHON" scripts/ci/android_device_tests.py --api-level "$SERIAL_EMULATOR_API" \
-            --module nativecmpkit-camera-picker --focus android-camera-provider-contracts \
+            --module nativra-camera-picker --focus android-camera-provider-contracts \
             --output "build/ci-verification/$SLOT-minimum-api23"
       - name: Plan two new Material year-policy companions on the same host
         id: material_year_plan
@@ -926,22 +926,22 @@ jobs:
         run: |
           # The native application and Desktop task use different exact XML trees.
           # Preserve the first failure/result; do not replay accepted test classes.
-          "$PYTHON" scripts/ci/library_tests.py plan --suite desktop --module nativecmpkit-ui \
+          "$PYTHON" scripts/ci/library_tests.py plan --suite desktop --module nativra-ui \
             --focus ui-material-year-policy-important > build/ci-plan/material-year-plan.json
           "$PYTHON" - <<'PYTHON'
           import json, os
           plan = json.load(open("build/ci-plan/material-year-plan.json"))
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              output.write("reports<<NATIVECMPKIT_MATERIAL_REPORTS\n")
+              output.write("reports<<NATIVRA_MATERIAL_REPORTS\n")
               output.write("\n".join(item["report_directory"] + "/**/TEST-*.xml" for item in plan["expected"]))
-              output.write("\nNATIVECMPKIT_MATERIAL_REPORTS\n")
+              output.write("\nNATIVRA_MATERIAL_REPORTS\n")
           PYTHON
       - name: Run two new Material year-policy companions serially after UIKit
         if: ${{ !cancelled() && steps.material_year_plan.outcome == 'success' && inputs.profile == 'ios-alert-date-important' }}
         run: |
           # Explicit status check still runs after a native failure. No background
           # second process, second host, simulator substitution or error masking.
-          "$PYTHON" scripts/ci/library_tests.py run --suite desktop --module nativecmpkit-ui \
+          "$PYTHON" scripts/ci/library_tests.py run --suite desktop --module nativra-ui \
             --focus ui-material-year-policy-important --output "build/ci-verification/$SLOT-material-year" \
             --timeout 4200 --reserve-mib 8192
       - name: Preserve first fresh XML before the related same-host recovery
@@ -977,7 +977,7 @@ jobs:
         env:
           SELECTED_SIMULATOR: ${{ steps.serial_runtime.outputs.device || steps.runtime.outputs.device }}
         run: |
-          "$PYTHON" scripts/ci/library_tests.py run --suite ios --module nativecmpkit-ui \
+          "$PYTHON" scripts/ci/library_tests.py run --suite ios --module nativra-ui \
             --focus "$SERIAL_TEST_FOCUS" --simulator "$SELECTED_SIMULATOR" \
             --output "build/ci-verification/$SLOT-related-recovery" --timeout 4200 --reserve-mib 8192
       - name: Preserve second fresh XML and exact independent result
@@ -1165,7 +1165,7 @@ jobs:
       - name: Exact producer dependencies only, never consumers or artifacts
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          key: nativecmpkit-webview-producer-v2-${{ matrix.host }}-${{ steps.runtime.outputs.fingerprint }}-${{ steps.cache-inputs.outputs.digest }}
+          key: nativra-webview-producer-v2-${{ matrix.host }}-${{ steps.runtime.outputs.fingerprint }}-${{ steps.cache-inputs.outputs.digest }}
           path: |
             build/ci-consumer-cache/webview-producer-gradle/wrapper/dists
             build/ci-consumer-cache/webview-producer-gradle/caches/modules-2
@@ -1270,7 +1270,7 @@ jobs:
           # The child Gradle home is fresh under the confined output, NEVER here.
           # The controller fails on a candidate group in producer modules-2
           # before/after either phase; a failed job cannot save this cache.
-          key: nativecmpkit-core-io-deps-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.runtime.outputs.fingerprint }}-${{ steps.cache-inputs.outputs.digest }}
+          key: nativra-core-io-deps-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.runtime.outputs.fingerprint }}-${{ steps.cache-inputs.outputs.digest }}
           enableCrossOsArchive: false
           path: |
             build/ci-consumer-cache/gradle-home/wrapper/dists

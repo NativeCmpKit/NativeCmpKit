@@ -2,9 +2,9 @@ pluginManagement {
     repositories { google(); mavenCentral(); gradlePluginPortal() }
 }
 
-rootProject.name = "nativecmpkit-webview-ios-consumer"
+rootProject.name = "nativra-webview-ios-consumer"
 
-val candidate = File(providers.gradleProperty("nativecmpkitRepository").get())
+val candidate = File(providers.gradleProperty("nativraRepository").get())
 require(candidate.isAbsolute && candidate.isDirectory)
 
 dependencyResolutionManagement {
@@ -12,7 +12,7 @@ dependencyResolutionManagement {
     repositories {
         exclusiveContent {
             forRepository { maven { url = candidate.toURI() } }
-            filter { includeGroup("io.github.nativecmpkit") }
+            filter { includeGroup("io.github.nativra") }
         }
         google()
         mavenCentral()

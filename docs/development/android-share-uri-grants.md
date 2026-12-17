@@ -9,7 +9,7 @@ Actual41062614557 at026a9903 passes3/3 fresh native methods/one XML/39.02s; all9
 signature assertions and owned cleanup are reviewed. The earlier tooling-only
 request remains failed. #81/#88/#141 and all independent release gates remain.
 
-Primary finding: [#83/NATIVE-028](https://github.com/Apdelrahman1911/nativeCmpkit/issues/83).
+Primary finding: [#83/NATIVE-028](https://github.com/Apdelrahman1911/nativra/issues/83).
 The existing owning implementation converts local `file://` inputs through the
 explicit narrow FileProvider, forwards content URIs unchanged, attaches every URI
 to EXTRA_STREAM and ClipData, grants read only and exposes typed failures.

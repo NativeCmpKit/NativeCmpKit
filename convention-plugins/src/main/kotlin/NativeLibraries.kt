@@ -9,24 +9,24 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 /** Shared native artifact pipeline. No directory-content heuristic can bypass validation. */
 fun Project.configureNativeLibrary() {
-    check(name in setOf("nativecmpkit-file-picker", "nativecmpkit-share")) { "Unexpected native module $path" }
+    check(name in setOf("nativra-file-picker", "nativra-share")) { "Unexpected native module $path" }
     val moduleName = name
     val root = rootProject.layout.projectDirectory
     val script = root.file("scripts/native/artifacts.py")
     val platform = nativeHostPlatform()
-    val mode = providers.gradleProperty("nativecmpkitNativeMode").orElse("host").get()
-    require(mode in setOf("host", "release")) { "nativecmpkitNativeMode must be host or release" }
-    val prebuilt = providers.gradleProperty("nativecmpkitNativePrebuiltDir")
+    val mode = providers.gradleProperty("nativraNativeMode").orElse("host").get()
+    require(mode in setOf("host", "release")) { "nativraNativeMode must be host or release" }
+    val prebuilt = providers.gradleProperty("nativraNativePrebuiltDir")
     require(mode != "release" || prebuilt.isPresent) {
-        "Release assembly requires an explicit -PnativecmpkitNativePrebuiltDir with all five verified module/target payloads"
+        "Release assembly requires an explicit -PnativraNativePrebuiltDir with all five verified module/target payloads"
     }
-    val python = providers.gradleProperty("nativecmpkitPython")
+    val python = providers.gradleProperty("nativraPython")
         .orElse(if (platform.startsWith("windows-")) "python" else "python3")
     val hostOutput = layout.buildDirectory.dir("native-host")
     val resourceOutput = layout.buildDirectory.dir("native-libs")
     val sourceInput = if (prebuilt.isPresent) {
         val directory = prebuilt.get()
-        require(directory.isNotBlank()) { "nativecmpkitNativePrebuiltDir must be a nonblank path." }
+        require(directory.isNotBlank()) { "nativraNativePrebuiltDir must be a nonblank path." }
         rootProject.file(directory).resolve(moduleName)
     } else {
         hostOutput.get().asFile
@@ -140,7 +140,7 @@ fun Project.configureNativeLibrary() {
         // Gradle 9.7's test loader is not a URLClassLoader. Child-JVM JNI tests
         // need the task's real runtime files, not java.class.path's worker launcher
         // or reflection into Gradle internals. This property is test-only.
-        doFirst { systemProperty("nativecmpkit.test.runtimeClasspath", classpath.asPath) }
+        doFirst { systemProperty("nativra.test.runtimeClasspath", classpath.asPath) }
     }
     tasks.register("writeNativeTestRuntimeClasspath") {
         group = "verification"

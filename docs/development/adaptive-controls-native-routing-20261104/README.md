@@ -56,7 +56,7 @@ are reused, not replayed or called fresh here.
 
 The lead must register the two finite specs in the existing shared runner,
 select only `calf-ui` / iOS / the genuine application task, add the distinct
-native init and explicit `-PnativecmpkitAdaptiveControlsFocus=<focus>`, and wire
+native init and explicit `-PnativraAdaptiveControlsFocus=<focus>`, and wire
 source/runtime/outcome checks into the existing pipeline. Qualify those **new**
 integration controls before hosted work. Do not patch globals, bypass the
 original transport, fabricate XML, or use direct/simctl-spawn/sample test hosts.

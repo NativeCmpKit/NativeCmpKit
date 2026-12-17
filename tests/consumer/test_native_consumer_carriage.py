@@ -105,7 +105,7 @@ class NativeConsumerCarriageTest(unittest.TestCase):
             'licenses/native-dependency-supplements/winapi-i686-pc-windows-gnu-0.4.0/LICENSE-MIT',
             next(path for path in carriage.MATERIAL_INPUTS
                  if '/metadata-current606/' in path and path.endswith('-file-picker.json')),
-            'tests/consumer/src/desktopTest/kotlin/nativecmpkit/consumer/PublishedNativeConsumerTest.kt',
+            'tests/consumer/src/desktopTest/kotlin/nativra/consumer/PublishedNativeConsumerTest.kt',
             'tests/consumer/karma.config.d/packaged-webview-timeout.js',
         )
         for path in selected:

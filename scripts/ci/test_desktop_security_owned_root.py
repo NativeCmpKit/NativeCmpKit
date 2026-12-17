@@ -7,7 +7,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/ci/desktop-security.init.gradle.kts"
 CURRENT_INNER_SHA256 = "c0ffd2b7a5a48a95fd7337c26e25460a465ef6010b5308a23a277b78540ebac3"
-OPEN = 'gradle.settingsEvaluated {\n    if (rootProject.name == "NativeCmpKit") {\n'
+OPEN = 'gradle.settingsEvaluated {\n    if (rootProject.name == "Nativra") {\n'
 CLOSE = '    }\n}\n'
 
 
@@ -34,8 +34,8 @@ class DesktopSecurityOwnedRootGuards(unittest.TestCase):
     def test_wrong_root_unscoped_or_changed_focus_and_worker_criteria_are_refused(self):
         source = SCRIPT.read_text(encoding="utf-8")
         for old, new in (
-            ('rootProject.name == "NativeCmpKit"', 'rootProject.name != "NativeCmpKit"'),
-            ('rootProject.name == "NativeCmpKit"', 'true'),
+            ('rootProject.name == "Nativra"', 'rootProject.name != "Nativra"'),
+            ('rootProject.name == "Nativra"', 'true'),
             ('forkEvery == 1L', 'forkEvery >= 1L'),
             ('maxParallelForks == 1', 'maxParallelForks >= 1'),
             ('Unknown finite Desktop security observation focus', 'fallback'),

@@ -17,11 +17,11 @@ from android_geo_probe import metadata_apk
 from android_share_recipient import OwnedShareRecipient
 import library_tests as lt
 
-PACKAGE = "io.github.apdelrahman1911.nativecmpkit.verification.iodocuments"
+PACKAGE = "io.github.nativra.verification.iodocuments"
 FIXTURE = "tests/consumer/android-io-documents"
 PERMISSION = PACKAGE + ".CONTROL_IO"
-REPORTER = "io.github.apdelrahman1911.nativecmpkit.nativecmpkitio.test"
-KOTLIN = "nativecmpkit-io/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/io/"
+REPORTER = "io.github.nativra.nativraio.test"
+KOTLIN = "nativra-io/src/androidDeviceTest/kotlin/io/github/nativra/io/"
 JAVA = FIXTURE + "/src/main/java/" + PACKAGE.replace(".", "/") + "/"
 JAVA_NAMES = ("IoControlService", "IoDocumentGrantActivity", "IoFixture",
               "IoProviderWitnessService", "IoSingleDocumentGrantActivity", "OwnedIoDocumentsProvider")
@@ -30,9 +30,9 @@ KOTLIN_NAMES = ("AndroidIoGrantActivity", "AndroidIoProviderContract", "AndroidI
                "AndroidIoReferenceRegressionTest", "AndroidIoSingleDocumentGrantActivity",
                "DeviceDescriptorProbe", "IoBookmarkClientService", "KmpFileDeviceTest", "OwnedIoEndpoint")
 REFERENCE_PROVIDER = KOTLIN + "instrumentation/DeviceIoFileProvider.kt"
-REFERENCE_PATHS = "nativecmpkit-io/src/androidDeviceTest/res/xml/nativecmpkit_io_device_paths.xml"
-SOURCE_FILES = tuple(sorted(("gradle/libs.versions.toml", "nativecmpkit-io/build.gradle.kts",
-    "nativecmpkit-io/src/androidDeviceTest/AndroidManifest.xml", FIXTURE + "/build.gradle.kts",
+REFERENCE_PATHS = "nativra-io/src/androidDeviceTest/res/xml/nativra_io_device_paths.xml"
+SOURCE_FILES = tuple(sorted(("gradle/libs.versions.toml", "nativra-io/build.gradle.kts",
+    "nativra-io/src/androidDeviceTest/AndroidManifest.xml", FIXTURE + "/build.gradle.kts",
     FIXTURE + "/settings.gradle.kts", FIXTURE + "/gradle.properties", FIXTURE + "/src/main/AndroidManifest.xml",
     REFERENCE_PROVIDER, REFERENCE_PATHS,
     *(JAVA + name + ".java" for name in JAVA_NAMES), *(KOTLIN + name + ".kt" for name in KOTLIN_NAMES))))
@@ -44,10 +44,10 @@ ANDROID = "{http://schemas.android.com/apk/res/android}"
 # The four complete fragments inverse to the exact previously accepted reporter.
 REMOTE_REPORTER_SHA256 = "af2b173e0961e85e302a3e81bad4dd7464000bbfbe0353bb8a2cc0e049da8a96"
 REMOTE_REPORTER_FRAGMENTS = (
-    b'    <uses-permission android:name="io.github.apdelrahman1911.nativecmpkit.verification.ioremotedocuments.CONTROL_REMOTE_IO" />\n',
-    b'        <package android:name="io.github.apdelrahman1911.nativecmpkit.verification.ioremotedocuments" />\n',
-    b'        <provider android:authorities="io.github.apdelrahman1911.nativecmpkit.verification.ioremotedocuments.documents" />\n',
-    b'        <activity android:name="io.github.apdelrahman1911.nativecmpkit.io.AndroidIoRemoteTreeGrantActivity" android:exported="false"\n'
+    b'    <uses-permission android:name="io.github.nativra.verification.ioremotedocuments.CONTROL_REMOTE_IO" />\n',
+    b'        <package android:name="io.github.nativra.verification.ioremotedocuments" />\n',
+    b'        <provider android:authorities="io.github.nativra.verification.ioremotedocuments.documents" />\n',
+    b'        <activity android:name="io.github.nativra.io.AndroidIoRemoteTreeGrantActivity" android:exported="false"\n'
     b'            android:theme="@android:style/Theme.Material.Light.NoActionBar" />\n',
 )
 
@@ -112,7 +112,7 @@ def validate_manifest(payload: bytes, *, compiled: bool) -> dict:
                 activity.get(ANDROID + "process") is None and len(activity) == 0,
                 "Every grant/revoke dispatch must remain explicit and signature-protected")
     expected_services = {PACKAGE + ".IoControlService": None,
-                         PACKAGE + ".IoProviderWitnessService": ":nativecmpkit_io_provider"}
+                         PACKAGE + ".IoProviderWitnessService": ":nativra_io_provider"}
     require({component_name(service) for service in services} == set(expected_services), "Wrong helper services")
     for service in services:
         expected_process = expected_services[component_name(service)]
@@ -129,7 +129,7 @@ def validate_manifest(payload: bytes, *, compiled: bool) -> dict:
             provider.get(ANDROID + "permission") == "android.permission.MANAGE_DOCUMENTS" and
             provider.get(ANDROID + "readPermission") is None and provider.get(ANDROID + "writePermission") is None and
             provider.get(ANDROID + "exported") == "true" and provider.get(ANDROID + "grantUriPermissions") == "true" and
-            provider.get(ANDROID + "process") in ({":nativecmpkit_io_provider", PACKAGE + ":nativecmpkit_io_provider"} if compiled else {":nativecmpkit_io_provider"}) and
+            provider.get(ANDROID + "process") in ({":nativra_io_provider", PACKAGE + ":nativra_io_provider"} if compiled else {":nativra_io_provider"}) and
             len(provider) == 1 and provider[0].tag == "intent-filter" and len(provider[0]) == 1 and
             provider[0][0].tag == "action" and provider[0][0].get(ANDROID + "name") == "android.content.action.DOCUMENTS_PROVIDER",
             "Content must require actual Android grants, never control-signature access, extra routes or grant/path overrides")
@@ -161,7 +161,7 @@ def validate_reference_sources(texts: dict[str, str]) -> None:
     owner = texts[JAVA + "IoSingleDocumentGrantActivity.java"]
     require(re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", reference) == list(lt.ANDROID_IO_REFERENCE_METHODS) and
             re.search(r"\bclass\s+AndroidIoReferenceRegressionTest\b", reference) is not None and
-            re.search(r"(?m)^package\s+io\.github\.apdelrahman1911\.nativecmpkit\.io\s*$", reference) is not None and
+            re.search(r"(?m)^package\s+io\.github\.nativra\.io\s*$", reference) is not None and
             not re.search(r"@(Ignore|Disabled|IgnoredTest)\b", reference) and
             reference.count("= runBlocking(Dispatchers.IO)") == len(lt.ANDROID_IO_REFERENCE_METHODS),
             "Every exact native reference method must remain enabled and off the main Looper")
@@ -206,7 +206,7 @@ def validate_unavailable_sources(texts: dict[str, str]) -> None:
     endpoint = texts[KOTLIN + "OwnedIoEndpoint.kt"]
     require(re.findall(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)", source) == [lt.ANDROID_IO_UNAVAILABLE_METHOD] and
             re.search(r"\bclass\s+AndroidIoUnavailableProviderTest\b", source) is not None and
-            re.search(r"(?m)^package\s+io\.github\.apdelrahman1911\.nativecmpkit\.io\s*$", source) is not None and
+            re.search(r"(?m)^package\s+io\.github\.nativra\.io\s*$", source) is not None and
             not re.search(r"@(Ignore|Disabled|IgnoredTest)\b", source) and
             source.count("= runBlocking(Dispatchers.IO)") == 1,
             "The exact missing unavailable-provider method must remain enabled and off the main Looper")
@@ -337,9 +337,9 @@ def source_contract(root: Path) -> dict:
     require(actual == {FIXTURE + "/src/main/AndroidManifest.xml", *(JAVA + name + ".java" for name in JAVA_NAMES)},
             "Unexpected helper source inventory")
     validate_manifest(texts[FIXTURE + "/src/main/AndroidManifest.xml"].encode(), compiled=False)
-    texts["nativecmpkit-io/src/androidDeviceTest/AndroidManifest.xml"] = normalize_remote_reporter_source(
-        texts["nativecmpkit-io/src/androidDeviceTest/AndroidManifest.xml"].encode("utf-8")).decode("utf-8")
-    reporter = ET.fromstring(texts["nativecmpkit-io/src/androidDeviceTest/AndroidManifest.xml"],
+    texts["nativra-io/src/androidDeviceTest/AndroidManifest.xml"] = normalize_remote_reporter_source(
+        texts["nativra-io/src/androidDeviceTest/AndroidManifest.xml"].encode("utf-8")).decode("utf-8")
+    reporter = ET.fromstring(texts["nativra-io/src/androidDeviceTest/AndroidManifest.xml"],
                              parser=ET.XMLParser(target=lt.NoDtdBuilder()))
     permissions = [node.get(ANDROID + "name") for node in reporter.findall("uses-permission")]
     applications, queries = reporter.findall("application"), reporter.findall("queries")
@@ -369,35 +369,35 @@ def source_contract(root: Path) -> dict:
             all(node.tag in {"activity", "service", "provider"} for node in app) and
             all(node.get(ANDROID + "enabled") in {None, "true"} for node in app) and
             {activity.get(ANDROID + "name") for activity in grant} ==
-                ({"io.github.apdelrahman1911.nativecmpkit.io.AndroidIoGrantActivity", "io.github.apdelrahman1911.nativecmpkit.io.AndroidIoSingleDocumentGrantActivity"} |
-                 ({"io.github.apdelrahman1911.nativecmpkit.io.AndroidIoSystemTreeGrantActivity"} if named_system_union else set())) and
+                ({"io.github.nativra.io.AndroidIoGrantActivity", "io.github.nativra.io.AndroidIoSingleDocumentGrantActivity"} |
+                 ({"io.github.nativra.io.AndroidIoSystemTreeGrantActivity"} if named_system_union else set())) and
             all(activity.get(ANDROID + "exported") == "false" and activity.get(ANDROID + "permission") is None and
                 activity.get(ANDROID + "process") is None and len(activity) == 0 for activity in grant) and
-            client[0].get(ANDROID + "name") == "io.github.apdelrahman1911.nativecmpkit.io.IoBookmarkClientService" and
-            client[0].get(ANDROID + "exported") == "false" and client[0].get(ANDROID + "process") == ":nativecmpkit_io_client" and
+            client[0].get(ANDROID + "name") == "io.github.nativra.io.IoBookmarkClientService" and
+            client[0].get(ANDROID + "exported") == "false" and client[0].get(ANDROID + "process") == ":nativra_io_client" and
             client[0].get(ANDROID + "permission") is None and len(client[0]) == 0,
             "The exact reporter client and both grant/revoke Activities must remain private")
     if named_system_union:
         named_caller = next(activity for activity in grant if
-                            activity.get(ANDROID + "name") == "io.github.apdelrahman1911.nativecmpkit.io.AndroidIoSystemTreeGrantActivity")
+                            activity.get(ANDROID + "name") == "io.github.nativra.io.AndroidIoSystemTreeGrantActivity")
         require(named_caller.attrib == {
-                    ANDROID + "name": "io.github.apdelrahman1911.nativecmpkit.io.AndroidIoSystemTreeGrantActivity",
+                    ANDROID + "name": "io.github.nativra.io.AndroidIoSystemTreeGrantActivity",
                     ANDROID + "exported": "false", ANDROID + "theme": "@android:style/Theme.Material.Light.NoActionBar"} and
                 len(named_caller) == 0,
                 "Only the exact nonexported source-bound named-system caller is permitted")
     provider = providers[0]
-    require(provider.get(ANDROID + "name") == "io.github.apdelrahman1911.nativecmpkit.io.instrumentation.DeviceIoFileProvider" and
+    require(provider.get(ANDROID + "name") == "io.github.nativra.io.instrumentation.DeviceIoFileProvider" and
             provider.get(ANDROID + "authorities") == "${applicationId}.io-device-files" and
             provider.get(ANDROID + "exported") == "false" and provider.get(ANDROID + "grantUriPermissions") == "true" and
-            provider.get(ANDROID + "process") == ":nativecmpkit_io_device_provider" and
+            provider.get(ANDROID + "process") == ":nativra_io_device_provider" and
             all(provider.get(ANDROID + name) is None for name in ("permission", "readPermission", "writePermission")) and
             len(provider) == 1 and provider[0].tag == "meta-data" and
             provider[0].get(ANDROID + "name") == "android.support.FILE_PROVIDER_PATHS" and
-            provider[0].get(ANDROID + "resource") == "@xml/nativecmpkit_io_device_paths" and len(provider[0]) == 0,
+            provider[0].get(ANDROID + "resource") == "@xml/nativra_io_device_paths" and len(provider[0]) == 0,
             "Only the original private same-UID separate-process FileProvider with its fixed path resource is permitted")
     paths = ET.fromstring(texts[REFERENCE_PATHS], parser=ET.XMLParser(target=lt.NoDtdBuilder()))
     require(paths.tag == "paths" and len(paths) == 1 and paths[0].tag == "cache-path" and
-            paths[0].attrib == {"name": "io-device", "path": "nativecmpkit-io-device/"} and len(paths[0]) == 0,
+            paths[0].attrib == {"name": "io-device", "path": "nativra-io-device/"} and len(paths[0]) == 0,
             "Only the exact owned cache directory may be exposed by FileProvider")
     require('applicationId = "' + PACKAGE + '"' in texts[FIXTURE + "/build.gradle.kts"] and
             'namespace = "' + PACKAGE + '"' in texts[FIXTURE + "/build.gradle.kts"] and
@@ -407,8 +407,8 @@ def source_contract(root: Path) -> dict:
                 'targetSdk = libs.versions.android.compileSdk.get().toInt()',
                 'sourceCompatibility = JavaVersion.VERSION_17', 'targetCompatibility = JavaVersion.VERSION_17')) and
             'from(files("../../../gradle/libs.versions.toml"))' in texts[FIXTURE + "/settings.gradle.kts"] and
-            'implementation(projects.nativecmpkitFilePickerCoil)' in texts['nativecmpkit-io/build.gradle.kts'] and
-            'implementation(libs.coil)' in texts['nativecmpkit-io/build.gradle.kts'], "Unexpected helper/reporter build inputs")
+            'implementation(projects.nativraFilePickerCoil)' in texts['nativra-io/build.gradle.kts'] and
+            'implementation(libs.coil)' in texts['nativra-io/build.gradle.kts'], "Unexpected helper/reporter build inputs")
     catalog = texts['gradle/libs.versions.toml']
     require('android-minSdk = "23"' in catalog and 'android-compileSdk = "37"' in catalog and 'coil = "3.6.2"' in catalog,
             "The exact source SDK/Coil declaration changed")

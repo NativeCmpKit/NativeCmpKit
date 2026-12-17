@@ -20,7 +20,7 @@ DISCOVER = validator.discover
 
 def windows_discovery(real_root: Path) -> dict[str, list[str]]:
     """Use actual Windows relative-path rendering with real fixture inventory."""
-    windows_root = PureWindowsPath("C:/NativeCmpKit")
+    windows_root = PureWindowsPath("C:/Nativra")
 
     class Folder:
         def __init__(self, path: Path):
@@ -46,7 +46,7 @@ def windows_discovery(real_root: Path) -> dict[str, list[str]]:
 
 class StatusIndexPathPortabilityTests(unittest.TestCase):
     def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory(prefix="nativecmpkit-path-portability-")
+        self.temporary = tempfile.TemporaryDirectory(prefix="nativra-path-portability-")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         for relative, data in fixtures.fixtures().items():

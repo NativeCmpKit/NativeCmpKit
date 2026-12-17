@@ -36,8 +36,8 @@ from test_ios_ui_related_native_wiring import NEW_UUID, PRE_UUID, synthetic_cont
 
 ROOT = Path(__file__).resolve().parents[2]
 PROFILES = ("ios-ui-related-nine-ios26plus", "ios-ui-adaptive-customization-ios26plus")
-TASKS = (":nativecmpkit-ui:iosSimulatorArm64UiNineApplicationTest",
-         ":nativecmpkit-ui:iosSimulatorArm64AdaptiveCustomizationApplicationTest")
+TASKS = (":nativra-ui:iosSimulatorArm64UiNineApplicationTest",
+         ":nativra-ui:iosSimulatorArm64AdaptiveCustomizationApplicationTest")
 CHILDREN = ("native-ui-nine-application", "native-adaptive-customization-application")
 CUSTOM = adaptive.CUSTOM_SOURCE
 CURRENT_CUSTOM = "b58eafaa3f097de27d0e8babe1059ce818fca903d954a77cdbd2a4c1a73252b9"
@@ -63,10 +63,10 @@ def copy_inputs(root, *, complete=True):
 
 
 def model_plan(focus):
-    return {"schema_version": 1, "suite": "ios", "explicit_module_subset": ["nativecmpkit-ui"],
+    return {"schema_version": 1, "suite": "ios", "explicit_module_subset": ["nativra-ui"],
             "explicit_test_focus": focus, "complete_suite_requested": False,
-            "expected": [{"module": "nativecmpkit-ui", "project": ":nativecmpkit-ui", "task": related.task(focus),
-                          "report_directory": "nativecmpkit-ui/build/test-results/" + related.task_name(focus),
+            "expected": [{"module": "nativra-ui", "project": ":nativra-ui", "task": related.task(focus),
+                          "report_directory": "nativra-ui/build/test-results/" + related.task_name(focus),
                           "native_test_host": "genuine-uikit-application", "test_source_sets": ["iosTest"],
                           "test_source_files": sorted(related.sources(focus)),
                           "test_filter": ",".join(related.selectors(focus)),
@@ -129,7 +129,7 @@ class UiSplit664SourceControls(unittest.TestCase):
         helper = library.secure_alert.HELPER
         target = fixture.root / helper; target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes((ROOT / helper).read_bytes())
-        fixture.plan = library.plan(fixture.root, "ios", only_modules=("nativecmpkit-ui",), focus=focus)
+        fixture.plan = library.plan(fixture.root, "ios", only_modules=("nativra-ui",), focus=focus)
         context = synthetic_context(focus, NEW_UUID)
         context.update({key: fixture.context[key] for key in ("java", "rust", "xcode", "apple_sdks")})
         fixture.context = context
@@ -146,7 +146,7 @@ class UiSplit664SourceControls(unittest.TestCase):
         for key in ("image_lifetime_observation", "image_profile_observations", "system_appearance_observations"):
             protocol.pop(key, None)
         xml, _ = model_cases(focus)
-        fixture.modules = [{"module": "nativecmpkit-ui", "task": related.task(focus), "testcases": xml}]
+        fixture.modules = [{"module": "nativra-ui", "task": related.task(focus), "testcases": xml}]
         fixture.app_root = fixture.output / related.receipt_subdirectory(focus)
         fixture.receipt_path = fixture.app_root / ("b" * 32) / "receipt.json"
         fixture.save(); write_admission(fixture.root, focus)
@@ -158,7 +158,7 @@ class UiSplit664SourceControls(unittest.TestCase):
         ten = related.selectors(related.FOCUSES[1]); pre = related.selectors(related.FOCUSES[0])
         self.assertEqual((9, 1, 10, 4), tuple(map(len, (nine, one, ten, pre))))
         self.assertEqual({CUSTOM}, {group["source"] for group in related.focus_spec(related.SPLIT_FOCUSES[1])["groups"]})
-        self.assertEqual("io.github.apdelrahman1911.nativecmpkit.ui.controls.AdaptiveControlCustomizationMatrixTest.ios26CustomColorsContentAndInteractionsSurviveDarkAndLargeText", one[0])
+        self.assertEqual("io.github.nativra.ui.controls.AdaptiveControlCustomizationMatrixTest.ios26CustomColorsContentAndInteractionsSurviveDarkAndLargeText", one[0])
         self.assertFalse(set(nine) & set(one)); self.assertEqual(set(ten), set(nine) | set(one))
         self.assertFalse(set(pre) & (set(nine) | set(one)))
         before = functions(split.source_before_ui_split664("scripts/ci/ios_ui_related_native_focus.py",
@@ -180,13 +180,13 @@ class UiSplit664SourceControls(unittest.TestCase):
         definitions = {target.id: node.value for node in tree.body if isinstance(node, ast.Assign)
                        for target in node.targets if isinstance(target, ast.Name) and target.id in {"PROFILES", "MODULE_SUBSETS"}}
         for profile, focus in zip(PROFILES, related.SPLIT_FOCUSES):
-            for name, wanted in (("PROFILES", ("ios-iphone",)), ("MODULE_SUBSETS", "nativecmpkit-ui")):
+            for name, wanted in (("PROFILES", ("ios-iphone",)), ("MODULE_SUBSETS", "nativra-ui")):
                 node = definitions[name]
                 value = next(value for key, value in zip(node.keys, node.values)
                              if isinstance(key, ast.Constant) and key.value == profile)
                 self.assertEqual(wanted, ast.literal_eval(value))
             row = {"slot": "ios-iphone", "suite": "ios", "runner": "macos-26", "arch": "arm64", "python": "python3",
-                   "simulator-kind": "iphone", "test-modules": "nativecmpkit-ui", "test-focus": focus}
+                   "simulator-kind": "iphone", "test-modules": "nativra-ui", "test-focus": focus}
             self.assertEqual({"include": [row]}, workflow.matrix(profile))
             for field, bad in (("runner", "macos-15"), ("arch", "x64"), ("python", "python"),
                                ("suite", "desktop"), ("simulator-kind", "ipad"), ("unknown", "extra")):
@@ -196,14 +196,14 @@ class UiSplit664SourceControls(unittest.TestCase):
                 with patch.object(workflow, "SLOTS", slots), self.assertRaises(ValueError): workflow.matrix(profile)
             with patch.dict(workflow.PROFILES, {profile: ("ios-iphone", "ios-ipad")}), self.assertRaises(ValueError):
                 workflow.matrix(profile)
-            with patch.dict(workflow.MODULE_SUBSETS, {profile: "nativecmpkit-share"}), self.assertRaises(ValueError): workflow.matrix(profile)
+            with patch.dict(workflow.MODULE_SUBSETS, {profile: "nativra-share"}), self.assertRaises(ValueError): workflow.matrix(profile)
 
     def test_split_native_plans_requests_tasks_reports_and_hashes_are_exact(self):
         for focus, task, child, count in zip(related.SPLIT_FOCUSES, TASKS, CHILDREN, (9, 1)):
-            plan = library.plan(ROOT, "ios", only_modules=("nativecmpkit-ui",), focus=focus)
+            plan = library.plan(ROOT, "ios", only_modules=("nativra-ui",), focus=focus)
             self.assertTrue(library.validate_test_focus(plan)); self.assertTrue(related.validate_plan(plan))
             item = plan["expected"][0]; self.assertEqual(task, item["task"])
-            self.assertEqual("nativecmpkit-ui/build/test-results/" + task.rsplit(":", 1)[1], item["report_directory"])
+            self.assertEqual("nativra-ui/build/test-results/" + task.rsplit(":", 1)[1], item["report_directory"])
             self.assertEqual(related.identities(focus), item["required_testcases"])
             self.assertEqual(count, len(item["required_testcases"]))
             source = item["ui_related_source_contract"]
@@ -213,8 +213,8 @@ class UiSplit664SourceControls(unittest.TestCase):
             self.assertEqual(sha((ROOT / source["init_script"]).read_bytes()), source["init_sha256"])
             command = library.gradle_command("ios", plan, NEW_UUID, root=ROOT)
             self.assertEqual(related.native_request(focus), command[command.index(task):])
-            self.assertIn("-PnativecmpkitUiSplitFocus=" + focus, command)
-            self.assertIn("-PnativecmpkitSimulatorDevice=" + NEW_UUID, command)
+            self.assertIn("-PnativraUiSplitFocus=" + focus, command)
+            self.assertIn("-PnativraSimulatorDevice=" + NEW_UUID, command)
             self.assertIn("scripts/ci/ios_ui_split_native.init.gradle.kts", command)
             self.assertNotIn(related.TASK, command); self.assertNotIn(TASKS[1 if task == TASKS[0] else 0], command)
             self.assertNotIn("scripts/ci/ui_drag_shader_compile.init.gradle.kts", command)
@@ -224,10 +224,10 @@ class UiSplit664SourceControls(unittest.TestCase):
             plan = model_plan(focus); request = related.native_request(focus)
             other = related.SPLIT_FOCUSES[1 if focus == related.SPLIT_FOCUSES[0] else 0]
             for bad in (request[:-2], request + request[-2:], tuple(request), [related.TASK, *request[1:]],
-                        [related.task(other), *request[1:]], request + ["publish"], request + [":nativecmpkit-ui:compileTestKotlinIosSimulatorArm64"],
+                        [related.task(other), *request[1:]], request + ["publish"], request + [":nativra-ui:compileTestKotlinIosSimulatorArm64"],
                         [request[0], "--tests", "*"]):
                 with self.assertRaises(ValueError): related.validate_request(bad, focus)
-            for key, value in (("task", related.TASK), ("report_directory", "nativecmpkit-ui/build/test-results/" + related.TASK_NAME),
+            for key, value in (("task", related.TASK), ("report_directory", "nativra-ui/build/test-results/" + related.TASK_NAME),
                                ("required_testcases", related.identities(other)), ("test_filter", "*"),
                                ("test_source_files", sorted(set(related.sources(focus)) | {CUSTOM})),
                                ("native_test_host", "skiko")):
@@ -344,10 +344,10 @@ class UiSplit664SourceControls(unittest.TestCase):
                     before = dict(os.environ); environment = library.ios_application_environment(root, output, plan)
                     self.assertEqual(before, dict(os.environ))
                 expected = "build/ci-verification/model-ui664/" + child
-                self.assertEqual(expected, environment["NATIVECMPKIT_UIKIT_RESULT_ROOT"]); values.append(expected)
+                self.assertEqual(expected, environment["NATIVRA_UIKIT_RESULT_ROOT"]); values.append(expected)
                 for wrong in ("build/ci-verification/model-ui664/native-ui-application", "foreign", values[0] if len(values) == 2 else CHILDREN[1]):
                     if wrong == expected: continue
-                    with patch.dict(os.environ, {"NATIVECMPKIT_UIKIT_RESULT_ROOT": wrong}), self.assertRaises(ValueError):
+                    with patch.dict(os.environ, {"NATIVRA_UIKIT_RESULT_ROOT": wrong}), self.assertRaises(ValueError):
                         library.ios_application_environment(root, output, plan)
                 host = application.application_host(application.EXPECTED_BINARY_DIRECTORY + "/application.kexe", focus)
                 self.assertEqual((related.task(focus), child), (host["task"], host["receipt_subdirectory"]))
@@ -390,7 +390,7 @@ class UiSplit664SourceControls(unittest.TestCase):
         fixture = OwnedApplicationTests(); fixture.setUp(); self.addCleanup(fixture.doCleanups)
         context = synthetic_context(focus, NEW_UUID)
         # The fake owned-control fixture's explicit device must match its inventory model.
-        device = os.environ["NATIVECMPKIT_UIKIT_SIMULATOR"]
+        device = os.environ["NATIVRA_UIKIT_SIMULATOR"]
         context["simulator"]["udid"] = device
         observed = []
         def timeout(argv, protocol, *, timeout):
@@ -398,7 +398,7 @@ class UiSplit664SourceControls(unittest.TestCase):
             protocol.transport_observation = {"timeout_seconds": timeout, "error_type": "TimeoutError", "failure_stage": "protocol-read"}
             raise TimeoutError("Synthetic cooperative transport deadline; not a native hang diagnosis")
         arguments = [*sorted(application.TEST_ARGUMENTS), "--ktest_gradle_filter=" + ",".join(related.selectors(focus))]
-        with patch.dict(os.environ, {"NATIVECMPKIT_UIKIT_RESULT_ROOT": "build/ci-verification/fixture/" + CHILDREN[1]}), \
+        with patch.dict(os.environ, {"NATIVRA_UIKIT_RESULT_ROOT": "build/ci-verification/fixture/" + CHILDREN[1]}), \
                 patch.object(application.crashes, "collect", return_value={"status": "unavailable", "native_functionality_verified": False}):
             result = fixture.fixture_run(arguments=arguments, contexts=[context, context], launch=timeout)
         self.assertEqual([600], observed); self.assertFalse(result["transport_passed"])
@@ -421,8 +421,8 @@ class UiSplit664SourceControls(unittest.TestCase):
 
     def test_split_init_and_build_tasks_match_exact_compilations_and_independent_results_without_cross_dependencies(self):
         init = (ROOT / related.init_script(related.SPLIT_FOCUSES[0])).read_text()
-        build = (ROOT / "nativecmpkit-ui/build.gradle.kts").read_bytes()
-        old = split.source_before_ui_split664("nativecmpkit-ui/build.gradle.kts", build)
+        build = (ROOT / "nativra-ui/build.gradle.kts").read_bytes()
+        old = split.source_before_ui_split664("nativra-ui/build.gradle.kts", build)
         original_start = old.index(b'        tasks.register<KotlinNativeHostTest>("iosSimulatorArm64ApplicationTest")')
         original_task = old[original_start:old.rfind(b"    }\n}")]
         self.assertIn(original_task, build)

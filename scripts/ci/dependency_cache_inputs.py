@@ -46,7 +46,7 @@ def selection_contract(root: Path, selected_csv: str) -> dict:
             for name in modules):
         raise ValueError('Expected unique canonical configured module paths')
     modules.sort()
-    payload = json.dumps({'schema': 'nativecmpkit-cache-selection-v1', 'modules': modules},
+    payload = json.dumps({'schema': 'nativra-cache-selection-v1', 'modules': modules},
                          separators=(',', ':'), sort_keys=True).encode()
     return {'cache_key': 'subset-' + hashlib.sha256(payload).hexdigest(), 'modules': modules}
 
@@ -134,7 +134,7 @@ def selected_inputs(root: Path, scope: str) -> dict[str, str]:
 
 def fingerprint(scope: str, inputs: dict[str, str]) -> str:
     # Content keys deliberately exclude the observed revision and machine paths.
-    return lt.input_digest({'dependency-cache-scope-' + scope: 'nativecmpkit-deps-v2', **inputs})
+    return lt.input_digest({'dependency-cache-scope-' + scope: 'nativra-deps-v2', **inputs})
 
 
 def main() -> int:

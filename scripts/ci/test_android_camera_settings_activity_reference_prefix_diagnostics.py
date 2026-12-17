@@ -22,7 +22,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-TREE = Path(os.environ.get("NATIVECMPKIT_CAMERA_PREFIX_TEST_TREE", Path(__file__).resolve().parents[2])).resolve()
+TREE = Path(os.environ.get("NATIVRA_CAMERA_PREFIX_TEST_TREE", Path(__file__).resolve().parents[2])).resolve()
 HELPER_PATH = TREE / "scripts/ci/android_camera_developer_prerequisite.py"
 GUARD_PATH = TREE / "scripts/ci/test_android_camera_settings_activity_refusal_diagnostics.py"
 FIXTURE_PATH = TREE / "scripts/ci/fixtures/android-camera-settings-absence-observation-inverse.json"
@@ -35,7 +35,7 @@ EXPECTED_STARTUP_FIXTURE_SHA256 = "43a8963e59a7851e968fbbeeaafa19944956cbc6a6f0b
 EXPECTED_FIXTURE_SHA256 = "e7b0e9a3e361e39d1732ed33cd5e1d4e51a3e30ed377adf487001b742754c953"
 BEFORE_HELPER_SHA256 = "c8b34648bfcc61484637e57acad48e5c540dbb6c9ee0ba63fe129c5d94a0017f"
 HISTORICAL_HELPER_SHA256 = "f15163bd0406476d4c8e271aa6fa18c652590c1e1665ee7bb9306ca9140ddfd0"
-FIXED_PREFIX_FRAGMENTS = [{'old': '    marker_rows = sum("ActivityRecord{" in item for item in interior)\n    # No row text, package/task/PID, argv, environment, error body or machine path.\n', 'new': '    marker_rows = sum("ActivityRecord{" in item for item in interior)\n    # Reference syntax only: never identify an actual-image producer, row owner or\n    # Activity absence from a fixed prefix. Unknown rows remain original refusals.\n    fixed_shape = {\n        "  Resumed activities in task display areas (from top to bottom):": "literal-resumed-areas-header",\n        "  Activities waiting to finish:": "literal-waiting-to-finish-header",\n        "  Activities waiting to stop:": "literal-waiting-to-stop-header",\n    }.get(row)\n    if fixed_shape is None:\n        fixed_shape = ("ascii-even-indent-star-space-prefix" if\n                       re.match(r"(?: {2})+\\* ", row) is not None else\n                       "ascii-top-resumed-prefix" if row.startswith("  ResumedActivity: ") else "unknown")\n    # No row text, package/task/PID, argv, environment, error body or machine path.\n'}, {'old': '        "schema": "nativecmpkit.camera-settings-activity-absence-refusal.v1",\n', 'new': '        "schema": "nativecmpkit.camera-settings-activity-absence-refusal.v2",\n'}, {'old': '        "row_activity_record_marker": "ActivityRecord{" in row,\n    }\n', 'new': '        "row_activity_record_marker": "ActivityRecord{" in row,\n        "row_reference_fixed_shape": fixed_shape,\n    }\n'}, {'old': '    keys = {"schema", *integers, *booleans, *digests}\n', 'new': '    keys = {"schema", "row_reference_fixed_shape", *integers, *booleans, *digests}\n'}, {'old': '            observation["schema"] != "nativecmpkit.camera-settings-activity-absence-refusal.v1" or\n            any(type(observation[key]) is not int for key in integers) or\n', 'new': '            observation["schema"] != "nativecmpkit.camera-settings-activity-absence-refusal.v2" or\n            type(observation["row_reference_fixed_shape"]) is not str or\n            observation["row_reference_fixed_shape"] not in {\n                "literal-resumed-areas-header", "literal-waiting-to-finish-header",\n                "literal-waiting-to-stop-header", "ascii-even-indent-star-space-prefix",\n                "ascii-top-resumed-prefix", "unknown"} or\n            any(type(observation[key]) is not int for key in integers) or\n'}]
+FIXED_PREFIX_FRAGMENTS = [{'old': '    marker_rows = sum("ActivityRecord{" in item for item in interior)\n    # No row text, package/task/PID, argv, environment, error body or machine path.\n', 'new': '    marker_rows = sum("ActivityRecord{" in item for item in interior)\n    # Reference syntax only: never identify an actual-image producer, row owner or\n    # Activity absence from a fixed prefix. Unknown rows remain original refusals.\n    fixed_shape = {\n        "  Resumed activities in task display areas (from top to bottom):": "literal-resumed-areas-header",\n        "  Activities waiting to finish:": "literal-waiting-to-finish-header",\n        "  Activities waiting to stop:": "literal-waiting-to-stop-header",\n    }.get(row)\n    if fixed_shape is None:\n        fixed_shape = ("ascii-even-indent-star-space-prefix" if\n                       re.match(r"(?: {2})+\\* ", row) is not None else\n                       "ascii-top-resumed-prefix" if row.startswith("  ResumedActivity: ") else "unknown")\n    # No row text, package/task/PID, argv, environment, error body or machine path.\n'}, {'old': '        "schema": "nativra.camera-settings-activity-absence-refusal.v1",\n', 'new': '        "schema": "nativra.camera-settings-activity-absence-refusal.v2",\n'}, {'old': '        "row_activity_record_marker": "ActivityRecord{" in row,\n    }\n', 'new': '        "row_activity_record_marker": "ActivityRecord{" in row,\n        "row_reference_fixed_shape": fixed_shape,\n    }\n'}, {'old': '    keys = {"schema", *integers, *booleans, *digests}\n', 'new': '    keys = {"schema", "row_reference_fixed_shape", *integers, *booleans, *digests}\n'}, {'old': '            observation["schema"] != "nativra.camera-settings-activity-absence-refusal.v1" or\n            any(type(observation[key]) is not int for key in integers) or\n', 'new': '            observation["schema"] != "nativra.camera-settings-activity-absence-refusal.v2" or\n            type(observation["row_reference_fixed_shape"]) is not str or\n            observation["row_reference_fixed_shape"] not in {\n                "literal-resumed-areas-header", "literal-waiting-to-finish-header",\n                "literal-waiting-to-stop-header", "ascii-even-indent-star-space-prefix",\n                "ascii-top-resumed-prefix", "unknown"} or\n            any(type(observation[key]) is not int for key in integers) or\n'}]
 DECLARED_METHODS = (
     "test_fixed_star_prefix_is_syntax_only_and_original_refusal_survives",
     "test_three_exact_reference_headers_and_near_misses",
@@ -47,7 +47,7 @@ DECLARED_METHODS = (
     "test_exact_v2_inverse_and_pin_retains_entire_historical_source",
     "test_enum_is_observational_and_core_controller_native_inputs_are_unchanged",
 )
-ATTRIBUTE = "_nativecmpkit_settings_activity_absence_refusal"
+ATTRIBUTE = "_nativra_settings_activity_absence_refusal"
 SHAPE_KEY = "row_reference_fixed_shape"
 FIXED_SHAPES = {
     "literal-resumed-areas-header", "literal-waiting-to-finish-header",
@@ -104,12 +104,12 @@ for source_path, expected in ((HELPER_PATH, EXPECTED_HELPER_SHA256),
                               (STARTUP_FIXTURE_PATH, EXPECTED_STARTUP_FIXTURE_SHA256)):
     if source_path.is_symlink() or source_binding_digest(source_path) != expected:
         raise AssertionError("Exact source-bound candidate input is changed")
-expected_test = os.environ.get("NATIVECMPKIT_CAMERA_PREFIX_EXPECTED_TEST_SHA256")
+expected_test = os.environ.get("NATIVRA_CAMERA_PREFIX_EXPECTED_TEST_SHA256")
 if expected_test and digest(Path(__file__)) != expected_test:
     raise AssertionError("Exact child test-source binding is changed")
 SOURCE_HASHES_BEFORE = {str(p.relative_to(TREE)): digest(p) for p in
                         (HELPER_PATH, GUARD_PATH, FIXTURE_PATH, STARTUP_FIXTURE_PATH, CONTROLLER_PATH)}
-SPEC = importlib.util.spec_from_file_location("nativecmpkit_camera_reference_prefix_new_only", HELPER_PATH)
+SPEC = importlib.util.spec_from_file_location("nativra_camera_reference_prefix_new_only", HELPER_PATH)
 helper = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = helper
 with ExitStack() as import_stack:
@@ -179,7 +179,7 @@ class CameraActivityReferencePrefixDiagnosticsNewOnlyTests(unittest.TestCase):
         facts = self.facts(error)
         self.assertIsNotNone(facts)
         self.assertEqual(set(facts), FACT_KEYS)
-        self.assertEqual(facts["schema"], "nativecmpkit.camera-settings-activity-absence-refusal.v2")
+        self.assertEqual(facts["schema"], "nativra.camera-settings-activity-absence-refusal.v2")
         self.assertIs(type(facts[SHAPE_KEY]), str)
         self.assertIn(facts[SHAPE_KEY], FIXED_SHAPES)
         self.assertEqual(facts[SHAPE_KEY], shape)
@@ -254,7 +254,7 @@ class CameraActivityReferencePrefixDiagnosticsNewOnlyTests(unittest.TestCase):
         variants = [dict(baseline, **{SHAPE_KEY: value}) for value in values]
         missing = dict(baseline); del missing[SHAPE_KEY]
         variants += [missing, dict(baseline, raw_row="SYN_PRIVATE_EXTRA_KEY"),
-                     dict(baseline, schema="nativecmpkit.camera-settings-activity-absence-refusal.v1")]
+                     dict(baseline, schema="nativra.camera-settings-activity-absence-refusal.v1")]
         for case_id, observation in enumerate(variants):
             with self.subTest(case_id=case_id):
                 setattr(error, ATTRIBUTE, observation)
@@ -369,7 +369,7 @@ class CameraActivityReferencePrefixDiagnosticsNewOnlyTests(unittest.TestCase):
         self.assertIn('parse_settings_activity_absence(self.control("shell", "dumpsys", "activity", "-p",\n'
                       '                                                        "com.android.settings", "activities"))', source[:62558])
         controller = CONTROLLER_PATH.read_text()
-        expected_controller = os.environ.get("NATIVECMPKIT_CAMERA_PREFIX_CONTROLLER_SHA256")
+        expected_controller = os.environ.get("NATIVRA_CAMERA_PREFIX_CONTROLLER_SHA256")
         if expected_controller:
             self.assertEqual(digest(CONTROLLER_PATH), expected_controller)
         ordered = ['stages = (("apk-assembly", assemble, 900)', 'process = subprocess.Popen(launch',
@@ -415,7 +415,7 @@ if __name__ == "__main__":
     actual = {name for name in CameraActivityReferencePrefixDiagnosticsNewOnlyTests.__dict__ if name.startswith("test_")}
     if actual != set(DECLARED_METHODS):
         raise AssertionError("Only the exact nine newly declared methods may be selected")
-    result_dir = os.environ.get("NATIVECMPKIT_CAMERA_PREFIX_RESULTS")
+    result_dir = os.environ.get("NATIVRA_CAMERA_PREFIX_RESULTS")
     binding = {"schema_version": 1, "scope": "actual private synthetic child source binding; not native evidence",
                "python_version": sys.version, "python_executable": sys.executable,
                "helper_spec_origin": SPEC.origin, "helper_file": helper.__file__,

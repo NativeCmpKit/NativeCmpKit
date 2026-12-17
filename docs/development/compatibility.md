@@ -5,11 +5,11 @@ not a declaration that a candidate is API/ABI-certified or already published.
 
 ## Names and artifacts
 
-- Use `io.github.apdelrahman1911.nativecmpkit` for public Kotlin packages and
-  `io.github.nativecmpkit` for the Maven group. Gradle project paths and Maven
-  artifact IDs use `nativecmpkit-*`.
+- Use `io.github.nativra` for public Kotlin packages and
+  `io.github.nativra` for the Maven group. Gradle project paths and Maven
+  artifact IDs use `nativra-*`.
 - Android namespaces, generated Compose resources, opt-in annotations, JNI
-  exports, native library names and the Swift `NativeCmpKit` framework use the
+  exports, native library names and the Swift `Nativra` framework use the
   migrated identity. See the [identity manifest](../migration/current-identity.json).
 - Keep old constructors/default arguments, launchers and sealed result cases
   where practical. Detailed cancellation/error/capability APIs should be
@@ -27,7 +27,7 @@ classifier. The development design removes that incorrect runtime promise:
 dependencies for its own packaged host**. Producer `compileOnly` selection must
 not leak its OS into generic published POM/Gradle metadata.
 
-| Intended desktop host | JavaFX classifier | nativeCmpkit JNI resource slot |
+| Intended desktop host | JavaFX classifier | nativra JNI resource slot |
 |---|---|---|
 | Linux glibc x64 | `linux` | `linux-x64` |
 | Linux glibc Arm64 | `linux-aarch64` | `linux-arm64` |

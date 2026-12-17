@@ -22,7 +22,7 @@ FILES = ("ca.key", "ca.pem", "server.key", "server.csr", "server.pem", "leaf.ext
 def leaf_extensions(token: str) -> str:
     if not TOKEN.fullmatch(token):
         raise ValueError("Missing fresh owned cookie TLS nonce")
-    host = f"r{token}.nativecmpkit.test"
+    host = f"r{token}.nativra.test"
     return ("basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\n"
             f"extendedKeyUsage=serverAuth\nsubjectAltName=DNS:{host},DNS:sub.{host}\n")
 
@@ -31,11 +31,11 @@ def certificate_commands(token: str, directory: Path, openssl: Path) -> tuple[tu
     """Pure fixed command plan: no shell, network, key/certificate creation or trust changes."""
     if not TOKEN.fullmatch(token) or not directory.is_absolute() or not openssl.is_absolute():
         raise ValueError("Missing exact owned certificate command inputs")
-    host = f"r{token}.nativecmpkit.test"
+    host = f"r{token}.nativra.test"
     own = lambda name: str(directory / name)
     return (
         (str(openssl), "req", "-x509", "-newkey", "rsa:3072", "-nodes", "-sha256", "-days", "2",
-         "-subj", "/CN=NativeCmpKit disposable cookie fixture root", "-keyout", own("ca.key"), "-out", own("ca.pem"),
+         "-subj", "/CN=Nativra disposable cookie fixture root", "-keyout", own("ca.key"), "-out", own("ca.pem"),
          "-addext", "basicConstraints=critical,CA:TRUE", "-addext", "keyUsage=critical,keyCertSign,cRLSign"),
         (str(openssl), "req", "-new", "-newkey", "rsa:2048", "-nodes", "-sha256", "-subj", f"/CN={host}",
          "-keyout", own("server.key"), "-out", own("server.csr")),
@@ -68,7 +68,7 @@ class OwnedCookieTlsMaterial:
             raise ValueError("Missing actual regular owning OpenSSL executable")
         if os.name != "posix":
             raise RuntimeError("Cookie material needs a separately verified owner-only private-directory ACL lease on this platform")
-        directory = Path(tempfile.mkdtemp(prefix=f"nativecmpkit-cookie-wire-{token}-")).absolute()
+        directory = Path(tempfile.mkdtemp(prefix=f"nativra-cookie-wire-{token}-")).absolute()
         material = cls(token, directory)
         try:
             if os.name == "posix": os.chmod(directory, 0o700)

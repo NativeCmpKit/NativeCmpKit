@@ -274,7 +274,7 @@ def validate_current_sources(root=ROOT):
 def validate_migrated_sources(root=ROOT):
     from macos_share_current_source_pins import APPKIT_INPUTS
     for name, digest in APPKIT_INPUTS.items():
-        need(sha(ordinary_bytes(root, name)[0]) == digest, "reviewed-NativeCmpKit-AppKit-input-changed")
+        need(sha(ordinary_bytes(root, name)[0]) == digest, "reviewed-Nativra-AppKit-input-changed")
     return dict(APPKIT_INPUTS)
 
 

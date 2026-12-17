@@ -106,7 +106,7 @@ def verified_context(context: OwnedInstallation, accepted: dict) -> Path:
     need(type(context.source_revision) is str and re.fullmatch(r"[0-9a-f]{40}", context.source_revision),
          "current_source_revision_required")
     need(type(context.token) is str and re.fullmatch(r"[0-9a-f]{32}", context.token), "current_session_token_required")
-    expected_bundle = ("io.github.apdelrahman1911.nativecmpkit.verification.ui.r" +
+    expected_bundle = ("io.github.nativra.verification.ui.r" +
                        context.source_revision[:12] + ".t" + context.token)
     need(context.bundle == expected_bundle, "exact_current_source_session_bundle_required")
     need(type(context.device) is str and runtime.UUID.fullmatch(context.device), "explicit_simulator_uuid_required")
@@ -131,7 +131,7 @@ def verified_context(context: OwnedInstallation, accepted: dict) -> Path:
     need(type(context.install) is subprocess.CompletedProcess and type(context.install.returncode) is int and
          context.install.returncode == 0 and
          tuple(context.install.args) == ("/usr/bin/xcrun", "simctl", "install", context.device,
-                                        str(output / "NativeCmpkitLibraryTests.app")), "current_successful_owned_install_required")
+                                        str(output / "NativraLibraryTests.app")), "current_successful_owned_install_required")
     result = context.container
     need(type(result) is subprocess.CompletedProcess and type(result.returncode) is int and result.returncode == 0 and
          tuple(result.args) == ("/usr/bin/xcrun", "simctl", "get_app_container", context.device, context.bundle, "app") and

@@ -31,7 +31,7 @@ production compiled and the host suite executed zero tests in this invocation.
 ```sh
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
 vps-build run --profile light --memory-gib 2 --label task49-camera -- \
-  ./gradlew :nativecmpkit-camera-picker:desktopTest :nativecmpkit-camera-picker:testAndroidHostTest \
+  ./gradlew :nativra-camera-picker:desktopTest :nativra-camera-picker:testAndroidHostTest \
   --continue --max-workers=1 --no-configuration-cache \
   '-Dorg.gradle.jvmargs=-Xmx1536m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process
 ```
@@ -45,9 +45,9 @@ browser tasks.
 ```sh
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 CHROME_BIN=/tmp/task49-camera-evidence/chrome-headless \
 vps-build run --profile light --memory-gib 2 --label task49-camera -- \
-  ./gradlew :nativecmpkit-camera-picker:compileKotlinIosSimulatorArm64 \
-  :nativecmpkit-camera-picker:compileTestKotlinIosSimulatorArm64 \
-  :nativecmpkit-camera-picker:jsBrowserTest :nativecmpkit-camera-picker:wasmJsBrowserTest \
+  ./gradlew :nativra-camera-picker:compileKotlinIosSimulatorArm64 \
+  :nativra-camera-picker:compileTestKotlinIosSimulatorArm64 \
+  :nativra-camera-picker:jsBrowserTest :nativra-camera-picker:wasmJsBrowserTest \
   --continue --max-workers=1 --no-configuration-cache \
   '-Dorg.gradle.jvmargs=-Xmx1536m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process
 ```
@@ -71,9 +71,9 @@ override. Dependency verification remained enabled.
 ```sh
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
 vps-build run --profile light --memory-gib 2 --label task49-camera -- \
-  ./gradlew :nativecmpkit-camera-picker:compileKotlinIosSimulatorArm64 \
-  :nativecmpkit-camera-picker:compileTestKotlinIosSimulatorArm64 \
-  :nativecmpkit-camera-picker:testAndroidHostTest \
+  ./gradlew :nativra-camera-picker:compileKotlinIosSimulatorArm64 \
+  :nativra-camera-picker:compileTestKotlinIosSimulatorArm64 \
+  :nativra-camera-picker:testAndroidHostTest \
   --continue --max-workers=1 --no-configuration-cache \
   '-Dorg.gradle.jvmargs=-Xmx1536m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process \
   -Pandroid.aapt2FromMavenOverride=/opt/android-sdk/build-tools/36.0.0/aapt2
@@ -97,8 +97,8 @@ The final iOS-only invocation compiled the test sources after adding the import.
 ```sh
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
 vps-build run --profile light --memory-gib 2 --label task49-camera -- \
-  ./gradlew :nativecmpkit-camera-picker:compileKotlinIosSimulatorArm64 \
-  :nativecmpkit-camera-picker:compileTestKotlinIosSimulatorArm64 \
+  ./gradlew :nativra-camera-picker:compileKotlinIosSimulatorArm64 \
+  :nativra-camera-picker:compileTestKotlinIosSimulatorArm64 \
   --max-workers=1 --no-configuration-cache \
   '-Dorg.gradle.jvmargs=-Xmx1536m -Dfile.encoding=UTF-8' -Pkotlin.compiler.execution.strategy=in-process
 ```

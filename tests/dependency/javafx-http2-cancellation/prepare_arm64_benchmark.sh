@@ -19,7 +19,7 @@ RUN apt-get update \
     libnss3 libxtst6 libxxf86vm1 xauth xvfb \
  && rm -rf /var/lib/apt/lists/*
 DOCKERFILE
-tag=nativecmpkit/openjfx-arm64-benchmark:local
+tag=nativra/openjfx-arm64-benchmark:local
 docker build --platform linux/arm64 --build-arg "BASE=$base" \
   --tag "$tag" "$context" 2>&1 | tee "$evidence/arm64-benchmark-build.log"
 

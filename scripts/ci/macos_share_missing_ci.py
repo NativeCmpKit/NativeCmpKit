@@ -15,8 +15,8 @@ from macos_share_current_source_pins import APPKIT_INPUTS
 
 FOCUS = recovery.JNI_FOCUS
 PROFILE = recovery.JNI_PROFILE
-MODULE = "nativecmpkit-share"
-TASK = ":nativecmpkit-share:desktopTest"
+MODULE = "nativra-share"
+TASK = ":nativra-share:desktopTest"
 CLASS = recovery.JNI_CLASS
 SOURCE = recovery.JNI_SOURCE
 METHOD = recovery.JNI_METHOD
@@ -34,11 +34,11 @@ SOURCE_SHA256 = {name: APPKIT_INPUTS[name] for name in (
     SOURCE,
     "scripts/ci/macos_share_missing_only.py",
     "scripts/ci/macos_share_appkit_lifecycle.py",
-    "nativecmpkit-share/native/tests/appkit_lifecycle/cases.rs",
-    "nativecmpkit-share/native/tests/appkit_lifecycle_main.rs",
-    "nativecmpkit-share/native/src/operation.rs",
-    "nativecmpkit-share/src/desktopMain/kotlin/io/github/apdelrahman1911/nativecmpkit/share/ShareLauncher.desktop.kt",
-    "nativecmpkit-share/src/desktopMain/kotlin/io/github/apdelrahman1911/nativecmpkit/share/platform/NativeShareBridge.kt",
+    "nativra-share/native/tests/appkit_lifecycle/cases.rs",
+    "nativra-share/native/tests/appkit_lifecycle_main.rs",
+    "nativra-share/native/src/operation.rs",
+    "nativra-share/src/desktopMain/kotlin/io/github/nativra/share/ShareLauncher.desktop.kt",
+    "nativra-share/src/desktopMain/kotlin/io/github/nativra/share/platform/NativeShareBridge.kt",
     "scripts/ci/fresh-tests.init.gradle.kts",
 )}
 

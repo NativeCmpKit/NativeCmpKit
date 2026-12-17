@@ -1,6 +1,6 @@
 # Browser zoom and focus verification · 2026-12-03
 
-[NativeCmpKit #170](https://github.com/NativeCmpKit/NativeCmpKit/issues/170) tracks a report of a stale view and incorrect mouse targets after zooming. The [upstream report](https://github.com/MohamedRejeb/Calf/issues/72) leaves the original host ambiguous.
+[Nativra #170](https://github.com/Nativra/Nativra/issues/170) tracks a report of a stale view and incorrect mouse targets after zooming. The [upstream report](https://github.com/MohamedRejeb/Calf/issues/72) leaves the original host ambiguous.
 
 Baseline commit `aea0728a98953cffefab4c0529da3f99ed57cfdb`. Browser runtime is Chrome for Testing `153.0.8010.12` on Linux x86-64.
 
@@ -21,13 +21,13 @@ On Linux, point `CHROME_BIN` at a wrapper around Chrome for Testing that loads t
 exec /opt/pocketdesktop-testing/chromium/chrome \
   --no-sandbox --remote-debugging-port=0 --window-size=1280,900 \
   --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader \
-  --load-extension=/absolute/path/to/nativecmpkit-webview/src/webTest/browser-zoom-driver "$@"
+  --load-extension=/absolute/path/to/nativra-webview/src/webTest/browser-zoom-driver "$@"
 ```
 
 ```sh
 vps-build status
-vps-build run --profile normal --memory-gib 5 --label nativecmpkit-task32 -- \
-  ./gradlew :nativecmpkit-webview:jsBrowserTest :nativecmpkit-webview:wasmJsBrowserTest \
+vps-build run --profile normal --memory-gib 5 --label nativra-task32 -- \
+  ./gradlew :nativra-webview:jsBrowserTest :nativra-webview:wasmJsBrowserTest \
   '-Dorg.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8' \
   --max-workers=1 --no-configuration-cache --continue
 python3 -B scripts/development/verify_namespace.py

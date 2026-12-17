@@ -74,9 +74,9 @@ checkout. The acquisition subcommand itself runs the strict replay after
 generation. The `verify` subcommand checks an existing candidate commit.
 
 ```sh
-stage="$(mktemp -d /root/nativecmpkit-task29-local.XXXXXXXX)"
+stage="$(mktemp -d /root/nativra-task29-local.XXXXXXXX)"
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ANDROID_HOME=/opt/android-sdk \
-  vps-build run --profile heavy --memory-gib 6 --label nativecmpkit-task29-acquire -- \
+  vps-build run --profile heavy --memory-gib 6 --label nativra-task29-acquire -- \
   python3 -B scripts/dependencies/five_host_verification.py acquire \
     --source . --host linux-x64 --scratch "$stage/work" --output "$stage/evidence" --timeout 900
 ```

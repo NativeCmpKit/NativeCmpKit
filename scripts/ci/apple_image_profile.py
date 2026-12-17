@@ -24,7 +24,7 @@ import apple_memory_discovery as discovery
 import library_tests as lt
 import runtime_context as runtime
 
-NATIVE_SYMBOLS = ("io.github.apdelrahman1911.nativecmpkit.ui.utils", "UIImageMemoryDiagnosticsTest", "ImageUtils.kt")
+NATIVE_SYMBOLS = ("io.github.nativra.ui.utils", "UIImageMemoryDiagnosticsTest", "ImageUtils.kt")
 # A basename or unqualified test class cannot own an allocation frame. Require
 # the complete namespace in the same frame field; optional labels are whole symbols.
 NATIVE_FRAME_SYMBOL_PATTERNS = (
@@ -226,14 +226,14 @@ class ImageProfileDriver:
         temporary = (container / "tmp").resolve(strict=True)
         if not temporary.is_dir() or not temporary.is_relative_to(container):
             raise ValueError("Profile ack must stay in this application's actual private tmp")
-        self.ack = temporary / ("nativecmpkit-image-profile-" + uuid.uuid4().hex + ".ack")
+        self.ack = temporary / ("nativra-image-profile-" + uuid.uuid4().hex + ".ack")
         self.ready = self.ack.with_suffix(".ready")
         if any(path.exists() or path.is_symlink() for path in (self.ack, self.ready)):
             raise ValueError("Refuse any preexisting completion witness")
         self.private.mkdir(mode=0o700)
         environment = os.environ.copy()
-        requested = {"NATIVECMPKIT_IMAGE_PROFILE_ACK": str(self.ack),
-                     "NATIVECMPKIT_IMAGE_PROFILE_READY": str(self.ready), **DARWIN_REQUESTS}
+        requested = {"NATIVRA_IMAGE_PROFILE_ACK": str(self.ack),
+                     "NATIVRA_IMAGE_PROFILE_READY": str(self.ready), **DARWIN_REQUESTS}
         for name, value in requested.items():
             key = "SIMCTL_CHILD_" + name
             if environment.get(key) not in (None, value):

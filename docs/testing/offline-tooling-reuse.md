@@ -156,7 +156,7 @@ producer run/attempt is a lookup hint, never authority. With minimum additional
   expected artifact name and exact run/attempt/job time window; artifacts span
   attempts, so a matching name alone is insufficient. Never merge attempt views.
 - Download the original ZIP from the fixed
-  `repos/Apdelrahman1911/nativeCmpkit/actions/artifacts/ID/zip` GET endpoint. Keep its
+  `repos/Apdelrahman1911/nativra/actions/artifacts/ID/zip` GET endpoint. Keep its
   original bytes and API SHA256 digest; do not extract/repack or substitute a file
   hash. Never accept user-provided arbitrary URLs, local cache files or labels as
   independent success provenance.

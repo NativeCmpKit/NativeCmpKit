@@ -8,8 +8,8 @@ evidence. The changes require new hosted sessions for runtime verdicts.
 
 | Platform | Run / attempt / job | Revision | Retained evidence |
 | --- | --- | --- | --- |
-| Android API 35 phone | [47025757932 / 1 / 143978144265](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/47025757932/job/143978144265) | `78e439c1de493bf256e3ad34ebcc26574853d12b` | `showcase-android-apk-1`, Android session connection artifact. Build, emulator startup and connection upload succeeded. Job cancelled during hold. |
-| iPhone Simulator | [47032227354 / 1 / 143999616132](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/47032227354/job/143999616132) | `5b4c94634080b28d9a1601d24cfca7bc31e2e70f` | `showcase-ios-app-1`, iOS session connection artifact. Simulator app, XCTest build, startup, upload and hold succeeded. Job cancelled during teardown. |
+| Android API 35 phone | [47025757932 / 1 / 143978144265](https://github.com/Nativra/Nativra/actions/runs/47025757932/job/143978144265) | `78e439c1de493bf256e3ad34ebcc26574853d12b` | `showcase-android-apk-1`, Android session connection artifact. Build, emulator startup and connection upload succeeded. Job cancelled during hold. |
+| iPhone Simulator | [47032227354 / 1 / 143999616132](https://github.com/Nativra/Nativra/actions/runs/47032227354/job/143999616132) | `5b4c94634080b28d9a1601d24cfca7bc31e2e70f` | `showcase-ios-app-1`, iOS session connection artifact. Simulator app, XCTest build, startup, upload and hold succeeded. Job cancelled during teardown. |
 
 GitHub run metadata was available. The job log API returned a missing blob,
 the attempt log ZIP was empty, and neither run published a functional JSON
@@ -43,7 +43,7 @@ negative double-tap comparator.
   first, tries native/default double tap, and retries a missed increment once
   using explicit AXe down/up timing. It still requires `Double: 1` and
   includes the counter and both methods on failure.
-  [Historical v4.4.2 capture](https://github.com/NativeCmpKit/NativeCmpKit/blob/a3d12b007fa50bf3ba89758474f4984ba90227d0/screenshots/ios/functional-iphone-simulator.json).
+  [Historical v4.4.2 capture](https://github.com/Nativra/Nativra/blob/a3d12b007fa50bf3ba89758474f4984ba90227d0/screenshots/ios/functional-iphone-simulator.json).
 - **iOS share.** The original predicate accepted two Apple owners and required
   generic alert classification. The pinned XCTest source also probes
   `com.apple.ShareSheet`. The driver now recognizes that owner and can use

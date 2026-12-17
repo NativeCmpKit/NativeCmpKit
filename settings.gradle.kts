@@ -1,5 +1,5 @@
-// NativeCmpKit module and sample projects.
-rootProject.name = "NativeCmpKit"
+// Nativra module and sample projects.
+rootProject.name = "Nativra"
 
 pluginManagement {
     includeBuild("convention-plugins")
@@ -27,30 +27,30 @@ dependencyResolutionManagement {
 
 include(
     // Artifact modules
-    ":nativecmpkit-core",
-    ":nativecmpkit-ui",
-    ":nativecmpkit-webview",
-    ":nativecmpkit-cupertino-icons",
-    ":nativecmpkit-navigation",
-    ":nativecmpkit-io",
-    ":nativecmpkit-file-picker",
-    ":nativecmpkit-file-picker-coil",
-    ":nativecmpkit-permissions",
-    ":nativecmpkit-permissions:core",
-    ":nativecmpkit-permissions:camera",
-    ":nativecmpkit-permissions:gallery",
-    ":nativecmpkit-permissions:location",
-    ":nativecmpkit-permissions:background-location",
-    ":nativecmpkit-permissions:bluetooth",
-    ":nativecmpkit-permissions:contacts",
-    ":nativecmpkit-permissions:calendar",
-    ":nativecmpkit-permissions:notifications",
-    ":nativecmpkit-permissions:wifi",
-    ":nativecmpkit-permissions:microphone",
-    ":nativecmpkit-geo",
-    ":nativecmpkit-maps",
-    ":nativecmpkit-camera-picker",
-    ":nativecmpkit-share",
+    ":nativra-core",
+    ":nativra-ui",
+    ":nativra-webview",
+    ":nativra-cupertino-icons",
+    ":nativra-navigation",
+    ":nativra-io",
+    ":nativra-file-picker",
+    ":nativra-file-picker-coil",
+    ":nativra-permissions",
+    ":nativra-permissions:core",
+    ":nativra-permissions:camera",
+    ":nativra-permissions:gallery",
+    ":nativra-permissions:location",
+    ":nativra-permissions:background-location",
+    ":nativra-permissions:bluetooth",
+    ":nativra-permissions:contacts",
+    ":nativra-permissions:calendar",
+    ":nativra-permissions:notifications",
+    ":nativra-permissions:wifi",
+    ":nativra-permissions:microphone",
+    ":nativra-geo",
+    ":nativra-maps",
+    ":nativra-camera-picker",
+    ":nativra-share",
     // Sample modules
     ":sample:android",
     ":sample:desktop",
@@ -60,17 +60,17 @@ include(
 )
 
 // Rename projects to keep published artifact names unchanged
-project(":nativecmpkit-permissions:core").name = "nativecmpkit-permissions-core"
-project(":nativecmpkit-permissions:camera").name = "nativecmpkit-permissions-camera"
-project(":nativecmpkit-permissions:gallery").name = "nativecmpkit-permissions-gallery"
-project(":nativecmpkit-permissions:location").name = "nativecmpkit-permissions-location"
-project(":nativecmpkit-permissions:background-location").name = "nativecmpkit-permissions-background-location"
-project(":nativecmpkit-permissions:bluetooth").name = "nativecmpkit-permissions-bluetooth"
-project(":nativecmpkit-permissions:contacts").name = "nativecmpkit-permissions-contacts"
-project(":nativecmpkit-permissions:calendar").name = "nativecmpkit-permissions-calendar"
-project(":nativecmpkit-permissions:notifications").name = "nativecmpkit-permissions-notifications"
-project(":nativecmpkit-permissions:wifi").name = "nativecmpkit-permissions-wifi"
-project(":nativecmpkit-permissions:microphone").name = "nativecmpkit-permissions-microphone"
+project(":nativra-permissions:core").name = "nativra-permissions-core"
+project(":nativra-permissions:camera").name = "nativra-permissions-camera"
+project(":nativra-permissions:gallery").name = "nativra-permissions-gallery"
+project(":nativra-permissions:location").name = "nativra-permissions-location"
+project(":nativra-permissions:background-location").name = "nativra-permissions-background-location"
+project(":nativra-permissions:bluetooth").name = "nativra-permissions-bluetooth"
+project(":nativra-permissions:contacts").name = "nativra-permissions-contacts"
+project(":nativra-permissions:calendar").name = "nativra-permissions-calendar"
+project(":nativra-permissions:notifications").name = "nativra-permissions-notifications"
+project(":nativra-permissions:wifi").name = "nativra-permissions-wifi"
+project(":nativra-permissions:microphone").name = "nativra-permissions-microphone"
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 enableFeaturePreview("STABLE_CONFIGURATION_CACHE")

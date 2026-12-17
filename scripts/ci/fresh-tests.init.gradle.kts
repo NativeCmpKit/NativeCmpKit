@@ -8,13 +8,13 @@ import org.gradle.api.tasks.testing.Test
 // Explicit CI invocation only. Keep compilation/dependency caches but never
 // treat cached/up-to-date XML as a fresh execution of changed candidate tests.
 allprojects {
-    val simulatorDevice = providers.gradleProperty("nativecmpkitSimulatorDevice")
+    val simulatorDevice = providers.gradleProperty("nativraSimulatorDevice")
     tasks.withType<AbstractTestTask>().configureEach {
         outputs.upToDateWhen { false }
         outputs.doNotCacheIf("CI requires fresh test execution, not cached JUnit reports") { true }
         ignoreFailures = false
         doFirst {
-            logger.lifecycle("NATIVECMPKIT_TEST_RUNTIME task=$path gradle=${gradle.gradleVersion} " +
+            logger.lifecycle("NATIVRA_TEST_RUNTIME task=$path gradle=${gradle.gradleVersion} " +
                 "java=${System.getProperty("java.version")} vendor=${System.getProperty("java.vendor")} " +
                 "os=${System.getProperty("os.name")} arch=${System.getProperty("os.arch")}")
         }
@@ -28,7 +28,7 @@ allprojects {
         // AGP9.4.0's inspected DeviceProviderInstrumentTestTask is NOT an
         // AbstractTestTask. Verify its declared and executed UTP contracts instead of silently
         // treating host-test paths or cached reports as device execution.
-        val serial = providers.gradleProperty("nativecmpkitAndroidDeviceSerial")
+        val serial = providers.gradleProperty("nativraAndroidDeviceSerial")
         outputs.upToDateWhen { false }
         outputs.doNotCacheIf("Connected device verification requires fresh execution") { true }
         javaClass.getMethod("setIgnoreFailures", java.lang.Boolean.TYPE).invoke(this, false)
@@ -74,8 +74,8 @@ allprojects {
             check(runnerArguments.filterKeys { it in selectorKeys } == requestedSelectors) {
                 "Effective AGP instrumentation selectors differ from the requested exact selection"
             }
-            val callbackFocus = providers.gradleProperty("nativecmpkitCameraCallbackSubstitution").orNull
-            val callbackSelector = "io.github.apdelrahman1911.nativecmpkit.camerapicker.AndroidCameraCallbackSubstitutionTest#nativeActiveCaptureDeliversOnceToLatestCallbackWithoutReplacingOwner"
+            val callbackFocus = providers.gradleProperty("nativraCameraCallbackSubstitution").orNull
+            val callbackSelector = "io.github.nativra.camerapicker.AndroidCameraCallbackSubstitutionTest#nativeActiveCaptureDeliversOnceToLatestCallbackWithoutReplacingOwner"
             check(callbackFocus == null || callbackFocus == "android-camera-callback-substitution") {
                 "Only the exact opt-in callback/delayed-recipient focus is permitted"
             }
@@ -84,11 +84,11 @@ allprojects {
                 "Callback selection requires its exact explicit callback/delayed-recipient opt-in"
             }
             if (callbackSelected) {
-                check(path == ":nativecmpkit-camera-picker:connectedAndroidDeviceTest" &&
+                check(path == ":nativra-camera-picker:connectedAndroidDeviceTest" &&
                     requestedSelectors == mapOf("class" to callbackSelector)) {
                     "Callback is one Camera class#method, never an annotation, exclusion or provider replay"
                 }
-                check(runnerArguments["nativecmpkitOwnedCameraReceiver"] == "true" &&
+                check(runnerArguments["nativraOwnedCameraReceiver"] == "true" &&
                     runnerArguments["timeout_msec"] == "120000") {
                     "Effective callback arguments require the owned receiver and bounded failure timeout"
                 }
@@ -108,11 +108,11 @@ allprojects {
             check(outputs.get().asFile.canonicalFile == expectedOutputs) {
                 "AGP UTP output layout differs from the inspected contract; review the runner"
             }
-            logger.lifecycle("NATIVECMPKIT_TEST_RUNTIME task=$path gradle=${gradle.gradleVersion} " +
+            logger.lifecycle("NATIVRA_TEST_RUNTIME task=$path gradle=${gradle.gradleVersion} " +
                 "java=${System.getProperty("java.version")} vendor=${System.getProperty("java.vendor")} " +
                 "os=${System.getProperty("os.name")} arch=${System.getProperty("os.arch")}")
-            logger.lifecycle("NATIVECMPKIT_TEST_ANDROID_DEVICE task=$path serial=$identifier")
-            logger.lifecycle("NATIVECMPKIT_TEST_ANDROID_REPORT task=$path " +
+            logger.lifecycle("NATIVRA_TEST_ANDROID_DEVICE task=$path serial=$identifier")
+            logger.lifecycle("NATIVRA_TEST_ANDROID_REPORT task=$path " +
                 "declaredXml=build/intermediates/android_test_results/androidMain/connectedAndroidDeviceTest " +
                 "collectedXml=build/outputs/androidTest-results/connected/androidMain " +
                 "utp=build/outputs/androidTest-results/connected/androidMain")
@@ -122,7 +122,7 @@ allprojects {
         if (simulatorDevice.isPresent) {
             val identifier = simulatorDevice.get()
             check(Regex("[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}").matches(identifier)) {
-                "nativecmpkitSimulatorDevice must be an actual recorded simulator UDID"
+                "nativraSimulatorDevice must be an actual recorded simulator UDID"
             }
             // Init scripts cannot statically import the later project KGP classpath.
             // KGP2.4.20's inspected public API exposes Property<String> getDevice().
@@ -131,7 +131,7 @@ allprojects {
             device.set(identifier)
             doFirst {
                 check(device.get() == identifier) { "Effective simulator differs from recorded selection" }
-                logger.lifecycle("NATIVECMPKIT_TEST_SIMULATOR task=$path device=${device.get()}")
+                logger.lifecycle("NATIVRA_TEST_SIMULATOR task=$path device=${device.get()}")
             }
         } else {
             doFirst { error("CI iOS tests require an explicitly selected, booted and recorded simulator UDID") }

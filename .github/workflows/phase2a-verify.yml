@@ -21,13 +21,13 @@ permissions:
   packages: read
 
 concurrency:
-  group: nativecmpkit-phase2a-verify-${{ inputs.run_181 }}-${{ inputs.run_182 }}-${{ inputs.run_183 }}
+  group: nativra-phase2a-verify-${{ inputs.run_181 }}-${{ inputs.run_182 }}-${{ inputs.run_183 }}
   cancel-in-progress: false
 
 jobs:
   windows-clone-181:
     name: "Verify #181 Windows default git clone (core.longpaths=false)"
-    if: github.repository == 'NativeCmpKit/NativeCmpKit' && inputs.run_181 != false
+    if: github.repository == 'Nativra/Nativra' && inputs.run_181 != false
     runs-on: windows-2025
     timeout-minutes: 20
     defaults:
@@ -51,21 +51,21 @@ jobs:
       - name: Verify real Windows git clone with core.longpaths=false
         run: |
           set -euo pipefail
-          dest="$RUNNER_TEMP/Projects/NativeCmpKit"
+          dest="$RUNNER_TEMP/Projects/Nativra"
           rm -rf "$dest"
           mkdir -p "$(dirname "$dest")"
           git clone --depth 1 -c core.longpaths=false --branch "${GITHUB_REF_NAME}" \
             "https://github.com/${GITHUB_REPOSITORY}.git" "$dest"
           test -f "$dest/README.md"
-          test -d "$dest/nativecmpkit-core"
-          test -d "$dest/nativecmpkit-ui"
-          test -d "$dest/nativecmpkit-file-picker"
+          test -d "$dest/nativra-core"
+          test -d "$dest/nativra-ui"
+          test -d "$dest/nativra-file-picker"
           test -f "$dest/docs/development/evidence/long-path-archive-20261216.tar.gz"
           echo "Windows out-of-the-box git clone succeeded with core.longpaths=false"
 
   android-file-picker-183:
     name: "Verify #183 Android FilePickerLauncher initialDirectory & Extension MIME"
-    if: github.repository == 'NativeCmpKit/NativeCmpKit' && inputs.run_183 != false
+    if: github.repository == 'Nativra/Nativra' && inputs.run_183 != false
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -91,24 +91,24 @@ jobs:
       - name: Run Android host tests for #183
         run: |
           set -euo pipefail
-          ./gradlew :nativecmpkit-file-picker:testAndroidHostTest \
+          ./gradlew :nativra-file-picker:testAndroidHostTest \
             --no-daemon --no-configuration-cache --max-workers=2 --console=plain \
-            --tests 'io.github.apdelrahman1911.nativecmpkit.picker.FilePickerLauncherTest' \
-            --tests 'io.github.apdelrahman1911.nativecmpkit.picker.DocumentFilterBoundaryAcceptanceTest' \
-            --tests 'io.github.apdelrahman1911.nativecmpkit.picker.InitialDirectoryTest'
+            --tests 'io.github.nativra.picker.FilePickerLauncherTest' \
+            --tests 'io.github.nativra.picker.DocumentFilterBoundaryAcceptanceTest' \
+            --tests 'io.github.nativra.picker.InitialDirectoryTest'
 
       - name: Upload Android host JUnit reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: phase2a-android-183-junit-${{ github.run_attempt }}
-          path: nativecmpkit-file-picker/build/test-results/
+          path: nativra-file-picker/build/test-results/
           if-no-files-found: ignore
           retention-days: 7
 
   ios-datepicker-disposal-182:
     name: "Verify #182 iOS AdaptiveDatePicker & AdaptiveCompactDatePicker native disposal (ubuntu-24.04 + darwinkit v1.1.5)"
-    if: github.repository == 'NativeCmpKit/NativeCmpKit' && inputs.run_182 != false
+    if: github.repository == 'Nativra/Nativra' && inputs.run_182 != false
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     defaults:
@@ -177,8 +177,8 @@ jobs:
         run: |
           set -euo pipefail
           bash scripts/ci/darwinkit-gradle-bridge.sh \
-            :nativecmpkit-ui:linkApplicationDebugTestIosSimulatorArm64 \
-            :nativecmpkit-ui:linkDebugTestIosSimulatorArm64 \
+            :nativra-ui:linkApplicationDebugTestIosSimulatorArm64 \
+            :nativra-ui:linkDebugTestIosSimulatorArm64 \
             --max-workers=2 --console=plain
 
       - name: Upload iOS Simulator JUnit reports
@@ -187,8 +187,8 @@ jobs:
         with:
           name: phase2a-ios-182-junit-${{ github.run_attempt }}
           path: |
-            nativecmpkit-ui/build/test-results/iosSimulatorArm64ApplicationTest/
-            nativecmpkit-ui/build/test-results/iosSimulatorArm64Test/
+            nativra-ui/build/test-results/iosSimulatorArm64ApplicationTest/
+            nativra-ui/build/test-results/iosSimulatorArm64Test/
             build/ci-verification/native-ui-application/*/receipt.json
           if-no-files-found: ignore
           retention-days: 7

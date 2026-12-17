@@ -30,7 +30,7 @@ class IOSPermissionFocusTests(unittest.TestCase):
         self.assertFalse(plan["complete_suite_requested"])
 
     def test_filters_cannot_escape_the_reviewed_native_scope_or_drop_a_method(self):
-        for suite, modules in (("desktop", (r.IOS_PERMISSION_MODULE,)), ("ios", ("nativecmpkit-ui",))):
+        for suite, modules in (("desktop", (r.IOS_PERMISSION_MODULE,)), ("ios", ("nativra-ui",))):
             with self.assertRaises(ValueError):
                 r.plan(r.ROOT, suite, only_modules=modules, focus=r.IOS_PERMISSION_FOCUS)
         plan = copy.deepcopy(self.plan())
@@ -73,10 +73,10 @@ class IOSPermissionFocusTests(unittest.TestCase):
             for case in identities) + "</testsuite>").encode()
 
     def test_expected_native_identities_are_exact_without_changing_gradle_filter(self):
-        expected = [{"classname": "iosSimulatorArm64Test.io.github.apdelrahman1911.nativecmpkit.permissions.IOSPublicPermissionFactoryTest",
+        expected = [{"classname": "iosSimulatorArm64Test.io.github.nativra.permissions.IOSPublicPermissionFactoryTest",
                      "name": method + "[iosSimulatorArm64]"} for method in r.IOS_PERMISSION_METHODS]
         self.assertEqual(expected, r.ios_permission_identities())
-        self.assertEqual(["--tests", "io.github.apdelrahman1911.nativecmpkit.permissions.IOSPublicPermissionFactoryTest"],
+        self.assertEqual(["--tests", "io.github.nativra.permissions.IOSPublicPermissionFactoryTest"],
                          r.gradle_command("ios", self.plan(),
                                           simulator="00000000-0000-4000-8000-000000000001")[-2:])
 

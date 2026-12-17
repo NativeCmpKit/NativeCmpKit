@@ -1,4 +1,4 @@
-# NativeCmpKit identity and original-acceptance review — 2026-10-27
+# Nativra identity and original-acceptance review — 2026-10-27
 
 **Contained development, not release readiness.** Work remains on
 `development/preview-hardening`; `main` remains the synchronization checkpoint
@@ -7,7 +7,7 @@ requirements, imported Git history, notices and metadata archives are unchanged.
 
 ## Owner-requested name
 
-The current library/root/POM display name is **NativeCmpKit**. Repository URL,
+The current library/root/POM display name is **Nativra**. Repository URL,
 lowercase Maven coordinates, public packages, module paths, framework/JNI/resource
 names and existing Gradle property keys remain compatible. See
 [ADR 0008](../decisions/0008-library-display-name.md). No repository rename,
@@ -21,8 +21,8 @@ without console transcripts or candidate packages.
 
 | Run | Actual result | Root cause / repair scope |
 |---|---|---|
-| [Consumer 40496991035](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40496991035) | Four real local producer publication tasks exit0/202.07s; 308 partial static checks, four resolved classpaths/109 artifact rows/eight exact candidate rows. Child exit1/40.01s, **zero consumer methods/XML**. | The partial test fixture calls `consumeStream`, a full-consumer test helper whose source was deliberately not copied. Both six-method IO test copies now call the same public `file.source(context)` directly. No new fake library API or unrelated source copying. |
-| [UIKit 40496950106](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40496950106) | **121 executed /119 pass /2 fail /0 skip**, 24 XML, overall Gradle exit1/1298.66s. All12 mandatory application methods execute,10 pass; all four alert and four application-host methods pass. | Dropdown and time-picker application fixtures fail at their first native subtree `.single()` lookup with an empty list, before intended functionality assertions. Deferred interop insertion is a source-supported hypothesis, not a proven cause. |
+| [Consumer 40496991035](https://github.com/Apdelrahman1911/nativra/actions/runs/40496991035) | Four real local producer publication tasks exit0/202.07s; 308 partial static checks, four resolved classpaths/109 artifact rows/eight exact candidate rows. Child exit1/40.01s, **zero consumer methods/XML**. | The partial test fixture calls `consumeStream`, a full-consumer test helper whose source was deliberately not copied. Both six-method IO test copies now call the same public `file.source(context)` directly. No new fake library API or unrelated source copying. |
+| [UIKit 40496950106](https://github.com/Apdelrahman1911/nativra/actions/runs/40496950106) | **121 executed /119 pass /2 fail /0 skip**, 24 XML, overall Gradle exit1/1298.66s. All12 mandatory application methods execute,10 pass; all four alert and four application-host methods pass. | Dropdown and time-picker application fixtures fail at their first native subtree `.single()` lookup with an empty list, before intended functionality assertions. Deferred interop insertion is a source-supported hypothesis, not a proven cause. |
 
 The lead independently binds all741 consumer and719 UIKit selected inputs to Git,
 checks before/after maps, exact copied-fixture/resolution/metadata bindings,
@@ -43,7 +43,7 @@ dismissal, native `valueChanged`, old/new state and compatibility assertions rem
 There are no elapsed-delay success criteria, mocks, skips or missing-native fallbacks.
 If the native view never appears, the fixture fails with bounded diagnostics.
 
-The actual copied root now configures as `NativeCmpKit`; help, the genuine KGP
+The actual copied root now configures as `Nativra`; help, the genuine KGP
 application model and full UIKit-test KLIB compilation pass **exit0/70.01s** with
 **720 selected inputs held**. Production dependencies/compilation caches are
 reused; the test compilation task actually executes. This is **zero Apple/native
@@ -68,10 +68,10 @@ remain byte-identical to the immutable execution at
 
 | Finding / existing issue | Original acceptance satisfied |
 |---|---|
-| **NAV-001 /[#15](https://github.com/Apdelrahman1911/nativeCmpkit/issues/15)** | Independent visit payloads reach content; missing/null/type/default validation; portable argument/entry-ID saver roundtrip and predictable unsupported rejection. |
-| **NAV-002 /[#16](https://github.com/Apdelrahman1911/nativeCmpkit/issues/16)** | A→B→A and consecutive duplicate counters; same-frame pop/repush freshness; real registry→Java bytes→dispose/recreate duplicate restoration/pop; both original upstream #542 tests retained **byte-identically** and passing. |
-| **UI-033 /[#136](https://github.com/Apdelrahman1911/nativeCmpkit/issues/136)** | Actual Compose semantic `setProgress(-0.7)` snaps to−0.5 with exactly one completion; all-negative/tie/endpoint/zero/positive numeric-domain coverage. Shared Cupertino implementation, not physical accessibility-service certification. |
-| **NAV-017 /[#155](https://github.com/Apdelrahman1911/nativeCmpkit/issues/155)** | Both illustrative share taps only show truthful “No link was copied or shared” text. The six-method current source guard passes. Clipboard testing is **conditionally inapplicable** because no copy is implemented; real native sharing remains separate. |
+| **NAV-001 /[#15](https://github.com/Apdelrahman1911/nativra/issues/15)** | Independent visit payloads reach content; missing/null/type/default validation; portable argument/entry-ID saver roundtrip and predictable unsupported rejection. |
+| **NAV-002 /[#16](https://github.com/Apdelrahman1911/nativra/issues/16)** | A→B→A and consecutive duplicate counters; same-frame pop/repush freshness; real registry→Java bytes→dispose/recreate duplicate restoration/pop; both original upstream #542 tests retained **byte-identically** and passing. |
+| **UI-033 /[#136](https://github.com/Apdelrahman1911/nativra/issues/136)** | Actual Compose semantic `setProgress(-0.7)` snaps to−0.5 with exactly one completion; all-negative/tie/endpoint/zero/positive numeric-domain coverage. Shared Cupertino implementation, not physical accessibility-service certification. |
+| **NAV-017 /[#155](https://github.com/Apdelrahman1911/nativra/issues/155)** | Both illustrative share taps only show truthful “No link was copied or shared” text. The six-method current source guard passes. Clipboard testing is **conditionally inapplicable** because no copy is implemented; real native sharing remains separate. |
 
 NAV reports pass51 Linux/37 Android-host/51 macOS/39 iOS; these178 target
 executions reuse51 source methods. Both desktop hosts also pass12 real Compose
@@ -101,7 +101,7 @@ Do not infer GitHub state from this offline ledger.
 ## Next bounded verification
 
 - Fresh immutable `consumer-core-io`: require all seven named packaged methods,
-  two XML, exact loaded/staged/resolved JARs and current **NativeCmpKit** root/
+  two XML, exact loaded/staged/resolved JARs and current **Nativra** root/
   target POM names. Old308 static checks predate the new display-name requirement.
 - Fresh immutable `ios-ui`: execute all12 mandatory methods, preserve earlier
   failures, inspect real menu/replacement and owned resource teardown outcomes.
@@ -115,7 +115,7 @@ Do not infer GitHub state from this offline ledger.
 
 The [fresh upstream refresh](upstream-refresh-20261027T110822Z/README.md) still
 reconciles all16 open Calf issues uniquely; no missing imports or duplicate issues.
-Always explicitly target `Apdelrahman1911/nativeCmpkit` in GitHub operations:
+Always explicitly target `Apdelrahman1911/nativra` in GitHub operations:
 bare `gh repo view` selected upstream in a read-only observation despite `origin`.
 Upstream was not modified. No routine verification approval is needed; Actions
 remain enabled/all allowed, exact action refs optional, minimum read permissions.

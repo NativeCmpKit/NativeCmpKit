@@ -10,11 +10,11 @@ finding, issue body/title/label/history, imported Git ref or attribution was rew
 
 | Issue / original finding | Accepted required evidence | Reuse boundary |
 |---|---|---|
-| [#9 / NATIVE-001](https://github.com/Apdelrahman1911/nativeCmpkit/issues/9) | Both original stop criteria; real slow HTTP/native Worker and visible production JFXPanel/JFrame detach/reattach/repeated-stop | Fresh run40596231788,4fb7d886:37/37 methods,seven XML,734 exact own-Git inputs,Gradle0/245.07s |
-| [#148 / IO-016](https://github.com/Apdelrahman1911/nativeCmpkit/issues/148) | All five: Turkish locale, comma whitespace, scalar/wildcard/escape parity, adversarial50,000-character patterns, retained concurrent registration | Windows40568592687,c9ffacde:9/9 MIME methods,two XML,picker47/47; unchanged affected source/resources/tests/dependencies |
-| [#24 / PERM-018](https://github.com/Apdelrahman1911/nativeCmpkit/issues/24) | Both: native Android single/multiple/batch fixes update both public views; no-fix/duplicate/stale/stop/close and real Compose-runtime observation/recomposition/disposal | Android-host40414284598,6eb7c66e:88/88 geo executions,five XML; unchanged geo/dependencies except two exact root/POM display strings |
-| [#117 / PERM-022](https://github.com/Apdelrahman1911/nativeCmpkit/issues/117) | Both: independent Android measurement/accuracy flags on API23/26/34,true zero,negative altitude,units/clocks/mock and coarse/stale policy | Reuses the same reviewed88 host executions,including22 flag cases; zero additional executions |
-| [#67 / NATIVE-008](https://github.com/Apdelrahman1911/nativeCmpkit/issues/67) | All three: consume Back without replay,exactly-once pre-attachment load,explicit rejection/documentation of simultaneous ownership | Reuses the reviewed37 desktop executions and exact common/platform consumer source; zero additional executions |
+| [#9 / NATIVE-001](https://github.com/Apdelrahman1911/nativra/issues/9) | Both original stop criteria; real slow HTTP/native Worker and visible production JFXPanel/JFrame detach/reattach/repeated-stop | Fresh run40596231788,4fb7d886:37/37 methods,seven XML,734 exact own-Git inputs,Gradle0/245.07s |
+| [#148 / IO-016](https://github.com/Apdelrahman1911/nativra/issues/148) | All five: Turkish locale, comma whitespace, scalar/wildcard/escape parity, adversarial50,000-character patterns, retained concurrent registration | Windows40568592687,c9ffacde:9/9 MIME methods,two XML,picker47/47; unchanged affected source/resources/tests/dependencies |
+| [#24 / PERM-018](https://github.com/Apdelrahman1911/nativra/issues/24) | Both: native Android single/multiple/batch fixes update both public views; no-fix/duplicate/stale/stop/close and real Compose-runtime observation/recomposition/disposal | Android-host40414284598,6eb7c66e:88/88 geo executions,five XML; unchanged geo/dependencies except two exact root/POM display strings |
+| [#117 / PERM-022](https://github.com/Apdelrahman1911/nativra/issues/117) | Both: independent Android measurement/accuracy flags on API23/26/34,true zero,negative altitude,units/clocks/mock and coarse/stale policy | Reuses the same reviewed88 host executions,including22 flag cases; zero additional executions |
+| [#67 / NATIVE-008](https://github.com/Apdelrahman1911/nativra/issues/67) | All three: consume Back without replay,exactly-once pre-attachment load,explicit rejection/documentation of simultaneous ownership | Reuses the reviewed37 desktop executions and exact common/platform consumer source; zero additional executions |
 
 [Fresh complete readback](evidence/direct-contract-closures-20261027/current-counts.json)
 confirms **22 total closed issues**, five new this continuation. The164-finding
@@ -43,7 +43,7 @@ GitHub mutations. No native test/assertion was weakened or rerun.
 
 ## Important next native test; no repeated unrelated suite
 
-[Android WebView run40598826221](https://github.com/Apdelrahman1911/nativeCmpkit/actions/runs/40598826221)
+[Android WebView run40598826221](https://github.com/Apdelrahman1911/nativra/actions/runs/40598826221)
 was accepted once at exact4fb7d886/734 selected inputs with the finite
 `android-webview` profile: one API35 enforcing-emulator job,25 authored methods,
 one actual Compose/Chromium URL/history/gesture/replacement method.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture the NativeCmpKit showcase screens on a live Android or iOS session.
+"""Capture the Nativra showcase screens on a live Android or iOS session.
 
 The tour navigates only through the production Home search and real screens.
 It writes canonical PNG paths consumed by screenshots/INDEX.md and the coverage
@@ -53,7 +53,7 @@ SCREENS = [
 ]
 
 
-APP_ID = "io.github.apdelrahman1911.nativecmpkit.sample"
+APP_ID = "io.github.nativra.sample"
 
 
 def load_client(client_dir: Path):
@@ -527,7 +527,7 @@ def main() -> None:
                 step_errors = []
                 try:
                     click_text(ui, "Load second HTML page")
-                    find(ui, {"text_contains": "NativeCmpKit Second Page"}, timeout_ms=10000)
+                    find(ui, {"text_contains": "Nativra Second Page"}, timeout_ms=10000)
                     shot("webview", "second-page")
                 except Exception as error:  # noqa: BLE001
                     step_errors.append({"step": "second-page", "error": repr(error)})
@@ -544,7 +544,7 @@ def main() -> None:
                 find(ui, {"text_contains": "JS:"}, timeout_ms=5000)
                 shot("webview", "javascript-title")
                 click_text(ui, "Set and read cookie")
-                find(ui, {"text_contains": "nativecmpkit=1"}, timeout_ms=5000)
+                find(ui, {"text_contains": "nativra=1"}, timeout_ms=5000)
                 shot("webview", "cookie-roundtrip")
                 click_text(ui, "Clear cookies")
                 find(ui, {"text_contains": "Cookies cleared"}, timeout_ms=5000)

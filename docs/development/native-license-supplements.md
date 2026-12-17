@@ -1,4 +1,4 @@
-# NativeCmpKit: explicit pinned-VCS license supplementation
+# Nativra: explicit pinned-VCS license supplementation
 
 Contained **single-agent** development on `development/preview-hardening`;
 `main` and imported history remain unchanged. Verification Actions are authorized

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Only one failed NativeCmpKit public Stop case, using a full candidate JAR.
+"""Only one failed Nativra public Stop case, using a full candidate JAR.
 
 Compose the existing finite source plan, fresh XML collector, runtime/daemon
 observations, disk/process guard and checkout-local lock. No sample tests, default
@@ -35,7 +35,7 @@ PLATFORMS = {"windows": ("win", FOCUS),
              "macos-x64": ("mac", "webview-desktop-stop-macos-recovery")}
 INIT = "tests/dependency/javafx-http2-cancellation/library-runtime-candidate.init.gradle.kts"
 WORKFLOW = ".github/workflows/javafx-library-candidate.yml"
-SELECTOR = ("io.github.apdelrahman1911.nativecmpkit.ui.web.DesktopWebViewStopRedirectAcceptanceTest."
+SELECTOR = ("io.github.nativra.ui.web.DesktopWebViewStopRedirectAcceptanceTest."
             "publicStopCancelsOneHeldNativeRequestBeforeAnyResponseAndRecoversOnTheSameOwner")
 
 
@@ -61,10 +61,10 @@ def seed_official_cache(destination, pins, home, classifier="win"):
 
 def focused_plan(root, focus=FOCUS):
     probe.need(focus in {value[1] for value in PLATFORMS.values()}, "Unknown failed-only candidate focus")
-    plan = library.plan(root, "desktop", only_modules=("nativecmpkit-webview",), focus=focus)
+    plan = library.plan(root, "desktop", only_modules=("nativra-webview",), focus=focus)
     probe.need(library.validate_test_focus(plan) and plan["explicit_test_focus"] == focus and len(plan["expected"]) == 1
                and plan["expected"][0]["test_filter"] == SELECTOR
-               and plan["expected"][0]["task"] == ":nativecmpkit-webview:desktopTest",
+               and plan["expected"][0]["task"] == ":nativra-webview:desktopTest",
                "Existing finite library selection changed")
     return plan
 
@@ -81,9 +81,9 @@ def command(root, plan, output, manifest):
     probe.need(probe.classifier() == classifier, "Full candidate classifier must match the actual native host")
     argv = ["--max-workers=1" if s == "--max-workers=2" else s for s in argv]
     argv += ["--no-parallel", "--no-build-cache", "--init-script", INIT,
-             "-PnativecmpkitJavaFxCandidateRoot=" + (output / "runtime-candidate").relative_to(root).as_posix(),
-             "-PnativecmpkitJavaFxCandidateSha256=" + manifest["jar_sha256"],
-             "-PnativecmpkitJavaFxCandidateClassifier=" + classifier]
+             "-PnativraJavaFxCandidateRoot=" + (output / "runtime-candidate").relative_to(root).as_posix(),
+             "-PnativraJavaFxCandidateSha256=" + manifest["jar_sha256"],
+             "-PnativraJavaFxCandidateClassifier=" + classifier]
     if classifier == "linux-aarch64":
         display = shutil.which("xvfb-run")
         probe.need(display is not None, "Linux ARM64 candidate requires the owned Xvfb prerequisite")
@@ -92,10 +92,10 @@ def command(root, plan, output, manifest):
 
 
 def marker(log, manifest):
-    rows = [line.split("NATIVECMPKIT_JAVAFX_CANDIDATE ", 1)[1]
+    rows = [line.split("NATIVRA_JAVAFX_CANDIDATE ", 1)[1]
             for line in log.read_text(encoding="utf-8", errors="replace").splitlines()
-            if "NATIVECMPKIT_JAVAFX_CANDIDATE " in line]
-    expected = ("task=:nativecmpkit-webview:desktopTest originalRemoved=1 candidateCount=1 "
+            if "NATIVRA_JAVAFX_CANDIDATE " in line]
+    expected = ("task=:nativra-webview:desktopTest originalRemoved=1 candidateCount=1 "
                 "originalSha256=" + manifest["original_web_sha256"] + " candidateSha256=" + manifest["jar_sha256"]
                 + " runtimeModulePatch=false privateRouteOverride=false")
     probe.need(rows == [expected], "Actual one-provider full-JAR replacement marker missing/duplicate/different")

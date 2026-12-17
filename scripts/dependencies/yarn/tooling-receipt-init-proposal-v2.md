@@ -30,8 +30,8 @@ See the [scope/API review][scope] and existing [destination review][destination]
 
 | Actual settings context | Proposed action before any root gates or writes |
 |---|---|
-| Canonical `/root/projects/nativeCmpKit`, with no parent build | Continue with root-only gates; bind every listener/receipt to this settings object's Gradle instance. |
-| Canonical `/root/projects/nativeCmpKit/convention-plugins`, with a parent build | Return from this callback without checking the root request/fresh home, writing a root receipt or attaching any task-graph listener. Convention compilation is not subject to the root task allowlist. |
+| Canonical `/root/projects/nativra`, with no parent build | Continue with root-only gates; bind every listener/receipt to this settings object's Gradle instance. |
+| Canonical `/root/projects/nativra/convention-plugins`, with a parent build | Return from this callback without checking the root request/fresh home, writing a root receipt or attaching any task-graph listener. Convention compilation is not subject to the root task allowlist. |
 | Either path with the wrong parent role, or any other settings directory | Fail closed, without root receipts/listeners; stop and review. New `buildSrc`/other included builds require an explicit scoped revision. |
 
 Canonical settings identity is mandatory. The parent check is **additional**, not
@@ -106,9 +106,9 @@ import java.nio.file.Files
 import java.nio.file.StandardOpenOption
 
 gradle.beforeSettings { actualSettings ->
-    def expectedRoot = new File('/root/projects/nativeCmpKit').canonicalFile
+    def expectedRoot = new File('/root/projects/nativra').canonicalFile
     def expectedConvention =
-        new File('/root/projects/nativeCmpKit/convention-plugins').canonicalFile
+        new File('/root/projects/nativra/convention-plugins').canonicalFile
     def actualSettingsDir = actualSettings.settingsDir.canonicalFile
     def contextGradle = actualSettings.gradle
 

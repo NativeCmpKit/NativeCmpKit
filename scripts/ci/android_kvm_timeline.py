@@ -10,7 +10,7 @@ import struct
 import sys
 import android_device_batch_plan as fixed
 
-MARKER = "NATIVECMPKIT_KVM_OBSERVATION "
+MARKER = "NATIVRA_KVM_OBSERVATION "
 PHASES = ("acl-before", "acl-after", "child-before", "child-after", "admission-before",
           "admission-after", "reclaim-before", "reclaim-after", "unavailable")
 MAX_GROUPS = 64

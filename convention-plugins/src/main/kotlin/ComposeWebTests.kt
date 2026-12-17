@@ -1,4 +1,4 @@
-// Modified for nativeCmpkit (2026-10-24): correctness, lifecycle, testing and build hardening.
+// Modified for nativra (2026-10-24): correctness, lifecycle, testing and build hardening.
 import java.io.File
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.the

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Dependency-ordered Maven Central publishing waves and release footprint reporter.
 
-Partitions NativeCmpKit's 23 published modules into 5 topologically ordered waves so
+Partitions Nativra's 23 published modules into 5 topologically ordered waves so
 each wave stays comfortably under 80 MB and 1,000 uploaded files per deployment, and
 measures exact before-vs-after release size and file count from build/verification-repo.
 """
@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-GROUP = "io.github.nativecmpkit"
+GROUP = "io.github.nativra"
 TARGETS = ("metadata", "android", "desktop", "js", "wasmJs", "iosArm64", "iosSimulatorArm64")
 TARGET_SUFFIXES = {
     "metadata": "",
@@ -51,93 +51,93 @@ PUBLISH_WAVES: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
     (
         "wave1-foundation",
         (
-            (":nativecmpkit-core", "nativecmpkit-core"),
-            (":nativecmpkit-io", "nativecmpkit-io"),
-            (":nativecmpkit-geo", "nativecmpkit-geo"),
-            (":nativecmpkit-navigation", "nativecmpkit-navigation"),
-            (":nativecmpkit-webview", "nativecmpkit-webview"),
+            (":nativra-core", "nativra-core"),
+            (":nativra-io", "nativra-io"),
+            (":nativra-geo", "nativra-geo"),
+            (":nativra-navigation", "nativra-navigation"),
+            (":nativra-webview", "nativra-webview"),
         ),
     ),
     (
         "wave2-permissions-a",
         (
-            (":nativecmpkit-permissions:nativecmpkit-permissions-core", "nativecmpkit-permissions-core"),
-            (":nativecmpkit-permissions:nativecmpkit-permissions-location", "nativecmpkit-permissions-location"),
+            (":nativra-permissions:nativra-permissions-core", "nativra-permissions-core"),
+            (":nativra-permissions:nativra-permissions-location", "nativra-permissions-location"),
             (
-                ":nativecmpkit-permissions:nativecmpkit-permissions-background-location",
-                "nativecmpkit-permissions-background-location",
+                ":nativra-permissions:nativra-permissions-background-location",
+                "nativra-permissions-background-location",
             ),
-            (":nativecmpkit-permissions:nativecmpkit-permissions-camera", "nativecmpkit-permissions-camera"),
-            (":nativecmpkit-permissions:nativecmpkit-permissions-gallery", "nativecmpkit-permissions-gallery"),
+            (":nativra-permissions:nativra-permissions-camera", "nativra-permissions-camera"),
+            (":nativra-permissions:nativra-permissions-gallery", "nativra-permissions-gallery"),
         ),
     ),
     (
         "wave3-permissions-b",
         (
-            (":nativecmpkit-permissions:nativecmpkit-permissions-bluetooth", "nativecmpkit-permissions-bluetooth"),
-            (":nativecmpkit-permissions:nativecmpkit-permissions-calendar", "nativecmpkit-permissions-calendar"),
-            (":nativecmpkit-permissions:nativecmpkit-permissions-contacts", "nativecmpkit-permissions-contacts"),
-            (":nativecmpkit-permissions:nativecmpkit-permissions-microphone", "nativecmpkit-permissions-microphone"),
+            (":nativra-permissions:nativra-permissions-bluetooth", "nativra-permissions-bluetooth"),
+            (":nativra-permissions:nativra-permissions-calendar", "nativra-permissions-calendar"),
+            (":nativra-permissions:nativra-permissions-contacts", "nativra-permissions-contacts"),
+            (":nativra-permissions:nativra-permissions-microphone", "nativra-permissions-microphone"),
             (
-                ":nativecmpkit-permissions:nativecmpkit-permissions-notifications",
-                "nativecmpkit-permissions-notifications",
+                ":nativra-permissions:nativra-permissions-notifications",
+                "nativra-permissions-notifications",
             ),
         ),
     ),
     (
         "wave4-platform",
         (
-            (":nativecmpkit-permissions:nativecmpkit-permissions-wifi", "nativecmpkit-permissions-wifi"),
-            (":nativecmpkit-permissions", "nativecmpkit-permissions"),
-            (":nativecmpkit-file-picker", "nativecmpkit-file-picker"),
-            (":nativecmpkit-file-picker-coil", "nativecmpkit-file-picker-coil"),
-            (":nativecmpkit-camera-picker", "nativecmpkit-camera-picker"),
+            (":nativra-permissions:nativra-permissions-wifi", "nativra-permissions-wifi"),
+            (":nativra-permissions", "nativra-permissions"),
+            (":nativra-file-picker", "nativra-file-picker"),
+            (":nativra-file-picker-coil", "nativra-file-picker-coil"),
+            (":nativra-camera-picker", "nativra-camera-picker"),
         ),
     ),
     (
         "wave5-ui",
         (
-            (":nativecmpkit-share", "nativecmpkit-share"),
-            (":nativecmpkit-ui", "nativecmpkit-ui"),
-            (":nativecmpkit-cupertino-icons", "nativecmpkit-cupertino-icons"),
+            (":nativra-share", "nativra-share"),
+            (":nativra-ui", "nativra-ui"),
+            (":nativra-cupertino-icons", "nativra-cupertino-icons"),
         ),
     ),
 )
 
 # Declared internal main (non-test) dependencies between published modules.
 MAIN_DEPENDENCIES: dict[str, tuple[str, ...]] = {
-    "nativecmpkit-io": ("nativecmpkit-core",),
-    "nativecmpkit-ui": ("nativecmpkit-core",),
-    "nativecmpkit-cupertino-icons": ("nativecmpkit-ui",),
-    "nativecmpkit-file-picker": ("nativecmpkit-io",),
-    "nativecmpkit-file-picker-coil": ("nativecmpkit-core", "nativecmpkit-io"),
-    "nativecmpkit-camera-picker": ("nativecmpkit-io",),
-    "nativecmpkit-share": ("nativecmpkit-io",),
-    "nativecmpkit-permissions-location": ("nativecmpkit-permissions-core",),
-    "nativecmpkit-permissions-background-location": (
-        "nativecmpkit-permissions-core",
-        "nativecmpkit-permissions-location",
+    "nativra-io": ("nativra-core",),
+    "nativra-ui": ("nativra-core",),
+    "nativra-cupertino-icons": ("nativra-ui",),
+    "nativra-file-picker": ("nativra-io",),
+    "nativra-file-picker-coil": ("nativra-core", "nativra-io"),
+    "nativra-camera-picker": ("nativra-io",),
+    "nativra-share": ("nativra-io",),
+    "nativra-permissions-location": ("nativra-permissions-core",),
+    "nativra-permissions-background-location": (
+        "nativra-permissions-core",
+        "nativra-permissions-location",
     ),
-    "nativecmpkit-permissions-camera": ("nativecmpkit-permissions-core",),
-    "nativecmpkit-permissions-gallery": ("nativecmpkit-permissions-core",),
-    "nativecmpkit-permissions-bluetooth": ("nativecmpkit-permissions-core",),
-    "nativecmpkit-permissions-calendar": ("nativecmpkit-permissions-core",),
-    "nativecmpkit-permissions-contacts": ("nativecmpkit-permissions-core",),
-    "nativecmpkit-permissions-microphone": ("nativecmpkit-permissions-core",),
-    "nativecmpkit-permissions-notifications": ("nativecmpkit-permissions-core",),
-    "nativecmpkit-permissions-wifi": ("nativecmpkit-permissions-core",),
-    "nativecmpkit-permissions": (
-        "nativecmpkit-permissions-core",
-        "nativecmpkit-permissions-location",
-        "nativecmpkit-permissions-background-location",
-        "nativecmpkit-permissions-camera",
-        "nativecmpkit-permissions-gallery",
-        "nativecmpkit-permissions-bluetooth",
-        "nativecmpkit-permissions-calendar",
-        "nativecmpkit-permissions-contacts",
-        "nativecmpkit-permissions-microphone",
-        "nativecmpkit-permissions-notifications",
-        "nativecmpkit-permissions-wifi",
+    "nativra-permissions-camera": ("nativra-permissions-core",),
+    "nativra-permissions-gallery": ("nativra-permissions-core",),
+    "nativra-permissions-bluetooth": ("nativra-permissions-core",),
+    "nativra-permissions-calendar": ("nativra-permissions-core",),
+    "nativra-permissions-contacts": ("nativra-permissions-core",),
+    "nativra-permissions-microphone": ("nativra-permissions-core",),
+    "nativra-permissions-notifications": ("nativra-permissions-core",),
+    "nativra-permissions-wifi": ("nativra-permissions-core",),
+    "nativra-permissions": (
+        "nativra-permissions-core",
+        "nativra-permissions-location",
+        "nativra-permissions-background-location",
+        "nativra-permissions-camera",
+        "nativra-permissions-gallery",
+        "nativra-permissions-bluetooth",
+        "nativra-permissions-calendar",
+        "nativra-permissions-contacts",
+        "nativra-permissions-microphone",
+        "nativra-permissions-notifications",
+        "nativra-permissions-wifi",
     ),
 }
 
@@ -362,7 +362,7 @@ def render_markdown(report: dict[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="NativeCmpKit Maven Central publishing wave planner and footprint reporter.")
+    parser = argparse.ArgumentParser(description="Nativra Maven Central publishing wave planner and footprint reporter.")
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
     sub = parser.add_subparsers(dest="command", required=True)
 

@@ -1,4 +1,4 @@
-<!-- nativecmpkit-upstream-sync:674932206:346 -->
+<!-- nativra-upstream-sync:674932206:346 -->
 <!-- source-fingerprint:b2931d46a90e97b9408a145943cf0b467106980621d34d718689d51db71669a9 -->
 ## Current upstream context: Calf #346
 
@@ -8,17 +8,17 @@ Original IDs: `3259354082` / `I_kwDOKDql7s7CRcvi`. Original labels: None.
 This comment preserves attributed public upstream material. It does not impersonate the original author, replace this issue's technical body, or transplant GitHub authorship/timestamps.
 
 ### Reconciled disposition
-Still relevant; tracked by the existing nativeCmpkit finding rather than a duplicate issue.
+Still relevant; tracked by the existing nativra finding rather than a duplicate issue.
 
 The historical stack traces JFXPanel.initFx nested Swing event-loop reentry during Compose render. Baseline still constructs JFXPanel inside remember at line50, but the crash has not been reproduced with current Compose/Skiko/JavaFX/host versions.
 
 **Next step:** Retain as risk/reproduction in NATIVE-018 with #39/#151; test cold/warm engine startup, composition reentry and explicit preinitialization on the correct threads.
 
 Primary tracking: #75. Related existing tickets: none additional.
-**Lifecycle:** keep the existing nativeCmpkit issue state and unrelated labels/content unchanged. Do not close a broader remaining bug because an old upstream symptom is source-addressed.
+**Lifecycle:** keep the existing nativra issue state and unrelated labels/content unchanged. Do not close a broader remaining bug because an old upstream symptom is source-addressed.
 
 ### Current-source assessment locations
-- [`calf-webview/src/desktopMain/kotlin/com.mohamedrejeb.calf/ui/web/WebView.desktop.kt:42-57`](https://github.com/Apdelrahman1911/nativeCmpkit/blob/af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6/calf-webview/src/desktopMain/kotlin/com.mohamedrejeb.calf/ui/web/WebView.desktop.kt#L42-L57) — `remember { JFXPanel() }`
+- [`calf-webview/src/desktopMain/kotlin/com.mohamedrejeb.calf/ui/web/WebView.desktop.kt:42-57`](https://github.com/Apdelrahman1911/nativra/blob/af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6/calf-webview/src/desktopMain/kotlin/com.mohamedrejeb.calf/ui/web/WebView.desktop.kt#L42-L57) — `remember { JFXPanel() }`
 
 ### Original issue description (verbatim Markdown)
 ````markdown
@@ -128,10 +128,10 @@ Exception in thread "AWT-EventQueue-0" java.lang.IllegalStateException: Reentry 
 No public conversation comments were returned in this snapshot.
 
 ### Relevant history and immutable evidence
-- [Fresh original issue record](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261028T003555Z/source/issues/346/detail.json)
-- [Full original comments](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261028T003555Z/source/issues/346/comments.json)
-- [Full public timeline: 2 entries](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261028T003555Z/source/issues/346/timeline.json)
-- [Verified snapshot receipt](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261028T003555Z/receipt.json) and [SHA256SUMS](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261028T003555Z/SHA256SUMS)
+- [Fresh original issue record](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261028T003555Z/source/issues/346/detail.json)
+- [Full original comments](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261028T003555Z/source/issues/346/comments.json)
+- [Full public timeline: 2 entries](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261028T003555Z/source/issues/346/timeline.json)
+- [Verified snapshot receipt](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261028T003555Z/receipt.json) and [SHA256SUMS](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261028T003555Z/SHA256SUMS)
 - Earlier original edit diffs, release/PR history and available attachment copies remain in `docs/migration/upstream-metadata/`; that frozen archive was not rewritten.
 - `2025-07-24T10:20:45Z`: `renamed` by [StefanOltmann](https://github.com/StefanOltmann) ([event](https://api.github.com/repos/MohamedRejeb/Calf/issues/events/18792358958)).
-- `2026-10-24T16:19:11Z`: `cross-referenced` by [Apdelrahman1911](https://github.com/Apdelrahman1911) ([event](https://github.com/MohamedRejeb/Calf/issues/346)); [[Medium][NATIVE-018] Desktop initializes JFXPanel during composition despite historical nested-event-loop crashes](https://github.com/Apdelrahman1911/nativeCmpkit/issues/75).
+- `2026-10-24T16:19:11Z`: `cross-referenced` by [Apdelrahman1911](https://github.com/Apdelrahman1911) ([event](https://github.com/MohamedRejeb/Calf/issues/346)); [[Medium][NATIVE-018] Desktop initializes JFXPanel during composition despite historical nested-event-loop crashes](https://github.com/Apdelrahman1911/nativra/issues/75).

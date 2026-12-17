@@ -29,7 +29,7 @@ permissions:
   packages: read
 
 concurrency:
-  group: nativecmpkit-ios-sample-ui-audit-${{ inputs.backend }}-${{ inputs.device_class }}
+  group: nativra-ios-sample-ui-audit-${{ inputs.backend }}-${{ inputs.device_class }}
   cancel-in-progress: false
 
 env:
@@ -38,7 +38,7 @@ env:
   GIT_CONFIG_VALUE_0: 'false'
   GIT_CONFIG_KEY_1: core.longpaths
   GIT_CONFIG_VALUE_1: 'true'
-  IOS_BUNDLE_ID: io.github.apdelrahman1911.nativecmpkit.sample
+  IOS_BUNDLE_ID: io.github.nativra.sample
   UI_TEST_ACTIONS_REF: dd95dbc3753afdef667c9d6ca12ef0b45ba66c88
   DARWINKIT_VERSION: v1.1.5
   DARWINKIT_REF: cfa7e602f811fa6ac20380a2e46a3b4559918b57
@@ -47,7 +47,7 @@ env:
 jobs:
   audit-darwinkit:
     name: iOS Sample UI Audit on Linux (darwinkit v1.1.5 + x86sim + ui-test-actions v5.4.3)
-    if: github.repository == 'NativeCmpKit/NativeCmpKit' && inputs.backend == 'darwinkit'
+    if: github.repository == 'Nativra/Nativra' && inputs.backend == 'darwinkit'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     permissions:
@@ -134,15 +134,15 @@ jobs:
             --input xcode_app="$XCODE_APP" \
             --input ios_deployment_target=18.5
 
-      - name: Build NativeCmpKit iOS Simulator app on Linux via xtool
+      - name: Build Nativra iOS Simulator app on Linux via xtool
         run: |
           set -euo pipefail
           /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py patch-xtool-yml \
             --xtool-yml xtool.yml \
             --sdk-root "$IPHONESIMULATOR_SDKROOT"
-          rm -rf xtool/NativeCmpKit.app
+          rm -rf xtool/Nativra.app
           TERM=dumb xtool dev build --configuration debug --triple arm64-apple-ios-simulator </dev/null
-          app="$PWD/xtool/NativeCmpKit.app"
+          app="$PWD/xtool/Nativra.app"
           test -d "$app"
           echo "SHOWCASE_IOS_APP=$(realpath "$app")" >> "$GITHUB_ENV"
 
@@ -241,7 +241,7 @@ jobs:
 
           python3 -B scripts/ci/generate_visual_gallery.py \
             --root "$out_dir" \
-            --title "NativeCmpKit iOS Sample UI Visual Audit (x86sim ${{ inputs.device_class }})" \
+            --title "Nativra iOS Sample UI Visual Audit (x86sim ${{ inputs.device_class }})" \
             --platform "ios-x86sim-${{ inputs.device_class }}" \
             --step-summary
 

@@ -62,7 +62,7 @@ class FakeContentFixture:
 
     def launch_environment(self, inherited):
         self.events.append(("environment", inherited.copy()))
-        result = dict(inherited); result["SIMCTL_CHILD_NATIVECMPKIT_WEBVIEW_CONTENT_TOKEN"] = "source-model-only"
+        result = dict(inherited); result["SIMCTL_CHILD_NATIVRA_WEBVIEW_CONTENT_TOKEN"] = "source-model-only"
         return result
 
     def close(self):
@@ -90,7 +90,7 @@ class WebViewContentPolicyApplicationRoutingControls(unittest.TestCase):
         hashes = policy.SOURCE_SHA256
         namespace = {"root": ROOT, "focus": policy.IOS_FOCUS, "content_fixture_requested": True,
                      "content_fixture": None, "content_nonce_hash": None, "native_environment": None,
-                     "bundle_id": "io.github.apdelrahman1911.nativecmpkit.verification.ui.r" + "a" * 12 + ".t" + "b" * 32,
+                     "bundle_id": "io.github.nativra.verification.ui.r" + "a" * 12 + ".t" + "b" * 32,
                      "signed_hash": "a" * 64, "plist_hash": "b" * 64, "protocol": SimpleNamespace(observed_launch_pid=321),
                      "receipt": {"transport_passed": True}, "wk_content": fake_module, "os": os,
                      "lt": SimpleNamespace(content_policy=SimpleNamespace(source_contract=contract, IOS_RESTORE_FOCUS=policy.IOS_RESTORE_FOCUS),
@@ -101,7 +101,7 @@ class WebViewContentPolicyApplicationRoutingControls(unittest.TestCase):
         run = functions(APP_SOURCE)["run"]
         assign = next(node for node in ast.walk(run) if isinstance(node, ast.Assign) and
                       any(isinstance(target, ast.Name) and target.id == "content_fixture_requested" for target in node.targets))
-        for module in ("nativecmpkit-webview", "nativecmpkit-ui", "nativecmpkit-share", "nativecmpkit-file-picker"):
+        for module in ("nativra-webview", "nativra-ui", "nativra-share", "nativra-file-picker"):
             for focus in (*policy.IOS_FOCUSES, None, r.IOS_WEBVIEW_REQUEST_FOCUS, r.IOS_WEBVIEW_REQUEST_DNS_FOCUS, r.IOS_WEBVIEW_LIFECYCLE_FOCUS):
                 namespace = {"host": {"module": module}, "focus": focus, "lt": SimpleNamespace(content_policy=policy)}
                 expression = ast.fix_missing_locations(ast.Expression(copy.deepcopy(assign.value)))
@@ -111,7 +111,7 @@ class WebViewContentPolicyApplicationRoutingControls(unittest.TestCase):
         self.assertNotIn("content_policy", ast.unparse(request.value))
 
     def test_new_profile_enables_only_existing_disposable_local_network_ats_and_no_arbitrary_policy(self):
-        identifier = "io.github.apdelrahman1911.nativecmpkit.verification.ui.r" + "a" * 12 + ".t" + "b" * 32
+        identifier = "io.github.nativra.verification.ui.r" + "a" * 12 + ".t" + "b" * 32
         information = application.app_information(identifier, "17.0.0", local_webview_requests=True)
         self.assertEqual({"NSAllowsLocalNetworking": True}, information["NSAppTransportSecurity"])
         self.assertNotIn("NSAppTransportSecurity", application.app_information(identifier, "17.0.0"))
@@ -207,7 +207,7 @@ class WebViewContentPolicyApplicationRoutingControls(unittest.TestCase):
         self.assertEqual(policy.IOS_RESTORE_FOCUS, application.application_test_focus(base + ["--ktest_gradle_filter=" + selected[0]]))
         for methods in (selected[:-1], selected + [selected[0]], [policy.spec(policy.IOS_FOCUS)["classname"]], ["*"], [selected[0] + "*", *selected[1:]]):
             with self.assertRaises(ValueError): application.application_test_focus(base + ["--ktest_gradle_filter=" + ",".join(methods)])
-        host = application.application_host("nativecmpkit-webview/build/bin/iosSimulatorArm64/applicationDebugTest/application.kexe", policy.IOS_FOCUS)
+        host = application.application_host("nativra-webview/build/bin/iosSimulatorArm64/applicationDebugTest/application.kexe", policy.IOS_FOCUS)
         self.assertEqual(policy.MODULE, host["module"])
 
     def test_native_case_receipt_block_requires_exact_focus_current_source_original_nonce_and_actual_protocol_witnesses(self):
@@ -242,10 +242,10 @@ class WebViewContentPolicyApplicationRoutingControls(unittest.TestCase):
             plan = r.plan(root, "ios", only_modules=(policy.MODULE,)); item = plan["expected"][0]
             self.assertIn(policy.spec(policy.IOS_FOCUS)["source"], item["test_source_files"])
             self.assertNotIn("test_filter", item); self.assertNotIn(policy.CONTRACT_FIELD, item)
-        host = (ROOT / "nativecmpkit-webview/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/internal/NativeWebViewApplicationHost.kt").read_text()
+        host = (ROOT / "nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/internal/NativeWebViewApplicationHost.kt").read_text()
         self.assertIn("testLauncherEntryPoint(it)", host)
         helper = (ROOT / policy.IOS_HELPER).read_text()
-        for name in ("NATIVECMPKIT_WEBVIEW_CONTENT_TOKEN", "NATIVECMPKIT_WEBVIEW_CONTENT_ORIGIN_PORT", "NATIVECMPKIT_WEBVIEW_CONTENT_SECOND_PORT"):
+        for name in ("NATIVRA_WEBVIEW_CONTENT_TOKEN", "NATIVRA_WEBVIEW_CONTENT_ORIGIN_PORT", "NATIVRA_WEBVIEW_CONTENT_SECOND_PORT"):
             self.assertIn(name, helper)
         namespace = {"content_policy": policy, "cases": {(policy.spec(policy.IOS_FOCUS)["classname"], policy.spec(policy.IOS_FOCUS)["methods"][0]): "passed"},
                      "test_plan": {}, "need": lambda condition, _: condition or (_ for _ in ()).throw(ValueError("generic content admission refused"))}

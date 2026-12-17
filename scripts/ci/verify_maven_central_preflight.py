@@ -94,7 +94,7 @@ def verify_central_portal(
         headers={
             "Authorization": auth_header,
             "Accept": "application/json",
-            "User-Agent": "NativeCmpKit-Central-Preflight/1.0",
+            "User-Agent": "Nativra-Central-Preflight/1.0",
         },
     )
     try:
@@ -215,7 +215,7 @@ def verify_gpg_signing_material(signing_key: str, passphrase: str) -> dict:
 
         probe = Path(home) / "probe.txt"
         sig = Path(home) / "probe.txt.asc"
-        probe.write_text("nativecmpkit-gpg-preflight\n", encoding="utf-8")
+        probe.write_text("nativra-gpg-preflight\n", encoding="utf-8")
         signed = subprocess.run(
             [
                 gpg,
@@ -262,7 +262,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--namespace", required=True, help="Target Maven Central namespace (groupId).")
     parser.add_argument("--version", required=True, help="Target non-SNAPSHOT publication version.")
-    parser.add_argument("--artifact", default="nativecmpkit-core", help="Representative artifact ID to check.")
+    parser.add_argument("--artifact", default="nativra-core", help="Representative artifact ID to check.")
     parser.add_argument("--verify-gpg", action="store_true", help="Also verify SIGNING_KEY + SIGNING_PASSPHRASE.")
     parser.add_argument("--output", type=Path, help="Optional JSON receipt path (contains no secrets).")
     args = parser.parse_args(argv)

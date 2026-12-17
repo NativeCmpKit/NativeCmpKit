@@ -16,7 +16,7 @@ tasks.withType<KotlinCompile> {
     }
 }
 
-group = "io.github.apdelrahman1911.nativecmpkit.gradle"
+group = "io.github.nativra.gradle"
 version = "0.1.0"
 
 dependencies {

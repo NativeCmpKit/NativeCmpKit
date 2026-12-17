@@ -6,18 +6,18 @@ import java.security.MessageDigest
 
 // Independent opt-in compiler selection only; no ordinary source-set/routing/policy change.
 gradle.projectsEvaluated {
-    val project = rootProject.findProject(":nativecmpkit-ui") ?: return@projectsEvaluated
-    val desktopClass = "io.github.apdelrahman1911.nativecmpkit.ui.toggle.CupertinoSwitchThumbContentColorTest"
+    val project = rootProject.findProject(":nativra-ui") ?: return@projectsEvaluated
+    val desktopClass = "io.github.nativra.ui.toggle.CupertinoSwitchThumbContentColorTest"
     val desktopMethods = listOf(
         "currentCallerIconColorsFollowEveryStateAndDoNotLeakToSiblingContent",
         "disabledCustomThumbInDarkLargeTextActuallyDrawsTheSuppliedIconColor",
     )
-    val desktopRequest = listOf(":nativecmpkit-ui:desktopTest") + desktopMethods.flatMap { listOf("--tests", "$desktopClass.$it") }
+    val desktopRequest = listOf(":nativra-ui:desktopTest") + desktopMethods.flatMap { listOf("--tests", "$desktopClass.$it") }
     val desktop = gradle.startParameter.taskNames == desktopRequest
     val paths: List<String>
     val taskName: String
     if (desktop) {
-        paths = listOf("nativecmpkit-ui/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/toggle/CupertinoSwitchThumbContentColorTest.kt")
+        paths = listOf("nativra-ui/src/desktopTest/kotlin/io/github/nativra/ui/toggle/CupertinoSwitchThumbContentColorTest.kt")
         taskName = "compileTestKotlinDesktop"
         project.tasks.withType<Test>().matching { it.name == "desktopTest" }.configureEach {
             doFirst {
@@ -30,16 +30,16 @@ gradle.projectsEvaluated {
             }
         }
     } else {
-        check(gradle.startParameter.taskNames == listOf(":nativecmpkit-ui:compileTestKotlinIosSimulatorArm64")) {
+        check(gradle.startParameter.taskNames == listOf(":nativra-ui:compileTestKotlinIosSimulatorArm64")) {
             "Adaptive controls compiler accepts only its exact Desktop2 or iOS test compiler; no default/full native execution"
         }
         paths = listOf(
-            "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/controls/AdaptiveControlNativeHost.kt",
-            "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/slider/AdaptiveSliderNativeMatrixTest.kt",
-            "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/controls/AdaptiveControlCustomizationMatrixTest.kt",
-            "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/toolbar/AdaptiveToolbarFallbackNativeTest.kt",
-            "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiApplicationHost.kt",
-            "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeObjectIdentity.kt",
+            "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/controls/AdaptiveControlNativeHost.kt",
+            "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/slider/AdaptiveSliderNativeMatrixTest.kt",
+            "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/controls/AdaptiveControlCustomizationMatrixTest.kt",
+            "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/toolbar/AdaptiveToolbarFallbackNativeTest.kt",
+            "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiApplicationHost.kt",
+            "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeObjectIdentity.kt",
         )
         taskName = "compileTestKotlinIosSimulatorArm64"
     }
@@ -74,6 +74,6 @@ gradle.projectsEvaluated {
             "native_tests_executed" to 0,
             "scope" to "Precompiler admission only; process exit and fresh XML decide results",
         ))) + "\n")
-        logger.lifecycle("NATIVECMPKIT_ADAPTIVE_FOCUSED_COMPILE sources=${paths.size} nativeTestsExecuted=0")
+        logger.lifecycle("NATIVRA_ADAPTIVE_FOCUSED_COMPILE sources=${paths.size} nativeTestsExecuted=0")
     }
 }

@@ -46,7 +46,7 @@ class IconCatalogueTest(unittest.TestCase):
         self.assertIn(expected, self.original_text(generator.SAMPLE))
 
     def test_all_generated_outputs_preserve_exact_modification_notice_once(self):
-        notice = "// Modified for nativeCmpkit (2026-10-24): correctness, lifecycle, testing and build hardening.\n"
+        notice = "// Modified for nativra (2026-10-24): correctness, lifecycle, testing and build hardening.\n"
         outputs = generator.render(self.cupertino, self.symbols)
         self.assertEqual({generator.CUPERTINO, generator.SAMPLE, generator.SF}, set(outputs))
         for path, text in outputs.items():
@@ -101,7 +101,7 @@ class IconCatalogueTest(unittest.TestCase):
             generator.validate_records(self.cupertino, data, self.glyphs)
 
     def test_modified_input_is_rejected_before_generation(self):
-        with tempfile.TemporaryDirectory(prefix="nativecmpkit-catalogue-test-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="nativra-catalogue-test-") as tmp:
             root = Path(tmp)
             shutil.copytree(generator.ROOT / generator.INPUTS, root / generator.INPUTS)
             path = root / generator.INPUTS / "cupertino.json"

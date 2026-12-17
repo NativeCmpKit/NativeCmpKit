@@ -3,12 +3,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <permission android:name="${applicationId}.CONTROL_COMPATIBILITY" android:protectionLevel="signature" />
-    <queries><package android:name="io.github.apdelrahman1911.nativecmpkit.verification.permissioncompat.reporter" /></queries>
-    <application android:allowBackup="false" android:label="NativeCmpKit permission compatibility verification">
-        <activity android:name="io.github.apdelrahman1911.nativecmpkit.verification.permissioncompat.PermissionCompatibilityActivity"
+    <queries><package android:name="io.github.nativra.verification.permissioncompat.reporter" /></queries>
+    <application android:allowBackup="false" android:label="Nativra permission compatibility verification">
+        <activity android:name="io.github.nativra.verification.permissioncompat.PermissionCompatibilityActivity"
             android:exported="true" android:permission="${applicationId}.CONTROL_COMPATIBILITY"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />
-        <service android:name="io.github.apdelrahman1911.nativecmpkit.verification.permissioncompat.PermissionCompatibilityService"
+        <service android:name="io.github.nativra.verification.permissioncompat.PermissionCompatibilityService"
             android:exported="true" android:permission="${applicationId}.CONTROL_COMPATIBILITY" />
     </application>
 </manifest>

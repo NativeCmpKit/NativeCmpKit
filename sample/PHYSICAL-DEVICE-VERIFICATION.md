@@ -2,7 +2,7 @@
 
 Open **Physical Device Verification** at the top of Showcase Home. Four dedicated
 screens cover issues #23 (Wi-Fi/local network), #111 (BLE), #112 (APNs), and #168
-(WKWebView camera). All requests use production NativeCmpKit APIs. At this revision
+(WKWebView camera). All requests use production Nativra APIs. At this revision
 the three Wi-Fi API names are `WifiAccessState`, `WifiNearbyDevices`, and
 `WifiChangeState`; there is no production property named `Wifi` or
 `NearbyWifiDevices`.
@@ -51,29 +51,29 @@ From `sample/ios` (replace TEAM_ID and DEVICE_UDID locally):
 
 ```sh
 # Entitled development device build: provisioning must include development APNs.
-xcodebuild -project NativeCmpKit.xcodeproj -scheme NativeCmpKit -configuration Debug \
+xcodebuild -project Nativra.xcodeproj -scheme Nativra -configuration Debug \
   -destination 'id=DEVICE_UDID' DEVELOPMENT_TEAM=TEAM_ID \
-  NCK_APNS_ENTITLEMENTS_FILE=NativeCmpKit/NativeCmpKit.entitlements \
+  NCK_APNS_ENTITLEMENTS_FILE=Nativra/Nativra.entitlements \
   NCK_APNS_VARIANT='Entitled Build' build
 
 # Unentitled control: use a profile/App ID without Push Notifications capability.
-xcodebuild -project NativeCmpKit.xcodeproj -scheme NativeCmpKit -configuration Debug \
+xcodebuild -project Nativra.xcodeproj -scheme Nativra -configuration Debug \
   -destination 'id=DEVICE_UDID' DEVELOPMENT_TEAM=TEAM_ID \
-  NCK_APNS_ENTITLEMENTS_FILE=NativeCmpKit/NativeCmpKit-Unentitled.entitlements \
+  NCK_APNS_ENTITLEMENTS_FILE=Nativra/Nativra-Unentitled.entitlements \
   NCK_APNS_VARIANT='Unentitled Control Build' build
 ```
 
 These are build instructions, not publication commands. Install/run using Xcode.
 For manual signing, supply your own matching `CODE_SIGN_STYLE=Manual` and profile.
 Inspect the **actual signed app**, e.g.
-`codesign -d --entitlements :- /path/to/NativeCmpKit.app`. Entitled output must
+`codesign -d --entitlements :- /path/to/Nativra.app`. Entitled output must
 include `aps-environment=development`; control must have no `aps-environment`.
 Provisioning can contribute entitlements, so an empty source file alone is not proof
 of a valid negative control. The on-screen configured label comes from an Info.plist
 build setting and the case selector is tester-declared; neither inspects the signed
 binary. Note the inspected signed entitlement in the exported case report.
 
-`NativeCmpKit.entitlements` requests development APNs. The control file has an empty
+`Nativra.entitlements` requests development APNs. The control file has an empty
 dictionary. `CODE_SIGN_ENTITLEMENTS` is SDK-conditioned; simulators always use the
 empty file. `:sample:common:linkDebugFrameworkIosSimulatorArm64` remains an ordinary
 Kotlin framework link and has no entitlement/signing dependency. Simulator linking

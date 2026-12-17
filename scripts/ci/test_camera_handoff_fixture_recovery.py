@@ -51,7 +51,7 @@ class CameraHandoffFixtureRecoveryControls(unittest.TestCase):
         self.assertEqual(recovery.SPEC_SHA256, sha(self.spec_bytes))
         self.assertEqual(ORIGINAL_BOOT_SPEC_SHA256, boot.SPEC_SHA256)
         self.assertEqual(ORIGINAL_BOOT_SPEC_SHA256, sha(boot.SPEC_PATH.read_bytes()))
-        self.assertFalse(any(path.startswith("nativecmpkit-") for path in self.bindings))
+        self.assertFalse(any(path.startswith("nativra-") for path in self.bindings))
 
     def test_every_current_source_restores_full_prior_bytes_and_forward_roundtrip(self):
         for relative, binding in self.bindings.items():
@@ -85,7 +85,7 @@ class CameraHandoffFixtureRecoveryControls(unittest.TestCase):
             altered[relative]["fragments"][0]["after_fragment_sha256"] = "0" * 64
             with patch.object(recovery, "_bindings", return_value=altered), self.assertRaises(ValueError):
                 recovery.source_before_handoff_fixture(relative, current)
-        with tempfile.TemporaryDirectory(prefix="nativecmpkit-handoff-fixture-manifest-") as name:
+        with tempfile.TemporaryDirectory(prefix="nativra-handoff-fixture-manifest-") as name:
             path = Path(name) / "manifest.json"
             for raw in (self.spec_bytes + b"\n", b"{}", b"", b"x" * (recovery.MAX_SPEC_BYTES + 1)):
                 path.write_bytes(raw)

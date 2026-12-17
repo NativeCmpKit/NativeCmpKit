@@ -90,7 +90,7 @@ class AndroidDeviceBatchTests(unittest.TestCase):
             execute.assert_not_called()
         name = next(iter(fixed.BATCHES))
         original = workflow.matrix
-        for change in ({"test-modules": "nativecmpkit-io,nativecmpkit-webview"}, {"emulator-api": "23"},
+        for change in ({"test-modules": "nativra-io,nativra-webview"}, {"emulator-api": "23"},
                        {"runner": "self-hosted"}, {"serial-emulator-api": "23"},
                        {"test-focus": "android-io-default-decode"}):
             def changed(profile):
@@ -128,7 +128,7 @@ class AndroidDeviceBatchTests(unittest.TestCase):
                 folder.mkdir()
                 (folder / "receipt.json").write_text(json.dumps(helper))
         plan = {"source_revision": REVISION, "api_level": route["api_level"],
-            "serial": "emulator-5588", "avd_name": f"nativecmpkit-api{route['api_level']}-" + hashlib.sha256(relative.encode()).hexdigest()[:12],
+            "serial": "emulator-5588", "avd_name": f"nativra-api{route['api_level']}-" + hashlib.sha256(relative.encode()).hexdigest()[:12],
             "source_suite": route["source_suite"]}
         (output / "plan.json").write_text(json.dumps(plan))
         if bad_cleanup == "transport":
@@ -286,7 +286,7 @@ class AndroidDeviceBatchTests(unittest.TestCase):
             foreign = root / "unrelated/android-user"
             foreign.mkdir(parents=True)
             (foreign / "retained.txt").write_text("synthetic foreign data")
-            cached = root / "nativecmpkit-permissions/core/build/compiled.txt"
+            cached = root / "nativra-permissions/core/build/compiled.txt"
             cached.parent.mkdir(parents=True)
             cached.write_text("synthetic unchanged compilation")
             result = batch.reclaim_owned_state(root, relative, route, REVISION)
@@ -354,8 +354,8 @@ class AndroidDeviceBatchTests(unittest.TestCase):
 
     def test_generated_agp_name_spoofing_is_not_a_broad_parenthesis_or_space_exception(self):
         route = next(iter(self.plans.values()))["routes"][0]
-        names = ("TEST-foreign(AVD) - 15.xml", "TEST-nativecmpkit-api35-000000000000(AVD) - 15.xml",
-            "TEST-nativecmpkit-api35-.*(AVD) - 15.xml", "TEST-owned(AVD) - 15.xml",
+        names = ("TEST-foreign(AVD) - 15.xml", "TEST-nativra-api35-000000000000(AVD) - 15.xml",
+            "TEST-nativra-api35-.*(AVD) - 15.xml", "TEST-owned(AVD) - 15.xml",
             "TEST-owned(AVD) - 15.xml.extra", "TEST-owned(AVD) - 15\n.xml",
             "TEST-owned (AVD) - 15.xml", "TEST-owned(AVD)  - 15.xml")
         for name in names:
@@ -370,8 +370,8 @@ class AndroidDeviceBatchTests(unittest.TestCase):
         route = next(iter(self.plans.values()))["routes"][0]
         changes = (("plan.json", "source_revision", "0" * 40), ("plan.json", "api_level", "35"),
             ("plan.json", "api_level", True), ("plan.json", "serial", "emulator-5590"),
-            ("plan.json", "avd_name", "nativecmpkit-api35-000000000000"),
-            ("plan.json", "avd_name", "nativecmpkit-api35-.*"), ("plan.json", "avd_name", None),
+            ("plan.json", "avd_name", "nativra-api35-000000000000"),
+            ("plan.json", "avd_name", "nativra-api35-.*"), ("plan.json", "avd_name", None),
             ("boot.json", "api_level", "34"), ("boot.json", "serial", "emulator-5590"),
             ("boot.json", "boot_completed", "0"), ("boot.json", "selinux", "Permissive"),
             ("boot.json", "release", "14"), ("boot.json", "release", "15.*"),
@@ -429,7 +429,7 @@ class AndroidDeviceBatchTests(unittest.TestCase):
     def test_failed_child_origin_is_retained_before_missing_controller_without_laundering_failure(self):
         selection = next(iter(self.plans.values()))
         name = selection["batch"]
-        marker = "NATIVECMPKIT_ANDROID_PREFLIGHT_ORIGIN "
+        marker = "NATIVRA_ANDROID_PREFLIGHT_ORIGIN "
         origin = {"source": "android_device_tests.py", "symbol": "validate_api_selection",
             "line": batch.device.validate_api_selection.__code__.co_firstlineno}
         for exit_code in (2, 0, True, None):
@@ -466,7 +466,7 @@ class AndroidDeviceBatchTests(unittest.TestCase):
                 self.assertNotIn("/private/path", json.dumps(result))
 
     def test_failed_child_origin_rejects_duplicates_foreign_paths_malformed_types_and_unbounded_logs(self):
-        marker = "NATIVECMPKIT_ANDROID_PREFLIGHT_ORIGIN "
+        marker = "NATIVRA_ANDROID_PREFLIGHT_ORIGIN "
         origin = {"source": "android_device_tests.py", "symbol": "validate_api_selection",
             "line": batch.device.validate_api_selection.__code__.co_firstlineno}
         valid = marker + json.dumps(origin) + "\n"

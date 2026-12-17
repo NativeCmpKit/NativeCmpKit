@@ -43,7 +43,7 @@ import artifacts as native  # Side-effect-free source/toolchain/container helper
 PLATFORM = "macos-arm64"
 TARGET = "aarch64-apple-darwin"
 PINNED = "1.98.0"
-MODULE = "nativecmpkit-share"
+MODULE = "nativra-share"
 MANIFEST = MODULE + "/native/Cargo.toml"
 MAIN = MODULE + "/native/tests/appkit_lifecycle_main.rs"
 CASES_SOURCE = MODULE + "/native/tests/appkit_lifecycle/cases.rs"
@@ -59,8 +59,8 @@ CASES = (
     "controlled_success_duplicate_late", "controlled_service_failure",
     "bounded_concurrent_requests",
 )
-CLASS = "io.github.apdelrahman1911.nativecmpkit.share.native.AppKitLifecycle"
-SUITE = "NativeCmpKitAppKitLifecycle"
+CLASS = "io.github.nativra.share.native.AppKitLifecycle"
+SUITE = "NativraAppKitLifecycle"
 REPORT_PARENT = "build/ci-verification/share-appkit-native"
 DEFAULT_OUTPUT = "build/ci-verification/share-appkit-lifecycle"
 COMPILE_SECONDS = 1200
@@ -77,7 +77,7 @@ MAX_CONTEXT = 128 * 1024
 # baseline, ordinary-file identity and full before/after custody are mandatory.
 FRESHNESS_SLOP_NS = 2_000_000_000
 MARKER = re.compile(
-    r"NATIVECMPKIT_APPKIT_CASE name=([a-z0-9_]+) passed=(true|false) "
+    r"NATIVRA_APPKIT_CASE name=([a-z0-9_]+) passed=(true|false) "
     r"seconds=([0-9]+\.[0-9]{6}) live=([0-9]+) registry=([0-9]+) cleanup=(true|false)\Z"
 )
 WITNESS = "actual-native=true live=0 registry=0 cleanup=true controlled-callbacks-not-recipient=true"
@@ -293,7 +293,7 @@ def executable_tool(path: str) -> dict:
 
 def runtime_identity(root: Path, environment: dict[str, str]) -> dict:
     require(native.current_platform() == PLATFORM and platform.system() == "Darwin", "actual-macos-arm64-required")
-    require(environment.get("NATIVECMPKIT_NATIVE_UI_TESTS") == "true", "exact-native-gui-optin-required")
+    require(environment.get("NATIVRA_NATIVE_UI_TESTS") == "true", "exact-native-gui-optin-required")
     require(native.toolchain(root) == PINNED, "reviewed-rust-toolchain-mismatch")
     prefix = ["rustup", "run", PINNED]
     rust = runtime_context.parse_rust(private_capture(root, [*prefix, "rustc", "--version", "--verbose"], environment))
@@ -335,7 +335,7 @@ def source_contract(root: Path, sources: dict) -> dict:
     for relative in (MAIN, CASES_SOURCE):
         require(sources.get(relative) == expected[relative], "unqualified-native-harness-bytes")
     manifest = tomllib.loads(ordinary_file(root, MANIFEST).read_text())
-    require(manifest["package"]["name"] == "nativecmpkit-share-native" and manifest["package"]["version"] == "0.1.0"
+    require(manifest["package"]["name"] == "nativra-share-native" and manifest["package"]["version"] == "0.1.0"
             and manifest["package"]["publish"] is False and manifest.get("test") == [{
                 "name": "appkit_lifecycle", "path": "tests/appkit_lifecycle_main.rs", "harness": False,
                 "required-features": ["appkit-lifecycle-tests"]}], "native-target-contract-changed")
@@ -379,7 +379,7 @@ def admit_artifact(root: Path, target: Path, stdout: bytes, execution: dict) -> 
     require(finished == [True] and len(candidates) == 1 and diagnostics["errors"] == 0,
             "cargo-artifact-or-terminal-population-mismatch")
     entry = candidates[0]
-    expected_package = "path+" + (root / MODULE / "native").as_uri() + "#nativecmpkit-share-native@0.1.0"
+    expected_package = "path+" + (root / MODULE / "native").as_uri() + "#nativra-share-native@0.1.0"
     spec = entry.get("target", {})
     profile = entry.get("profile", {})
     require(entry.get("package_id") == expected_package and spec.get("name") == "appkit_lifecycle" and
@@ -404,7 +404,7 @@ def admit_artifact(root: Path, target: Path, stdout: bytes, execution: dict) -> 
     require(execution["started_at_ns"] - FRESHNESS_SLOP_NS <= identity["mtime_ns"] <=
             execution["ended_at_ns"] + FRESHNESS_SLOP_NS, "native-artifact-not-fresh")
     from macos_share_current_source_pins import APPKIT_INPUTS
-    return path, {"relative_path": relative, "package": "nativecmpkit-share-native@0.1.0", "test_target": "appkit_lifecycle",
+    return path, {"relative_path": relative, "package": "nativra-share-native@0.1.0", "test_target": "appkit_lifecycle",
                   "source_path": MAIN, "source_sha256": APPKIT_INPUTS[MAIN], "rust_target": TARGET,
                   "macho_file_type": "MH_EXECUTE", "fresh_cargo_artifact": True,
                   "diagnostics": diagnostics, **identity}
@@ -483,7 +483,7 @@ def collect_reports(root: Path, output: Path, execution: dict, baseline: dict, s
         errors.append("native-console-size-bound")
     else:
         for line in stdout.decode("utf-8", errors="replace").splitlines():
-            if line.startswith("NATIVECMPKIT_APPKIT_CASE"):
+            if line.startswith("NATIVRA_APPKIT_CASE"):
                 match = MARKER.fullmatch(line)
                 if match is None or match[1] not in selected_cases or float(match[3]) > NATIVE_SECONDS:
                     errors.append("native-console-marker-mismatch")
@@ -571,7 +571,7 @@ def missing_view_failure_observation(root: Path, output: Path, execution: dict,
 
 def stage_owned_app(root: Path, case_output: Path, artifact_path: Path, artifact: dict):
     """Keep the admitted Cargo executable as the directly supervised child."""
-    bundle = case_output / "NativeCmpKitAppKitLifecycle.app"
+    bundle = case_output / "NativraAppKitLifecycle.app"
     executable = bundle / "Contents/MacOS/appkit_lifecycle"
     executable.parent.mkdir(parents=True, mode=0o700)
     with artifact_path.open("rb") as source, executable.open("xb") as target:
@@ -580,14 +580,14 @@ def stage_owned_app(root: Path, case_output: Path, artifact_path: Path, artifact
     identity = file_identity(executable)
     require(identity["sha256"] == artifact["sha256"] and identity["size"] == artifact["size"],
             "owned-app-executable-differs-from-Cargo-artifact")
-    identifier = "io.github.apdelrahman1911.nativecmpkit.appkit.verification." + uuid.uuid4().hex
+    identifier = "io.github.nativra.appkit.verification." + uuid.uuid4().hex
     info = bundle / "Contents/Info.plist"
     with info.open("xb") as stream:
         plistlib.dump({
             "CFBundleExecutable": executable.name,
             "CFBundleIdentifier": identifier,
             "CFBundleInfoDictionaryVersion": "6.0",
-            "CFBundleName": "NativeCmpKit AppKit Lifecycle",
+            "CFBundleName": "Nativra AppKit Lifecycle",
             "CFBundlePackageType": "APPL",
             "CFBundleShortVersionString": "1.0",
             "CFBundleVersion": "1",
@@ -602,7 +602,7 @@ def stage_owned_app(root: Path, case_output: Path, artifact_path: Path, artifact
 
 
 def bundle_startup_progress(stdout: bytes) -> list[str]:
-    prefix = b"NATIVECMPKIT_APPKIT_STARTUP "
+    prefix = b"NATIVRA_APPKIT_STARTUP "
     observed = [line for line in stdout.splitlines() if line.startswith(prefix.rstrip())]
     expected = [prefix + step.encode("ascii") for step in APPKIT_STARTUP_STAGES]
     return list(APPKIT_STARTUP_STAGES[:len(observed)]) if observed == expected[:len(observed)] else []
@@ -649,7 +649,7 @@ def run_missing_six(root: Path, output: Path, artifact_path: Path, artifact: dic
                 executable, bundle = stage_owned_app(root, case_output, artifact_path, artifact)
                 record["launch_bundle"] = bundle
                 record["native_command"] = [bundle["executable"], "--case=" + case]
-                case_environment = {**environment, "NATIVECMPKIT_APPKIT_OWNED_BUNDLE": bundle["identifier"]}
+                case_environment = {**environment, "NATIVRA_APPKIT_OWNED_BUNDLE": bundle["identifier"]}
             record["phase"] = "native"
             execution, stdout = logged_execution(root, case_output, "native",
                                                  [str(executable), "--case=" + case], case_environment,
@@ -658,8 +658,8 @@ def run_missing_six(root: Path, output: Path, artifact_path: Path, artifact: dic
             record["native_reports"] = collect_reports(root, case_output, execution,
                                                         current_baseline, stdout, (case,))
             if launch_bundle:
-                marker = f"NATIVECMPKIT_APPKIT_BUNDLE pid={execution.get('pid')}".encode()
-                observed = [line for line in stdout.splitlines() if line.startswith(b"NATIVECMPKIT_APPKIT_BUNDLE")]
+                marker = f"NATIVRA_APPKIT_BUNDLE pid={execution.get('pid')}".encode()
+                observed = [line for line in stdout.splitlines() if line.startswith(b"NATIVRA_APPKIT_BUNDLE")]
                 record["owned_bundle_acknowledged"] = observed == [marker]
                 record["bundle_startup_progress"] = bundle_startup_progress(stdout)
                 record["bundle_held"] = (

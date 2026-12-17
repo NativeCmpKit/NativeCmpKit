@@ -17,15 +17,15 @@ from summarize_identity_uikit import camera_photo_summary
 
 SOURCE = "a" * 40
 NONCE = "b" * 32
-BUNDLE = "io.github.apdelrahman1911.nativecmpkit.verification.ui.r" + SOURCE[:12] + ".t" + NONCE
+BUNDLE = "io.github.nativra.verification.ui.r" + SOURCE[:12] + ".t" + NONCE
 DEVICE = "11111111-1111-1111-1111-111111111111"
 PID = 321
-ACTIVE = "NATIVECMPKIT_UIKIT_ACTIVE mainWorker=1 ownedWorker=2"
-COMPLETE = "NATIVECMPKIT_UIKIT_COMPLETED runnerExit=0 workerTerminated=true"
+ACTIVE = "NATIVRA_UIKIT_ACTIVE mainWorker=1 ownedWorker=2"
+COMPLETE = "NATIVRA_UIKIT_COMPLETED runnerExit=0 workerTerminated=true"
 
 
 def marker(status="authorized", pid=PID):
-    return ("NATIVECMPKIT_CAMERA_PHOTOS phase=readback mainThread=true service=photos access=read-write "
+    return ("NATIVRA_CAMERA_PHOTOS phase=readback mainThread=true service=photos access=read-write "
             f"status={status} source={SOURCE[:12]} nonce={NONCE} pid={pid}")
 
 
@@ -81,7 +81,7 @@ class IosCameraPhotoFixtureControls(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()
-        self.app = self.root / "installed" / "NativeCmpkitLibraryTests.app"
+        self.app = self.root / "installed" / "NativraLibraryTests.app"
         self.app.mkdir(parents=True)
         (self.app / application.APP_EXECUTABLE).write_bytes(b"Source-only installed executable fixture; never launched")
         (self.app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": BUNDLE, **photos.privacy_information()}))
@@ -267,7 +267,7 @@ class IosCameraPhotoFixtureControls(unittest.TestCase):
         for process_exit in (1, True, "0"):
             with self.assertRaises(ValueError):
                 observer.finish(process_exit)
-        for line in ("NATIVECMPKIT_CAMERA_UIKIT_MAIN_RETURNED", "##teamcity[testStarted name='without-suite']",
+        for line in ("NATIVRA_CAMERA_UIKIT_MAIN_RETURNED", "##teamcity[testStarted name='without-suite']",
                      "x" * (application.MAX_LINE_BYTES + 1)):
             observer = protocol()
             with self.assertRaises(ValueError):
@@ -288,7 +288,7 @@ class IosCameraPhotoFixtureControls(unittest.TestCase):
             observer.feed(line)
         self.assertEqual(1, observer.finish(0)["counts"]["passed"])
         with self.assertRaisesRegex(ValueError, "Unknown or failing Camera"):
-            protocol().feed("NATIVECMPKIT_CAMERA_DISPOSAL_PHASE entered")
+            protocol().feed("NATIVRA_CAMERA_DISPOSAL_PHASE entered")
 
     def test_actual_authorized_main_marker_is_required_once_before_worker_and_other_states_are_retained_failures(self):
         for status in ("limited", "not-determined", "denied", "restricted", "unknown"):
@@ -323,7 +323,7 @@ class IosCameraPhotoFixtureControls(unittest.TestCase):
             observer.feed(marker())
         for candidate in (marker().replace("mainThread=true", "mainThread=false"), marker().replace("service=photos", "service=all"),
                           marker().replace(SOURCE[:12], "c" * 12), marker().replace(NONCE, "c" * 32),
-                          marker(pid=0), marker(pid=2**31), marker() + " extra=true", "NATIVECMPKIT_CAMERA_PHOTOS invalid"):
+                          marker(pid=0), marker(pid=2**31), marker() + " extra=true", "NATIVRA_CAMERA_PHOTOS invalid"):
             with self.assertRaises(ValueError):
                 protocol().feed(candidate)
         observer = protocol()

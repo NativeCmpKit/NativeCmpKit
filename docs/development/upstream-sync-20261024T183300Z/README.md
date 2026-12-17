@@ -15,7 +15,7 @@ all 16 comments posted and independently read back, with zero new issues.
 All original destination technical bodies, states and existing labels remained
 intact. Production fixes began only after this prerequisite completed.
 
-| Calf | Primary nativeCmpkit | Disposition | Required action |
+| Calf | Primary nativra | Disposition | Required action |
 |---|---|---|---|
 | [#27](https://github.com/MohamedRejeb/Calf/issues/27) Add Maps Support | #151 | covered_by_finding | create-context-comment |
 | [#34](https://github.com/MohamedRejeb/Calf/issues/34) Camera issue in webview iOS | #168 | needs_reproduction | create-context-comment |
@@ -61,4 +61,4 @@ intact. Production fixes began only after this prerequisite completed.
 
 ### This observation's non-content differences
 
-All 16 original descriptions/labels/authors and 14 comments are unchanged. The 17 new timeline items are automatic cross-references from the existing nativeCmpkit tickets, not original-author text edits. Of 23 assessed files, only settings.gradle.kts differs (the existing migration comment and root project rename); the other 22 files are byte-identical to baseline.
+All 16 original descriptions/labels/authors and 14 comments are unchanged. The 17 new timeline items are automatic cross-references from the existing nativra tickets, not original-author text edits. Of 23 assessed files, only settings.gradle.kts differs (the existing migration comment and root project rename); the other 22 files are byte-identical to baseline.

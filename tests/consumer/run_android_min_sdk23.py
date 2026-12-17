@@ -13,7 +13,7 @@ import subprocess
 
 FIXTURE = Path(__file__).with_name("android-min-sdk23")
 INPUTS = ("settings.gradle.kts", "build.gradle.kts", "gradle.properties", "src/main/AndroidManifest.xml",
-          "src/main/java/nativecmpkit/consumer/minsdk/PublicApiBindings.java")
+          "src/main/java/nativra/consumer/minsdk/PublicApiBindings.java")
 
 
 def require_min_sdk23(badging: str) -> None:
@@ -36,9 +36,9 @@ def build(*, repository: Path, version: str, scratch: Path, gradlew: Path, aapt:
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(FIXTURE / name, target)
     command = [str(gradlew), "--no-daemon", "--no-build-cache", "--max-workers=2", "-p", str(scratch),
-               "assembleDebug", f"-PnativecmpkitRepository={repository}", f"-PnativecmpkitVersion={version}"]
+               "assembleDebug", f"-PnativraRepository={repository}", f"-PnativraVersion={version}"]
     subprocess.run(command, check=True)
-    apk = scratch / "build/outputs/apk/debug/nativecmpkit-min-sdk23-consumer-debug.apk"
+    apk = scratch / "build/outputs/apk/debug/nativra-min-sdk23-consumer-debug.apk"
     if not apk.is_file():
         raise ValueError("The isolated build did not produce the expected APK")
     badging = subprocess.check_output([str(aapt), "dump", "badging", str(apk)], text=True)

@@ -8,7 +8,7 @@
 
 **Reproduction.**
 
-1. Start the NativeCmpKit Showcase on iPhone 17 Pro, iOS 26.5, with AXe 2.1.1
+1. Start the Nativra Showcase on iPhone 17 Pro, iOS 26.5, with AXe 2.1.1
    and `UI_TEST_IOS_XCTEST_RUN` configured. Confirm the runner startup message.
 2. Open Adaptive Clickable. Locate the center of the “Tap me” control.
 3. Send `pointer.double_tap` with the center coordinates and no `hold_ms`.
@@ -23,8 +23,8 @@ The later v4.4.2 probe again recorded the flow as blocked on AXe fallback. The
 latest December 3 job log and gesture response are unavailable, so the exact
 failure from that job cannot be attributed to a specific backend.
 [Original report and follow-up](https://github.com/ui-test-actions/ui-test-actions/issues/24),
-[v4.4.2 run](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46353388720),
-[v4.4.2 archived flow result](https://github.com/NativeCmpKit/NativeCmpKit/blob/a3d12b007fa50bf3ba89758474f4984ba90227d0/screenshots/ios/functional-iphone-simulator.json).
+[v4.4.2 run](https://github.com/Nativra/Nativra/actions/runs/46353388720),
+[v4.4.2 archived flow result](https://github.com/Nativra/Nativra/blob/a3d12b007fa50bf3ba89758474f4984ba90227d0/screenshots/ios/functional-iphone-simulator.json).
 
 **Confirmed in pinned source.** When an XCTest client exists and the request
 has no hold, `_double_tap` catches `OSError`, `RuntimeError` and `ValueError`

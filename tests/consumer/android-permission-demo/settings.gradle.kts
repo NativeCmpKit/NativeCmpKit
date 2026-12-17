@@ -5,16 +5,16 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
     versionCatalogs { create("libs") { from(files("../../../gradle/libs.versions.toml")) } }
 }
-rootProject.name = "nativecmpkit-owned-android-permission-demo"
+rootProject.name = "nativra-owned-android-permission-demo"
 includeBuild("../../..") {
     dependencySubstitution {
-        substitute(module("verification.nativecmpkit:unpublished-permission-core"))
-            .using(project(":nativecmpkit-permissions:nativecmpkit-permissions-core"))
-        substitute(module("verification.nativecmpkit:unpublished-permission-gallery"))
-            .using(project(":nativecmpkit-permissions:nativecmpkit-permissions-gallery"))
-        substitute(module("verification.nativecmpkit:unpublished-permission-microphone"))
-            .using(project(":nativecmpkit-permissions:nativecmpkit-permissions-microphone"))
-        substitute(module("verification.nativecmpkit:unpublished-picker"))
-            .using(project(":nativecmpkit-file-picker"))
+        substitute(module("verification.nativra:unpublished-permission-core"))
+            .using(project(":nativra-permissions:nativra-permissions-core"))
+        substitute(module("verification.nativra:unpublished-permission-gallery"))
+            .using(project(":nativra-permissions:nativra-permissions-gallery"))
+        substitute(module("verification.nativra:unpublished-permission-microphone"))
+            .using(project(":nativra-permissions:nativra-permissions-microphone"))
+        substitute(module("verification.nativra:unpublished-picker"))
+            .using(project(":nativra-file-picker"))
     }
 }

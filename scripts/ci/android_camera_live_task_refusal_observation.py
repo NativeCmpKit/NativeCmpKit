@@ -142,7 +142,7 @@ performed. The unchanged controller's primary failure and cleanup stay in charge
         return None  # Captured locals disagree with the original False require.
     row_payload = row.encode("utf-8")
     return {
-        "schema": "nativecmpkit.camera-live-leaf-refusal.v1", "require_call_origin": origin,
+        "schema": "nativra.camera-live-leaf-refusal.v1", "require_call_origin": origin,
         "guard": "live-leaf-admission", "original_require_condition": False,
         "captured_state_operand_matches": operands,
         "source_short_circuit_evaluated": {"child_grammar_match": True,

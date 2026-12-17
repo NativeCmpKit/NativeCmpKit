@@ -6,7 +6,7 @@ gates are defined in the [Option B distribution record](openjfx-option-b-distrib
 The remainder of this dated record preserves the original opt-in results.
 
 
-The optional local Maven route for [Issue #64, NATIVE-005](https://github.com/NativeCmpKit/NativeCmpKit/issues/64)
+The optional local Maven route for [Issue #64, NATIVE-005](https://github.com/Nativra/Nativra/issues/64)
 uses the source-built OpenJFX candidate when configured. The ordinary runtime
 remains OpenJFX 21.0.13 from Maven Central, preserving the existing offline
 cache, dependency probe manifests and independent-consumer version assertions.
@@ -23,7 +23,7 @@ transport fix belongs to the loader that owns the asynchronous response.
 
 Maven Central listed 21.0.13.1 as the newest 21u release by numeric version.
 Gluon's notes identify the 21.0.13.1 libxml2 update. The 25, 27 and 28 lines
-also raise the minimum JDK above NativeCmpKit's supported JDK 17.
+also raise the minimum JDK above Nativra's supported JDK 17.
 [Central Maven versions](https://repo.maven.apache.org/maven2/org/openjfx/javafx-web/maven-metadata.xml) ·
 [Gluon 21u release notes](https://gluonhq.com/products/javafx/openjfx-21-release-notes/) ·
 [Gluon JDK requirements](https://gluonhq.com/products/javafx/) ·
@@ -36,7 +36,7 @@ Each host stages a separate file-backed Maven repository with six aligned
 `io.github.apdelrahman1911.nativecmpkit.openjfx:javafx-<module>:21.0.13.1-nativecmpkit.1:<classifier>`
 coordinates. Use the recipe and SHA-256 preflight in the
 [fallback staging instructions](../../tests/dependency/javafx-http2-cancellation/README.md).
-Set `-PnativecmpkitJavaFxFallbackRepository=/absolute/path/to/private-javafx`
+Set `-PnativraJavaFxFallbackRepository=/absolute/path/to/private-javafx`
 for repository desktop apps and WebView tests. The helper selects the running
 host classifier, checks the pinned artifacts and legal inventory, then assigns
 only the fallback group to the private repository. The selected distribution's
@@ -60,11 +60,11 @@ configuration.
 
 | Host | Run / attempt / job | Artifact |
 | --- | --- | --- |
-| Linux x64 | 46234408524 / 1 / 141257149169 | [15307571342](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46234408524/artifacts/15307571342) |
-| Linux ARM64 | 46255812825 / 1 / 141324053900 | [15316275200](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46255812825/artifacts/15316275200) |
-| macOS Intel | 46296045109 / 1 / 141450157452 | [15332822126](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46296045109/artifacts/15332822126) |
-| macOS ARM64 | 46279064473 / 1 / 141396867404 | [15323206044](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46279064473/artifacts/15323206044) |
-| Windows x64 | 46388718224 / 1 / 141745512654 | [15375791436](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46388718224/artifacts/15375791436) |
+| Linux x64 | 46234408524 / 1 / 141257149169 | [15307571342](https://github.com/Nativra/Nativra/actions/runs/46234408524/artifacts/15307571342) |
+| Linux ARM64 | 46255812825 / 1 / 141324053900 | [15316275200](https://github.com/Nativra/Nativra/actions/runs/46255812825/artifacts/15316275200) |
+| macOS Intel | 46296045109 / 1 / 141450157452 | [15332822126](https://github.com/Nativra/Nativra/actions/runs/46296045109/artifacts/15332822126) |
+| macOS ARM64 | 46279064473 / 1 / 141396867404 | [15323206044](https://github.com/Nativra/Nativra/actions/runs/46279064473/artifacts/15323206044) |
+| Windows x64 | 46388718224 / 1 / 141745512654 | [15375791436](https://github.com/Nativra/Nativra/actions/runs/46388718224/artifacts/15375791436) |
 
 The archived SDK and disposable-coordinate consumer tests each recorded four
 HTTP/1 cancellation cases, an HTTP/2 `RST_STREAM(CANCEL)` with sibling and
@@ -114,7 +114,7 @@ OpenJDK 17.0.20 and Xvfb for the desktop tests.
 | `python3 -B -m unittest discover -s tests/dependency/javafx-http2-cancellation -p 'test_*.py'` | 0 | 91 Python tests, including five fallback repository tests |
 | `python3 -B scripts/development/verify_namespace.py` | 0 | 1,919 files checked, zero findings |
 | `vps-build status` | 0 | Capacity and running-job status |
-| `vps-build run --profile normal --label nativecmpkit-task28 -- ./gradlew :nativecmpkit-webview:desktopTest '-Dorg.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8' --max-workers=1 --no-configuration-cache` | 1 | 81 stock desktop tests, 79 passed, two failed, zero skipped |
+| `vps-build run --profile normal --label nativra-task28 -- ./gradlew :nativra-webview:desktopTest '-Dorg.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8' --max-workers=1 --no-configuration-cache` | 1 | 81 stock desktop tests, 79 passed, two failed, zero skipped |
 
 The desktop command ran with `JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64`,
 that installation's `bin` first on PATH, and `xvfb-run -a`. The public Stop

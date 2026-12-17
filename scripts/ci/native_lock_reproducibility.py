@@ -24,9 +24,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "native"))
 import artifacts as native
 
 ROOT = Path(__file__).resolve().parents[2]
-MODULES = ("nativecmpkit-file-picker", "nativecmpkit-share")
+MODULES = ("nativra-file-picker", "nativra-share")
 ATTEMPTS = 2
-DEPENDENCY_PROBES = {"nativecmpkit-file-picker": "raw-window-handle", "nativecmpkit-share": "jni"}
+DEPENDENCY_PROBES = {"nativra-file-picker": "raw-window-handle", "nativra-share": "jni"}
 RECIPE_INPUTS = (
     "scripts/ci/native_lock_reproducibility.py",
     "scripts/ci/test_native_lock_reproducibility.py",

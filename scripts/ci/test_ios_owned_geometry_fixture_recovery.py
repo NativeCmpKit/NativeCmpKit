@@ -82,7 +82,7 @@ class SharedGeometryFixtureRecoveryControls(unittest.TestCase):
     def test_live_raw_source_and_manifest_drift_or_aliases_refuse_before_historical_admission(self):
         document = recovery._document()
         paths = set(document["bindings"]) | set(document["added_inputs"])
-        with tempfile.TemporaryDirectory(prefix="nativecmpkit-fixture581-") as directory:
+        with tempfile.TemporaryDirectory(prefix="nativra-fixture581-") as directory:
             root = Path(directory)
             for name in paths:
                 target = root / name; target.parent.mkdir(parents=True, exist_ok=True)

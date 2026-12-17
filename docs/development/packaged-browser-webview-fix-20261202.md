@@ -1,6 +1,6 @@
 # NC-P0-02 packaged browser WebView
 
-[Hosted run 46920391104, attempt 1, identity-verification job 143599908173](https://github.com/NativeCmpKit/NativeCmpKit/actions/runs/46920391104/job/143599908173) tested revision `b62b56a21d157127352c646b562807e222ac7c1f` with ChromeHeadless 158 on macOS ARM64. The local implementation is `b0e7f71ed182695a3eb22efb4ecc98f249978735` on base `9c41ee7a8a24dc268dcc394c0f0b1f37c8fa9e8e`. The artifact `identity-apple-consumer-package-junit-summary` reported 10 passes and one failure on each target. Both consumers failed the isolated-frame readiness check.
+[Hosted run 46920391104, attempt 1, identity-verification job 143599908173](https://github.com/Nativra/Nativra/actions/runs/46920391104/job/143599908173) tested revision `b62b56a21d157127352c646b562807e222ac7c1f` with ChromeHeadless 158 on macOS ARM64. The local implementation is `b0e7f71ed182695a3eb22efb4ecc98f249978735` on base `9c41ee7a8a24dc268dcc394c0f0b1f37c8fa9e8e`. The artifact `identity-apple-consumer-package-junit-summary` reported 10 passes and one failure on each target. Both consumers failed the isolated-frame readiness check.
 
 `BrowserWebViewOwner.create()` stores the iframe on the state, installs its listeners, applies settings and calls `onCreated()` before returning the frame to Compose's `WebElementView`. A factory callback can therefore coexist with a disconnected iframe. The Wasm stack shows an exception passing through coroutine exception handling during `ComposeWindow.resize → SkiaLayer.attachTo → DirectContext.makeGL → _glGetString`. The JS XML records the same disconnected-frame symptom. Neither XML identifies the specific failed GL query or the macOS driver. The earlier 55/55 library runs used Linux Chrome 153.
 
@@ -17,18 +17,18 @@ export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
 run_task15() {
   local label=$1
   shift
-  vps-build run --profile normal --label "nativecmpkit-task15-$label" -- ./gradlew "$@" \
+  vps-build run --profile normal --label "nativra-task15-$label" -- ./gradlew "$@" \
     '-Dorg.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8' \
     --max-workers=1 --no-configuration-cache
 }
 
-stage_tasks=(publishJsPublicationToNativecmpkitVerificationRepository
-             publishWasmJsPublicationToNativecmpkitVerificationRepository
-             publishKotlinMultiplatformPublicationToNativecmpkitVerificationRepository)
-stage_args=(-PnativecmpkitVerification=true -PnativeCmpkit.version=0.1.0-preview.1)
+stage_tasks=(publishJsPublicationToNativraVerificationRepository
+             publishWasmJsPublicationToNativraVerificationRepository
+             publishKotlinMultiplatformPublicationToNativraVerificationRepository)
+stage_args=(-PnativraVerification=true -Pnativra.version=0.1.0-preview.1)
 run_task15 stage "${stage_tasks[@]}" "${stage_args[@]}"
 
-for module in nativecmpkit-file-picker nativecmpkit-share; do
+for module in nativra-file-picker nativra-share; do
   python3 scripts/native/artifacts.py metadata --module "$module"
   python3 tests/consumer/collect_native_licenses.py --metadata "build/native-metadata/$module.json" \
     --registry-cache /root/.cargo/registry/cache/index.crates.io-1949cf8c6b5b557f \
@@ -36,7 +36,7 @@ for module in nativecmpkit-file-picker nativecmpkit-share; do
     --output "build/native-notices/$module"
 done
 run_task15 stage-retry "${stage_tasks[@]}" "${stage_args[@]}"
-run_task15 stage-resume publishKotlinMultiplatformPublicationToNativecmpkitVerificationRepository "${stage_args[@]}"
+run_task15 stage-resume publishKotlinMultiplatformPublicationToNativraVerificationRepository "${stage_args[@]}"
 
 mkdir -p build/task15
 printf '%s\n' '#!/bin/sh' 'exec /usr/bin/google-chrome --no-sandbox "$@"' > build/task15/chrome
@@ -44,7 +44,7 @@ chmod +x build/task15/chrome
 export CHROME_BIN="$PWD/build/task15/chrome"
 export PATH="/root/.gradle/nodejs/node-v24.16.0-linux-x64/bin:/root/.gradle/yarn/yarn-v1.22.22/bin:$PATH"
 run_task15 consumer -p tests/consumer jsBrowserTest wasmJsBrowserTest \
-  -PnativecmpkitRepository="$PWD/build/verification-repo" -PnativecmpkitVersion=0.1.0-preview.1 \
+  -PnativraRepository="$PWD/build/verification-repo" -PnativraVersion=0.1.0-preview.1 \
   -PconsumerTargets=web --continue
 
 python3 -m unittest discover -s tests/consumer -p 'test_*.py'

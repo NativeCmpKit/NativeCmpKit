@@ -156,7 +156,7 @@ def wait_for_owned_boot_handoff(owner: camera.OwnedDeveloperPrerequisite) -> dic
                    "Only one fresh sole-C1 preflight before original capture is admitted")
     owner._boot_handoff_attempted = True
     receipt = {
-        "schema": "nativecmpkit.camera-boot-handoff.v1",
+        "schema": "nativra.camera-boot-handoff.v1",
         "status": "running", "budget_seconds": BUDGET_SECONDS,
         "cadence_seconds": CADENCE_SECONDS, "activity_observations": 0,
         "fallback_wait_observations": 0, "strict_absence_observed": False,
@@ -319,7 +319,7 @@ def activity_refusal(error: BaseException) -> dict | None:
                               all(type(row) is str for row in rows) and
                               rows == decoded.removesuffix("\n").split("\n"))
             observation = {
-                "schema": "nativecmpkit.camera-boot-activity-refusal.v1",
+                "schema": "nativra.camera-boot-activity-refusal.v1",
                 "parser_frame_line": trace.tb_lineno,
                 "require_call_origin": camera.require_call_origin(error),
                 "stdout_bytes": len(payload), "stdout_sha256": hashlib.sha256(payload).hexdigest(),

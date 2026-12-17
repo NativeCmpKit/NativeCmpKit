@@ -94,7 +94,7 @@ def verify_bytes(path: Path, expected: str) -> None:
 
 
 def download(item: dict, destination: Path) -> dict:
-    request = urllib.request.Request(item["url"], headers={"User-Agent": "nativeCmpkit-docs-hash-verification"})
+    request = urllib.request.Request(item["url"], headers={"User-Agent": "nativra-docs-hash-verification"})
     with urllib.request.urlopen(request, timeout=30) as response:
         if response.geturl() != item["url"]:
             raise ValueError("Unexpected artifact redirect")

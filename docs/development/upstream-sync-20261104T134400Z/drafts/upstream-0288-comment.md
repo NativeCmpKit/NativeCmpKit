@@ -1,4 +1,4 @@
-<!-- nativecmpkit-upstream-sync:674932206:288 -->
+<!-- nativra-upstream-sync:674932206:288 -->
 <!-- source-fingerprint:50a3daf3dcdac0b9c5087045f601516b2c64bad6c5371ad4fadfe3fb6903c4b0 -->
 ## Current upstream context: Calf #288
 
@@ -15,12 +15,12 @@ Android and iOS camera capture code exists in the baseline (PR274 and later PR32
 **Next step:** Point documentation to existing camera API/setup and native camera findings; do not recreate a duplicate request to add the already existing Android/iOS module.
 
 Primary tracking: #77. Related existing tickets: #13, #76, #78, #79, #80.
-**Lifecycle:** keep the existing nativeCmpkit issue state and unrelated labels/content unchanged. Do not close a broader remaining bug because an old upstream symptom is source-addressed.
+**Lifecycle:** keep the existing nativra issue state and unrelated labels/content unchanged. Do not close a broader remaining bug because an old upstream symptom is source-addressed.
 
 ### Current-source assessment locations
-- [`calf-camera-picker/src/commonMain/kotlin/com.mohamedrejeb.calf/camerapicker/CameraPickerLauncher.kt:1-15`](https://github.com/Apdelrahman1911/nativeCmpkit/blob/af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6/calf-camera-picker/src/commonMain/kotlin/com.mohamedrejeb.calf/camerapicker/CameraPickerLauncher.kt#L1-L15) — `rememberCameraPickerLauncher`
-- [`calf-camera-picker/src/androidMain/kotlin/com/mohamedrejeb/calf/camerapicker/CameraPickerLauncher.android.kt:22-74`](https://github.com/Apdelrahman1911/nativeCmpkit/blob/af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6/calf-camera-picker/src/androidMain/kotlin/com/mohamedrejeb/calf/camerapicker/CameraPickerLauncher.android.kt#L22-L74) — `Android camera launcher`
-- [`calf-camera-picker/src/iosMain/kotlin/com.mohamedrejeb.calf/camerapicker/CameraPickerLauncher.ios.kt:24-106`](https://github.com/Apdelrahman1911/nativeCmpkit/blob/af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6/calf-camera-picker/src/iosMain/kotlin/com.mohamedrejeb.calf/camerapicker/CameraPickerLauncher.ios.kt#L24-L106) — `iOS camera launcher`
+- [`calf-camera-picker/src/commonMain/kotlin/com.mohamedrejeb.calf/camerapicker/CameraPickerLauncher.kt:1-15`](https://github.com/Apdelrahman1911/nativra/blob/af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6/calf-camera-picker/src/commonMain/kotlin/com.mohamedrejeb.calf/camerapicker/CameraPickerLauncher.kt#L1-L15) — `rememberCameraPickerLauncher`
+- [`calf-camera-picker/src/androidMain/kotlin/com/mohamedrejeb/calf/camerapicker/CameraPickerLauncher.android.kt:22-74`](https://github.com/Apdelrahman1911/nativra/blob/af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6/calf-camera-picker/src/androidMain/kotlin/com/mohamedrejeb/calf/camerapicker/CameraPickerLauncher.android.kt#L22-L74) — `Android camera launcher`
+- [`calf-camera-picker/src/iosMain/kotlin/com.mohamedrejeb.calf/camerapicker/CameraPickerLauncher.ios.kt:24-106`](https://github.com/Apdelrahman1911/nativra/blob/af388bd3ad0325b2afdd8c0149cb7ff6f24c5da6/calf-camera-picker/src/iosMain/kotlin/com.mohamedrejeb.calf/camerapicker/CameraPickerLauncher.ios.kt#L24-L106) — `iOS camera launcher`
 
 ### Original issue description (verbatim Markdown)
 ````markdown
@@ -35,9 +35,9 @@ Hi I would like to request if this library could take camera pictures for ios an
 ````
 
 ### Relevant history and immutable evidence
-- [Fresh original issue record](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261104T134400Z/source/issues/288/detail.json)
-- [Full original comments](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261104T134400Z/source/issues/288/comments.json)
-- [Full public timeline: 4 entries](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261104T134400Z/source/issues/288/timeline.json)
-- [Verified snapshot receipt](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261104T134400Z/receipt.json) and [SHA256SUMS](https://github.com/Apdelrahman1911/nativeCmpkit/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261104T134400Z/SHA256SUMS)
+- [Fresh original issue record](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261104T134400Z/source/issues/288/detail.json)
+- [Full original comments](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261104T134400Z/source/issues/288/comments.json)
+- [Full public timeline: 4 entries](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261104T134400Z/source/issues/288/timeline.json)
+- [Verified snapshot receipt](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261104T134400Z/receipt.json) and [SHA256SUMS](https://github.com/Apdelrahman1911/nativra/blob/__UPSTREAM_SYNC_ARCHIVE_COMMIT__/docs/migration/upstream-updates/20261104T134400Z/SHA256SUMS)
 - Earlier original edit diffs, release/PR history and available attachment copies remain in `docs/migration/upstream-metadata/`; that frozen archive was not rewritten.
-- `2026-10-24T16:19:19Z`: `cross-referenced` by [Apdelrahman1911](https://github.com/Apdelrahman1911) ([event](https://github.com/MohamedRejeb/Calf/issues/288)); [[Medium][NATIVE-021] Camera API silently drops unsupported, cancelled and failed operations](https://github.com/Apdelrahman1911/nativeCmpkit/issues/77).
+- `2026-10-24T16:19:19Z`: `cross-referenced` by [Apdelrahman1911](https://github.com/Apdelrahman1911) ([event](https://github.com/MohamedRejeb/Calf/issues/288)); [[Medium][NATIVE-021] Camera API silently drops unsupported, cancelled and failed operations](https://github.com/Apdelrahman1911/nativra/issues/77).

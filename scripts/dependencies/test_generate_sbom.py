@@ -99,7 +99,7 @@ checksum = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
         component = self.inventory.components["pkg:github/kotlin/karma@" + commit]
         self.assertEqual(commit, component["version"])
         self.assertNotIn("hashes", component)
-        self.assertIn({"name": "nativecmpkit:manifest-version", "value": "6.4.4"}, component["properties"])
+        self.assertIn({"name": "nativra:manifest-version", "value": "6.4.4"}, component["properties"])
 
     def test_yarn_missing_dependency_rejected(self):
         with self.assertRaisesRegex(ValueError, "Unresolved"):
@@ -157,7 +157,7 @@ checksum = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
                 self.assertNotIn(artifact["bom-ref"], refs)
                 refs.add(artifact["bom-ref"])
         inputs = json.loads(next(p["value"] for p in document["metadata"]["properties"]
-                                 if p["name"] == "nativecmpkit:input-sha256"))
+                                 if p["name"] == "nativra:input-sha256"))
         self.assertEqual(set(sbom.INPUTS), {i["path"] for i in inputs})
 
 

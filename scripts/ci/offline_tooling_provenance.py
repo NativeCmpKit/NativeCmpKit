@@ -25,10 +25,10 @@ import urllib.parse
 import offline_tooling_reuse as reuse
 
 ROOT = Path(__file__).resolve().parents[2]
-SCHEMA = "nativecmpkit-offline-tooling-provenance-v1"
+SCHEMA = "nativra-offline-tooling-provenance-v1"
 API_HOST = "api.github.com"
 API_BASE = "/repos/" + reuse.REPOSITORY + "/actions/"
-TOKEN_VARIABLE = "NATIVECMPKIT_ACTIONS_READ_TOKEN"
+TOKEN_VARIABLE = "NATIVRA_ACTIONS_READ_TOKEN"
 MODES = ("off", "produce", "reuse")
 SELECTORS = ("producer_run_id", "producer_attempt", "producer_job_id", "producer_artifact_id")
 MAX_JOB_PAGES = 100
@@ -390,7 +390,7 @@ class HTTPSAcquirer:
         connection, blob, response_status, witness, primary = None, None, None, None, None
         try:
             headers = {"Accept": "application/vnd.github+json", "Accept-Encoding": "identity",
-                       "User-Agent": "NativeCmpKit-offline-tooling-provenance-v1", "Cache-Control": "no-cache", "Pragma": "no-cache"}
+                       "User-Agent": "Nativra-offline-tooling-provenance-v1", "Cache-Control": "no-cache", "Pragma": "no-cache"}
             if storage_host is None:
                 ensure(self.token is not None)
                 headers.update({"Authorization": "Bearer " + self.token, "X-GitHub-Api-Version": "2022-11-28"})

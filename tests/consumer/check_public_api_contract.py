@@ -12,10 +12,10 @@ from jvm_abi import inspect_jar_classes
 
 ROOT = Path(__file__).resolve().parents[2]
 # Kotlin packages and JNI exports remain under the public API namespace even
-# when Maven coordinates publish under the io.github.nativecmpkit group.
-PUBLIC_NAMESPACE = "io.github.apdelrahman1911.nativecmpkit"
+# when Maven coordinates publish under the io.github.nativra group.
+PUBLIC_NAMESPACE = "io.github.nativra"
 PUBLIC_CLASSES = {
-    "core": f"{PUBLIC_NAMESPACE}.core.ExperimentalNativeCmpKitApi",
+    "core": f"{PUBLIC_NAMESPACE}.core.ExperimentalNativraApi",
     "io": f"{PUBLIC_NAMESPACE}.io.KmpFile",
     "file-picker": f"{PUBLIC_NAMESPACE}.picker.FilePickerLauncher",
     "share": f"{PUBLIC_NAMESPACE}.share.ShareLauncher",
@@ -112,7 +112,7 @@ def parse_jni_exports(export_table):
 def require_swift_header(header):
     interface = re.search(
         r'__attribute__\(\(swift_name\("Main_iosKt"\)\)\)\s*'
-        r'@interface\s+NativeCmpKitMain_iosKt\s*:[^\n]+\n(.*?)@end',
+        r'@interface\s+NativraMain_iosKt\s*:[^\n]+\n(.*?)@end',
         header, re.DOTALL,
     )
     if not interface or not re.search(
@@ -120,7 +120,7 @@ def require_swift_header(header):
         r'(?i:MainViewController)\s*__attribute__\(\(swift_name\("MainViewController\(\)"\)\)\)\s*;',
         interface.group(1),
     ):
-        raise ValueError("NativeCmpKit.h changed the Swift Main_iosKt.MainViewController() API")
+        raise ValueError("Nativra.h changed the Swift Main_iosKt.MainViewController() API")
 
 
 def main():
@@ -143,8 +143,8 @@ def main():
         for artifact in JNI_BRIDGES:
             exports = getattr(args, artifact.replace("-", "_") + "_exports").read_text(encoding="utf-8")
             require_jni_exports(artifact, parse_jni_exports(exports))
-        if args.framework_header.name != "NativeCmpKit.h":
-            raise ValueError("expected a generated NativeCmpKit.h")
+        if args.framework_header.name != "Nativra.h":
+            raise ValueError("expected a generated Nativra.h")
         require_swift_header(args.framework_header.read_text(encoding="utf-8"))
     except (ValueError, OSError, zipfile.BadZipFile, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\n")

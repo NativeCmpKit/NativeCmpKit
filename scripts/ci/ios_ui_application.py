@@ -36,29 +36,29 @@ import library_tests as lt
 import runtime_context as runtime
 import simulator_appearance
 
-TASK = ":nativecmpkit-ui:iosSimulatorArm64ApplicationTest"
-HOST_SOURCE = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiApplicationHost.kt"
-HOST_TEST = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiApplicationHostTest.kt"
-EXPECTED_BINARY_DIRECTORY = "nativecmpkit-ui/build/bin/iosSimulatorArm64/applicationDebugTest"
+TASK = ":nativra-ui:iosSimulatorArm64ApplicationTest"
+HOST_SOURCE = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiApplicationHost.kt"
+HOST_TEST = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiApplicationHostTest.kt"
+EXPECTED_BINARY_DIRECTORY = "nativra-ui/build/bin/iosSimulatorArm64/applicationDebugTest"
 APPLICATION_HOSTS = {
-    "nativecmpkit-ui": {"task": TASK, "binary_directory": EXPECTED_BINARY_DIRECTORY,
+    "nativra-ui": {"task": TASK, "binary_directory": EXPECTED_BINARY_DIRECTORY,
                 "receipt_subdirectory": "native-ui-application"},
-    "nativecmpkit-file-picker": {"task": ":nativecmpkit-file-picker:" + lt.IOS_APPLICATION_TASK,
-                         "binary_directory": "nativecmpkit-file-picker/build/bin/iosSimulatorArm64/applicationDebugTest",
+    "nativra-file-picker": {"task": ":nativra-file-picker:" + lt.IOS_APPLICATION_TASK,
+                         "binary_directory": "nativra-file-picker/build/bin/iosSimulatorArm64/applicationDebugTest",
                          "receipt_subdirectory": "native-picker-application"},
-    "nativecmpkit-webview": {"task": ":nativecmpkit-webview:" + lt.IOS_APPLICATION_TASK,
-                     "binary_directory": "nativecmpkit-webview/build/bin/iosSimulatorArm64/applicationDebugTest",
+    "nativra-webview": {"task": ":nativra-webview:" + lt.IOS_APPLICATION_TASK,
+                     "binary_directory": "nativra-webview/build/bin/iosSimulatorArm64/applicationDebugTest",
                      "receipt_subdirectory": "native-webview-application"},
-    "nativecmpkit-share": {"task": ":nativecmpkit-share:" + lt.IOS_APPLICATION_TASK,
-                   "binary_directory": "nativecmpkit-share/build/bin/iosSimulatorArm64/applicationDebugTest",
+    "nativra-share": {"task": ":nativra-share:" + lt.IOS_APPLICATION_TASK,
+                   "binary_directory": "nativra-share/build/bin/iosSimulatorArm64/applicationDebugTest",
                    "receipt_subdirectory": "native-share-application"},
 }
-APPLICATION_HOSTS["nativecmpkit-camera-picker"] = {
-    "task": ":nativecmpkit-camera-picker:" + lt.IOS_APPLICATION_TASK,
-    "binary_directory": "nativecmpkit-camera-picker/build/bin/iosSimulatorArm64/applicationDebugTest",
+APPLICATION_HOSTS["nativra-camera-picker"] = {
+    "task": ":nativra-camera-picker:" + lt.IOS_APPLICATION_TASK,
+    "binary_directory": "nativra-camera-picker/build/bin/iosSimulatorArm64/applicationDebugTest",
     "receipt_subdirectory": "native-camera-application",
 }
-APP_EXECUTABLE = "NativeCmpkitLibraryTests"
+APP_EXECUTABLE = "NativraLibraryTests"
 MAX_BINARY_BYTES = 1024 * 1024**2
 MAX_STREAM_BYTES = 16 * 1024**2
 MAX_LINE_BYTES = 512 * 1024
@@ -76,9 +76,9 @@ def full_ui_scene_information() -> dict:
     return {"UIApplicationSceneManifest": {
         "UIApplicationSupportsMultipleScenes": False,
         "UISceneConfigurations": {"UIWindowSceneSessionRoleApplication": [{
-            "UISceneConfigurationName": "NativeCmpKitFullUI",
+            "UISceneConfigurationName": "NativraFullUI",
             "UISceneClassName": "UIWindowScene",
-            "UISceneDelegateClassName": "NativeCmpKitFullUiSceneDelegate",
+            "UISceneDelegateClassName": "NativraFullUiSceneDelegate",
         }]},
     }}
 
@@ -141,7 +141,7 @@ WK_RESTORE_CASE = (
     lt.content_policy.spec(lt.content_policy.IOS_RESTORE_FOCUS)["classname"],
     lt.content_policy.spec(lt.content_policy.IOS_RESTORE_FOCUS)["methods"][0],
 )
-WK_RESTORE_PREFIX = "NATIVECMPKIT_WK_RESTORE_PROGRESS "
+WK_RESTORE_PREFIX = "NATIVRA_WK_RESTORE_PROGRESS "
 WK_RESTORE_STEPS = tuple(
     f"{row}-{step}" for row in ("url", "html", "navigator", "redirect", "null")
     for step in ("prepare", "initial-mounted", "initial-check", "initial-verified", "initial-saved", "initial-unmounted",
@@ -173,8 +173,8 @@ APPLICATION_FOCUS_ARGUMENTS = {
 }
 PICKER_PROVIDER_C3_CASE = (lt.IOS_PICKER_PROVIDER_CANCELLATION_CLASS,
                            lt.IOS_PICKER_PROVIDER_CANCELLATION_METHODS[0])
-PICKER_PROVIDER_C3_MAIN_RETURNED = "NATIVECMPKIT_UIKIT_MAIN_RETURNED"
-IMAGE_LIFETIME_CASE = ("io.github.apdelrahman1911.nativecmpkit.ui.utils.UIImageConversionTest",
+PICKER_PROVIDER_C3_MAIN_RETURNED = "NATIVRA_UIKIT_MAIN_RETURNED"
+IMAGE_LIFETIME_CASE = ("io.github.nativra.ui.utils.UIImageConversionTest",
                        "returnedImageOwnsItsPixelsAfterTemporaryArraysAndContextsAreCollected")
 COMPACT_APPEARANCE_CASE = (lt.UI_DATE_REPLACEMENT_CLASS, lt.UI_DATE_REPLACEMENT_METHODS[1])
 COMPACT_APPEARANCE_PHASES = (
@@ -188,7 +188,7 @@ IMAGE_LIFETIME_STEPS = (
     (("before-verify", None), ("verified", None))
 )
 IMAGE_PROFILE_CASE = (lt.IOS_IMAGE_MEMORY_CLASS, lt.IOS_IMAGE_MEMORY_METHODS[-1])
-PICKER_HOST_CASE = ("io.github.apdelrahman1911.nativecmpkit.picker.internal.NativePickerApplicationHostTest",
+PICKER_HOST_CASE = ("io.github.nativra.picker.internal.NativePickerApplicationHostTest",
                     "repeatedRealComposeRootsRecomposeDisposeAndRestoreTheirOwner")
 PICKER_HOST_STEPS = tuple((phase, iteration, main_thread) for iteration in (1, 2) for phase, main_thread in (
     ("before-host", False), ("content-installed", False), ("initial-composed", True),
@@ -236,10 +236,10 @@ TRANSPORT_FAILURE_REASONS = {
 }
 
 PRE26_CUSTOMIZATION_CASE = (
-    "io.github.apdelrahman1911.nativecmpkit.ui.controls.AdaptiveControlCustomizationMatrixTest",
+    "io.github.nativra.ui.controls.AdaptiveControlCustomizationMatrixTest",
     "pre26CustomColorsContentAndInteractionsSurviveDarkAndLargeText",
 )
-PRE26_CUSTOMIZATION_PREFIX = "NATIVECMPKIT_ADAPTIVE_CUSTOM_PHASE branch=pre26 dark=false fontScale=1.0 phase="
+PRE26_CUSTOMIZATION_PREFIX = "NATIVRA_ADAPTIVE_CUSTOM_PHASE branch=pre26 dark=false fontScale=1.0 phase="
 PRE26_CUSTOMIZATION_PHASES = (
     "compose-enter", "compose-body-entered", "set-content-enter", "set-content-returned",
     "enabled-captures-enter", "enabled-button-snapshot-returned", "enabled-button-pixel-map-returned",
@@ -252,10 +252,10 @@ PRE26_CUSTOMIZATION_PHASES = (
 )
 PRE26_MISSING_THUMB_PIXELS = "enabled-thumb-pixels-missing"
 PRE26_NEGATIVE_STEPS_CASE = (
-    "io.github.apdelrahman1911.nativecmpkit.ui.slider.AdaptiveSliderNativeMatrixTest",
+    "io.github.nativra.ui.slider.AdaptiveSliderNativeMatrixTest",
     "pre26PublicNegativeStepsAreRejected",
 )
-PRE26_NEGATIVE_STEPS_PREFIX = "NATIVECMPKIT_ADAPTIVE_NEGATIVE_STEPS_PHASE "
+PRE26_NEGATIVE_STEPS_PREFIX = "NATIVRA_ADAPTIVE_NEGATIVE_STEPS_PHASE "
 PRE26_NEGATIVE_STEPS_LEGACY = (
     "compose-enter", "main-throw-control-verified", "composition-throw-control-start",
     "composition-throw-control-entered", "composition-throw-control-verified",
@@ -270,15 +270,15 @@ PRE26_NEGATIVE_STEPS_ROUTES = (
 )
 PRE26_NEGATIVE_STEPS_PHASES = tuple(dict.fromkeys(phase for route in PRE26_NEGATIVE_STEPS_ROUTES for phase in route))
 PRE26_TOOLBAR_CASE = (
-    "io.github.apdelrahman1911.nativecmpkit.ui.toolbar.AdaptiveToolbarFallbackNativeTest",
+    "io.github.nativra.ui.toolbar.AdaptiveToolbarFallbackNativeTest",
     "pre26EmptyAndPopulatedItemsRenderMaterialSlotsAndCallerPlacement",
 )
-PRE26_TOOLBAR_PREFIX = "NATIVECMPKIT_ADAPTIVE_TOOLBAR_PHASE "
+PRE26_TOOLBAR_PREFIX = "NATIVRA_ADAPTIVE_TOOLBAR_PHASE "
 PRE26_TOOLBAR_PHASES = ("compose-enter", "set-content-enter", "set-content-returned", "first-idle", "first-width-verified")
 PRE26_STALL_CASES = (PRE26_CUSTOMIZATION_CASE, PRE26_NEGATIVE_STEPS_CASE, PRE26_TOOLBAR_CASE)
 CAMERA_DISPOSAL_CASE = (lt.camera_ios.CLASS, lt.camera_ios.DISPOSAL_METHOD)
-# The Camera Photos protocol reserves NATIVECMPKIT_CAMERA_ for privacy and lifecycle markers.
-CAMERA_DISPOSAL_PREFIX = "NATIVECMPKIT_OBSERVED_CAMERA_DISPOSAL_PHASE "
+# The Camera Photos protocol reserves NATIVRA_CAMERA_ for privacy and lifecycle markers.
+CAMERA_DISPOSAL_PREFIX = "NATIVRA_OBSERVED_CAMERA_DISPOSAL_PHASE "
 CAMERA_DISPOSAL_PHASES = (
     "entered", "foreign-presented",
     *(f"{variant}-{phase}" for variant in ("presenting", "presented") for phase in (
@@ -288,8 +288,8 @@ CAMERA_DISPOSAL_PHASES = (
     "foreign-cleanup-complete",
 )
 IPAD_ROTATION_CASE = (lt.IOS_POPOVER_GEOMETRY_CLASS, lt.IOS_POPOVER_GEOMETRY_METHODS[1])
-IPAD_ROTATION_PREFIX = "NATIVECMPKIT_IPAD_ROTATION_PHASE "
-IPAD_ROTATION_OWNED_PROCESS_PREFIX = "NATIVECMPKIT_IPAD_ROTATION_OWNED_PROCESS "
+IPAD_ROTATION_PREFIX = "NATIVRA_IPAD_ROTATION_PHASE "
+IPAD_ROTATION_OWNED_PROCESS_PREFIX = "NATIVRA_IPAD_ROTATION_OWNED_PROCESS "
 IPAD_ROTATION_PHASES = (
     "set-content", "scene-identity", "portrait-request", "portrait-request-returned",
     "present-in-portrait", "initial-anchor", "landscape-request", "landscape-request-returned",
@@ -298,7 +298,7 @@ IPAD_ROTATION_PHASES = (
     "fallback-anchor", "cleanup", "cleanup-returned",
 )
 DEFAULT_ACTION_SHEET_CASE = (lt.IOS_ALERT_LIFECYCLE_GROUP["classname"], lt.IOS_DEFAULT_ACTION_SHEET_METHOD)
-DEFAULT_ACTION_SHEET_PREFIX = "NATIVECMPKIT_DEFAULT_ACTION_SHEET_PHASE "
+DEFAULT_ACTION_SHEET_PREFIX = "NATIVRA_DEFAULT_ACTION_SHEET_PHASE "
 DEFAULT_ACTION_SHEET_PHASES = (
     "set-content", "present", "await-sheet", "style", "compact-size", "activate-cancel", "cancel-delivered",
     "await-dismissal", "callback-counts",
@@ -312,7 +312,7 @@ IPAD_ROTATION_STACK_MARKERS = {
     "layout": (b"layoutSubviews", b"layoutIfNeeded"),
     "native-mutex": (b"__psynch_mutexwait", b"os_unfair_lock_lock_slow"),
 }
-PRE26_OWNED_PROCESS_PREFIX = "NATIVECMPKIT_PRE26_OWNED_PROCESS "
+PRE26_OWNED_PROCESS_PREFIX = "NATIVRA_PRE26_OWNED_PROCESS "
 PRE26_STACK_MARKERS = {
     "kotlin-throw": (b"ThrowException", b"_Unwind_RaiseException", b"__cxa_throw"),
     "kotlin-symbolicate": (b"getStackTraceStrings", b"Kotlin_getSourceInfo", b"GetStackTraceStrings"),
@@ -377,14 +377,14 @@ def macho_simulator_identity(path: Path) -> dict:
 
 
 def app_information(bundle_id: str, minimum_os: str, *, local_webview_requests: bool = False) -> dict:
-    if not re.fullmatch(r"io\.github\.apdelrahman1911\.nativecmpkit\.verification\.ui\.r[0-9a-f]{12}\.t[0-9a-f]{32}", bundle_id):
+    if not re.fullmatch(r"io\.github\.nativra\.verification\.ui\.r[0-9a-f]{12}\.t[0-9a-f]{32}", bundle_id):
         raise ValueError("Expected a fresh source-bound owned verification bundle identifier")
     if not re.fullmatch(r"[0-9]+(?:\.[0-9]+){2}", minimum_os):
         raise ValueError("Minimum OS must come from the linked Mach-O")
     if type(local_webview_requests) is not bool:
         raise ValueError("The test-only local-networking mode must be an exact derived boolean")
     information = {"CFBundleIdentifier": bundle_id, "CFBundleExecutable": APP_EXECUTABLE,
-            "CFBundleName": "NativeCmpKit library tests", "CFBundlePackageType": "APPL",
+            "CFBundleName": "Nativra library tests", "CFBundlePackageType": "APPL",
             "CFBundleVersion": "1", "CFBundleShortVersionString": "0.1.0",
             "CFBundleSupportedPlatforms": ["iPhoneSimulator"], "LSRequiresIPhoneOS": True,
             "MinimumOSVersion": minimum_os, "UIDeviceFamily": [1, 2],
@@ -474,7 +474,7 @@ class NativeProtocol:
             raise ValueError("Native transport already failed at startup")
         if self.lifecycle_failure_observation is not None:
             raise ValueError("Native transport already failed its owned lifecycle")
-        if line.startswith((PRE26_CUSTOMIZATION_PREFIX, "NATIVECMPKIT_ADAPTIVE_CONTROL_HOST branch=pre26")):
+        if line.startswith((PRE26_CUSTOMIZATION_PREFIX, "NATIVRA_ADAPTIVE_CONTROL_HOST branch=pre26")):
             self.observe_pre26_customization(line)
             return
         if line.startswith(PRE26_NEGATIVE_STEPS_PREFIX):
@@ -519,7 +519,7 @@ class NativeProtocol:
             self._request_image_profile_if_ready()
             return
         profile = re.fullmatch(
-            r"NATIVECMPKIT_IMAGE_PROFILE phase=(ready|complete)(?: process_id=([1-9][0-9]{0,9}))?(?: rounds=([1-9][0-9]{0,3}))?", line)
+            r"NATIVRA_IMAGE_PROFILE phase=(ready|complete)(?: process_id=([1-9][0-9]{0,9}))?(?: rounds=([1-9][0-9]{0,3}))?", line)
         if profile:
             if self.active is None or self.completed is not None or self.open_case != IMAGE_PROFILE_CASE:
                 raise ValueError("Image profile marker outside its exact active native testcase")
@@ -540,10 +540,10 @@ class NativeProtocol:
                     raise ValueError("Missing, reordered or unbounded native image profile workload")
                 self.image_profile_observations.append({"phase": "complete", "rounds": int(profile[3])})
             return
-        if line.startswith("NATIVECMPKIT_IMAGE_PROFILE"):
+        if line.startswith("NATIVRA_IMAGE_PROFILE"):
             raise ValueError("Unknown or malformed native image profile marker")
         appearance = re.fullmatch(
-            r"NATIVECMPKIT_SYSTEM_APPEARANCE phase=(request|verified) step=([12]) style=(light|dark)", line)
+            r"NATIVRA_SYSTEM_APPEARANCE phase=(request|verified) step=([12]) style=(light|dark)", line)
         if appearance:
             if self.active is None or self.completed is not None or self.open_case != SYSTEM_APPEARANCE_CASE:
                 raise ValueError("System appearance marker outside its exact active native testcase")
@@ -555,9 +555,9 @@ class NativeProtocol:
             if actual[0] == "request" and self.system_appearance_request is not None:
                 self.system_appearance_request(actual[1], actual[2])
             return
-        if line.startswith("NATIVECMPKIT_SYSTEM_APPEARANCE"):
+        if line.startswith("NATIVRA_SYSTEM_APPEARANCE"):
             raise ValueError("Unknown or malformed actual system appearance marker")
-        tap = re.fullmatch(r"NATIVECMPKIT_SLIDER_TAP renderer=(Liquid|Cupertino) phase=([a-z-]+)", line)
+        tap = re.fullmatch(r"NATIVRA_SLIDER_TAP renderer=(Liquid|Cupertino) phase=([a-z-]+)", line)
         if tap:
             renderer, phase = tap.groups()
             if self.active is None or self.completed is not None or self.open_case != SLIDER_TAP_CASES[renderer]:
@@ -568,10 +568,10 @@ class NativeProtocol:
                 raise ValueError("Missing, repeated or reordered native slider tap phase")
             observations.append({"phase": phase})
             return
-        if line.startswith("NATIVECMPKIT_SLIDER_TAP"):
+        if line.startswith("NATIVRA_SLIDER_TAP"):
             raise ValueError("Unknown or malformed native slider tap marker")
         observer = re.fullmatch(
-            r"NATIVECMPKIT_SLIDER_OBSERVER renderer=(Liquid|Cupertino) axis=([0-6]) "
+            r"NATIVRA_SLIDER_OBSERVER renderer=(Liquid|Cupertino) axis=([0-6]) "
             r"phase=(drag-wait|cancel-wait) starts=(0|[1-9][0-9]{0,4}) "
             r"cancelled=(0|[1-9][0-9]{0,4}) stopped=(0|[1-9][0-9]{0,4}) "
             r"observed=(true|false) finished=(0|[1-9][0-9]{0,4})", line)
@@ -602,10 +602,10 @@ class NativeProtocol:
                 raise ValueError("Missing, repeated, reordered or unbounded actual slider observer snapshot")
             rows.append({"axis": axis, "phase": phase, **numbers, "observed": observer[7] == "true"})
             return
-        if line.startswith("NATIVECMPKIT_SLIDER_OBSERVER"):
+        if line.startswith("NATIVRA_SLIDER_OBSERVER"):
             raise ValueError("Unknown or malformed actual slider observer snapshot")
         vector_scale = re.fullmatch(
-            r"NATIVECMPKIT_VECTOR_SCALE density=(2\.0|3\.0) nativeScreen=([1-4]\.0) "
+            r"NATIVRA_VECTOR_SCALE density=(2\.0|3\.0) nativeScreen=([1-4]\.0) "
             r"view=(2\.0|3\.0) layer=(2\.0|3\.0)", line)
         if vector_scale:
             if (self.active is None or self.completed is not None or
@@ -618,13 +618,13 @@ class NativeProtocol:
             self.vector_scale_observations.append({"density": density, "native_screen": screen,
                                                    "view": view, "layer": layer})
             return
-        if line.startswith("NATIVECMPKIT_VECTOR_SCALE"):
+        if line.startswith("NATIVRA_VECTOR_SCALE"):
             raise ValueError("Unknown or malformed actual native vector scale witness")
         drag = re.fullmatch(
-            r"NATIVECMPKIT_SLIDER_DRAG renderer=(Liquid|Cupertino) axis=([1-6]) "
+            r"NATIVRA_SLIDER_DRAG renderer=(Liquid|Cupertino) axis=([1-6]) "
             r"started=(true|false) changed=(true|false) observed=(true|false)", line)
         cleanup = re.fullmatch(
-            r"NATIVECMPKIT_SLIDER_FAILURE_CLEANUP renderer=(Liquid|Cupertino) axis=([1-6]) "
+            r"NATIVRA_SLIDER_FAILURE_CLEANUP renderer=(Liquid|Cupertino) axis=([1-6]) "
             r"phase=(request|verified|failed)", line)
         if drag or cleanup:
             marker = drag or cleanup
@@ -647,10 +647,10 @@ class NativeProtocol:
                     raise ValueError("Missing, repeated or reordered failure-only pointer cleanup diagnostic")
                 observations.append({"axis": axis, "phase": cleanup[3]})
             return
-        if line.startswith(("NATIVECMPKIT_SLIDER_DRAG", "NATIVECMPKIT_SLIDER_FAILURE_CLEANUP")):
+        if line.startswith(("NATIVRA_SLIDER_DRAG", "NATIVRA_SLIDER_FAILURE_CLEANUP")):
             raise ValueError("Unknown or malformed actual slider drag/cleanup diagnostic")
         compact = re.fullmatch(
-            r"NATIVECMPKIT_COMPACT_APPEARANCE phase=([a-z-]+) backgroundMatches=(true|false) "
+            r"NATIVRA_COMPACT_APPEARANCE phase=([a-z-]+) backgroundMatches=(true|false) "
             r"tintMatches=(true|false) attached=(true|false) enabled=(true|false) rtl=(true|false) "
             r"dark=(true|false) mainThread=(true|false)", line)
         if compact:
@@ -669,14 +669,14 @@ class NativeProtocol:
                     ("background_matches", "tint_matches", "attached", "enabled", "rtl", "dark", "main_thread"),
                     compact.groups()[1:])}})
             return
-        if line.startswith("NATIVECMPKIT_COMPACT_APPEARANCE"):
+        if line.startswith("NATIVRA_COMPACT_APPEARANCE"):
             raise ValueError("Unknown or malformed compact appearance diagnostic")
         admission = re.fullmatch(
-            r"NATIVECMPKIT_PICKER_ADMISSION phase=(export-initial|photo-initial) iteration=([0-4]) "
+            r"NATIVRA_PICKER_ADMISSION phase=(export-initial|photo-initial) iteration=([0-4]) "
             r"backlink=(true|false) presenting=(true|false) dismissing=(true|false) "
             r"forward=(true|false) noPresentation=(true|false)", line)
         if admission:
-            owner = "io.github.apdelrahman1911.nativecmpkit.picker.IosPickerRuntimeOwnershipTest"
+            owner = "io.github.nativra.picker.IosPickerRuntimeOwnershipTest"
             expected = {"export-initial": "cancellationDuringRealExportPresentationWaitsForNativeCompletionBeforeRemovingStaging",
                         "photo-initial": "retainedPublicPhotoLauncherUsesFourNativeConfigurationSnapshotsAndCurrentCallback"}
             phase, iteration = admission[1], int(admission[2])
@@ -690,10 +690,10 @@ class NativeProtocol:
                 key: value == "true" for key, value in zip(
                     ("backlink", "presenting", "dismissing", "forward", "no_presentation"), admission.groups()[2:])}})
             return
-        if line.startswith("NATIVECMPKIT_PICKER_ADMISSION"):
+        if line.startswith("NATIVRA_PICKER_ADMISSION"):
             raise ValueError("Unknown or malformed picker admission diagnostic")
         host = re.fullmatch(
-            r"NATIVECMPKIT_PICKER_HOST phase=(before-host|content-installed|initial-composed|recomposed|restored) "
+            r"NATIVRA_PICKER_HOST phase=(before-host|content-installed|initial-composed|recomposed|restored) "
             r"iteration=([12]) mainThread=(true|false)", line)
         if host:
             if self.active is None or self.completed is not None or self.open_case != PICKER_HOST_CASE:
@@ -704,10 +704,10 @@ class NativeProtocol:
                 raise ValueError("Missing, duplicate, reordered or wrong-thread picker host diagnostic")
             self.picker_host_observations.append({"phase": actual[0], "iteration": actual[1], "main_thread": actual[2]})
             return
-        if line.startswith("NATIVECMPKIT_PICKER_HOST"):
+        if line.startswith("NATIVRA_PICKER_HOST"):
             raise ValueError("Unknown or malformed picker host diagnostic")
         slider = re.fullmatch(
-            r"NATIVECMPKIT_SLIDER_STRUCTURE renderer=(Liquid|Cupertino) axis=([0-6]) phase=([a-z-]+)", line)
+            r"NATIVRA_SLIDER_STRUCTURE renderer=(Liquid|Cupertino) axis=([0-6]) phase=([a-z-]+)", line)
         if slider:
             renderer = slider[1]
             if self.active is None or self.completed is not None or self.open_case != SLIDER_STRUCTURAL_CASES[renderer]:
@@ -719,10 +719,10 @@ class NativeProtocol:
                 raise ValueError("Missing, duplicate or reordered finite slider structural diagnostic")
             observations.append({"axis": actual[0], "phase": actual[1]})
             return
-        if line.startswith("NATIVECMPKIT_SLIDER_STRUCTURE"):
+        if line.startswith("NATIVRA_SLIDER_STRUCTURE"):
             raise ValueError("Unknown or malformed slider structural diagnostic")
         image = re.fullmatch(
-            r"NATIVECMPKIT_UIKIT_IMAGE_LIFETIME phase=(retained-ready|before-conversion|before-gc|after-gc|before-verify|verified)"
+            r"NATIVRA_UIKIT_IMAGE_LIFETIME phase=(retained-ready|before-conversion|before-gc|after-gc|before-verify|verified)"
             r"(?: iteration=([1-9][0-9]?))? mainThread=(true|false)", line)
         if image:
             if self.active is None or self.completed is not None or self.open_case != IMAGE_LIFETIME_CASE:
@@ -739,7 +739,7 @@ class NativeProtocol:
                 raise ValueError("Image lifetime callback is not on the actual main thread")
             return
         worker_lifecycle = re.fullmatch(
-            r"NATIVECMPKIT_WORKER_LIFECYCLE phase=([a-z-]+) runnerExit=(0|[1-9][0-9]{0,9}) mainThread=(true|false)", line)
+            r"NATIVRA_WORKER_LIFECYCLE phase=([a-z-]+) runnerExit=(0|[1-9][0-9]{0,9}) mainThread=(true|false)", line)
         if worker_lifecycle:
             phase, exit_code, main_thread = worker_lifecycle[1], int(worker_lifecycle[2]), worker_lifecycle[3] == "true"
             index = len(self.worker_lifecycle_observations)
@@ -751,10 +751,10 @@ class NativeProtocol:
                 raise ValueError("Invalid owned Worker lifecycle observation")
             self.worker_lifecycle_observations.append({"phase": phase, "runner_exit": exit_code, "main_thread": main_thread})
             return
-        if line.startswith("NATIVECMPKIT_WORKER_LIFECYCLE"):
+        if line.startswith("NATIVRA_WORKER_LIFECYCLE"):
             raise ValueError("Invalid owned Worker lifecycle observation")
         startup = re.fullmatch(
-            r"NATIVECMPKIT_UIKIT_STARTUP_TIMEOUT active=(true|false) key=(true|false) hidden=(true|false) "
+            r"NATIVRA_UIKIT_STARTUP_TIMEOUT active=(true|false) key=(true|false) hidden=(true|false) "
             r"rootAttached=(true|false) rootNativeEqual=(true|false) workerStarted=false", line)
         if startup:
             if self.active is not None or self.completed is not None or self.cases:
@@ -775,8 +775,8 @@ class NativeProtocol:
             self.lifecycle_failure_observation = {
                 "stage": "application_main_return", "worker_termination_verified": False}
             raise ValueError("Owned UIKit application reported a native lifecycle failure")
-        failure = re.fullmatch(r"NATIVECMPKIT_UIKIT_(RUNNER_ERROR|TERMINATION_ERROR) type=([A-Za-z][A-Za-z0-9_]{0,79})", line)
-        timeout = line == "NATIVECMPKIT_UIKIT_TIMEOUT workerTerminationVerified=false"
+        failure = re.fullmatch(r"NATIVRA_UIKIT_(RUNNER_ERROR|TERMINATION_ERROR) type=([A-Za-z][A-Za-z0-9_]{0,79})", line)
+        timeout = line == "NATIVRA_UIKIT_TIMEOUT workerTerminationVerified=false"
         if failure or timeout:
             if self.active is None or self.completed is not None:
                 raise ValueError("Native failure marker outside the owned active lifecycle")
@@ -787,8 +787,8 @@ class NativeProtocol:
                                                     "worker_termination_verified": False} if failure else
                                                  {"stage": "timeout", "worker_termination_verified": False})
             raise ValueError("Owned UIKit application reported a native lifecycle failure")
-        active = re.fullmatch(r"NATIVECMPKIT_UIKIT_ACTIVE mainWorker=([1-9][0-9]*) ownedWorker=([1-9][0-9]*)", line)
-        complete = re.fullmatch(r"NATIVECMPKIT_UIKIT_COMPLETED runnerExit=([0-9]+) workerTerminated=true", line)
+        active = re.fullmatch(r"NATIVRA_UIKIT_ACTIVE mainWorker=([1-9][0-9]*) ownedWorker=([1-9][0-9]*)", line)
+        complete = re.fullmatch(r"NATIVRA_UIKIT_COMPLETED runnerExit=([0-9]+) workerTerminated=true", line)
         if active:
             if self.active is not None or self.completed is not None or active[1] == active[2]:
                 raise ValueError("Expected exactly one genuine main/owned-worker activation")
@@ -806,7 +806,7 @@ class NativeProtocol:
                 raise ValueError("Unexpected native runner/worker completion contract")
             self.completed = {"runner_exit": 0, "worker_terminated": True}
             return
-        if line.startswith("NATIVECMPKIT_UIKIT_"):
+        if line.startswith("NATIVRA_UIKIT_"):
             raise ValueError("Native application reported an error, timeout or unknown lifecycle marker")
         record = teamcity_fields(line)
         if record is None:
@@ -930,7 +930,7 @@ class NativeProtocol:
     def observe_pre26_customization(self, line: str) -> None:
         if self.open_case != PRE26_CUSTOMIZATION_CASE:
             return
-        if re.fullmatch(r"NATIVECMPKIT_ADAPTIVE_CONTROL_HOST branch=pre26 major=(?:[1-9]|1[0-9]|2[0-5])", line):
+        if re.fullmatch(r"NATIVRA_ADAPTIVE_CONTROL_HOST branch=pre26 major=(?:[1-9]|1[0-9]|2[0-5])", line):
             self.pre26_customization_host_confirmed = True
         if not line.startswith(PRE26_CUSTOMIZATION_PREFIX):
             return
@@ -1112,7 +1112,7 @@ def installed_identity(result: subprocess.CompletedProcess, bundle_id: str, sign
     if result.returncode != 0:
         return False
     path = Path(result.stdout.decode("utf-8").strip())
-    if not path.is_absolute() or path.name != "NativeCmpkitLibraryTests.app" or path.is_symlink() or not path.is_dir():
+    if not path.is_absolute() or path.name != "NativraLibraryTests.app" or path.is_symlink() or not path.is_dir():
         return False
     for name, digest in [(APP_EXECUTABLE, signed_hash), ("Info.plist", plist_hash)]:
         file = path / name
@@ -1135,7 +1135,7 @@ def observe_preverified_owned_launch_pid(pid: int | None, installed_executable: 
     try:
         expected = str(installed_executable)
         if (not installed_executable.is_absolute() or installed_executable.name != APP_EXECUTABLE or
-                installed_executable.parent.name != "NativeCmpkitLibraryTests.app" or
+                installed_executable.parent.name != "NativraLibraryTests.app" or
                 any(ord(character) < 32 or ord(character) == 127 for character in expected)):
             return observation
         expected_bytes = expected.encode("utf-8", errors="strict")
@@ -1176,7 +1176,7 @@ def matches_installed_process(pid: int, installed_executable: Path) -> bool:
     # its display name. The caller already verified the signed installed bytes.
     if (platform.system() != "Darwin" or type(pid) is not int or not 0 < pid < 2**31 or
             not installed_executable.is_absolute() or installed_executable.name != APP_EXECUTABLE or
-            installed_executable.parent.name != "NativeCmpkitLibraryTests.app"):
+            installed_executable.parent.name != "NativraLibraryTests.app"):
         return False
     try:
         pidpath = ctypes.CDLL("/usr/lib/libproc.dylib").proc_pidpath
@@ -1202,7 +1202,7 @@ def observe_owned_stall(protocol: NativeProtocol, installed_executable: Path, ca
     if not matches_installed_process(pid, installed_executable):
         return {"status": "owned-process-unavailable"}
     try:
-        with tempfile.TemporaryDirectory(prefix="nativecmpkit-uikit-sample-") as temporary:
+        with tempfile.TemporaryDirectory(prefix="nativra-uikit-sample-") as temporary:
             sample = Path(temporary) / "sample.txt"
             result = execute_control(["/usr/bin/sample", str(pid), "1", "10", "-file", str(sample)], 10)
             if result.returncode != 0 or not sample.exists():
@@ -1378,7 +1378,7 @@ def application_host(binary_relative: str, focus: str | None) -> dict:
     module, host = matching[0]
     if module == lt.camera_ios.MODULE and focus not in lt.camera_ios.FOCUSES:
         raise ValueError("Camera application requires an exact declared ownership selection")
-    if focus is not None and lt.UI_APPLICATION_FOCUS_SPECS[focus].get("module", "nativecmpkit-ui") != module:
+    if focus is not None and lt.UI_APPLICATION_FOCUS_SPECS[focus].get("module", "nativra-ui") != module:
         raise ValueError("Application test selection belongs to a different owning module")
     if focus in lt.ui_related.SPLIT_FOCUSES:
         host = {**host, "task": lt.ui_related.task(focus),
@@ -1388,7 +1388,7 @@ def application_host(binary_relative: str, focus: str | None) -> dict:
 
 def provider_c3_observation_route(host: dict, focus: str | None, arguments: list[str]) -> bool:
     """Observation opt-in is exact module/task/sole method, never a focus label alone."""
-    expected_host = {"module": "nativecmpkit-file-picker", **APPLICATION_HOSTS["nativecmpkit-file-picker"]}
+    expected_host = {"module": "nativra-file-picker", **APPLICATION_HOSTS["nativra-file-picker"]}
     return (type(host) is dict and host == expected_host and
             focus == lt.IOS_PICKER_PROVIDER_CANCELLATION_FOCUS and type(arguments) is list and
             len(arguments) == 3 and all(type(argument) is str for argument in arguments) and
@@ -1417,7 +1417,7 @@ def sign_owned_debug_profile_application(root: Path, app: Path, focus: str, deta
     app = lt.safe_path(root, app.relative_to(root).as_posix())
     base = lt.safe_path(root, "build/ci-verification")
     if (not app.is_relative_to(base) or app.parent == base or
-            app.name != "NativeCmpkitLibraryTests.app" or not app.is_dir()):
+            app.name != "NativraLibraryTests.app" or not app.is_dir()):
         raise ValueError("Only an owned disposable verification bundle may be signed")
     path = lt.safe_path(root, (app.parent / "owned-image-profile-debug.entitlements.plist").relative_to(root).as_posix())
     payload = plistlib.dumps(requested, sort_keys=True)
@@ -1466,18 +1466,18 @@ def run(binary_relative: str, arguments: list[str], *, image_diagnostics: str | 
     if appinfo_shape_only:
         if (binary_relative != EXPECTED_BINARY_DIRECTORY + "/application.kexe" or
                 type(arguments) is not list or arguments or image_diagnostics is not None):
-            raise ValueError("The SDK prerequisite owns only one ordinary nativecmpkit-ui app and no native selection")
+            raise ValueError("The SDK prerequisite owns only one ordinary nativra-ui app and no native selection")
         focus = None
     else:
         focus = application_test_focus(arguments, image_diagnostics)
     host = application_host(binary_relative, focus)
-    full_ui = host["module"] == "nativecmpkit-ui" and focus is None and not appinfo_shape_only
+    full_ui = host["module"] == "nativra-ui" and focus is None and not appinfo_shape_only
     import cookie_common_jdk_plan as cookie_scope
     if focus != lt.IOS_WEBVIEW_COOKIE_WIRE_FOCUS:
         cookie_scope.validate_native_exclusion_owner(host["module"], arguments)
     elif cookie_scope.NATIVE_EXCLUSION in arguments:
         raise ValueError("Cookie wire focus must not carry the parked cookie exclusion")
-    device = os.environ.get("NATIVECMPKIT_UIKIT_SIMULATOR", "")
+    device = os.environ.get("NATIVRA_UIKIT_SIMULATOR", "")
     if not runtime.UUID.fullmatch(device):
         raise ValueError("Use the exact task-recorded simulator, not a guessed/default device")
     root = lt.ROOT
@@ -1485,11 +1485,11 @@ def run(binary_relative: str, arguments: list[str], *, image_diagnostics: str | 
     expected = lt.safe_path(root, host["binary_directory"])
     if binary.parent != expected or binary.suffix != ".kexe" or not os.access(binary, os.X_OK):
         raise ValueError("Expected the distinct linked application test executable")
-    result_relative = os.environ.get("NATIVECMPKIT_UIKIT_RESULT_ROOT", "")
+    result_relative = os.environ.get("NATIVRA_UIKIT_RESULT_ROOT", "")
     result_root = lt.safe_path(root, result_relative)
     if focus in lt.ui_related.SPLIT_FOCUSES and result_root.name != host["receipt_subdirectory"]:
         raise ValueError("Split UI receipts require their exact independent owned application output")
-    if host["module"] in {"nativecmpkit-file-picker", "nativecmpkit-webview", "nativecmpkit-share", lt.camera_ios.MODULE}:
+    if host["module"] in {"nativra-file-picker", "nativra-webview", "nativra-share", lt.camera_ios.MODULE}:
         if result_root.name not in {"native-ui-application", host["receipt_subdirectory"]}:
             raise ValueError("Library receipts require their finite owning application output")
         result_root = lt.safe_path(root, (result_root.parent / host["receipt_subdirectory"]).relative_to(root).as_posix())
@@ -1513,7 +1513,7 @@ def run(binary_relative: str, arguments: list[str], *, image_diagnostics: str | 
                        scope="SDK lexical prerequisite only. No native test/launch/Worker/WK/profile execution or mandatory-test waiver.")
     if focus in lt.IOS_IMAGE_DARWIN_FOCUSES:
         receipt.update(image_diagnostics_mode="darwin-tools", strict_runtime_assertions_attested=False)
-    app = output / "NativeCmpkitLibraryTests.app"
+    app = output / "NativraLibraryTests.app"
     bundle_id = None
     signed_hash = plist_hash = None
     installed = False
@@ -1530,12 +1530,12 @@ def run(binary_relative: str, arguments: list[str], *, image_diagnostics: str | 
     cookie_hosts_marker = None
     cookie_ca_installed = False
     native_input_driver = None
-    request_fixture_requested = host["module"] == "nativecmpkit-webview" and focus in (
+    request_fixture_requested = host["module"] == "nativra-webview" and focus in (
         None, lt.IOS_WEBVIEW_REQUEST_FOCUS, lt.IOS_WEBVIEW_REQUEST_DNS_FOCUS, lt.IOS_WEBVIEW_UIKIT_FOCUS,
     )
-    content_fixture_requested = host["module"] == "nativecmpkit-webview" and focus in lt.content_policy.IOS_FOCUSES
-    cross_origin_fixture_requested = host["module"] == "nativecmpkit-webview" and focus == lt.IOS_WEBVIEW_CROSS_ORIGIN_FOCUS
-    cookie_wire_fixture_requested = host["module"] == "nativecmpkit-webview" and focus == lt.IOS_WEBVIEW_COOKIE_WIRE_FOCUS
+    content_fixture_requested = host["module"] == "nativra-webview" and focus in lt.content_policy.IOS_FOCUSES
+    cross_origin_fixture_requested = host["module"] == "nativra-webview" and focus == lt.IOS_WEBVIEW_CROSS_ORIGIN_FOCUS
+    cookie_wire_fixture_requested = host["module"] == "nativra-webview" and focus == lt.IOS_WEBVIEW_COOKIE_WIRE_FOCUS
     native_environment = None
     camera_photos = None
     try:
@@ -1547,7 +1547,7 @@ def run(binary_relative: str, arguments: list[str], *, image_diagnostics: str | 
         binary_hash = lt.sha256(binary)
         identity = macho_simulator_identity(binary)
         receipt.update(binary_path=binary_relative, binary_sha256=binary_hash, macho=identity)
-        bundle_id = f"io.github.apdelrahman1911.nativecmpkit.verification.ui.r{before['source_revision'][:12]}.t{token}"
+        bundle_id = f"io.github.nativra.verification.ui.r{before['source_revision'][:12]}.t{token}"
         receipt["bundle_id"] = bundle_id
         provider_c3_only = provider_c3_observation_route(host, focus, arguments)
         protocol = NativeProtocol(bundle_id=bundle_id, **({"provider_c3_only": True} if provider_c3_only else {}))
@@ -1599,8 +1599,8 @@ def run(binary_relative: str, arguments: list[str], *, image_diagnostics: str | 
             cookie_tls_material = cookie_wire_material.OwnedCookieTlsMaterial.create(
                 token=token, openssl=openssl_bin,
             )
-            hosts = (f"r{token}.nativecmpkit.test", f"sub.r{token}.nativecmpkit.test")
-            marker = f"# nativecmpkit-cookie-{token}"
+            hosts = (f"r{token}.nativra.test", f"sub.r{token}.nativra.test")
+            marker = f"# nativra-cookie-{token}"
             hosts_line = f"127.0.0.1 {hosts[0]} {hosts[1]} {marker}\n"
             subprocess.run(
                 ["sudo", "tee", "-a", "/etc/hosts"],
@@ -1618,7 +1618,7 @@ def run(binary_relative: str, arguments: list[str], *, image_diagnostics: str | 
             information["NSAppTransportSecurity"]["NSExceptionDomains"] = cookie_wire_fixture.ats_domains
         if full_ui:
             information.update(full_ui_scene_information())
-        if host["module"] == "nativecmpkit-ui" and focus in lt.IOS_POPOVER_GEOMETRY_FOCUSES:
+        if host["module"] == "nativra-ui" and focus in lt.IOS_POPOVER_GEOMETRY_FOCUSES:
             import ios_popover_geometry_plan as geometry_plan
             geometry_plan.validate_sources(root)
             information.update(geometry_plan.scene_information())
@@ -1672,7 +1672,7 @@ def run(binary_relative: str, arguments: list[str], *, image_diagnostics: str | 
             # Return through the original finally. Never fall through to launch,
             # Worker, WK/profile preparation, transport pass or native test output.
             return receipt
-        if host["module"] == "nativecmpkit-ui" and focus == lt.IOS_IMAGE_PROFILE_RECOVERY_FOCUS:
+        if host["module"] == "nativra-ui" and focus == lt.IOS_IMAGE_PROFILE_RECOVERY_FOCUS:
             import apple_appinfo_shape as appinfo_shape
             import apple_image_launch_readiness as launch_readiness
             phase = "observe-owned-image-prelaunch-readiness"
@@ -1715,10 +1715,10 @@ def run(binary_relative: str, arguments: list[str], *, image_diagnostics: str | 
             native_environment = lane_hooks.bind_ios_cookie_fixture(
                 cookie_wire_fixture, app=app, bundle_id=bundle_id, simulator_id=device, inherited=os.environ.copy(),
             )
-        if host["module"] == "nativecmpkit-ui" and focus in lt.IOS_POPOVER_GEOMETRY_FOCUSES:
+        if host["module"] == "nativra-ui" and focus in lt.IOS_POPOVER_GEOMETRY_FOCUSES:
             import ios_popover_geometry_plan as geometry_plan
             native_environment = geometry_plan.process_launch_environment(before["simulator"], focus)
-        if host["module"] == "nativecmpkit-ui" and (focus in (lt.IOS_MODAL_XCUI_FOCUS, lt.IOS_DEFAULT_ACTION_SHEET_FOCUS) or
+        if host["module"] == "nativra-ui" and (focus in (lt.IOS_MODAL_XCUI_FOCUS, lt.IOS_DEFAULT_ACTION_SHEET_FOCUS) or
                 focus == lt.IOS_POPOVER_ROTATION_FOCUS):
             import native_ui_input
             if (focus == lt.IOS_MODAL_XCUI_FOCUS or native_ui_input.owns_phone_action_sheet(focus, before["simulator"]) or
@@ -1732,9 +1732,9 @@ def run(binary_relative: str, arguments: list[str], *, image_diagnostics: str | 
             native_input_driver = full_ui_input_driver(
                 root, device, bundle_id, token, execute_control, signed_hash, plist_hash)
             native_environment = {**os.environ, **(native_environment or {}), **native_input_driver.prepare(),
-                "SIMCTL_CHILD_NATIVECMPKIT_OWNED_POPOVER_GEOMETRY": "1",
-                "SIMCTL_CHILD_NATIVECMPKIT_NATIVE_INPUT_SCOPE": "dropdown"}
-        if host["module"] == "nativecmpkit-ui" and focus in (None, lt.IOS_IMAGE_MEMORY_FOCUS, *lt.IOS_IMAGE_DARWIN_FOCUSES):
+                "SIMCTL_CHILD_NATIVRA_OWNED_POPOVER_GEOMETRY": "1",
+                "SIMCTL_CHILD_NATIVRA_NATIVE_INPUT_SCOPE": "dropdown"}
+        if host["module"] == "nativra-ui" and focus in (None, lt.IOS_IMAGE_MEMORY_FOCUS, *lt.IOS_IMAGE_DARWIN_FOCUSES):
             import apple_image_profile
             phase = "prepare-owned-image-memory-profile"
             image_profile_driver = apple_image_profile.ImageProfileDriver(
@@ -1745,7 +1745,7 @@ def run(binary_relative: str, arguments: list[str], *, image_diagnostics: str | 
                 native_environment = {**profile_environment, **(native_environment or {})}
             protocol.image_profile_request = image_profile_driver.observe_native_request
             protocol.image_profile_poll = image_profile_driver.poll
-        if host["module"] == "nativecmpkit-ui" and focus in (
+        if host["module"] == "nativra-ui" and focus in (
                 None, lt.IOS_VECTOR_THEME_FOCUS, lt.IOS_SYSTEM_APPEARANCE_FOCUS):
             phase = "prepare-owned-simulator-system-appearance"
             appearance_driver = simulator_appearance.AppearanceDriver(device, execute_control)
@@ -2015,7 +2015,7 @@ def main() -> int:
     try:
         binary = options.binary.absolute().relative_to(lt.ROOT).as_posix()
         result = run(binary, arguments, image_diagnostics=options.image_diagnostics)
-        print("NATIVECMPKIT_UIKIT_TRANSPORT passed=" + str(result["transport_passed"]).lower(), flush=True)
+        print("NATIVRA_UIKIT_TRANSPORT passed=" + str(result["transport_passed"]).lower(), flush=True)
         if not result["transport_passed"]:
             error = result.get("error") or {}
             protocol = result.get("application_protocol") or result.get("application_protocol_partial") or {}
@@ -2035,7 +2035,7 @@ def main() -> int:
                 "crash_exception": crash.get("exception"),
                 "cleanup_error_type": (result.get("cleanup") or {}).get("error_type"),
             }
-            print("NATIVECMPKIT_UIKIT_FAILURE " + json.dumps(details, sort_keys=True), file=sys.stderr, flush=True)
+            print("NATIVRA_UIKIT_FAILURE " + json.dumps(details, sort_keys=True), file=sys.stderr, flush=True)
         return 0 if result["transport_passed"] else 2
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         print("Owned UIKit application transport refused: " + type(error).__name__, file=sys.stderr)

@@ -9,11 +9,11 @@ import java.security.MessageDigest
 gradle.projectsEvaluated {
     // The init also reaches included plugin builds. They do not own this module
     // or its requested task, so only the actual root may perform admission.
-    val project = rootProject.findProject(":nativecmpkit-ui") ?: return@projectsEvaluated
-    check(gradle.startParameter.taskNames == listOf(":nativecmpkit-ui:compileTestKotlinIosSimulatorArm64")) {
+    val project = rootProject.findProject(":nativra-ui") ?: return@projectsEvaluated
+    check(gradle.startParameter.taskNames == listOf(":nativra-ui:compileTestKotlinIosSimulatorArm64")) {
         "Drag/shader compiler accepts only its exact test KLIB task; no native/full/publish task"
     }
-    val prefix = "nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/"
+    val prefix = "nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/"
     val paths = listOf(
         prefix + "utils/DampedDragLifecycleRegressionTest.kt",
         prefix + "utils/InteractiveHighlightResourceLifecycleTest.kt",
@@ -64,6 +64,6 @@ gradle.projectsEvaluated {
             "native_tests_executed" to 0,
             "scope" to "Precompiler source admission only; process result decides compilation, never native behavior",
         ))) + "\n")
-        logger.lifecycle("NATIVECMPKIT_UI_DRAG_SHADER_FOCUSED_COMPILE sources=7 newMethods=6 nativeTestsExecuted=0")
+        logger.lifecycle("NATIVRA_UI_DRAG_SHADER_FOCUSED_COMPILE sources=7 newMethods=6 nativeTestsExecuted=0")
     }
 }

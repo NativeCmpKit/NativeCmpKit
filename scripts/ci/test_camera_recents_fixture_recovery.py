@@ -62,7 +62,7 @@ class CameraRecentsFixtureRecoveryControls(unittest.TestCase):
                         if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and
                            "SHA256" in target.id for target in node.targets)}
             self.assertEqual(pins(before), pins(current), relative)
-        self.assertFalse(any(path.startswith("nativecmpkit-") for path in self.bindings))
+        self.assertFalse(any(path.startswith("nativra-") for path in self.bindings))
 
     def test_exact_current_inverse_and_forward_composition_keep_older_stage_separate(self):
         from camera_tooling562_source_projection import current_source_before_tooling
@@ -108,7 +108,7 @@ class CameraRecentsFixtureRecoveryControls(unittest.TestCase):
             mutated[relative]["fragments"][0]["after_fragment_sha256"] = "0" * 64
             with patch.object(recovery, "_bindings", return_value=mutated), self.assertRaises(ValueError):
                 recovery.source_before_recents_fixture(relative, current)
-        with tempfile.TemporaryDirectory(prefix="nativecmpkit-recents-fixture-manifest-") as name:
+        with tempfile.TemporaryDirectory(prefix="nativra-recents-fixture-manifest-") as name:
             path = Path(name) / "manifest.json"
             for raw in (self.spec + b"\n", b"{}", b"", b"x" * (recovery.MAX_SPEC_BYTES + 1)):
                 path.write_bytes(raw)

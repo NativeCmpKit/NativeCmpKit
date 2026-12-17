@@ -6,10 +6,10 @@ import re
 
 FOCUS = "permission-ios-calendar-configuration"
 PROFILE = "permissions-ios-calendar-configuration"
-MODULE = "nativecmpkit-permissions/calendar"
-TASK = ":nativecmpkit-permissions:nativecmpkit-permissions-calendar:iosSimulatorArm64Test"
-CLASS = "io.github.apdelrahman1911.nativecmpkit.permissions.helper.NativeCalendarConfigurationTest"
-SOURCE = MODULE + "/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/helper/NativeCalendarConfigurationTest.kt"
+MODULE = "nativra-permissions/calendar"
+TASK = ":nativra-permissions:nativra-permissions-calendar:iosSimulatorArm64Test"
+CLASS = "io.github.nativra.permissions.helper.NativeCalendarConfigurationTest"
+SOURCE = MODULE + "/src/iosTest/kotlin/io/github/nativra/permissions/helper/NativeCalendarConfigurationTest.kt"
 METHODS = (
     "nativeSelectorsMatchTheRunningIOSVersionAndSelectedRequestKind",
     "passivePublicHelpersMatchActualEventKitWithoutPromptingOrChangingAuthorization",

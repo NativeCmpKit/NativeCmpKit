@@ -25,8 +25,8 @@ PACKAGE, REPORTER, MODULE = storage.PACKAGE, storage.REPORTER, storage.MODULE
 FIXTURE = "tests/consumer/android-storage-probe"
 PERMISSION = PACKAGE + ".CONTROL_STORAGE"
 # Known separate signature-protected permission-demo control, not a runtime storage grant.
-PERMISSION_DEMO_BIND = "io.github.apdelrahman1911.nativecmpkit.verification.permissiondemo.BIND_DEMO"
-PERMISSION_LIFECYCLE_CONTROL = "io.github.apdelrahman1911.nativecmpkit.verification.permissionlifecycle.CONTROL_LIFECYCLE"
+PERMISSION_DEMO_BIND = "io.github.nativra.verification.permissiondemo.BIND_DEMO"
+PERMISSION_LIFECYCLE_CONTROL = "io.github.nativra.verification.permissionlifecycle.CONTROL_LIFECYCLE"
 AUTHORITY = PACKAGE + ".control"
 WRITE = "android.permission.WRITE_EXTERNAL_STORAGE"
 ALL_FILES = "android.permission.MANAGE_EXTERNAL_STORAGE"
@@ -36,7 +36,7 @@ OPTIONAL_LIBRARIES = frozenset({"androidx.window.extensions", "androidx.window.s
 SIGNER_REVISION = "36.0.0"
 MAX_HOST_BYTES = 1024**2
 FLAVORS = tuple(dict.fromkeys(row.flavor for row in storage.ROWS))
-KOTLIN = MODULE + "/src/androidDeviceTest/kotlin/io/github/apdelrahman1911/nativecmpkit/permissions/"
+KOTLIN = MODULE + "/src/androidDeviceTest/kotlin/io/github/nativra/permissions/"
 HELPER_KOTLIN = FIXTURE + "/src/main/kotlin/" + PACKAGE.replace(".", "/") + "/"
 REPORTER_NAMES = ("AndroidStorageCompatibilityTest", "OwnedStorageProbe", "StorageTestDocumentsProvider")
 HELPER_NAMES = ("StorageProbe", "StorageProbeIdentity", "StorageProbeControlProvider")
@@ -127,7 +127,7 @@ def support_refusal_facts(node: ET.Element, payload: bytes) -> dict:
     require(isinstance(payload, bytes) and 0 < len(payload) <= 65536, "Expected bounded support refusal bytes")
     tag, component = node.tag, node.get(ANDROID + "name", "")
     tag_bytes, component_bytes = tag.encode("utf-8"), component.encode("utf-8")
-    return {"schema": "nativecmpkit-storage-support-refusal-facts-v1", "status": "retained",
+    return {"schema": "nativra-storage-support-refusal-facts-v1", "status": "retained",
         "manifest_bytes": len(payload), "manifest_sha256": hashlib.sha256(payload).hexdigest(),
         "node_tag": tag if tag in {"activity", "activity-alias", "service", "provider", "receiver", "uses-library", "meta-data"} else "other",
         "node_tag_bytes": len(tag_bytes), "node_tag_sha256": hashlib.sha256(tag_bytes).hexdigest(),
@@ -241,7 +241,7 @@ def validate_reporter_manifest(payload: bytes) -> dict:
     require(app.get(ANDROID + "debuggable") == "true" and app.get(ANDROID + "process") is None and
             app.get(ANDROID + "permission") is None, "Wrong reporter debug/process/permission boundary")
     providers = [node for node in app.findall("provider") if node.get(ANDROID + "name") ==
-                 "io.github.apdelrahman1911.nativecmpkit.permissions.StorageTestDocumentsProvider"]
+                 "io.github.nativra.permissions.StorageTestDocumentsProvider"]
     require(len(providers) == 1, "Missing or duplicate owned reporter document provider")
     provider = providers[0]
     require(provider.get(ANDROID + "authorities") == REPORTER + ".storage-documents" and
@@ -289,7 +289,7 @@ def source_contract(root: Path) -> dict:
     app = reporter.find("application")
     require(app is not None and app.get(ANDROID + "permission") is None and app.get(ANDROID + "process") is None and
             len(app) == 1 and app[0].tag == "provider" and app[0].get(ANDROID + "name") ==
-            "io.github.apdelrahman1911.nativecmpkit.permissions.StorageTestDocumentsProvider" and
+            "io.github.nativra.permissions.StorageTestDocumentsProvider" and
             app[0].get(ANDROID + "authorities") == "${applicationId}.storage-documents" and
             app[0].get(ANDROID + "permission") == "android.permission.MANAGE_DOCUMENTS" and
             app[0].get(ANDROID + "readPermission") is None and app[0].get(ANDROID + "writePermission") is None and
@@ -301,9 +301,9 @@ def source_contract(root: Path) -> dict:
                 'minSdk = libs.versions.android.minSdk.get().toInt()', 'targetSdk = 35', 'targetSdk = sdk',
                 'flavorDimensions += "storageMode"', 'buildFeatures { buildConfig = true }',
                 '"legacy28" to 28', '"legacyTarget28" to 28', '"legacy29" to 29', '"scoped29" to 29',
-                '"modern" to 35', '"allFiles" to 35', 'implementation("verification.nativecmpkit:unpublished-permissions-core")')) and
+                '"modern" to 35', '"allFiles" to 35', 'implementation("verification.nativra:unpublished-permissions-core")')) and
             'from(files("../../../gradle/libs.versions.toml"))' in texts[FIXTURE + "/settings.gradle.kts"] and
-            'project(":nativecmpkit-permissions:nativecmpkit-permissions-core")' in texts[FIXTURE + "/settings.gradle.kts"] and
+            'project(":nativra-permissions:nativra-permissions-core")' in texts[FIXTURE + "/settings.gradle.kts"] and
             'android-minSdk = "23"' in texts['gradle/libs.versions.toml'] and
             'android-compileSdk = "37"' in texts['gradle/libs.versions.toml'], "Exact storage build/source substitution/SDK declarations changed")
     test = texts[KOTLIN + "AndroidStorageCompatibilityTest.kt"]
@@ -319,9 +319,9 @@ def source_contract(root: Path) -> dict:
         HELPER_KOTLIN + "StorageProbeIdentity.kt": ('apkContentsSigners', 'hasMultipleSigners()', 'sourceDir', 'MessageDigest', 'Os.lstat'),
         HELPER_KOTLIN + "StorageProbeControlProvider.kt": ('Binder.getCallingUid() == 2000', 'enforceCallingPermission',
             'android.permission.DUMP', 'AtomicFile', 'checkUriPermission', 'finishAndRemoveTask()', 'StorageControlRecord.ownedUri'),
-        KOTLIN + "OwnedStorageProbe.kt": ('nativecmpkitOwnedStorageProbe', 'nativecmpkitStorageApkSha256',
-            'nativecmpkitStorageReporterApkSha256', 'getPackagesForUid', 'service.linkToDeath', 'isBinderAlive'),
-        KOTLIN + "AndroidStorageCompatibilityTest.kt": ('nativecmpkitStorageCaseNonce', 'grantRuntimePermission',
+        KOTLIN + "OwnedStorageProbe.kt": ('nativraOwnedStorageProbe', 'nativraStorageApkSha256',
+            'nativraStorageReporterApkSha256', 'getPackagesForUid', 'service.linkToDeath', 'isBinderAlive'),
+        KOTLIN + "AndroidStorageCompatibilityTest.kt": ('nativraStorageCaseNonce', 'grantRuntimePermission',
             'revokeRuntimePermission', 'stopRebindingBeforeRevocation', 'rootInActiveWindow', 'MODE_DEFAULT'),
     }.items():
         require(all(token in texts[relative] for token in tokens), "Storage nonce/identity/public/native/ordered-cleanup source contract changed")
@@ -391,7 +391,7 @@ def signer_certificate(result: subprocess.CompletedProcess) -> str:
 
 def validate_native_status(status: dict, receipt: dict, *, operation: str, request_nonce: str | None = None) -> None:
     row = storage.row_for(receipt.get("profile"))
-    require(isinstance(status, dict) and set(status) == STATUS_KEYS and status.get("schema") == "nativecmpkit-storage-control-v1" and
+    require(isinstance(status, dict) and set(status) == STATUS_KEYS and status.get("schema") == "nativra-storage-control-v1" and
             status.get("status") == "passed" and status.get("operation") == operation and operation in {"status", "cleanup"} and
             status.get("case_nonce") == receipt.get("case_nonce") and
             isinstance(status.get("request_nonce"), str) and re.fullmatch(r"[a-f0-9]{32}", status["request_nonce"]) and

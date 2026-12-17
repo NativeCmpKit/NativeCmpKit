@@ -55,7 +55,7 @@ class XCTestProjectRootRecoveryControls(unittest.TestCase):
                             driver._start_runner()
                         popen.assert_called_once()
                         args=popen.call_args.args[0]
-                        self.assertEqual(str(driver.scratch/'project/NativeCmpKitInput.xcodeproj'),args[args.index('-project')+1])
+                        self.assertEqual(str(driver.scratch/'project/NativraInput.xcodeproj'),args[args.index('-project')+1])
                         self.assertEqual('build-for-testing',args[1])
                         self.assertEqual([compiler],driver.processes)
                         self.assertEqual(1,driver.receipt['build']['exit_code'])

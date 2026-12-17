@@ -233,7 +233,7 @@ class MobileAlertJourneyTests(unittest.TestCase):
         command = ["/tools/axe", "describe-ui", "--udid", "owned-iphone"]
         environment = {"PATH": "/tools"}
         calls = [TimeoutExpired(command, 5), CompletedProcess(command, 0, '[{"children": []}]'),
-                 CompletedProcess(command, 0, '[{"children": [{"AXLabel": "NativeCmpKit"}]}]')]
+                 CompletedProcess(command, 0, '[{"children": [{"AXLabel": "Nativra"}]}]')]
         with patch("mobile_alert_journey.subprocess.run", side_effect=calls) as run, \
              patch("mobile_alert_journey.time.sleep"):
             wait_for_axe_tree(Path("/tools/axe"), "owned-iphone", environment)

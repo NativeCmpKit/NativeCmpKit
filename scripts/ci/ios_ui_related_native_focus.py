@@ -24,101 +24,101 @@ SPLIT_FOCUSES = ("ui-native-related-nine-ios26plus", "ui-native-adaptive-customi
 PRE26_RECOVERY_FOCUSES = ("ui-native-adaptive-customization-pre26", "ui-native-adaptive-remaining-pre26")
 PRE26_PENDING_FOCUSES = ("ui-native-adaptive-negative-steps-pre26", "ui-native-adaptive-toolbar-pre26")
 ALL_FOCUSES = FOCUSES + SPLIT_FOCUSES + PRE26_RECOVERY_FOCUSES + PRE26_PENDING_FOCUSES
-MODULE = "nativecmpkit-ui"
+MODULE = "nativra-ui"
 TASK_NAME = "iosSimulatorArm64ApplicationTest"
-TASK = ":nativecmpkit-ui:" + TASK_NAME
+TASK = ":nativra-ui:" + TASK_NAME
 SCOPE = ("One actually matching iOS26+ owned application: four adaptive public-control methods "
          "plus six NEW actual drag/shader/resource/construction methods. Separate genuine pre26 "
          "adaptive4 remains required, never N/A or simulated. No old8/other-OS accepted replay, "
          "physical hardware, Instruments, all-OS, consumer/API-ABI/security/release or issue closure claim.")
 _METHOD = re.compile(r"@Test\s+fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*\)")
 _DISABLED = re.compile(r"@(Ignore|Disabled|IgnoredTest)\b")
-_SELECTIONS = {'ui-native-adaptive-drag-shader-ios26plus': {'focus_property': 'nativecmpkitUiRelatedFocus',
-                                              'groups': [{'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.slider.AdaptiveSliderNativeMatrixTest',
+_SELECTIONS = {'ui-native-adaptive-drag-shader-ios26plus': {'focus_property': 'nativraUiRelatedFocus',
+                                              'groups': [{'classname': 'io.github.nativra.ui.slider.AdaptiveSliderNativeMatrixTest',
                                                           'declared_methods': ['pre26PublicStepsTapDragAndAccessibilityMatrix',
                                                                                'ios26PublicStepsTapDragAndAccessibilityMatrix',
                                                                                'pre26PublicNegativeStepsAreRejected',
                                                                                'ios26PublicNegativeStepsAreRejected'],
                                                           'methods': ['ios26PublicStepsTapDragAndAccessibilityMatrix',
                                                                       'ios26PublicNegativeStepsAreRejected'],
-                                                          'source': 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/slider/AdaptiveSliderNativeMatrixTest.kt'},
-                                                         {'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.controls.AdaptiveControlCustomizationMatrixTest',
+                                                          'source': 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/slider/AdaptiveSliderNativeMatrixTest.kt'},
+                                                         {'classname': 'io.github.nativra.ui.controls.AdaptiveControlCustomizationMatrixTest',
                                                           'declared_methods': ['pre26CustomColorsContentAndInteractionsSurviveDarkAndLargeText',
                                                                                'ios26CustomColorsContentAndInteractionsSurviveDarkAndLargeText'],
                                                           'methods': ['ios26CustomColorsContentAndInteractionsSurviveDarkAndLargeText'],
-                                                          'source': 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/controls/AdaptiveControlCustomizationMatrixTest.kt'},
-                                                         {'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.toolbar.AdaptiveToolbarFallbackNativeTest',
+                                                          'source': 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/controls/AdaptiveControlCustomizationMatrixTest.kt'},
+                                                         {'classname': 'io.github.nativra.ui.toolbar.AdaptiveToolbarFallbackNativeTest',
                                                           'declared_methods': [*adaptive.TOOLBAR_DECLARATIONS, 'nativeToolbarAndTabBarFollowKeyboardAndWindowGeometry'],
                                                           'methods': ['ios26EmptyItemsRenderMaterialSlotsAndCallerPlacement'],
-                                                          'source': 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/toolbar/AdaptiveToolbarFallbackNativeTest.kt'},
-                                                         {'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.utils.DampedDragLifecycleRegressionTest',
+                                                          'source': 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/toolbar/AdaptiveToolbarFallbackNativeTest.kt'},
+                                                         {'classname': 'io.github.nativra.ui.utils.DampedDragLifecycleRegressionTest',
                                                           'declared_methods': ['cancellationFromActualStartAndStopCallbacksCannotRecreateFeedbackAndNextGestureRecovers',
                                                                                'removingAnActiveActualModifierLeavesNoReleaseWorkInTheCallerScopeAndRangeReplacementRecovers',
                                                                                'thousandSustainedUpdatesTraceActualJobTreesAcrossFramesAndRepressWithoutCancellingSiblingWork'],
                                                           'methods': ['cancellationFromActualStartAndStopCallbacksCannotRecreateFeedbackAndNextGestureRecovers',
                                                                       'removingAnActiveActualModifierLeavesNoReleaseWorkInTheCallerScopeAndRangeReplacementRecovers',
                                                                       'thousandSustainedUpdatesTraceActualJobTreesAcrossFramesAndRepressWithoutCancellingSiblingWork'],
-                                                          'source': 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/DampedDragLifecycleRegressionTest.kt'},
-                                                         {'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.utils.InteractiveHighlightResourceLifecycleTest',
+                                                          'source': 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/utils/DampedDragLifecycleRegressionTest.kt'},
+                                                         {'classname': 'io.github.nativra.ui.utils.InteractiveHighlightResourceLifecycleTest',
                                                           'declared_methods': ['disposingAPressedRetainedModifierClosesItsRealBuilderStopsPixelsAndNeverRestartsItsJobs',
                                                                                'removingAnActualPressedHighlightClosesItsBuilderAndNewCompositionUsesANewOwnedResource'],
                                                           'methods': ['disposingAPressedRetainedModifierClosesItsRealBuilderStopsPixelsAndNeverRestartsItsJobs',
                                                                       'removingAnActualPressedHighlightClosesItsBuilderAndNewCompositionUsesANewOwnedResource'],
-                                                          'source': 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/InteractiveHighlightResourceLifecycleTest.kt'},
-                                                         {'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.button.LiquidButtonConstructionTraceTest',
+                                                          'source': 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/utils/InteractiveHighlightResourceLifecycleTest.kt'},
+                                                         {'classname': 'io.github.nativra.ui.button.LiquidButtonConstructionTraceTest',
                                                           'declared_methods': ['hundredActualPublicButtonsKeepOptionalShaderConstructionAtZeroThroughInputDisableAndRecreation'],
                                                           'methods': ['hundredActualPublicButtonsKeepOptionalShaderConstructionAtZeroThroughInputDisableAndRecreation'],
-                                                          'source': 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/button/LiquidButtonConstructionTraceTest.kt'}],
+                                                          'source': 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/button/LiquidButtonConstructionTraceTest.kt'}],
                                               'init_script': 'scripts/ci/ios_ui_adaptive_drag_shader_native.init.gradle.kts',
                                               'runtime_focus': 'ui-native-adaptive-ios26plus',
-                                              'test_sources': ['nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/controls/AdaptiveControlNativeHost.kt',
-                                                               'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/slider/AdaptiveSliderNativeMatrixTest.kt',
-                                                               'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/controls/AdaptiveControlCustomizationMatrixTest.kt',
-                                                               'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/toolbar/AdaptiveToolbarFallbackNativeTest.kt',
-                                                               'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiApplicationHost.kt',
-                                                               'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeObjectIdentity.kt',
-                                                               'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/DampedDragLifecycleRegressionTest.kt',
-                                                               'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/InteractiveHighlightResourceLifecycleTest.kt',
-                                                               'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/button/LiquidButtonConstructionTraceTest.kt',
-                                                               'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/UiDragShaderTestHost.kt',
-                                                               'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/PointerCancellation.kt']},
- 'ui-native-adaptive-pre26': {'focus_property': 'nativecmpkitAdaptiveControlsFocus',
-                              'groups': [{'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.slider.AdaptiveSliderNativeMatrixTest',
+                                              'test_sources': ['nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/controls/AdaptiveControlNativeHost.kt',
+                                                               'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/slider/AdaptiveSliderNativeMatrixTest.kt',
+                                                               'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/controls/AdaptiveControlCustomizationMatrixTest.kt',
+                                                               'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/toolbar/AdaptiveToolbarFallbackNativeTest.kt',
+                                                               'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiApplicationHost.kt',
+                                                               'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeObjectIdentity.kt',
+                                                               'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/utils/DampedDragLifecycleRegressionTest.kt',
+                                                               'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/utils/InteractiveHighlightResourceLifecycleTest.kt',
+                                                               'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/button/LiquidButtonConstructionTraceTest.kt',
+                                                               'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/utils/UiDragShaderTestHost.kt',
+                                                               'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/PointerCancellation.kt']},
+ 'ui-native-adaptive-pre26': {'focus_property': 'nativraAdaptiveControlsFocus',
+                              'groups': [{'classname': 'io.github.nativra.ui.slider.AdaptiveSliderNativeMatrixTest',
                                           'declared_methods': ['pre26PublicStepsTapDragAndAccessibilityMatrix',
                                                                'ios26PublicStepsTapDragAndAccessibilityMatrix',
                                                                'pre26PublicNegativeStepsAreRejected',
                                                                'ios26PublicNegativeStepsAreRejected'],
                                           'methods': ['pre26PublicStepsTapDragAndAccessibilityMatrix',
                                                       'pre26PublicNegativeStepsAreRejected'],
-                                          'source': 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/slider/AdaptiveSliderNativeMatrixTest.kt'},
-                                         {'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.controls.AdaptiveControlCustomizationMatrixTest',
+                                          'source': 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/slider/AdaptiveSliderNativeMatrixTest.kt'},
+                                         {'classname': 'io.github.nativra.ui.controls.AdaptiveControlCustomizationMatrixTest',
                                           'declared_methods': ['pre26CustomColorsContentAndInteractionsSurviveDarkAndLargeText',
                                                                'ios26CustomColorsContentAndInteractionsSurviveDarkAndLargeText'],
                                           'methods': ['pre26CustomColorsContentAndInteractionsSurviveDarkAndLargeText'],
-                                          'source': 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/controls/AdaptiveControlCustomizationMatrixTest.kt'},
-                                         {'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.toolbar.AdaptiveToolbarFallbackNativeTest',
+                                          'source': 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/controls/AdaptiveControlCustomizationMatrixTest.kt'},
+                                         {'classname': 'io.github.nativra.ui.toolbar.AdaptiveToolbarFallbackNativeTest',
                                           'declared_methods': [*adaptive.TOOLBAR_DECLARATIONS, 'nativeToolbarAndTabBarFollowKeyboardAndWindowGeometry'],
                                           'methods': ['pre26EmptyAndPopulatedItemsRenderMaterialSlotsAndCallerPlacement'],
-                                          'source': 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/toolbar/AdaptiveToolbarFallbackNativeTest.kt'}],
+                                          'source': 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/toolbar/AdaptiveToolbarFallbackNativeTest.kt'}],
                               'init_script': 'scripts/ci/ios_adaptive_controls_native.init.gradle.kts',
                               'runtime_focus': 'ui-native-adaptive-pre26',
-                              'test_sources': ['nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/controls/AdaptiveControlNativeHost.kt',
-                                               'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/slider/AdaptiveSliderNativeMatrixTest.kt',
-                                               'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/controls/AdaptiveControlCustomizationMatrixTest.kt',
-                                               'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/toolbar/AdaptiveToolbarFallbackNativeTest.kt',
-                                               'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiApplicationHost.kt',
-                                               'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeObjectIdentity.kt']}}
-SOURCE_SHA256 = {'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/button/LiquidButtonConstructionTraceTest.kt': 'dc8931c905b9d29fc14ef5dac53161789e0af080fefc74a67fec578dc11f9471',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/controls/AdaptiveControlCustomizationMatrixTest.kt': 'c792203a97cc8bdea914856b5cd53195f7a623170820fbc3f91a4ef9fd55d61d',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/controls/AdaptiveControlNativeHost.kt': '6103a635e38a0260d2dfe8e01c33ea6534c186119e93a97b8561693f1e97bac3',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeObjectIdentity.kt': '262319f38945fb86e292934f619695f1acb061cd12cb33527d0bbf9f0a4eacc8',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiApplicationHost.kt': '2594edcf1060ae1bc54cf8b35cda81011306d6c182b0bebc183b492ea42fd698',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/PointerCancellation.kt': '5ad05e4614cf83c1402f2df8b8dbaa7424c1bb4931065e7acd5c4d39e66493a6',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/slider/AdaptiveSliderNativeMatrixTest.kt': '11161b52f434b5297b65c271fb829efafd675dae2f760047995eda905b20052e',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/toolbar/AdaptiveToolbarFallbackNativeTest.kt': 'ac4b01398ab6383a1cbec48a3702da742314b44e53c31def95b7181e071b7146',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/DampedDragLifecycleRegressionTest.kt': 'e510be8cf46bb9df5a21489dbcfb324d2d4643cb6f98a91818c06accdfb15aae',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/InteractiveHighlightResourceLifecycleTest.kt': '477fae7f6044fb4112c981864e386c97727d3735bc4fb2f94b7cb233aabe44ea',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/UiDragShaderTestHost.kt': '6b02f069769c8925b65e9896887415b32f45259eed680b9afefbf9dd0a1c744b'}
+                              'test_sources': ['nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/controls/AdaptiveControlNativeHost.kt',
+                                               'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/slider/AdaptiveSliderNativeMatrixTest.kt',
+                                               'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/controls/AdaptiveControlCustomizationMatrixTest.kt',
+                                               'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/toolbar/AdaptiveToolbarFallbackNativeTest.kt',
+                                               'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiApplicationHost.kt',
+                                               'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeObjectIdentity.kt']}}
+SOURCE_SHA256 = {'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/button/LiquidButtonConstructionTraceTest.kt': 'dc8931c905b9d29fc14ef5dac53161789e0af080fefc74a67fec578dc11f9471',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/controls/AdaptiveControlCustomizationMatrixTest.kt': 'c792203a97cc8bdea914856b5cd53195f7a623170820fbc3f91a4ef9fd55d61d',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/controls/AdaptiveControlNativeHost.kt': '6103a635e38a0260d2dfe8e01c33ea6534c186119e93a97b8561693f1e97bac3',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeObjectIdentity.kt': '262319f38945fb86e292934f619695f1acb061cd12cb33527d0bbf9f0a4eacc8',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiApplicationHost.kt': '2594edcf1060ae1bc54cf8b35cda81011306d6c182b0bebc183b492ea42fd698',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/PointerCancellation.kt': '5ad05e4614cf83c1402f2df8b8dbaa7424c1bb4931065e7acd5c4d39e66493a6',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/slider/AdaptiveSliderNativeMatrixTest.kt': '11161b52f434b5297b65c271fb829efafd675dae2f760047995eda905b20052e',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/toolbar/AdaptiveToolbarFallbackNativeTest.kt': 'ac4b01398ab6383a1cbec48a3702da742314b44e53c31def95b7181e071b7146',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/utils/DampedDragLifecycleRegressionTest.kt': 'e510be8cf46bb9df5a21489dbcfb324d2d4643cb6f98a91818c06accdfb15aae',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/utils/InteractiveHighlightResourceLifecycleTest.kt': '477fae7f6044fb4112c981864e386c97727d3735bc4fb2f94b7cb233aabe44ea',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/utils/UiDragShaderTestHost.kt': '6b02f069769c8925b65e9896887415b32f45259eed680b9afefbf9dd0a1c744b'}
 INIT_SHA256 = {'ui-native-adaptive-drag-shader-ios26plus': 'd1ca8aa762529030099ab2e68c67788ce718e7163659b4c4544c76442fda26fd',
  'ui-native-adaptive-pre26': 'c8ed4c647c4d44ccc72f05480d58bbf9a9e77077bd55a40560e998878f2726a4'}
 # The earlier customization image is retained in the archived inverse. The
@@ -154,7 +154,7 @@ _SELECTIONS[SPLIT_FOCUSES[0]] = {
     "test_sources": [name for name in _RELATED_TEN["test_sources"] if name != _CUSTOM_SOURCE],
     "task_name": "iosSimulatorArm64UiNineApplicationTest",
     "init_script": "scripts/ci/ios_ui_split_native.init.gradle.kts",
-    "focus_property": "nativecmpkitUiSplitFocus",
+    "focus_property": "nativraUiSplitFocus",
     "admission_path": "build/ci-verification/ui-nine-native-source-admission.json",
     "receipt_subdirectory": "native-ui-nine-application",
     "transport_timeout_seconds": 1920,
@@ -168,7 +168,7 @@ _SELECTIONS[SPLIT_FOCUSES[1]] = {
         adaptive.BRANCH_SOURCE, _CUSTOM_SOURCE, adaptive.HOST_SOURCE, adaptive.IDENTITY_SOURCE)],
     "task_name": "iosSimulatorArm64AdaptiveCustomizationApplicationTest",
     "init_script": "scripts/ci/ios_ui_split_native.init.gradle.kts",
-    "focus_property": "nativecmpkitUiSplitFocus",
+    "focus_property": "nativraUiSplitFocus",
     "admission_path": "build/ci-verification/adaptive-customization-native-source-admission.json",
     "receipt_subdirectory": "native-adaptive-customization-application",
     "transport_timeout_seconds": 600,
@@ -181,8 +181,8 @@ for _focus in SPLIT_FOCUSES:
 
 # Current pre26 acceptance adds real window-attached FAB/time-picker ownership.
 # Keep the historical narrow recovery selections independent.
-_PRE26_OWNER_GROUPS = [{'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.fab.ExpandableFABManagerTest',
-  'source': 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/fab/ExpandableFABManagerTest.kt',
+_PRE26_OWNER_GROUPS = [{'classname': 'io.github.nativra.ui.fab.ExpandableFABManagerTest',
+  'source': 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/fab/ExpandableFABManagerTest.kt',
   'declared_methods': ['expandedModelReplacementKeepsNewItemsVisibleAndAccessible',
                        'expansionBeforeFirstModelIsAppliedToCreatedButtons',
                        'collapsedReplacementRemainsHiddenAndCannotDeliverAnOptionAction',
@@ -209,12 +209,12 @@ _PRE26_OWNER_GROUPS = [{'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.
               'delayedReleaseOfOldHostDoesNotDetachTheNewHost',
               'selectionThatDisposesItsOwnerCannotEmitASubsequentCollapseRequest',
               'unchangedModelPreservesControlsAcrossExpansionAndLayoutUpdates']},
- {'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.fab.ExpandableFABViewportTest',
-  'source': 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/fab/ExpandableFABViewportTest.kt',
+ {'classname': 'io.github.nativra.ui.fab.ExpandableFABViewportTest',
+  'source': 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/fab/ExpandableFABViewportTest.kt',
   'declared_methods': ['longNativeMenuFitsBetweenSafeAreaAndTheAttachedTabBar'],
   'methods': ['longNativeMenuFitsBetweenSafeAreaAndTheAttachedTabBar']},
- {'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.timepicker.NativeTimePickerFormatTest',
-  'source': 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/timepicker/NativeTimePickerFormatTest.kt',
+ {'classname': 'io.github.nativra.ui.timepicker.NativeTimePickerFormatTest',
+  'source': 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/timepicker/NativeTimePickerFormatTest.kt',
   'declared_methods': ['explicitHourCyclePreservesOtherLocaleKeywords',
                        'foundationPreferredTimePatternUsesTheRequestedCycleAcrossLocales',
                        'nativeValueChangedKeepsWallClockTimeAndDisposalDetachesTarget',
@@ -225,39 +225,39 @@ _PRE26_OWNER_GROUPS = [{'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.
               'nativeValueChangedKeepsWallClockTimeAndDisposalDetachesTarget',
               'actualSaverRoundTripReappliesTheRequestedNativeFormat',
               'restoredStateRejectsInvalidHourAndMinuteRanges']},
- {'classname': 'io.github.apdelrahman1911.nativecmpkit.ui.timepicker.NativeTimePickerTest',
-  'source': 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/timepicker/NativeTimePickerTest.kt',
+ {'classname': 'io.github.nativra.ui.timepicker.NativeTimePickerTest',
+  'source': 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/timepicker/NativeTimePickerTest.kt',
   'declared_methods': ['nativeValueChangedTargetRetainsHourAndMinuteCallbacks',
                        'replacingStateReplacesTheNativeOwnerAndNeverWritesToOldState'],
   'methods': ['nativeValueChangedTargetRetainsHourAndMinuteCallbacks',
               'replacingStateReplacesTheNativeOwnerAndNeverWritesToOldState']}]
-_PRE26_OWNER_HELPERS = ['nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeControlApplicationTest.kt', 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiTest.kt']
+_PRE26_OWNER_HELPERS = ['nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeControlApplicationTest.kt', 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiTest.kt']
 for _focus in (FOCUSES[0], *PRE26_RECOVERY_FOCUSES, *PRE26_PENDING_FOCUSES):
     _SELECTIONS[_focus] = {**_SELECTIONS[_focus],
-        "test_sources": [*_SELECTIONS[_focus]["test_sources"], 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiTestSelection.kt']}
+        "test_sources": [*_SELECTIONS[_focus]["test_sources"], 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiTestSelection.kt']}
 _SELECTIONS[FOCUSES[0]] = {**_SELECTIONS[FOCUSES[0]],
     "groups": [*_SELECTIONS[FOCUSES[0]]["groups"], *_PRE26_OWNER_GROUPS],
     "test_sources": [*_SELECTIONS[FOCUSES[0]]["test_sources"],
         *(group["source"] for group in _PRE26_OWNER_GROUPS), *_PRE26_OWNER_HELPERS],
     "scope": "Pre26 adaptive controls plus 21 real attached native FAB/time-picker cases. Native execution, target/action, viewport and cleanup evidence required; no iOS26 glass or spoken VoiceOver claim.",
 }
-SOURCE_SHA256.update({'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/button/LiquidButtonConstructionTraceTest.kt': 'dc8931c905b9d29fc14ef5dac53161789e0af080fefc74a67fec578dc11f9471',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/controls/AdaptiveControlNativeHost.kt': 'e38c0ec28d09421cbdfd1291938516d36f104825b3fa5e202b022621348a8de8',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/fab/ExpandableFABManagerTest.kt': '4fb03a456e847de46c1a7c800dd2fdb5c9f93e7cebc3dd191a64960e94d4b813',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/fab/ExpandableFABViewportTest.kt': 'a1cad0fe7ebb8c5836f41c642390d8c4cf77e10c03aa3ab76ae5b91823d21e01',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeControlApplicationTest.kt': '3d83bd2bbf260579f321c4ea205687148012eb3909adc5d1eda3c1a7a674d47c',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeObjectIdentity.kt': '262319f38945fb86e292934f619695f1acb061cd12cb33527d0bbf9f0a4eacc8',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiApplicationHost.kt': '3ff7f97b63e33d4276db3c8f7c44bb05aaa398c40cfe2b9bce6e8b4246eca569',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiTest.kt': '81f5cec70893f4d08348a4bb4e998e8446101d30197b2082fd3cdbdb768e6acb',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/NativeUiTestSelection.kt': '093a1a2b98f4a13001a37a91b799976e6a33a445dffa07f902302b9696c0ae32',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/internal/PointerCancellation.kt': 'd23184314f829f01d5030c4f8ab242ec2637a6e97d748e8662d982aa3f2351d3',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/slider/AdaptiveSliderNativeMatrixTest.kt': '11161b52f434b5297b65c271fb829efafd675dae2f760047995eda905b20052e',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/timepicker/NativeTimePickerFormatTest.kt': 'a66ba2242d86e624c52cfb27a4f70c73a1e86ff02ea5e986ff6349fa3f7b43f6',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/timepicker/NativeTimePickerTest.kt': 'd4c7496142c5673dbbb31d2ceeffb176a0b1c70de80e42435266aa32d076a0b3',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/toolbar/AdaptiveToolbarFallbackNativeTest.kt': '6167b855b1897d5b7ef919c626d4c47bf84bfa6b6bc28c05282220114573fbaf',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/DampedDragLifecycleRegressionTest.kt': '677fd3e07e6f80b671bf37d3672aec297ce47da2108b2134413ae9d9d6191a63',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/InteractiveHighlightResourceLifecycleTest.kt': '232b27c2fed66a5809196d8913ba452e221998272716e51bd8e0de7c2b0aca72',
- 'nativecmpkit-ui/src/iosTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/utils/UiDragShaderTestHost.kt': 'd3bbbed5a95b39b0b9ffa5118a425f3398a0f42fae3e58ec8a2e0f99bb7910c9'})
+SOURCE_SHA256.update({'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/button/LiquidButtonConstructionTraceTest.kt': 'dc8931c905b9d29fc14ef5dac53161789e0af080fefc74a67fec578dc11f9471',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/controls/AdaptiveControlNativeHost.kt': 'e38c0ec28d09421cbdfd1291938516d36f104825b3fa5e202b022621348a8de8',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/fab/ExpandableFABManagerTest.kt': '4fb03a456e847de46c1a7c800dd2fdb5c9f93e7cebc3dd191a64960e94d4b813',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/fab/ExpandableFABViewportTest.kt': 'a1cad0fe7ebb8c5836f41c642390d8c4cf77e10c03aa3ab76ae5b91823d21e01',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeControlApplicationTest.kt': '3d83bd2bbf260579f321c4ea205687148012eb3909adc5d1eda3c1a7a674d47c',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeObjectIdentity.kt': '262319f38945fb86e292934f619695f1acb061cd12cb33527d0bbf9f0a4eacc8',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiApplicationHost.kt': '3ff7f97b63e33d4276db3c8f7c44bb05aaa398c40cfe2b9bce6e8b4246eca569',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiTest.kt': '81f5cec70893f4d08348a4bb4e998e8446101d30197b2082fd3cdbdb768e6acb',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/NativeUiTestSelection.kt': '093a1a2b98f4a13001a37a91b799976e6a33a445dffa07f902302b9696c0ae32',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/internal/PointerCancellation.kt': 'd23184314f829f01d5030c4f8ab242ec2637a6e97d748e8662d982aa3f2351d3',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/slider/AdaptiveSliderNativeMatrixTest.kt': '11161b52f434b5297b65c271fb829efafd675dae2f760047995eda905b20052e',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/timepicker/NativeTimePickerFormatTest.kt': 'a66ba2242d86e624c52cfb27a4f70c73a1e86ff02ea5e986ff6349fa3f7b43f6',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/timepicker/NativeTimePickerTest.kt': 'd4c7496142c5673dbbb31d2ceeffb176a0b1c70de80e42435266aa32d076a0b3',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/toolbar/AdaptiveToolbarFallbackNativeTest.kt': '6167b855b1897d5b7ef919c626d4c47bf84bfa6b6bc28c05282220114573fbaf',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/utils/DampedDragLifecycleRegressionTest.kt': '677fd3e07e6f80b671bf37d3672aec297ce47da2108b2134413ae9d9d6191a63',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/utils/InteractiveHighlightResourceLifecycleTest.kt': '232b27c2fed66a5809196d8913ba452e221998272716e51bd8e0de7c2b0aca72',
+ 'nativra-ui/src/iosTest/kotlin/io/github/nativra/ui/utils/UiDragShaderTestHost.kt': 'd3bbbed5a95b39b0b9ffa5118a425f3398a0f42fae3e58ec8a2e0f99bb7910c9'})
 
 for _focus in (FOCUSES[0], *PRE26_RECOVERY_FOCUSES, *PRE26_PENDING_FOCUSES):
     INIT_SHA256[_focus] = "2bdd15caa1a39282a5e0d54317abc2b066f2035761db10af248e514f3ed75a78"
@@ -402,10 +402,10 @@ def validate_plan(test_plan: dict) -> bool:
     expected = test_plan.get("expected")
     if (test_plan.get("suite") != "ios" or test_plan.get("explicit_module_subset") != [MODULE] or
             test_plan.get("complete_suite_requested") is not False or type(expected) is not list or len(expected) != 1):
-        raise ValueError("Related UI requires one explicit finite iOS nativecmpkit-ui application module")
+        raise ValueError("Related UI requires one explicit finite iOS nativra-ui application module")
     item = expected[0]
-    if (type(item) is not dict or item.get("module") != MODULE or item.get("project") != ":nativecmpkit-ui" or
-            item.get("task") != task(focus) or item.get("report_directory") != "nativecmpkit-ui/build/test-results/" + task_name(focus) or
+    if (type(item) is not dict or item.get("module") != MODULE or item.get("project") != ":nativra-ui" or
+            item.get("task") != task(focus) or item.get("report_directory") != "nativra-ui/build/test-results/" + task_name(focus) or
             item.get("native_test_host") != "genuine-uikit-application" or item.get("test_source_sets") != ["iosTest"] or
             item.get("test_source_files") != sorted(sources(focus)) or
             item.get("test_filter") != ",".join(selectors(focus)) or item.get("required_testcases") != identities(focus) or

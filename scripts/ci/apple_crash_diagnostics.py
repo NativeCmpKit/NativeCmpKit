@@ -23,7 +23,7 @@ MAX_DIRECTORY_ENTRIES = 8192
 MAX_IMAGES = 1024
 MAX_THREADS = 128
 MAX_FRAMES = 32
-BUNDLE = re.compile(r"io\.github\.apdelrahman1911\.nativecmpkit\.verification\.ui\.r[0-9a-f]{12}\.t[0-9a-f]{32}\Z")
+BUNDLE = re.compile(r"io\.github\.nativra\.verification\.ui\.r[0-9a-f]{12}\.t[0-9a-f]{32}\Z")
 UUID = re.compile(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\Z")
 SYSTEM_IMAGES = {
     "UIKitCore", "UIKit", "Foundation", "CoreFoundation", "CoreGraphics", "QuartzCore",
@@ -31,7 +31,7 @@ SYSTEM_IMAGES = {
     "libsystem_c.dylib", "libsystem_platform.dylib", "libc++abi.dylib", "libc++.1.dylib",
 }
 RUNTIME_SYMBOL_PREFIXES = (
-    "kfun:kotlin.", "kfun:kotlinx.", "kfun:io.github.apdelrahman1911.nativecmpkit.", "Kotlin_", "kotlin::",
+    "kfun:kotlin.", "kfun:kotlinx.", "kfun:io.github.nativra.", "Kotlin_", "kotlin::",
 )
 OBJC_CLASSES = (
     "UIApplication", "UIWindow", "UIView", "UIViewController", "UIImage", "UIAlertController",

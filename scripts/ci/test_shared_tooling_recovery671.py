@@ -13,10 +13,10 @@ import unittest
 from archived_source_controls import archived_source_controls
 
 ROOT = Path(__file__).resolve().parents[2]
-CAMERA_BUILD = "nativecmpkit-camera-picker/build.gradle.kts"
-CONTRACTS = "nativecmpkit-webview/src/commonMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebViewContracts.kt"
-DESKTOP = "nativecmpkit-webview/src/desktopMain/kotlin/io.github.apdelrahman1911.nativecmpkit/ui/web/WebView.desktop.kt"
-DESKTOP_TEST = "nativecmpkit-webview/src/desktopTest/kotlin/io/github/apdelrahman1911/nativecmpkit/ui/web/DesktopWebViewContentPolicyAcceptanceTest.kt"
+CAMERA_BUILD = "nativra-camera-picker/build.gradle.kts"
+CONTRACTS = "nativra-webview/src/commonMain/kotlin/io.github.nativra/ui/web/WebViewContracts.kt"
+DESKTOP = "nativra-webview/src/desktopMain/kotlin/io.github.nativra/ui/web/WebView.desktop.kt"
+DESKTOP_TEST = "nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopWebViewContentPolicyAcceptanceTest.kt"
 
 
 def sha(raw):

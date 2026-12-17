@@ -47,7 +47,7 @@ that its transitive/native payload is vulnerability-free.
 
 python3 scripts/audit/scan_runtime_osv.py \
   --graph build/audit-desktop-runtime-graph.json \
-  --output-dir /tmp/nativecmpkit-runtime-security
+  --output-dir /tmp/nativra-runtime-security
 ```
 
 The first exporter attempted cross-project resolution from one root task. Gradle9

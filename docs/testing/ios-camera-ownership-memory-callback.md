@@ -25,7 +25,7 @@ Independent cleanup preserves the original refusal and does not grant custody of
 ## Host enrollment still required
 
 - Entrypoint: `com.mohamedrejeb.calf.camerapicker.internal.nativeCameraApplicationMain`.
-- Exported delegate: `NativecmpkitCameraLibraryTestDelegate`.
+- Exported delegate: `NativraCameraLibraryTestDelegate`.
 - Both nonempty `NSCameraUsageDescription` and `NSPhotoLibraryUsageDescription` are required.
 - Require actual native camera source unavailable and actual photo-library source available;
   do not infer either from a simulator name. The controlled fallback needs a legitimate host

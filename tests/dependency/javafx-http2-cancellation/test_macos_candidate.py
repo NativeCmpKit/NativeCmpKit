@@ -30,7 +30,7 @@ class MacOsCandidateTests(unittest.TestCase):
                 self.assertEqual(argv[0], "./gradlew")
                 self.assertEqual(argv.count("--tests"), 1)
                 self.assertEqual(argv[argv.index("--tests") + 1], runner.SELECTOR)
-                self.assertIn("-PnativecmpkitJavaFxCandidateClassifier=" + classifier, argv)
+                self.assertIn("-PnativraJavaFxCandidateClassifier=" + classifier, argv)
                 self.assertFalse(any("xvfb" in value or "useHTTP2Loader" in value or value == "--patch-module" for value in argv))
 
     def test_other_os_unknown_architecture_and_cross_mac_classifier_cannot_impersonate_native_host(self):

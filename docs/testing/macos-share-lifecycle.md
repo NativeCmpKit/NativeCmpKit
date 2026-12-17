@@ -1,8 +1,8 @@
 # macOS Share native ownership and coroutine verification
 
-Related findings: [#84/NATIVE-029](https://github.com/Apdelrahman1911/nativeCmpkit/issues/84),
-[#85/NATIVE-030](https://github.com/Apdelrahman1911/nativeCmpkit/issues/85), and the macOS
-subject-property subset of [#150/NATIVE-034](https://github.com/Apdelrahman1911/nativeCmpkit/issues/150).
+Related findings: [#84/NATIVE-029](https://github.com/Apdelrahman1911/nativra/issues/84),
+[#85/NATIVE-030](https://github.com/Apdelrahman1911/nativra/issues/85), and the macOS
+subject-property subset of [#150/NATIVE-034](https://github.com/Apdelrahman1911/nativra/issues/150).
 The [original requirements](../audit/findings/NATIVE.json) remain authoritative.
 See [batch604 evidence](../development/evidence/current-platform-recovery-20261101/macos-share-lifecycle604/README.md).
 
@@ -60,9 +60,9 @@ Reserve one hosted-heavy slot initially; native GUI processes in the batch run
 serially. Do not run on Linux and relabel that outcome as AppKit evidence.
 
 ```sh
-NATIVECMPKIT_NATIVE_UI_TESTS=true CARGO_BUILD_JOBS=2 \
+NATIVRA_NATIVE_UI_TESTS=true CARGO_BUILD_JOBS=2 \
   cargo test --locked --features appkit-lifecycle-tests \
-  --test appkit_lifecycle --manifest-path nativecmpkit-share/native/Cargo.toml
+  --test appkit_lifecycle --manifest-path nativra-share/native/Cargo.toml
 ```
 
 Wrap the actual process with the lead's bounded process controller/outer timeout.
@@ -74,9 +74,9 @@ For recovery, select **only** the exact failed/unreached case after reviewing th
 original failure and changing/qualifying its cause:
 
 ```sh
-NATIVECMPKIT_NATIVE_UI_TESTS=true CARGO_BUILD_JOBS=2 \
+NATIVRA_NATIVE_UI_TESTS=true CARGO_BUILD_JOBS=2 \
   cargo test --locked --features appkit-lifecycle-tests \
-  --test appkit_lifecycle --manifest-path nativecmpkit-share/native/Cargo.toml \
+  --test appkit_lifecycle --manifest-path nativra-share/native/Cargo.toml \
   -- --case=controlled_picker_dismissal
 ```
 
@@ -85,13 +85,13 @@ Fresh reports are written to
 The per-process directory must be exclusively created; existing output is refused.
 Archive raw process exit/log and XML ONCE, hash actual executable/source inputs,
 and require exactly the requested class
-`io.github.apdelrahman1911.nativecmpkit.share.native.AppKitLifecycle` / case identities and actual
+`io.github.nativra.share.native.AppKitLifecycle` / case identities and actual
 cleanup witnesses. XML is not a substitute for executable/runtime custody. Report
 absence on an earlier preflight failure is missing evidence, not successful tests.
 
 ## Actual default Kotlin owner / JNI / AppKit batch (three new methods)
 
-Class: `io.github.apdelrahman1911.nativecmpkit.share.MacOsShareCoroutineLifecycleTest`.
+Class: `io.github.nativra.share.MacOsShareCoroutineLifecycleTest`.
 No native-operation stub, virtual scheduler, sample application, clipboard write
 or external recipient is used. Each fixture owns an actual JFrame, single-thread
 coroutine executor, scope and default `DesktopShareOwner` operation.
@@ -108,11 +108,11 @@ coroutine executor, scope and default `DesktopShareOwner` operation.
    original; only the admitted owner releases the actual native ID/picker.
 
 ```sh
-NATIVECMPKIT_NATIVE_UI_TESTS=true ./gradlew --no-daemon --max-workers=2 \
+NATIVRA_NATIVE_UI_TESTS=true ./gradlew --no-daemon --max-workers=2 \
   --no-parallel --no-configuration-cache \
   --init-script scripts/ci/daemon-jvm.init.gradle.kts \
-  :nativecmpkit-share:desktopTest \
-  --tests 'io.github.apdelrahman1911.nativecmpkit.share.MacOsShareCoroutineLifecycleTest.*'
+  :nativra-share:desktopTest \
+  --tests 'io.github.nativra.share.MacOsShareCoroutineLifecycleTest.*'
 ```
 
 This **runtime** command must use the real generated/bundled JNI native library;

@@ -13,7 +13,7 @@ import core_io_consumer as c
 
 class MetadataAndCacheTests(unittest.TestCase):
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix="nativecmpkit-consumer-binding-")
+        temporary = tempfile.TemporaryDirectory(prefix="nativra-consumer-binding-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         self.repository = self.root / c.REPOSITORY
@@ -72,8 +72,8 @@ class MetadataAndCacheTests(unittest.TestCase):
         staged = c.staged_inputs(self.repository)
         self.assertEqual({module + '-desktop' for module in c.ROOTS}, set(values))
         for module, value in values.items():
-            self.assertTrue(value['declared_file_name'].startswith('nativecmpkit-'))
-            self.assertTrue(value['declared_file_url'].startswith('nativecmpkit-'))
+            self.assertTrue(value['declared_file_name'].startswith('nativra-'))
+            self.assertTrue(value['declared_file_url'].startswith('nativra-'))
             self.assertEqual(staged[value['staged_file']], {key: value[key] for key in ('bytes', 'sha256')})
             self.assertEqual(staged[value['metadata_file']]['sha256'], value['metadata_sha256'])
         result = c.resolution_contract(self.resolution(values), staged, values)
@@ -89,16 +89,16 @@ class MetadataAndCacheTests(unittest.TestCase):
             self.bindings()
 
     def test_arbitrary_old_group_or_unrelated_display_aliases_are_rejected(self):
-        for name in ('unrelated.jar', 'nativecmpkit-share-desktop-' + c.VERSION + '.jar',
-                     'nativecmpkit-core-desktop-' + c.VERSION + '-sources.jar', '../escape.jar', 'C:\\escape.jar'):
+        for name in ('unrelated.jar', 'nativra-share-desktop-' + c.VERSION + '.jar',
+                     'nativra-core-desktop-' + c.VERSION + '-sources.jar', '../escape.jar', 'C:\\escape.jar'):
             with self.subTest(name=name):
                 self.change('name', name)
                 with self.assertRaises(c.ConsumerEvidenceError): self.bindings()
 
     def test_url_must_be_the_exact_same_coordinate_primary_filename(self):
         for url in ('../escape.jar', 'file:///escape.jar', 'https://example.invalid/a.jar',
-                    'nativecmpkit-io-desktop-' + c.VERSION + '.jar',
-                    'nativecmpkit-core-desktop-' + c.VERSION + '.jar?anything=1'):
+                    'nativra-io-desktop-' + c.VERSION + '.jar',
+                    'nativra-core-desktop-' + c.VERSION + '.jar?anything=1'):
             with self.subTest(url=url):
                 self.change('url', url)
                 with self.assertRaises(c.ConsumerEvidenceError): self.bindings()
@@ -115,7 +115,7 @@ class MetadataAndCacheTests(unittest.TestCase):
 
     def test_metadata_identity_and_root_redirect_cannot_change(self):
         path, original = self.metadata[c.ROOTS[0] + '-desktop']
-        for key, value in (('group', 'io.example.unrelated'), ('module', 'nativecmpkit-io'),
+        for key, value in (('group', 'io.example.unrelated'), ('module', 'nativra-io'),
                            ('version', '0.1.0-preview.2'), ('url', '../../elsewhere.module')):
             with self.subTest(key=key):
                 changed = deepcopy(original)
@@ -208,7 +208,7 @@ class MetadataAndCacheTests(unittest.TestCase):
 
     def test_candidate_payload_group_in_producer_cache_is_detected_without_deletion(self):
         home = self.root / c.GRADLE_HOME
-        file = home / 'caches/modules-2/files-2.1' / c.GROUP / 'nativecmpkit-core-desktop/foreign.jar'
+        file = home / 'caches/modules-2/files-2.1' / c.GROUP / 'nativra-core-desktop/foreign.jar'
         file.parent.mkdir(parents=True)
         file.write_bytes(b'synthetic-unverified-candidate')
         result = c.producer_cache_state(self.root)

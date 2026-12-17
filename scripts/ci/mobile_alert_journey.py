@@ -21,10 +21,10 @@ RELEASE_VERSION = "v4.2.4"
 RELEASE = "ba613cfd496c4bac706ce012fa6f0672e6cb7890"
 MODAL_FIX_VERSION = "v4.4.0"
 MODAL_FIX_RELEASE = "fc67fd7fbd1b89953f3eccd76a2871fe3f50e157"
-APP = "io.github.apdelrahman1911.nativecmpkit.sample"
-HOME = "NativeCmpKit"
+APP = "io.github.nativra.sample"
+HOME = "Nativra"
 SCREEN = "Adaptive Alert Dialog"
-ALERT_MESSAGE = "This is a native alert dialog from NativeCmpKit"
+ALERT_MESSAGE = "This is a native alert dialog from Nativra"
 SINGLE_MESSAGE = "This dialog only has a confirm button."
 
 
@@ -221,7 +221,7 @@ def run(upstream, platform, device, output, axe, *, xctest=False, verify_modal_a
                                                      + (["xctest"] if xctest else []))
         configuration["axe_tree_preflight"] = axe is not None and xctest
     (output / "driver-configuration.json").write_text(json.dumps(configuration, indent=2) + "\n", encoding="utf-8")
-    with (TemporaryDirectory(prefix="nativecmpkit-ui-", dir=os.environ["RUNNER_TEMP"]) as scratch,
+    with (TemporaryDirectory(prefix="nativra-ui-", dir=os.environ["RUNNER_TEMP"]) as scratch,
           ExitStack() as resources):
         control = Path(scratch)
         token = secrets.token_hex(32)
@@ -243,7 +243,7 @@ def run(upstream, platform, device, output, axe, *, xctest=False, verify_modal_a
                    UI_TEST_TRANSPORT="local", UI_TEST_TRANSPORT_FALLBACK="none", UI_TEST_DURATION="5",
                    UI_TEST_STARTUP_TIMEOUT="45", UI_TEST_ANDROID_A11Y_DAEMON="1", UI_TEST_ANDROID_IME="0",
                    UI_TEST_DEVICE_ISOLATION="1",
-                   UI_TEST_AGENT_ID="nativecmpkit-alert-journey")
+                   UI_TEST_AGENT_ID="nativra-alert-journey")
         if axe is not None:
             env["UI_TEST_IOS_AXE"] = str(axe)
         if xctest:
