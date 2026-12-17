@@ -103,7 +103,7 @@ jobs:
         run: |
           set +x
           set -euo pipefail
-          python3 - "$IOS_BUNDLE_ID" <<'PY'
+          /usr/bin/python3 - "$IOS_BUNDLE_ID" <<'PY'
           import sys, yaml
           bundle_id = sys.argv[1].strip()
           with open("xtool.yml", "r", encoding="utf-8") as fh:

@@ -231,7 +231,8 @@ def cmd_prepare_ios_kmp(args: argparse.Namespace) -> int:
     sdkroot, swift_plat = _find_sdk(xcode_app, args.target)
 
     runner_temp = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir()))
-    extract_appimage(runner_temp / "darwinkit")
+    if not shutil.which("xtool") and not os.environ.get("XTOOL_BIN"):
+        extract_appimage(runner_temp / "darwinkit")
 
     if args.target == "ios_arm64":
         _ensure_swap_for_ios_arm64()
@@ -313,8 +314,10 @@ def cmd_prepare_ios_kmp(args: argparse.Namespace) -> int:
 def cmd_prepare_x86sim(args: argparse.Namespace) -> int:
     require_ghcr_token("x86sim")
     runner_temp = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir()))
-    bin_dir = extract_appimage(runner_temp / "darwinkit")
-    x86sim = str(bin_dir / "x86sim")
+    x86sim = os.environ.get("X86SIM_BIN") or shutil.which("x86sim")
+    if not x86sim or not Path(x86sim).exists():
+        bin_dir = extract_appimage(runner_temp / "darwinkit")
+        x86sim = str(bin_dir / "x86sim")
 
     _run(["sudo", "install", "-d", "-m", "700", "-o", str(os.getuid()), "-g", str(os.getgid()), "/mnt/x86sim", "/mnt/x86sim/data", "/mnt/x86sim/cache", "/mnt/x86sim/data/applesim"])
     _run(["sudo", "sysctl", "-w", "vm.max_map_count=1048576"])
