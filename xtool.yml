@@ -1,0 +1,80 @@
+version: 2
+product: NativeCmpKit
+bundleID: io.github.apdelrahman1911.nativecmpkit.sample
+host:
+  moduleName: NativeCmpKitHost
+  deploymentTarget: "18.5"
+  marketingVersion: "1.0.0"
+  buildVersion: "1"
+  swiftLanguageMode: "5"
+  sources:
+    - sample/ios/NativeCmpKit/NativeCmpKitApp.swift
+    - sample/ios/NativeCmpKit/ContentView.swift
+  debugSwiftDefines: ["DEBUG"]
+  emitDSYM: false
+  infoPath: sample/ios/NativeCmpKit/Info.plist
+  infoOverrides:
+    CFBundleDevelopmentRegion: en
+    CFBundleDisplayName: NativeCmpKit
+    CFBundleExecutable: NativeCmpKit
+    CFBundleIdentifier: io.github.apdelrahman1911.nativecmpkit.sample
+    CFBundleName: NativeCmpKit
+    CFBundlePackageType: APPL
+    CFBundleShortVersionString: "1.0.0"
+    CFBundleVersion: "1"
+    UILaunchScreen: {}
+    UIApplicationSceneManifest:
+      UIApplicationSupportsMultipleScenes: false
+    NCKPhysicalApnsVariant: Debug
+  assetCatalogs:
+    - sample/ios/NativeCmpKit/Assets.xcassets
+  appIcon: AppIcon
+  entitlementsPath: sample/ios/NativeCmpKit/NativeCmpKit-Unentitled.entitlements
+  linkedFrameworks:
+    - UIKit
+    - SwiftUI
+    - Foundation
+    - CryptoKit
+    - WebKit
+    - CoreLocation
+    - MapKit
+    - EventKit
+    - Contacts
+    - CoreBluetooth
+    - Photos
+    - PhotosUI
+    - UniformTypeIdentifiers
+    - AVFoundation
+    - UserNotifications
+    - SystemConfiguration
+    - Network
+    - ImageIO
+    - CoreGraphics
+    - QuartzCore
+    - Metal
+    - CoreText
+    - Security
+  linkedLibraries:
+    - z
+    - sqlite3
+    - c++
+frameworks:
+  - producer: gradle
+    wrapper: scripts/ci/darwinkit-gradle-bridge.sh
+    root: "."
+    module: ":sample:common"
+    name: NativeCmpKit
+    linkage: static
+    bundleID: io.github.apdelrahman1911.nativecmpkit.framework
+    preLinkTasks:
+      - ":sample:common:compileKotlin{GradleTarget}"
+    preLinkGradleArgs:
+      - "--max-workers=2"
+    linkGradleArgs:
+      - "--max-workers=2"
+      - "-Dorg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8"
+      - "-Pkotlin.native.disableCompilerDaemon=true"
+      - "-Pkotlin.native.jvmArgs=-Xmx5g"
+    retryTransientRepoFailures: true
+    composeResourcesTask: ":sample:common:{gradleTarget}AggregateResources"
+    composeResourcesPath: sample/common/build/kotlin-multiplatform-resources/aggregated-resources/{gradleTarget}

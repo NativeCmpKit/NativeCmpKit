@@ -1,10 +1,10 @@
-name: iOS Sample UI Audit (DarwinKit / Simulator)
+name: iOS Sample UI Audit (DarwinKit x86sim)
 
 on:
   workflow_dispatch:
     inputs:
       backend:
-        description: Execution backend — darwinkit (ubuntu-24.04 x86sim)
+        description: Execution backend — darwinkit (ubuntu-24.04 x86sim + Private GHCR Apple SDK)
         type: choice
         required: true
         default: darwinkit
@@ -26,6 +26,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 concurrency:
   group: nativecmpkit-ios-sample-ui-audit-${{ inputs.backend }}-${{ inputs.device_class }}
@@ -41,23 +42,25 @@ env:
   UI_TEST_ACTIONS_REF: dd95dbc3753afdef667c9d6ca12ef0b45ba66c88
   DARWINKIT_VERSION: v1.1.5
   DARWINKIT_REF: cfa7e602f811fa6ac20380a2e46a3b4559918b57
-  DARWINKIT_APPIMAGE_SHA256: 92525b4e834e313207a1c8956f26417f2b78f45f18d309373e4edcb4624158d4
   DARWINKIT_IOS_BUILD: '24B8117'
-  AXE_VERSION: v2.1.1
-  AXE_SHA256: 8788838b1b32059d143cf06541b72fcaead85c16274457cdbff086510a5b17fa
 
 jobs:
   audit-darwinkit:
-    name: iOS Sample UI Audit on Linux (ios-linux/darwinkit + ui-test-actions)
+    name: iOS Sample UI Audit on Linux (darwinkit v1.1.5 + x86sim + ui-test-actions v5.4.3)
     if: github.repository == 'NativeCmpKit/NativeCmpKit' && inputs.backend == 'darwinkit'
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      packages: read
     env:
       X86SIM_DATA: /mnt/x86sim/data
       X86SIM_CACHE: /mnt/x86sim/cache
       X86SIM_APPLESIM: /mnt/x86sim/data/applesim
       X86SIM_NO_AUTO_AOT: '1'
+      X86SIM_AOT_AUTOUPDATE: '0'
       X86SIM_APP_AOT: '0'
+      X86SIM_OCR: '0'
       A64_BOOTWATCH: '0'
       A64_DROP: com.apple.PosterBoard
     steps:
@@ -65,7 +68,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check out pinned ios-linux/darwinkit helper scripts
+      - name: Check out pinned ios-linux/darwinkit (v1.1.5)
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: ios-linux/darwinkit
@@ -85,61 +88,6 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Verify required DarwinKit Apple input secrets
-        env:
-          XCODE_SDK_URL: ${{ secrets.XCODE_SDK_TAR_ZST_URL }}
-          XCODE_SYS_URL: ${{ secrets.XCODE_SYSTEM_RESOURCES_PKG_URL }}
-        run: |
-          set -euo pipefail
-          missing=()
-          [[ -n "$XCODE_SDK_URL" ]] || missing+=("XCODE_SDK_TAR_ZST_URL")
-          [[ -n "$XCODE_SYS_URL" ]] || missing+=("XCODE_SYSTEM_RESOURCES_PKG_URL")
-          if (( ${#missing[@]} > 0 )); then
-            echo "::error::Missing repository secrets for Linux darwinkit iOS execution: ${missing[*]}. Configure them per ios-linux/darwinkit README or run with backend=macos-sim."
-            exit 1
-          fi
-
-      - name: Download & verify pinned public darwinkit AppImage
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/darwinkit/bin"
-          appimage="$RUNNER_TEMP/darwinkit/darwinkit-1.1.5-x86_64.AppImage"
-          curl -fsSL --retry 3 \
-            "https://github.com/ios-linux/darwinkit/releases/download/${DARWINKIT_VERSION}/darwinkit-1.1.5-x86_64.AppImage" \
-            -o "$appimage"
-          printf '%s  %s\n' "$DARWINKIT_APPIMAGE_SHA256" "$appimage" | sha256sum -c -
-          chmod +x "$appimage"
-          (cd "$RUNNER_TEMP/darwinkit" && "$appimage" --appimage-extract >/dev/null)
-          ln -sf "$RUNNER_TEMP/darwinkit/squashfs-root/usr/bin/x86sim" "$RUNNER_TEMP/darwinkit/bin/x86sim"
-          ln -sf "$RUNNER_TEMP/darwinkit/squashfs-root/usr/bin/xtool" "$RUNNER_TEMP/darwinkit/bin/xtool"
-          echo "$RUNNER_TEMP/darwinkit/bin" >> "$GITHUB_PATH"
-          "$RUNNER_TEMP/darwinkit/bin/x86sim" --version || true
-
-      - name: Prepare Ubuntu host (Vulkan Lavapipe + userns) and stage Apple simulator support
-        env:
-          XCODE_SDK_URL: ${{ secrets.XCODE_SDK_TAR_ZST_URL }}
-          XCODE_SYS_URL: ${{ secrets.XCODE_SYSTEM_RESOURCES_PKG_URL }}
-        run: |
-          set -euo pipefail
-          sudo install -d -o "$(id -u)" -g "$(id -g)" /mnt/x86sim
-          ubuntu_apt=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
-          sudo apt-get "${ubuntu_apt[@]}" update -qq
-          sudo apt-get "${ubuntu_apt[@]}" install -y --no-install-recommends mesa-vulkan-drivers zstd
-          if [[ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]] && \
-             [[ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" == 1 ]]; then
-            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-            echo 'X86SIM_RESTORE_USERNS=1' >> "$GITHUB_ENV"
-          fi
-          umask 077
-          stage=$(mktemp -d /mnt/x86sim/apple-stage.XXXXXX)
-          trap 'rm -rf -- "$stage"' EXIT
-          curl -fsSL --retry 2 "$XCODE_SYS_URL" -o "$stage/XcodeSystemResources.pkg"
-          x86sim ctl xip applesim "$stage/XcodeSystemResources.pkg" --out "$X86SIM_APPLESIM"
-          x86sim runtime fetch "$DARWINKIT_IOS_BUILD"
-          curl -fsSL --retry 2 "$XCODE_SDK_URL" -o "$stage/xcode-sdk.tar.zst"
-          mkdir -p /mnt/x86sim/xcode-sdk
-          tar --use-compress-program=unzstd -xf "$stage/xcode-sdk.tar.zst" -C /mnt/x86sim/xcode-sdk
-
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
           distribution: temurin
@@ -151,18 +99,48 @@ jobs:
         with:
           cache-disabled: true
 
-      - name: Build NativeCmpKit iOS simulator app via DarwinKit on Linux
+      - name: Install darwinkit v1.1.5 Linux toolchain (xtool + x86sim + rcodesign)
         run: |
           set -euo pipefail
-          x86sim dev setup swiftbuild
-          x86sim tool xcodebuild \
-            -project sample/ios/NativeCmpKit.xcodeproj \
-            -scheme NativeCmpKit \
-            -configuration Debug \
-            -sdk iphonesimulator \
-            -derivedDataPath build/darwinkit-ios \
-            CODE_SIGNING_ALLOWED=NO build
-          app="$(find build/darwinkit-ios -maxdepth 5 -name 'NativeCmpKit.app' -type d | head -n 1)"
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends python3-yaml
+          /usr/bin/python3 -B scripts/ci/darwinkit_bridge.py \
+            --darwinkit-root .darwinkit \
+            --action setup-toolchain \
+            --input install_xtool=true \
+            --input install_x86sim=true \
+            --input install_rcodesign=true \
+            --input install_packaging_tools=false
+
+      - name: Pull strictly private GHCR Apple SDK, prepare Kotlin 2.4.20 overlay and x86sim
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py prepare-ios-kmp \
+            --darwinkit-root .darwinkit \
+            --target ios_simulator_arm64 \
+            --keep-system-resources
+          /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py prepare-x86sim \
+            --darwinkit-root .darwinkit
+
+      - name: Configure darwinkit Apple iOS Simulator SDK for xtool Swift host build
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -B scripts/ci/darwinkit_bridge.py \
+            --darwinkit-root .darwinkit \
+            --action setup-apple-sdk \
+            --input platform=ios-simulator \
+            --input sdk_mode=xcode-archive \
+            --input xcode_app="$XCODE_APP" \
+            --input ios_deployment_target=18.5
+
+      - name: Build NativeCmpKit iOS Simulator app on Linux via xtool
+        run: |
+          set -euo pipefail
+          rm -rf xtool/NativeCmpKit.app
+          TERM=dumb xtool dev build --configuration debug --triple arm64-apple-ios-simulator </dev/null
+          app="$PWD/xtool/NativeCmpKit.app"
           test -d "$app"
           echo "SHOWCASE_IOS_APP=$(realpath "$app")" >> "$GITHUB_ENV"
 
@@ -179,8 +157,8 @@ jobs:
           fi
           x86sim device create --model "$device_model" --ios "$DARWINKIT_IOS_BUILD" ci-device
           x86sim --phone ci-device fidelity 1x
-          x86sim start ci-device > "$out_dir/sim-boot.log" 2>&1
-          x86sim --phone ci-device wait home 600
+          timeout 300 x86sim start ci-device --wait 120 > "$out_dir/sim-boot.log" 2>&1
+          timeout 620 x86sim --phone ci-device wait home 600
           x86sim --phone ci-device install "$SHOWCASE_IOS_APP"
           marker="$RUNNER_TEMP/x86sim-launch.marker"
           touch "$marker"
@@ -229,7 +207,7 @@ jobs:
             x86sim --phone ci-device logs "$IOS_BUNDLE_ID" --lines 2000 > "$out_dir/os_log.txt" 2>&1 || true
             bash .darwinkit/skills/ios-build-and-run-on-linux/scripts/collect-x86sim-crashes.sh \
               --since "$marker" --bundle-id "$IOS_BUNDLE_ID" --out "$out_dir" || true
-            x86sim stop ci-device || true
+            timeout 30 x86sim stop ci-device >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
 
@@ -259,19 +237,25 @@ jobs:
             --output-dir "$out_dir/extra" \
             --continue-on-error || true
 
+          python3 -B scripts/ci/generate_visual_gallery.py \
+            --root "$out_dir" \
+            --title "NativeCmpKit iOS Sample UI Visual Audit (x86sim ${{ inputs.device_class }})" \
+            --platform "ios-x86sim-${{ inputs.device_class }}" \
+            --step-summary
+
       - name: Scrub temporary Apple SDK/simulator inputs
         if: always()
         run: |
-          rm -rf /mnt/x86sim/data/applesim /mnt/x86sim/xcode-sdk || true
+          rm -rf /mnt/darwinkit /mnt/x86sim xtool || true
           if [[ "${X86SIM_RESTORE_USERNS:-}" == "1" ]]; then
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1 || true
           fi
 
-      - name: Upload iOS Sample UI audit screenshots and logs
+      - name: Upload iOS Sample UI audit screenshots, HTML gallery, and logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ios-sample-ui-audit-darwinkit-${{ inputs.device_class }}-${{ github.run_attempt }}
-          path: build/ios-audit/
-          if-no-files-found: ignore
-          retention-days: 7
+          path: build/ios-audit
+          if-no-files-found: error
+          retention-days: 14

@@ -15,13 +15,17 @@ concurrency:
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   build-debug-ipa:
     name: Build & Sign NativeCmpKit Debug IPA (ubuntu-24.04 + darwinkit v1.1.5)
     runs-on: ubuntu-24.04
     environment: physical-devices
-    timeout-minutes: 90
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      packages: read
     defaults:
       run:
         shell: bash
@@ -54,6 +58,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
+        with:
+          cache-disabled: true
 
       - name: Install darwinkit v1.1.5 Linux cross-toolchain and rcodesign
         run: |
@@ -68,47 +74,52 @@ jobs:
             --input install_rcodesign=true \
             --input install_packaging_tools=false
 
-      - name: Prepare DarwinKit Kotlin 2.4.20 ios_arm64 SDK & KMP overlay
+      - name: Pull strictly private GHCR Apple SDK and prepare Kotlin 2.4.20 ios_arm64 overlay
         env:
-          XCODE_SDK_TAR_ZST_URL: ${{ secrets.XCODE_SDK_TAR_ZST_URL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py prepare-ios-kmp \
             --darwinkit-root .darwinkit \
             --target ios_arm64
 
-      - name: Build and sign NativeCmpKit Debug IPA on Linux (darwinkit + rcodesign)
+      - name: Configure darwinkit Apple iOS SDK for xtool Swift host build
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -B scripts/ci/darwinkit_bridge.py \
+            --darwinkit-root .darwinkit \
+            --action setup-apple-sdk \
+            --input platform=ios \
+            --input sdk_mode=xcode-archive \
+            --input xcode_app="$XCODE_APP" \
+            --input ios_deployment_target=18.5
+
+      - name: Build and sign NativeCmpKit Debug IPA on Linux (xtool + rcodesign)
         env:
           IOS_SIGNING_CERT_P12_BASE64: ${{ secrets.IOS_SIGNING_CERT_P12_BASE64 }}
           IOS_SIGNING_CERT_PASSWORD: ${{ secrets.IOS_SIGNING_CERT_PASSWORD }}
           IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
           IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'io.github.apdelrahman1911.nativecmpkit.sample.debug' }}
-          IOS_DEVELOPMENT_TEAM: ${{ vars.IOS_DEVELOPMENT_TEAM || '7CGZ2343AA' }}
         run: |
           set +x
           set -euo pipefail
-          python3 -c '
-          import plistlib
-          from pathlib import Path
-          p = Path("sample/ios/NativeCmpKit/Info.plist")
-          d = plistlib.loads(p.read_bytes())
-          d["CFBundleDisplayName"] = "NativeCmpKit Debug"
-          d["CFBundleIdentifier"] = "'"$IOS_BUNDLE_ID"'"
-          p.write_bytes(plistlib.dumps(d, fmt=plistlib.FMT_XML))
-          '
-          "$XTOOL_NATIVE_TOOL" gradle ./gradlew :sample:common:linkDebugFrameworkIosArm64 \
-            --no-daemon --no-configuration-cache --max-workers=2 --console=plain
-          x86sim dev setup swiftbuild
-          x86sim tool xcodebuild \
-            -project sample/ios/NativeCmpKit.xcodeproj \
-            -scheme NativeCmpKit \
-            -configuration Debug \
-            -sdk iphoneos \
-            -derivedDataPath "$RUNNER_TEMP/darwinkit-device-build" \
-            PRODUCT_BUNDLE_IDENTIFIER="$IOS_BUNDLE_ID" \
-            DEVELOPMENT_TEAM="$IOS_DEVELOPMENT_TEAM" \
-            CODE_SIGNING_ALLOWED=NO build
-          app_bundle="$(find "$RUNNER_TEMP/darwinkit-device-build" -maxdepth 5 -name 'NativeCmpKit.app' -type d | head -n 1)"
+          python3 - "$IOS_BUNDLE_ID" <<'PY'
+          import sys, yaml
+          bundle_id = sys.argv[1].strip()
+          with open("xtool.yml", "r", encoding="utf-8") as fh:
+              data = yaml.safe_load(fh)
+          data["bundleID"] = bundle_id
+          overrides = data["host"].setdefault("infoOverrides", {})
+          overrides["CFBundleIdentifier"] = bundle_id
+          overrides["CFBundleDisplayName"] = "NativeCmpKit Debug"
+          for fw in data.get("frameworks", []):
+              fw["bundleID"] = f"{bundle_id}.framework"
+          with open("xtool.yml", "w", encoding="utf-8") as fh:
+              yaml.safe_dump(data, fh, sort_keys=False)
+          PY
+          rm -rf xtool/NativeCmpKit.app
+          TERM=dumb xtool dev build --configuration debug --triple arm64-apple-ios </dev/null
+          app_bundle="$PWD/xtool/NativeCmpKit.app"
           test -d "$app_bundle"
           export_dir="$RUNNER_TEMP/NativeCmpKit-Debug-Export"
           mkdir -p "$export_dir"
@@ -126,10 +137,14 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-      - name: Clean up temporary build and signing files
+      - name: Clean up temporary Apple inputs and swapfile
         if: always()
         run: |
-          rm -rf -- "$RUNNER_TEMP/darwinkit-device-build" "$RUNNER_TEMP/NativeCmpKit-Debug-Export"
+          if [[ -n "${NCK_LINUX_SWAPFILE:-}" && -f "$NCK_LINUX_SWAPFILE" ]]; then
+            sudo swapoff "$NCK_LINUX_SWAPFILE" || true
+            sudo rm -f "$NCK_LINUX_SWAPFILE" || true
+          fi
+          rm -rf -- /mnt/darwinkit "$RUNNER_TEMP/NativeCmpKit-Debug-Export" xtool || true
 
   install-to-iphone:
     name: Install NativeCmpKit Debug onto iPhone (Tailscale)
@@ -137,6 +152,8 @@ jobs:
     runs-on: ubuntu-24.04
     environment: physical-devices
     timeout-minutes: 25
+    permissions:
+      contents: read
     defaults:
       run:
         shell: bash

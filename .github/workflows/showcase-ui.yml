@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: build or session
+        description: build, session, or audit (full automated screenshot tour + functional checks + HTML gallery)
         type: choice
-        options: [build, session]
-        default: build
+        options: [build, session, audit]
+        default: audit
       platform:
         description: both, android, or ios
         type: choice
@@ -33,6 +33,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 concurrency:
   group: showcase-ui
@@ -127,7 +128,7 @@ jobs:
           retention-days: 7
 
       - name: Create a KVM-ready API 35 emulator
-        if: inputs.mode == 'session'
+        if: inputs.mode == 'session' || inputs.mode == 'audit'
         shell: bash
         run: |
           sdkmanager 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
@@ -194,14 +195,14 @@ jobs:
           adb -s emulator-5554 shell wm density
 
       - name: Create a disposable Python environment
-        if: inputs.mode == 'session'
+        if: inputs.mode == 'session' || inputs.mode == 'audit'
         shell: bash
         run: |
           python3 -m venv "$RUNNER_TEMP/uivenv"
           "$RUNNER_TEMP/uivenv/bin/python" --version
 
       - name: Check out the pinned ui-test-actions scripts
-        if: inputs.mode == 'session'
+        if: inputs.mode == 'session' || inputs.mode == 'audit'
         shell: bash
         run: |
           git clone --no-checkout --filter=blob:none https://github.com/ui-test-actions/ui-test-actions.git \
@@ -263,6 +264,93 @@ jobs:
         run: |
           "$RUNNER_TEMP/uivenv/bin/python" "$UI_TEST_ACTION_PATH/lifecycle.py" hold
 
+      - name: Run full Android UI screenshot tour, functional checks, and HTML gallery (audit mode)
+        if: inputs.mode == 'audit'
+        shell: bash
+        run: |
+          set -euo pipefail
+          out_dir="$GITHUB_WORKSPACE/build/android-audit"
+          mkdir -p "$out_dir"
+          token_file="$RUNNER_TEMP/uita-android.token"
+          python3 -c 'import secrets, hashlib, sys; t=secrets.token_hex(32); open(sys.argv[1],"w").write(t); print(hashlib.sha256(t.encode()).hexdigest())' "$token_file" > "$RUNNER_TEMP/uita-android.sha256"
+          chmod 600 "$token_file"
+          token_sha256="$(cat "$RUNNER_TEMP/uita-android.sha256")"
+
+          out_kv="$RUNNER_TEMP/uita-android-start.out"
+          : > "$out_kv"
+          (
+            export GITHUB_OUTPUT="$out_kv"
+            export UI_TEST_TOKEN_SHA256="$token_sha256"
+            export UI_TEST_TARGET="android"
+            export UI_TEST_DURATION="45"
+            export UI_TEST_STARTUP_TIMEOUT="420"
+            export UI_TEST_DEVICE="emulator-5554"
+            export UI_TEST_APP_IDS="$ANDROID_APP_ID"
+            export UI_TEST_TRANSPORT="local"
+            export UI_TEST_TRANSPORT_FALLBACK="none"
+            export UI_TEST_ANDROID_IME="1"
+            export UI_TEST_APP_INSTALLS="{\"$ANDROID_APP_ID\":\"$SHOWCASE_APK\"}"
+            export UI_TEST_LAUNCH=$'adb -s emulator-5554 install -r "'"$SHOWCASE_APK"$'"\nadb -s emulator-5554 shell am start -W -n "'"$ANDROID_APP_ID/$ANDROID_APP_ID.MainActivity"$'"'
+            export UI_TEST_READY="adb -s emulator-5554 shell dumpsys activity activities | grep -Eq 'mResumedActivity.*${ANDROID_APP_ID}|topResumedActivity.*${ANDROID_APP_ID}'"
+            cd "$RUNNER_TEMP/ui-test-actions"
+            "$RUNNER_TEMP/uivenv/bin/python" lifecycle.py start
+          )
+          conn_file="$(grep '^file=' "$out_kv" | cut -d= -f2-)"
+          session_dir="$(dirname "$conn_file")"
+          (
+            cd "$RUNNER_TEMP/ui-test-actions"
+            UI_TEST_CONNECTION_FILE="$conn_file" \
+            UI_TEST_PUBLISH_OUTCOME=success \
+            UI_TEST_JOB_STATUS=success \
+            UI_TEST_DURATION=60 \
+            "$RUNNER_TEMP/uivenv/bin/python" lifecycle.py hold
+          ) >/dev/null 2>&1 &
+          hb_pid=$!
+          cleanup() {
+            touch "$session_dir/stop" || true
+            kill "$hb_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          "$RUNNER_TEMP/uivenv/bin/python" -B showcase/automation/tour.py \
+            --client-dir "$RUNNER_TEMP/ui-test-actions" \
+            --connection "$conn_file" \
+            --token-file "$token_file" \
+            --platform android \
+            --device "android-api35-${{ inputs.device_class }}" \
+            --output-root "$out_dir/screenshots" \
+            --continue-on-error || true
+
+          "$RUNNER_TEMP/uivenv/bin/python" -B showcase/automation/functional.py \
+            --client-dir "$RUNNER_TEMP/ui-test-actions" \
+            --connection "$conn_file" \
+            --token-file "$token_file" \
+            --platform android \
+            --device "android-api35-${{ inputs.device_class }}" \
+            --output-root "$out_dir/functional" || true
+
+          "$RUNNER_TEMP/uivenv/bin/python" -B scripts/ci/ios_sample_ui_audit.py \
+            --client-dir "$RUNNER_TEMP/ui-test-actions" \
+            --connection "$conn_file" \
+            --token-file "$token_file" \
+            --output-dir "$out_dir/extra" \
+            --continue-on-error || true
+
+          python3 -B scripts/ci/generate_visual_gallery.py \
+            --root "$out_dir" \
+            --title "NativeCmpKit Android Showcase UI Visual Gallery (API 35 ${{ inputs.device_class }})" \
+            --platform "android-api35-${{ inputs.device_class }}" \
+            --step-summary
+
+      - name: Upload Android visual screenshot gallery and audit report
+        if: always() && inputs.mode == 'audit'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7, allowlisted
+        with:
+          name: showcase-android-visual-gallery-${{ inputs.device_class }}-${{ github.run_attempt }}
+          path: build/android-audit
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Retain emulator and Java diagnostics on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7, allowlisted
@@ -277,9 +365,20 @@ jobs:
   ios:
     permissions:
       contents: read
+      packages: read
     if: github.repository == 'NativeCmpKit/NativeCmpKit' && (inputs.platform == 'both' || inputs.platform == 'ios')
     runs-on: ubuntu-24.04
     timeout-minutes: 180
+    env:
+      X86SIM_DATA: /mnt/x86sim/data
+      X86SIM_CACHE: /mnt/x86sim/cache
+      X86SIM_APPLESIM: /mnt/x86sim/data/applesim
+      X86SIM_NO_AUTO_AOT: '1'
+      X86SIM_AOT_AUTOUPDATE: '0'
+      X86SIM_APP_AOT: '0'
+      X86SIM_OCR: '0'
+      A64_BOOTWATCH: '0'
+      A64_DROP: com.apple.PosterBoard
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, allowlisted
         with:
@@ -331,32 +430,52 @@ jobs:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: false
 
-      - name: Prepare DarwinKit v1.1.5 x86sim and Apple simulator SDK on Linux
-        env:
-          XCODE_SDK_TAR_ZST_URL: ${{ secrets.XCODE_SDK_TAR_ZST_URL }}
-          XCODE_SYSTEM_RESOURCES_PKG_URL: ${{ secrets.XCODE_SYSTEM_RESOURCES_PKG_URL }}
+      - name: Install darwinkit v1.1.5 Linux toolchain (xtool + x86sim + rcodesign)
         shell: bash
         run: |
-          python3 -B scripts/ci/darwinkit_linux_env.py prepare-x86sim --darwinkit-root .darwinkit
+          set -euo pipefail
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends python3-yaml
+          /usr/bin/python3 -B scripts/ci/darwinkit_bridge.py \
+            --darwinkit-root .darwinkit \
+            --action setup-toolchain \
+            --input install_xtool=true \
+            --input install_x86sim=true \
+            --input install_rcodesign=true \
+            --input install_packaging_tools=false
 
-      - name: Build the iOS simulator app on Linux via DarwinKit
+      - name: Pull strictly private GHCR Apple SDK, prepare Kotlin 2.4.20 overlay and x86sim
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
-          x86sim dev setup swiftbuild
-          delays=(60 180 300)
-          for attempt in 1 2 3 4; do
-            if x86sim tool xcodebuild -project sample/ios/NativeCmpKit.xcodeproj -scheme NativeCmpKit \
-              -configuration Debug -sdk iphonesimulator \
-              -derivedDataPath build/darwinkit-ios \
-              CODE_SIGNING_ALLOWED=NO build; then
-              break
-            fi
-            if [[ "$attempt" == 4 ]]; then exit 1; fi
-            delay=${delays[$((attempt-1))]}
-            echo "darwinkit xcodebuild failed (attempt $attempt); cooling down ${delay}s" >&2
-            sleep "$delay"
-          done
-          app="$(find build/darwinkit-ios -maxdepth 5 -name 'NativeCmpKit.app' -type d | head -n 1)"
+          set -euo pipefail
+          /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py prepare-ios-kmp \
+            --darwinkit-root .darwinkit \
+            --target ios_simulator_arm64 \
+            --keep-system-resources
+          /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py prepare-x86sim \
+            --darwinkit-root .darwinkit
+
+      - name: Configure darwinkit Apple iOS Simulator SDK for xtool Swift host build
+        shell: bash
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -B scripts/ci/darwinkit_bridge.py \
+            --darwinkit-root .darwinkit \
+            --action setup-apple-sdk \
+            --input platform=ios-simulator \
+            --input sdk_mode=xcode-archive \
+            --input xcode_app="$XCODE_APP" \
+            --input ios_deployment_target=18.5
+
+      - name: Build the iOS simulator app on Linux via DarwinKit xtool
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf xtool/NativeCmpKit.app
+          TERM=dumb xtool dev build --configuration debug --triple arm64-apple-ios-simulator </dev/null
+          app="$PWD/xtool/NativeCmpKit.app"
           test -d "$app"
           echo "SHOWCASE_IOS_APP=$(realpath "$app")" >> "$GITHUB_ENV"
           echo "APP: $(realpath "$app")"
@@ -372,7 +491,7 @@ jobs:
           retention-days: 7
 
       - name: Boot DarwinKit x86sim iOS simulator and launch app
-        if: inputs.mode == 'session'
+        if: inputs.mode == 'session' || inputs.mode == 'audit'
         shell: bash
         run: |
           device_model="iPhone 17 Pro"
@@ -381,12 +500,106 @@ jobs:
           fi
           x86sim device create --model "$device_model" --ios "$DARWINKIT_IOS_BUILD" ci-device
           x86sim --phone ci-device fidelity 1x
-          x86sim start ci-device > "$RUNNER_TEMP/x86sim-boot.log" 2>&1
-          x86sim --phone ci-device wait home 600
+          timeout 300 x86sim start ci-device --wait 120 > "$RUNNER_TEMP/x86sim-boot.log" 2>&1
+          timeout 620 x86sim --phone ci-device wait home 600
           x86sim --phone ci-device install "$SHOWCASE_IOS_APP"
           x86sim --phone ci-device launch "$IOS_BUNDLE_ID"
+          sleep 5
           echo "UI_DEVICE=ci-device" >> "$GITHUB_ENV"
           echo "UI_DEVICE_NAME=$device_model" >> "$GITHUB_ENV"
+
+      - name: Run full iOS x86sim UI screenshot tour, functional checks, and HTML gallery (audit mode)
+        if: inputs.mode == 'audit'
+        shell: bash
+        run: |
+          set -euo pipefail
+          out_dir="$GITHUB_WORKSPACE/build/ios-audit"
+          mkdir -p "$out_dir"
+          marker="$RUNNER_TEMP/x86sim-launch.marker"
+          touch "$marker"
+          token_file="$RUNNER_TEMP/uita-ios.token"
+          python3 -c 'import secrets, hashlib, sys; t=secrets.token_hex(32); open(sys.argv[1],"w").write(t); print(hashlib.sha256(t.encode()).hexdigest())' "$token_file" > "$RUNNER_TEMP/uita-ios.sha256"
+          chmod 600 "$token_file"
+          token_sha256="$(cat "$RUNNER_TEMP/uita-ios.sha256")"
+
+          out_kv="$RUNNER_TEMP/uita-ios-start.out"
+          : > "$out_kv"
+          (
+            export GITHUB_OUTPUT="$out_kv"
+            export UI_TEST_TOKEN_SHA256="$token_sha256"
+            export UI_TEST_TARGET="ios"
+            export UI_TEST_IOS_BACKEND="x86sim"
+            export UI_TEST_IOS_X86SIM="$(command -v x86sim)"
+            export UI_TEST_DEVICE="ci-device"
+            export UI_TEST_DURATION="45"
+            export UI_TEST_STARTUP_TIMEOUT="300"
+            export UI_TEST_APP_IDS="$IOS_BUNDLE_ID"
+            export UI_TEST_TRANSPORT="local"
+            export UI_TEST_TRANSPORT_FALLBACK="none"
+            export UI_TEST_APP_INSTALLS="{\"$IOS_BUNDLE_ID\":\"$SHOWCASE_IOS_APP\"}"
+            export UI_TEST_LAUNCH="x86sim --phone ci-device launch \"$IOS_BUNDLE_ID\""
+            export UI_TEST_READY="x86sim --phone ci-device ps | grep -Fq \"$IOS_BUNDLE_ID\""
+            cd .uita
+            python3 lifecycle.py start
+          )
+          conn_file="$(grep '^file=' "$out_kv" | cut -d= -f2-)"
+          session_dir="$(dirname "$conn_file")"
+          (
+            cd .uita
+            UI_TEST_CONNECTION_FILE="$conn_file" \
+            UI_TEST_PUBLISH_OUTCOME=success \
+            UI_TEST_JOB_STATUS=success \
+            UI_TEST_DURATION=60 \
+            python3 lifecycle.py hold
+          ) >/dev/null 2>&1 &
+          hb_pid=$!
+          cleanup() {
+            touch "$session_dir/stop" || true
+            kill "$hb_pid" 2>/dev/null || true
+            x86sim --phone ci-device logs "$IOS_BUNDLE_ID" --lines 2000 > "$out_dir/os_log.txt" 2>&1 || true
+            bash .darwinkit/skills/ios-build-and-run-on-linux/scripts/collect-x86sim-crashes.sh \
+              --since "$marker" --bundle-id "$IOS_BUNDLE_ID" --out "$out_dir" || true
+          }
+          trap cleanup EXIT
+
+          python3 -B showcase/automation/tour.py \
+            --client-dir .uita \
+            --connection "$conn_file" \
+            --token-file "$token_file" \
+            --platform ios \
+            --device "x86sim-${{ inputs.device_class }}" \
+            --output-root "$out_dir/screenshots" \
+            --continue-on-error || true
+
+          python3 -B showcase/automation/functional.py \
+            --client-dir .uita \
+            --connection "$conn_file" \
+            --token-file "$token_file" \
+            --platform ios \
+            --device "x86sim-${{ inputs.device_class }}" \
+            --output-root "$out_dir/functional" || true
+
+          python3 -B scripts/ci/ios_sample_ui_audit.py \
+            --client-dir .uita \
+            --connection "$conn_file" \
+            --token-file "$token_file" \
+            --output-dir "$out_dir/extra" \
+            --continue-on-error || true
+
+          python3 -B scripts/ci/generate_visual_gallery.py \
+            --root "$out_dir" \
+            --title "NativeCmpKit iOS Showcase UI Visual Gallery (x86sim ${{ inputs.device_class }})" \
+            --platform "ios-x86sim-${{ inputs.device_class }}" \
+            --step-summary
+
+      - name: Upload iOS x86sim visual screenshot gallery and audit report
+        if: always() && inputs.mode == 'audit'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7, allowlisted
+        with:
+          name: showcase-ios-visual-gallery-${{ inputs.device_class }}-${{ github.run_attempt }}
+          path: build/ios-audit
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Open the iOS live UI session via ui-test-actions (ios_x86sim)
         id: start
@@ -440,8 +653,8 @@ jobs:
         if: always()
         shell: bash
         run: |
-          x86sim stop ci-device 2>/dev/null || true
-          rm -rf /mnt/x86sim/data/applesim /mnt/x86sim/xcode-sdk || true
+          timeout 30 x86sim stop ci-device 2>/dev/null || true
+          rm -rf /mnt/darwinkit /mnt/x86sim xtool || true
           if [[ "${X86SIM_RESTORE_USERNS:-}" == "1" ]]; then
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1 || true
           fi

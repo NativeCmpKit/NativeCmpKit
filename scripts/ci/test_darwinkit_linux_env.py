@@ -2,7 +2,6 @@ import os
 from pathlib import Path
 import plistlib
 import sys
-import tempfile
 import unittest
 from unittest import mock
 
@@ -30,15 +29,20 @@ class DarwinKitLinuxEnvTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             dk.extract_mobileprovision_plist(b"not-a-provisioning-profile")
 
-    def test_check_required_secrets_fails_fast_with_clear_message(self):
+    def test_require_ghcr_token_fails_closed_when_missing(self):
         with mock.patch.dict(os.environ, {}, clear=True):
             with self.assertRaises(SystemExit) as ctx:
-                dk.check_required_secrets(["XCODE_SDK_TAR_ZST_URL"], "ios-kmp")
+                dk.require_ghcr_token("ios-kmp")
             self.assertEqual(ctx.exception.code, 1)
 
-    def test_check_required_secrets_accepts_populated_values(self):
-        with mock.patch.dict(os.environ, {"XCODE_SDK_TAR_ZST_URL": "https://example.invalid/sdk.tar.zst"}, clear=True):
-            dk.check_required_secrets(["XCODE_SDK_TAR_ZST_URL"], "ios-kmp")
+    def test_require_ghcr_token_accepts_github_or_ghcr_token(self):
+        with mock.patch.dict(os.environ, {"GITHUB_TOKEN": "tok-1"}, clear=True):
+            self.assertEqual(dk.require_ghcr_token("ios-kmp"), "tok-1")
+        with mock.patch.dict(os.environ, {"GHCR_TOKEN": "tok-2"}, clear=True):
+            self.assertEqual(dk.require_ghcr_token("x86sim"), "tok-2")
+
+    def test_default_ghcr_ref_is_private_nativecmpkit_package(self):
+        self.assertEqual(dk.DEFAULT_GHCR_SDK_REF, "ghcr.io/nativecmpkit/darwinkit-apple-sdk:xcode-26")
 
     def test_pinned_constants_match_darwinkit_v1_1_5(self):
         self.assertEqual(dk.PINNED_DARWINKIT_VERSION, "v1.1.5")

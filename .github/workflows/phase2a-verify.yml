@@ -18,6 +18,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 concurrency:
   group: nativecmpkit-phase2a-verify-${{ inputs.run_181 }}-${{ inputs.run_182 }}-${{ inputs.run_183 }}
@@ -159,15 +160,15 @@ jobs:
             --input install_rcodesign=true \
             --input install_packaging_tools=false
 
-      - name: Prepare DarwinKit Kotlin 2.4.20 ios_simulator_arm64 KMP overlay & x86sim
+      - name: Pull strictly private GHCR Apple SDK and prepare Kotlin 2.4.20 ios_simulator_arm64 overlay & x86sim
         env:
-          XCODE_SDK_TAR_ZST_URL: ${{ secrets.XCODE_SDK_TAR_ZST_URL }}
-          XCODE_SYSTEM_RESOURCES_PKG_URL: ${{ secrets.XCODE_SYSTEM_RESOURCES_PKG_URL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py prepare-ios-kmp \
             --darwinkit-root .darwinkit \
-            --target ios_simulator_arm64
+            --target ios_simulator_arm64 \
+            --keep-system-resources
           /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py prepare-x86sim \
             --darwinkit-root .darwinkit
 

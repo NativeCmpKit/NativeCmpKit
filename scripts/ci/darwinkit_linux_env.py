@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Provision ios-linux/darwinkit v1.1.5 environments on ubuntu-24.04 runners.
 
-Provides four deterministic modes so every macOS/iOS workflow in NativeCmpKit
-runs on ubuntu-24.04 Linux without violating GitHub Actions allowlists:
-  - prepare-macos-jni: zero-secret MacOSX.sdk (apple-clt) + clang-18/lld-18/rcodesign
-  - prepare-ios-kmp:   Xcode SDK + Kotlin 2.4.20 Linux-Apple cinterop/linker overlay
-  - prepare-x86sim:    darwinkit AppImage + Vulkan Lavapipe + iOS simulator runtime
-  - sign-ipa:          Linux IPA signing via rcodesign + embedded.mobileprovision
+Fail-closed Private GHCR Apple SDK provisioning (zero external URL secrets,
+zero graceful skips):
+  - pull-sdk:        Pull & SHA-verify ghcr.io/nativecmpkit/darwinkit-apple-sdk:xcode-26
+  - prepare-ios-kmp: Stage Private GHCR Xcode SDK + Kotlin 2.4.20 Linux-Apple overlay
+  - prepare-x86sim:  Stage Private GHCR XcodeSystemResources.pkg + Vulkan Lavapipe + x86sim
+  - sign-ipa:        Linux IPA signing via rcodesign + embedded.mobileprovision
 """
 from __future__ import annotations
 
@@ -32,6 +32,11 @@ PINNED_APPIMAGE_URL = (
 PINNED_APPIMAGE_SHA256 = "92525b4e834e313207a1c8956f26417f2b78f45f18d309373e4edcb4624158d4"
 PINNED_IOS_BUILD = "24B8117"
 PINNED_KOTLIN_VERSION = "2.4.20"
+DEFAULT_GHCR_SDK_REF = "ghcr.io/nativecmpkit/darwinkit-apple-sdk:xcode-26"
+DEFAULT_DEST_ROOT = Path("/mnt/darwinkit")
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+PULL_SCRIPT = Path(__file__).resolve().parent / "darwinkit-pull-private-sdk.sh"
 
 
 def _run(cmd: list[str], *, env: dict[str, str] | None = None, cwd: Path | None = None) -> None:
@@ -59,11 +64,47 @@ def check_required_secrets(names: list[str], mode: str) -> None:
     missing = [name for name in names if not os.environ.get(name, "").strip()]
     if missing:
         msg = (
-            f"Missing required Apple input secrets for darwinkit Linux {mode}: "
-            f"{', '.join(missing)}. Configure them per ios-linux/darwinkit README."
+            f"Missing required credentials for darwinkit Linux {mode}: "
+            f"{', '.join(missing)}. Fail-closed: cannot proceed."
         )
         print(f"::error::{msg}", file=sys.stderr)
         raise SystemExit(1)
+
+
+def require_ghcr_token(mode: str) -> str:
+    token = os.environ.get("GHCR_TOKEN", "").strip() or os.environ.get("GITHUB_TOKEN", "").strip()
+    if not token:
+        msg = (
+            f"Missing GITHUB_TOKEN or GHCR_TOKEN for private GHCR Apple SDK pull in {mode}. "
+            "Ensure workflow has permissions: packages: read."
+        )
+        print(f"::error::{msg}", file=sys.stderr)
+        raise SystemExit(1)
+    return token
+
+
+def pull_private_sdk(
+    image_ref: str = DEFAULT_GHCR_SDK_REF,
+    dest_root: Path = DEFAULT_DEST_ROOT,
+    *,
+    keep_system_resources: bool = True,
+) -> tuple[Path, Path]:
+    require_ghcr_token("pull-sdk")
+    xcode_app = dest_root / "Xcode.app"
+    inputs_dir = dest_root / "inputs"
+    sysres_pkg = inputs_dir / "XcodeSystemResources.pkg"
+    already_staged = (xcode_app / "Contents" / "Developer").is_dir() and (
+        not keep_system_resources or sysres_pkg.is_file()
+    )
+    if not already_staged:
+        env = os.environ.copy()
+        env["KEEP_SYSTEM_RESOURCES"] = "true" if keep_system_resources else "false"
+        _run(["bash", str(PULL_SCRIPT), image_ref, str(dest_root)], env=env)
+    if not (xcode_app / "Contents" / "Developer").is_dir():
+        raise FileNotFoundError(f"Expected unpacked Xcode.app under {xcode_app}")
+    if keep_system_resources and not sysres_pkg.is_file():
+        raise FileNotFoundError(f"Expected XcodeSystemResources.pkg at {sysres_pkg}")
+    return xcode_app, inputs_dir
 
 
 def extract_appimage(dest_dir: Path) -> Path:
@@ -81,7 +122,7 @@ def extract_appimage(dest_dir: Path) -> Path:
     squash = dest_dir / "squashfs-root"
     if not squash.is_dir():
         _run([str(appimage), "--appimage-extract"], cwd=dest_dir)
-    for tool in ("x86sim", "xtool"):
+    for tool in ("x86sim", "xtool", "actool"):
         src = squash / "usr" / "bin" / tool
         dst = bin_dir / tool
         if src.exists():
@@ -101,46 +142,150 @@ def extract_mobileprovision_plist(profile_bytes: bytes) -> dict:
     return plistlib.loads(profile_bytes[start : end + len(b"</plist>")])
 
 
+def _find_sdk(xcode_app: Path, target: str) -> tuple[Path, str]:
+    if target == "ios_arm64":
+        platform_name = "iPhoneOS"
+        swift_plat = "iphoneos"
+    else:
+        platform_name = "iPhoneSimulator"
+        swift_plat = "iphonesimulator"
+    sdks_dir = xcode_app / "Contents" / "Developer" / "Platforms" / f"{platform_name}.platform" / "Developer" / "SDKs"
+    candidates = sorted(
+        p for p in sdks_dir.glob(f"{platform_name}[0-9]*.sdk") if p.is_dir()
+    )
+    if not candidates:
+        fallback = sdks_dir / f"{platform_name}.sdk"
+        if fallback.is_dir():
+            candidates = [fallback]
+    if not candidates:
+        raise FileNotFoundError(f"Could not locate {platform_name} SDK under {sdks_dir}")
+    return candidates[-1].resolve(), swift_plat
+
+
+def _ensure_llvm_and_zstd() -> Path:
+    _run(["sudo", "apt-get", "-o", "Acquire::Retries=3", "update", "-qq"])
+    _run([
+        "sudo", "apt-get", "-o", "DPkg::Lock::Timeout=60",
+        "install", "-y", "-qq", "--no-install-recommends",
+        "clang-20", "llvm-20", "lld-20", "libclang-20-dev",
+        "zstd", "unzip", "zip", "mesa-vulkan-drivers",
+    ])
+    llvm_home = Path("/usr/lib/llvm-20")
+    libclang = llvm_home / "lib" / "libclang.so"
+    if not libclang.exists():
+        for search_dir in (llvm_home / "lib", Path("/usr/lib/x86_64-linux-gnu")):
+            found = sorted(search_dir.glob("libclang-20.so*")) or sorted(search_dir.glob("libclang.so*"))
+            if found:
+                _run(["sudo", "ln", "-sf", str(found[0]), str(libclang)])
+                break
+    return llvm_home
+
+
+def _ensure_swap_for_ios_arm64() -> None:
+    try:
+        out = subprocess.check_output(["free", "-m"], text=True)
+        swap_mb = 0
+        for line in out.splitlines():
+            if line.startswith("Swap:"):
+                swap_mb = int(line.split()[1])
+                break
+        if swap_mb >= 10240:
+            return
+        swap_file = Path("/mnt/nck-ios-swap")
+        if not swap_file.exists():
+            _run(["sudo", "fallocate", "-l", "12G", str(swap_file)])
+            _run(["sudo", "chmod", "600", str(swap_file)])
+            _run(["sudo", "mkswap", str(swap_file)])
+            _run(["sudo", "swapon", str(swap_file)])
+            _append_github_file("GITHUB_ENV", [f"NCK_LINUX_SWAPFILE={swap_file}"])
+    except Exception as exc:  # noqa: BLE001
+        print(f"Note: optional swap setup skipped ({exc})", file=sys.stderr)
+
+
+def cmd_pull_sdk(args: argparse.Namespace) -> int:
+    _run(["sudo", "apt-get", "-o", "Acquire::Retries=3", "update", "-qq"])
+    _run(["sudo", "apt-get", "-o", "DPkg::Lock::Timeout=60", "install", "-y", "-qq", "--no-install-recommends", "zstd"])
+    xcode_app, inputs_dir = pull_private_sdk(
+        args.image_ref,
+        args.dest_root,
+        keep_system_resources=args.keep_system_resources,
+    )
+    _append_github_file("GITHUB_ENV", [f"XCODE_APP={xcode_app}", f"DARWINKIT_INPUTS_DIR={inputs_dir}"])
+    print(f"Staged private GHCR Apple SDK at {xcode_app}")
+    return 0
+
+
 def cmd_prepare_ios_kmp(args: argparse.Namespace) -> int:
-    check_required_secrets(["XCODE_SDK_TAR_ZST_URL"], f"ios-kmp ({args.target})")
+    require_ghcr_token(f"ios-kmp ({args.target})")
     darwinkit_root = args.darwinkit_root.resolve()
     kmp_dir = darwinkit_root / "integrations" / "kotlin-linux-apple"
     if not (kmp_dir / f"kotlin-{PINNED_KOTLIN_VERSION}.patch").is_file():
         raise FileNotFoundError(f"Missing Kotlin {PINNED_KOTLIN_VERSION} patch in {kmp_dir}")
 
+    llvm_home = _ensure_llvm_and_zstd()
+    xcode_app, inputs_dir = pull_private_sdk(
+        args.image_ref,
+        args.dest_root,
+        keep_system_resources=args.keep_system_resources,
+    )
+    sdkroot, swift_plat = _find_sdk(xcode_app, args.target)
+
     runner_temp = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir()))
     extract_appimage(runner_temp / "darwinkit")
 
-    sdk_root_base = Path("/mnt/x86sim/xcode-sdk")
-    _run(["sudo", "install", "-d", "-o", str(os.getuid()), "-g", str(os.getgid()), "/mnt/x86sim"])
-    _run(["sudo", "apt-get", "-o", "Acquire::Retries=3", "update", "-qq"])
-    _run(["sudo", "apt-get", "-o", "DPkg::Lock::Timeout=60", "install", "-y", "--no-install-recommends", "zstd"])
-    if not sdk_root_base.is_dir() or not any(sdk_root_base.iterdir()):
-        sdk_root_base.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix="sdk-stage.", dir="/mnt/x86sim") as stage:
-            tar_zst = Path(stage) / "xcode-sdk.tar.zst"
-            _run(["curl", "-fsSL", "--retry", "2", os.environ["XCODE_SDK_TAR_ZST_URL"], "-o", str(tar_zst)])
-            _run(["tar", "--use-compress-program=unzstd", "-xf", str(tar_zst), "-C", str(sdk_root_base)])
-
-    sdk_name = "iPhoneOS.sdk" if args.target == "ios_arm64" else "iPhoneSimulator.sdk"
-    matches = list(sdk_root_base.rglob(sdk_name))
-    if not matches:
-        raise FileNotFoundError(f"Could not locate {sdk_name} under {sdk_root_base}")
-    sdkroot = matches[0].resolve()
+    if args.target == "ios_arm64":
+        _ensure_swap_for_ios_arm64()
 
     work_dir = (runner_temp / f"xtool-kmp-{args.target}").resolve()
+    if work_dir.exists():
+        shutil.rmtree(work_dir)
     work_dir.mkdir(parents=True, exist_ok=True)
+    tc_root = work_dir / "tc"
+    konan_data = work_dir / "konan-data"
+    tc_root.mkdir(parents=True, exist_ok=True)
+    konan_data.mkdir(parents=True, exist_ok=True)
+
     env = os.environ.copy()
     env.update({
         "KOTLIN_VERSION": PINNED_KOTLIN_VERSION,
         "XTOOL_WORK": str(work_dir),
         "XTOOL_KONAN_TARGET": args.target,
         "SDKROOT": str(sdkroot),
+        "XTOOL_APPLE_SDKROOT": str(sdkroot),
+        "LLVM_HOME": str(llvm_home),
+        "KONAN_DATA_DIR": str(konan_data),
         "IOS_MIN": args.ios_min,
     })
+
     _run(["bash", str(kmp_dir / "scripts" / "build-fast.sh")], env=env, cwd=kmp_dir)
+    _run(["bash", str(darwinkit_root / "qualification" / "scripts" / "setup" / "xtool-linker.sh"), str(tc_root / "darwin-toolset")], env=env)
+    apple_usr = xcode_app / "Contents" / "Developer" / "Toolchains" / "XcodeDefault.xctoolchain" / "usr"
+    ld64_lld = tc_root / "darwin-toolset" / "bin" / "ld64.lld"
+    env["LD64_LLD"] = str(ld64_lld)
+    apple_tc = tc_root / "apple"
+    _run(["bash", str(kmp_dir / "scripts" / "toolchain.sh"), str(apple_tc), str(llvm_home), str(apple_usr)], env=env)
+
+    # Rewrite hardcoded /Applications/Xcode.app paths emitted by Swift-interop klibs
+    # and add staged Swift runtime library directories (proven P2pkit pattern).
+    ld_wrapper = apple_tc / "bin" / "ld"
+    ld_wrapper.write_text(
+        "#!/usr/bin/env bash\n"
+        "set -euo pipefail\n"
+        "args=()\n"
+        'for a in "$@"; do\n'
+        f'  a="${{a//\\/Applications\\/Xcode.app/{xcode_app}}}"\n'
+        '  args+=("$a")\n'
+        "done\n"
+        f'exec "{ld64_lld}" "${{args[@]}}" -L"{sdkroot}/usr/lib/swift" -L"{apple_tc}/lib/swift/{swift_plat}"\n',
+        encoding="utf-8",
+    )
+    ld_wrapper.chmod(0o755)
+
+    env["APPLE_TOOLCHAIN"] = str(apple_tc)
     _run(["bash", str(kmp_dir / "scripts" / "prepare.sh")], env=env, cwd=kmp_dir)
+
     native_tool = (kmp_dir / "scripts" / "native-tool").resolve()
+    init_script = (kmp_dir / "scripts" / "repos.init.gradle").resolve()
     _append_github_file(
         "GITHUB_ENV",
         [
@@ -148,46 +293,56 @@ def cmd_prepare_ios_kmp(args: argparse.Namespace) -> int:
             f"XTOOL_WORK={work_dir}",
             f"XTOOL_KONAN_TARGET={args.target}",
             f"SDKROOT={sdkroot}",
+            f"XTOOL_APPLE_SDKROOT={sdkroot}",
+            f"APPLE_TOOLCHAIN={apple_tc}",
+            f"LD64_LLD={ld64_lld}",
+            f"LLVM_HOME={llvm_home}",
+            f"KONAN_DATA_DIR={konan_data}",
             f"IOS_MIN={args.ios_min}",
             f"XTOOL_NATIVE_TOOL={native_tool}",
+            f"DARWINKIT_KMP_INIT_SCRIPT={init_script}",
+            f"XCODE_APP={xcode_app}",
+            f"DARWINKIT_INPUTS_DIR={inputs_dir}",
         ],
     )
+    _append_github_file("GITHUB_PATH", [str(apple_tc / "bin"), str(llvm_home / "bin")])
     print(f"Prepared darwinkit Kotlin {PINNED_KOTLIN_VERSION} Linux-Apple KMP for {args.target} (SDKROOT={sdkroot})")
     return 0
 
 
 def cmd_prepare_x86sim(args: argparse.Namespace) -> int:
-    check_required_secrets(["XCODE_SDK_TAR_ZST_URL", "XCODE_SYSTEM_RESOURCES_PKG_URL"], "x86sim")
+    require_ghcr_token("x86sim")
     runner_temp = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir()))
     bin_dir = extract_appimage(runner_temp / "darwinkit")
     x86sim = str(bin_dir / "x86sim")
 
-    _run(["sudo", "install", "-d", "-o", str(os.getuid()), "-g", str(os.getgid()), "/mnt/x86sim"])
+    _run(["sudo", "install", "-d", "-m", "700", "-o", str(os.getuid()), "-g", str(os.getgid()), "/mnt/x86sim", "/mnt/x86sim/data", "/mnt/x86sim/cache", "/mnt/x86sim/data/applesim"])
+    _run(["sudo", "sysctl", "-w", "vm.max_map_count=1048576"])
     ubuntu_apt = [
         "-o", "Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources",
         "-o", "Dir::Etc::sourceparts=-",
     ]
     _run(["sudo", "apt-get", *ubuntu_apt, "update", "-qq"])
-    _run(["sudo", "apt-get", *ubuntu_apt, "install", "-y", "--no-install-recommends", "mesa-vulkan-drivers", "zstd"])
+    _run(["sudo", "apt-get", *ubuntu_apt, "install", "-y", "-qq", "--no-install-recommends", "mesa-vulkan-drivers", "zstd"])
     userns = Path("/proc/sys/kernel/apparmor_restrict_unprivileged_userns")
     if userns.is_file() and userns.read_text(encoding="utf-8").strip() == "1":
         _run(["sudo", "sysctl", "-w", "kernel.apparmor_restrict_unprivileged_userns=0"])
         _append_github_file("GITHUB_ENV", ["X86SIM_RESTORE_USERNS=1"])
 
+    xcode_app, inputs_dir = pull_private_sdk(
+        args.image_ref,
+        args.dest_root,
+        keep_system_resources=True,
+    )
+    sys_pkg = inputs_dir / "XcodeSystemResources.pkg"
+
     env = os.environ.copy()
     env.setdefault("X86SIM_DATA", "/mnt/x86sim/data")
     env.setdefault("X86SIM_CACHE", "/mnt/x86sim/cache")
     env.setdefault("X86SIM_APPLESIM", "/mnt/x86sim/data/applesim")
-    with tempfile.TemporaryDirectory(prefix="apple-stage.", dir="/mnt/x86sim") as stage:
-        sys_pkg = Path(stage) / "XcodeSystemResources.pkg"
-        _run(["curl", "-fsSL", "--retry", "2", os.environ["XCODE_SYSTEM_RESOURCES_PKG_URL"], "-o", str(sys_pkg)])
-        _run([x86sim, "ctl", "xip", "applesim", str(sys_pkg), "--out", env["X86SIM_APPLESIM"]], env=env)
-        _run([x86sim, "runtime", "fetch", PINNED_IOS_BUILD], env=env)
-        sdk_tar = Path(stage) / "xcode-sdk.tar.zst"
-        _run(["curl", "-fsSL", "--retry", "2", os.environ["XCODE_SDK_TAR_ZST_URL"], "-o", str(sdk_tar)])
-        sdk_out = Path("/mnt/x86sim/xcode-sdk")
-        sdk_out.mkdir(parents=True, exist_ok=True)
-        _run(["tar", "--use-compress-program=unzstd", "-xf", str(sdk_tar), "-C", str(sdk_out)])
+    _run([x86sim, "ctl", "xip", "applesim", str(sys_pkg), "--out", env["X86SIM_APPLESIM"]], env=env)
+    sys_pkg.unlink(missing_ok=True)
+    _run([x86sim, "runtime", "fetch", PINNED_IOS_BUILD], env=env)
 
     _append_github_file(
         "GITHUB_ENV",
@@ -196,11 +351,16 @@ def cmd_prepare_x86sim(args: argparse.Namespace) -> int:
             f"X86SIM_CACHE={env['X86SIM_CACHE']}",
             f"X86SIM_APPLESIM={env['X86SIM_APPLESIM']}",
             "X86SIM_NO_AUTO_AOT=1",
+            "X86SIM_AOT_AUTOUPDATE=0",
             "X86SIM_APP_AOT=0",
+            "X86SIM_OCR=0",
             "A64_BOOTWATCH=0",
             "A64_DROP=com.apple.PosterBoard",
+            f"XCODE_APP={xcode_app}",
+            f"DARWINKIT_INPUTS_DIR={inputs_dir}",
         ],
     )
+    print(f"Prepared darwinkit x86sim runtime {PINNED_IOS_BUILD} from private GHCR SDK {args.image_ref}")
     return 0
 
 
@@ -222,28 +382,45 @@ def cmd_sign_ipa(args: argparse.Namespace) -> int:
     team = pl["TeamIdentifier"][0]
     bundle_id = args.bundle_id.strip()
     expected_app_id = f"{team}.{bundle_id}"
-    entitlements = dict(pl["Entitlements"])
-    if entitlements.get("application-identifier") != expected_app_id:
-        raise ValueError(f"AppID mismatch: {entitlements.get('application-identifier')} != {expected_app_id}")
-    if entitlements.get("get-task-allow") is not True:
+    ent = dict(pl["Entitlements"])
+    if ent.get("application-identifier") != expected_app_id:
+        raise ValueError(f"AppID mismatch: {ent.get('application-identifier')} != {expected_app_id}")
+    if ent.get("get-task-allow") is not True:
         raise ValueError("Provisioning profile must grant get-task-allow=true")
+
+    info_plist = app_dir / "Info.plist"
+    info = plistlib.loads(info_plist.read_bytes())
+    executable_name = info.get("CFBundleExecutable", app_dir.stem)
+
+    dev_ent = {
+        "application-identifier": expected_app_id,
+        "com.apple.developer.team-identifier": team,
+        "get-task-allow": True,
+        "keychain-access-groups": [expected_app_id],
+    }
 
     with tempfile.TemporaryDirectory(prefix="nck-rcodesign-") as tmp:
         work = Path(tmp)
         p12_path = work / "dev.p12"
+        pw_path = work / "dev.pass"
         ent_path = work / "entitlements.plist"
         p12_path.write_bytes(p12_bytes)
         p12_path.chmod(0o600)
-        ent_path.write_bytes(plistlib.dumps(entitlements, fmt=plistlib.FMT_XML))
+        pw_path.write_text(os.environ["IOS_SIGNING_CERT_PASSWORD"], encoding="utf-8")
+        pw_path.chmod(0o600)
+        ent_path.write_bytes(plistlib.dumps(dev_ent, fmt=plistlib.FMT_XML, sort_keys=True))
         (app_dir / "embedded.mobileprovision").write_bytes(profile_bytes)
 
         _run([
             rcodesign, "sign",
             "--p12-file", str(p12_path),
-            "--p12-password", os.environ["IOS_SIGNING_CERT_PASSWORD"],
-            "--entitlements-xml-path", str(ent_path),
+            "--p12-password-file", str(pw_path),
+            "--timestamp-url", "none",
+            "--team-name", team,
+            "--entitlements-xml-file", f"{executable_name}:{ent_path}",
             str(app_dir),
         ])
+        _run([rcodesign, "verify", str(app_dir / executable_name)])
 
     out_ipa = args.output.resolve()
     out_ipa.parent.mkdir(parents=True, exist_ok=True)
@@ -252,7 +429,7 @@ def cmd_sign_ipa(args: argparse.Namespace) -> int:
             arcname = Path("Payload") / app_dir.name / file_path.relative_to(app_dir)
             if file_path.is_file():
                 zf.write(file_path, arcname.as_posix())
-    print(f"Signed and exported Linux-built IPA via rcodesign: {out_ipa}")
+    print(f"Signed and exported Linux-built IPA via rcodesign: {out_ipa} ({expected_app_id})")
     return 0
 
 
@@ -260,14 +437,25 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
 
+    p_pull = sub.add_parser("pull-sdk")
+    p_pull.add_argument("--image-ref", default=DEFAULT_GHCR_SDK_REF)
+    p_pull.add_argument("--dest-root", type=Path, default=DEFAULT_DEST_ROOT)
+    p_pull.add_argument("--keep-system-resources", action="store_true")
+    p_pull.set_defaults(func=cmd_pull_sdk)
+
     p_kmp = sub.add_parser("prepare-ios-kmp")
     p_kmp.add_argument("--darwinkit-root", type=Path, required=True)
     p_kmp.add_argument("--target", required=True, choices=["ios_arm64", "ios_simulator_arm64"])
-    p_kmp.add_argument("--ios-min", default="15.0")
+    p_kmp.add_argument("--ios-min", default="18.5")
+    p_kmp.add_argument("--image-ref", default=DEFAULT_GHCR_SDK_REF)
+    p_kmp.add_argument("--dest-root", type=Path, default=DEFAULT_DEST_ROOT)
+    p_kmp.add_argument("--keep-system-resources", action="store_true")
     p_kmp.set_defaults(func=cmd_prepare_ios_kmp)
 
     p_sim = sub.add_parser("prepare-x86sim")
     p_sim.add_argument("--darwinkit-root", type=Path, required=True)
+    p_sim.add_argument("--image-ref", default=DEFAULT_GHCR_SDK_REF)
+    p_sim.add_argument("--dest-root", type=Path, default=DEFAULT_DEST_ROOT)
     p_sim.set_defaults(func=cmd_prepare_x86sim)
 
     p_ipa = sub.add_parser("sign-ipa")

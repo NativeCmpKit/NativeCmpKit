@@ -189,6 +189,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      packages: read
     defaults:
       run:
         shell: bash
@@ -227,9 +228,9 @@ jobs:
             --input install_x86sim=false \
             --input install_rcodesign=true \
             --input install_packaging_tools=false
-      - name: Prepare DarwinKit Kotlin 2.4.20 Apple KMP overlay on Linux
+      - name: Pull strictly private GHCR Apple SDK and prepare Kotlin 2.4.20 Apple KMP overlay on Linux
         env:
-          XCODE_SDK_TAR_ZST_URL: ${{ secrets.XCODE_SDK_TAR_ZST_URL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py prepare-ios-kmp \
