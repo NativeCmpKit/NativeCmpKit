@@ -46,7 +46,7 @@ class DarwinKitLinuxEnvTests(unittest.TestCase):
 
     def test_pinned_constants_match_darwinkit_v1_1_7_multi_target(self):
         self.assertEqual(dk.PINNED_DARWINKIT_VERSION, "v1.1.7")
-        self.assertEqual(dk.PINNED_DARWINKIT_SHA, "763de36e417044d7772af3b05e87e687e42c10cc")
+        self.assertEqual(dk.PINNED_DARWINKIT_SHA, "074decc24015d109e3571be03e0dad5c3f5ed93e")
         self.assertEqual(dk.PINNED_KOTLIN_VERSION, "2.4.20")
         self.assertEqual(len(dk.PINNED_APPIMAGE_SHA256), 64)
         self.assertEqual(dk._parse_targets("ios_arm64,ios_simulator_arm64"), ["ios_arm64", "ios_simulator_arm64"])

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Provision ios-linux/darwinkit v1.1.5 environments on ubuntu-24.04 runners.
+"""Provision ios-linux/darwinkit v1.1.7 (074decc24) environments on ubuntu-24.04 runners.
 
 Fail-closed Private GHCR Apple SDK provisioning (zero external URL secrets,
 zero graceful skips):
@@ -23,7 +23,7 @@ import tempfile
 import zipfile
 
 PINNED_DARWINKIT_VERSION = "v1.1.7"
-PINNED_DARWINKIT_SHA = "763de36e417044d7772af3b05e87e687e42c10cc"
+PINNED_DARWINKIT_SHA = "074decc24015d109e3571be03e0dad5c3f5ed93e"
 PINNED_APPIMAGE_NAME = "darwinkit-1.1.7-x86_64.AppImage"
 PINNED_APPIMAGE_URL = (
     f"https://github.com/ios-linux/darwinkit/releases/download/"
@@ -518,48 +518,10 @@ def cmd_patch_xtool_yml(args: argparse.Namespace) -> int:
         for fw in data.get("frameworks", []):
             fw["bundleID"] = f"{bundle_id}.framework"
 
-    sdk_root = Path(args.sdk_root).resolve() if args.sdk_root else None
-    extra = list(data["host"].get("extraLinkerFlags") or [])
-    if sdk_root:
-        for rel in ("System/Library/SubFrameworks", "System/Library/PrivateFrameworks"):
-            cand = sdk_root / rel
-            if cand.is_dir():
-                if str(cand) not in extra:
-                    extra.extend(["-F", str(cand)])
-
-        # Xcode 26.5 SDK auto-links -framework UIUtilities from UIKit/SwiftUI modules.
-        # Locate a real UIUtilities.tbd if present; otherwise provide a TAPI v4 shim
-        # whose install-name resolves to /System/Library/Frameworks/UIKit.framework/UIKit
-        # so ld64.lld links cleanly and dyld on physical iOS/x86sim never seeks a missing dylib.
-        found_tbd = None
-        ui_hits = sorted(sdk_root.rglob("*UIUtilities*"))
-        print(f"UIUtilities entries under {sdk_root}: {[str(p.relative_to(sdk_root)) for p in ui_hits[:20]]}")
-        for p in ui_hits:
-            if p.name == "UIUtilities.tbd" and p.is_file():
-                found_tbd = p
-                break
-        if found_tbd is not None:
-            fw_parent = found_tbd.parent.parent
-            if str(fw_parent) not in extra:
-                extra.extend(["-F", str(fw_parent)])
-        else:
-            shim_root = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "nck-sdk-shims"
-            shim_fw = shim_root / "UIUtilities.framework"
-            shim_fw.mkdir(parents=True, exist_ok=True)
-            (shim_fw / "UIUtilities.tbd").write_text(
-                "--- !tapi-tbd\n"
-                "tbd-version:     4\n"
-                "targets:         [ arm64-ios, arm64-ios-simulator, x86_64-ios-simulator ]\n"
-                "install-name:    '/System/Library/Frameworks/UIKit.framework/UIKit'\n"
-                "...\n",
-                encoding="utf-8",
-            )
-            if str(shim_root) not in extra:
-                extra.extend(["-F", str(shim_root)])
-    if extra:
-        data["host"]["extraLinkerFlags"] = extra
+    # Note: darwinkit v1.1.7+ (074decc24, #55/#56) natively passes -F System/Library/SubFrameworks
+    # and skips unresolvable autolink frameworks such as UIUtilities, so no local UIUtilities.tbd shim is needed.
     xtool_path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
-    print(f"Patched {xtool_path} (bundleID={data.get('bundleID')}, extraLinkerFlags={extra})")
+    print(f"Patched {xtool_path} (bundleID={data.get('bundleID')})")
     return 0
 
 

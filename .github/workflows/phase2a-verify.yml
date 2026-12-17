@@ -107,7 +107,7 @@ jobs:
           retention-days: 7
 
   ios-datepicker-disposal-182:
-    name: "Verify #182 iOS AdaptiveDatePicker & AdaptiveCompactDatePicker native disposal (ubuntu-24.04 + darwinkit v1.1.5)"
+    name: "Verify #182 iOS AdaptiveDatePicker & AdaptiveCompactDatePicker native disposal (ubuntu-24.04 + darwinkit v1.1.7)"
     if: github.repository == 'Nativra/Nativra' && inputs.run_182 != false
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -119,11 +119,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check out pinned ios-linux/darwinkit (v1.1.5)
+      - name: Check out pinned ios-linux/darwinkit (v1.1.7 / 074decc24)
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: ios-linux/darwinkit
-          ref: 763de36e417044d7772af3b05e87e687e42c10cc
+          ref: 074decc24015d109e3571be03e0dad5c3f5ed93e
           path: .darwinkit
           persist-credentials: false
 
@@ -147,7 +147,7 @@ jobs:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: false
 
-      - name: Install darwinkit v1.1.5 Linux cross-toolchain
+      - name: Install darwinkit v1.1.7 Linux cross-toolchain
         run: |
           set -euo pipefail
           sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/darwinkit /mnt/x86sim /mnt/x86sim/data /mnt/x86sim/cache /mnt/x86sim/data/applesim
@@ -174,15 +174,29 @@ jobs:
           /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py prepare-x86sim \
             --darwinkit-root .darwinkit
 
-      - name: Link & verify NativeDatePickerDisposalTest on DarwinKit Linux-Apple KMP
+      - name: Link & execute nativra-ui iosSimulatorArm64 tests on DarwinKit Linux-Apple KMP + x86sim
         run: |
           set -euo pipefail
           bash scripts/ci/darwinkit-gradle-bridge.sh \
             :nativra-ui:linkApplicationDebugTestIosSimulatorArm64 \
             :nativra-ui:linkDebugTestIosSimulatorArm64 \
             --max-workers=2 --console=plain
+          test -f nativra-ui/build/bin/iosSimulatorArm64/applicationDebugTest/application.kexe
+          test -f nativra-ui/build/bin/iosSimulatorArm64/debugTest/test.kexe
+          python3 -B scripts/ci/darwinkit_x86sim_kmp_runner.py \
+            --target nativra-ui=nativra-ui/build/bin/iosSimulatorArm64/debugTest/test.kexe \
+            --receipt build/platform-acceptance/phase2a-ios-182-x86sim-receipt.json
 
-      - name: Upload iOS Simulator JUnit reports
+      - name: Scrub temporary Apple simulator inputs
+        if: always()
+        run: |
+          timeout 30 x86sim stop nativra-kmp-sim 2>/dev/null || true
+          rm -rf /mnt/darwinkit /mnt/x86sim || true
+          if [[ "${X86SIM_RESTORE_USERNS:-}" == "1" ]]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1 || true
+          fi
+
+      - name: Upload iOS Simulator JUnit reports and x86sim receipt
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -191,5 +205,6 @@ jobs:
             nativra-ui/build/test-results/iosSimulatorArm64ApplicationTest/
             nativra-ui/build/test-results/iosSimulatorArm64Test/
             build/ci-verification/native-ui-application/*/receipt.json
+            build/platform-acceptance/
           if-no-files-found: ignore
           retention-days: 7

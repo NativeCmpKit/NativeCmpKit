@@ -107,6 +107,32 @@ class IosLaneTests(unittest.TestCase):
                 plan = lt.plan(lane.ROOT, "ios", only_modules=("nativra-webview",), focus=focus)
                 self.assertTrue(lt.validate_test_focus(plan))
 
+    def test_darwinkit_x86sim_libraries_lane_links_and_runs_all_libraries_plus_cookies(self):
+        with patch.object(lane, "gradle", return_value=0) as gradle, \
+                patch.object(lane, "execute", return_value=0) as execute:
+            self.assertEqual(0, lane.ios_lane("macos-ios26-libraries", "darwinkit-x86sim"))
+        gradle.assert_called_once()
+        link_args = gradle.call_args.args
+        for mod in (*lane.IOS_LIBRARIES, "webview"):
+            self.assertIn(lane.task(mod, "linkDebugTestIosSimulatorArm64"), link_args)
+        execute.assert_called_once()
+        exec_args = execute.call_args.args
+        self.assertIn("scripts/ci/darwinkit_x86sim_kmp_runner.py", exec_args)
+        self.assertIn("nativra-webview=nativra-webview/build/bin/iosSimulatorArm64/debugTest/test.kexe::*CookieManagerMainThreadTest*", exec_args)
+
+    def test_gradle_injects_darwinkit_kmp_args_on_linux_when_env_present(self):
+        with patch.object(lane.sys, "platform", "linux"), \
+                patch.dict(os.environ, {"DARWINKIT_KMP_INIT_SCRIPT": "/tmp/repos.init.gradle", "XTOOL_WORK": "/tmp/xtool"}, clear=False), \
+                patch.object(lane, "execute", return_value=0) as execute:
+            self.assertEqual(0, lane.gradle(":nativra-io:linkDebugTestIosSimulatorArm64"))
+        cmd = execute.call_args.args
+        env = execute.call_args.kwargs["env"]
+        self.assertIn("/tmp/repos.init.gradle", cmd)
+        self.assertIn("--dependency-verification=lenient", cmd)
+        self.assertIn("-Pkotlin.native.home=/tmp/xtool/kn", cmd)
+        self.assertEqual(env["APP"], "nativecmpkit")
+        self.assertEqual(env["XTOOL_FIXTURE_CENTRAL_MIRROR"], "1")
+
 
 class AndroidLaneTests(unittest.TestCase):
     def test_api35_waits_before_every_focus_and_includes_permission_and_photo_cases(self):

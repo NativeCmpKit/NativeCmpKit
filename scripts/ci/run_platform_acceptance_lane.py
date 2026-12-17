@@ -68,12 +68,30 @@ def execute(*command, cwd=ROOT, env=None):
 
 def gradle(*arguments, env=None):
     wrapper = ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew")
+    extra_args = []
+    merged_env = env
+    if sys.platform == "linux":
+        dk_init = os.environ.get("DARWINKIT_KMP_INIT_SCRIPT", "").strip()
+        xtool_work = os.environ.get("XTOOL_WORK", "").strip()
+        if dk_init and xtool_work:
+            extra_args = [
+                "--init-script", dk_init,
+                "--dependency-verification=lenient",
+                "-Porg.gradle.java.installations.auto-download=false",
+                "-Pkotlin.compiler.execution.strategy=in-process",
+                "-Pkotlin.native.disableCompilerDaemon=true",
+                f"-Pkotlin.native.home={Path(xtool_work) / 'kn'}",
+            ]
+            merged_env = dict(os.environ if env is None else env)
+            merged_env["APP"] = "nativecmpkit"
+            merged_env["XTOOL_FIXTURE_CENTRAL_MIRROR"] = "1"
     return execute(
         wrapper, "--continue", "--no-daemon", "--no-configuration-cache", "--no-build-cache",
         "--max-workers=1", "--console=plain",
         "--init-script", "scripts/ci/fresh-tests.init.gradle.kts",
         "--init-script", "scripts/ci/daemon-jvm.init.gradle.kts",
-        *arguments, env=env,
+        *extra_args,
+        *arguments, env=merged_env,
     )
 
 
@@ -191,7 +209,91 @@ def finish_ios_cookie_fixture(fixture, *, native_pid):
     return receipt
 
 
+def _x86sim_target_spec(module, ktest_filter=None):
+    module_dir = f"nativra-{module}"
+    kexe = f"{module_dir}/build/bin/iosSimulatorArm64/debugTest/test.kexe"
+    return f"{module_dir}={kexe}::{ktest_filter}" if ktest_filter else f"{module_dir}={kexe}"
+
+
+def darwinkit_x86sim_ios_lane(lane):
+    """Link and run iosSimulatorArm64 KMP test.kexe suites on ubuntu-24.04 via DarwinKit + x86sim."""
+    if lane == "macos-ios26-libraries":
+        link_modules = (*IOS_LIBRARIES, "webview")
+        link_rc = gradle(*(task(m, "linkDebugTestIosSimulatorArm64") for m in link_modules))
+        if link_rc:
+            return link_rc
+        targets = [*(_x86sim_target_spec(m) for m in IOS_LIBRARIES),
+                   _x86sim_target_spec("webview", "*CookieManagerMainThreadTest*")]
+        return execute(
+            sys.executable, "-B", "scripts/ci/darwinkit_x86sim_kmp_runner.py",
+            *(arg for spec in targets for arg in ("--target", spec)),
+            "--receipt", OUTPUT / "darwinkit-x86sim-kmp-receipt.json",
+        )
+
+    if lane == "macos-ios26-focused":
+        link_rc = gradle(
+            task("file-picker", "linkDebugTestIosSimulatorArm64"),
+            task("webview", "linkApplicationDebugTestIosSimulatorArm64"),
+            task("ui", "linkDebugTestIosSimulatorArm64"),
+            task("ui", "linkApplicationDebugTestIosSimulatorArm64"),
+        )
+        if link_rc:
+            return link_rc
+        picker_filter = ",".join([
+            "*FilePickerSelectionLimitTest*",
+            "*PickerContractTest*",
+            "*IosPickerContractTest*",
+            "*DocumentPickerDelegateTest*",
+            "*FileSaverStagingTest*",
+        ])
+        targets = [
+            _x86sim_target_spec("file-picker", picker_filter),
+            _x86sim_target_spec("ui"),
+        ]
+        return execute(
+            sys.executable, "-B", "scripts/ci/darwinkit_x86sim_kmp_runner.py",
+            *(arg for spec in targets for arg in ("--target", spec)),
+            "--receipt", OUTPUT / "darwinkit-x86sim-kmp-receipt.json",
+        )
+
+    if lane == "macos15-pre26-ios":
+        link_rc = gradle(
+            task("ui", "linkApplicationDebugTestIosSimulatorArm64"),
+            task("ui", "linkDebugTestIosSimulatorArm64"),
+            task("cupertino-icons", "linkDebugTestIosSimulatorArm64"),
+            task("permissions/calendar", "linkDebugTestIosSimulatorArm64"),
+        )
+        if link_rc:
+            return link_rc
+        targets = [
+            _x86sim_target_spec("cupertino-icons"),
+            _x86sim_target_spec("permissions/calendar"),
+            _x86sim_target_spec("ui"),
+        ]
+        return execute(
+            sys.executable, "-B", "scripts/ci/darwinkit_x86sim_kmp_runner.py",
+            *(arg for spec in targets for arg in ("--target", spec)),
+            "--receipt", OUTPUT / "darwinkit-x86sim-kmp-receipt.json",
+        )
+
+    # macos-ios26-uikit-apps on Linux DarwinKit: verify application + debugTest linking and run debugTest suites.
+    link_rc = gradle(
+        *(task(m, "linkApplicationDebugTestIosSimulatorArm64") for m in ("webview", "share", "ui", "file-picker")),
+        *(task(m, "linkDebugTestIosSimulatorArm64") for m in ("share", "ui", "file-picker")),
+    )
+    if link_rc:
+        return link_rc
+    targets = [_x86sim_target_spec(m) for m in ("share", "ui", "file-picker")]
+    return execute(
+        sys.executable, "-B", "scripts/ci/darwinkit_x86sim_kmp_runner.py",
+        *(arg for spec in targets for arg in ("--target", spec)),
+        "--receipt", OUTPUT / "darwinkit-x86sim-kmp-receipt.json",
+    )
+
+
 def ios_lane(lane, udid):
+    if udid == "darwinkit-x86sim":
+        return darwinkit_x86sim_ios_lane(lane)
     simulator_option = f"-PnativraSimulatorDevice={udid}"
     library_test = "iosSimulatorArm64Test"
     app_test = "iosSimulatorArm64ApplicationTest"
