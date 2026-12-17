@@ -457,9 +457,38 @@ def cmd_patch_xtool_yml(args: argparse.Namespace) -> int:
         for rel in ("System/Library/SubFrameworks", "System/Library/PrivateFrameworks"):
             cand = sdk_root / rel
             if cand.is_dir():
-                flag_pair = ["-F", str(cand)]
                 if str(cand) not in extra:
-                    extra.extend(flag_pair)
+                    extra.extend(["-F", str(cand)])
+
+        # Xcode 26.5 SDK auto-links -framework UIUtilities from UIKit/SwiftUI modules.
+        # Locate a real UIUtilities.tbd if present; otherwise provide a TAPI v4 shim
+        # whose install-name resolves to /System/Library/Frameworks/UIKit.framework/UIKit
+        # so ld64.lld links cleanly and dyld on physical iOS/x86sim never seeks a missing dylib.
+        found_tbd = None
+        ui_hits = sorted(sdk_root.rglob("*UIUtilities*"))
+        print(f"UIUtilities entries under {sdk_root}: {[str(p.relative_to(sdk_root)) for p in ui_hits[:20]]}")
+        for p in ui_hits:
+            if p.name == "UIUtilities.tbd" and p.is_file():
+                found_tbd = p
+                break
+        if found_tbd is not None:
+            fw_parent = found_tbd.parent.parent
+            if str(fw_parent) not in extra:
+                extra.extend(["-F", str(fw_parent)])
+        else:
+            shim_root = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir())) / "nck-sdk-shims"
+            shim_fw = shim_root / "UIUtilities.framework"
+            shim_fw.mkdir(parents=True, exist_ok=True)
+            (shim_fw / "UIUtilities.tbd").write_text(
+                "--- !tapi-tbd\n"
+                "tbd-version:     4\n"
+                "targets:         [ arm64-ios, arm64-ios-simulator, x86_64-ios-simulator ]\n"
+                "install-name:    '/System/Library/Frameworks/UIKit.framework/UIKit'\n"
+                "...\n",
+                encoding="utf-8",
+            )
+            if str(shim_root) not in extra:
+                extra.extend(["-F", str(shim_root)])
     if extra:
         data["host"]["extraLinkerFlags"] = extra
     xtool_path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
