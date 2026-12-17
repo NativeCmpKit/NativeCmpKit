@@ -96,8 +96,6 @@ jobs:
       - uses: gradle/actions/wrapper-validation@3f5f9adaf7d9fecd50b5935e54106014257a94e6
 
       - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
-        with:
-          cache-disabled: true
 
       - name: Install darwinkit v1.1.5 Linux toolchain (xtool + x86sim + rcodesign)
         run: |

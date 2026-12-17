@@ -9,6 +9,9 @@ cd "$ROOT"
 : "${XTOOL_WORK:?XTOOL_WORK must point to the prepared Kotlin/Native Linux->Apple directory}"
 : "${DARWINKIT_KMP_INIT_SCRIPT:?DARWINKIT_KMP_INIT_SCRIPT must point to repos.init.gradle}"
 
+export XTOOL_FIXTURE_CENTRAL_MIRROR=1
+export GRADLE_OPTS="${GRADLE_OPTS:-} -Dorg.gradle.internal.repository.max.retries=10 -Dorg.gradle.internal.repository.initial.backoff=5000"
+
 extra_args=(
   --init-script "$DARWINKIT_KMP_INIT_SCRIPT"
   --dependency-verification=lenient
