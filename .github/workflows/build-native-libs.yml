@@ -582,10 +582,28 @@ jobs:
           persist-credentials: false
       - name: Set up Linux DarwinKit toolchain for macOS cross-build
         if: matrix.use_darwinkit
-        run: python3 -B scripts/ci/darwinkit_bridge.py setup-toolchain --darwinkit-dir "$PWD/.darwinkit"
+        run: |
+          set -euo pipefail
+          sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/darwinkit
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends python3-yaml
+          /usr/bin/python3 -B scripts/ci/darwinkit_bridge.py \
+            --darwinkit-root .darwinkit \
+            --action setup-toolchain \
+            --input install_xtool=false \
+            --input install_x86sim=false \
+            --input install_rcodesign=true \
+            --input install_packaging_tools=false
       - name: Set up Linux DarwinKit Apple SDK for ${{ matrix.platform }}
         if: matrix.use_darwinkit
-        run: python3 -B scripts/ci/darwinkit_bridge.py setup-apple-sdk --darwinkit-dir "$PWD/.darwinkit" --platform ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -B scripts/ci/darwinkit_bridge.py \
+            --darwinkit-root .darwinkit \
+            --action setup-apple-sdk \
+            --input platform=macos \
+            --input sdk_mode=apple-clt \
+            --input accept_apple_clt_license=true
       - name: Linux native Wayland build metadata only
         if: runner.os == 'Linux' && !matrix.use_darwinkit
         run: sudo apt-get update && sudo apt-get install -y libwayland-dev pkg-config

@@ -484,6 +484,7 @@ jobs:
           echo "SHOWCASE_IOS_APP=$(realpath "$app")" >> "$GITHUB_ENV"
           echo "APP: $(realpath "$app")"
           python3 -c 'import plistlib,sys; assert plistlib.loads(open(sys.argv[1],"rb").read())["CFBundleIdentifier"]==sys.argv[2]' "$app/Info.plist" "$IOS_BUNDLE_ID"
+          mkdir -p "$GITHUB_WORKSPACE/build"
           (cd "$(dirname "$app")" && zip -qr "$GITHUB_WORKSPACE/build/showcase-ios-app.zip" "$(basename "$app")")
 
       - name: Record the build output

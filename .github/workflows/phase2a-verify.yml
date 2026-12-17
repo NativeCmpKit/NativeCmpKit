@@ -176,10 +176,10 @@ jobs:
       - name: Link & verify NativeDatePickerDisposalTest on DarwinKit Linux-Apple KMP
         run: |
           set -euo pipefail
-          XTOOL_FIXTURE_CENTRAL_MIRROR=1 "$XTOOL_NATIVE_TOOL" gradle ./gradlew \
+          bash scripts/ci/darwinkit-gradle-bridge.sh \
             :nativecmpkit-ui:linkApplicationDebugTestIosSimulatorArm64 \
             :nativecmpkit-ui:linkDebugTestIosSimulatorArm64 \
-            --dependency-verification=lenient --no-daemon --no-configuration-cache --max-workers=2 --console=plain
+            --max-workers=2 --console=plain
 
       - name: Upload iOS Simulator JUnit reports
         if: always()

@@ -56,8 +56,23 @@ jobs:
       - name: Configure Linux DarwinKit Apple CLT toolchain for macOS OpenJFX target
         if: startsWith(inputs.platform, 'distribution-macos-')
         run: |
-          python3 -B scripts/ci/darwinkit_bridge.py setup-toolchain --darwinkit-dir "$PWD/.darwinkit"
-          python3 -B scripts/ci/darwinkit_bridge.py setup-apple-sdk --darwinkit-dir "$PWD/.darwinkit" --platform "${{ inputs.platform == 'distribution-macos-arm64' && 'macos-arm64' || 'macos-x64' }}"
+          set -euo pipefail
+          sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/darwinkit
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends python3-yaml
+          /usr/bin/python3 -B scripts/ci/darwinkit_bridge.py \
+            --darwinkit-root .darwinkit \
+            --action setup-toolchain \
+            --input install_xtool=false \
+            --input install_x86sim=false \
+            --input install_rcodesign=true \
+            --input install_packaging_tools=false
+          /usr/bin/python3 -B scripts/ci/darwinkit_bridge.py \
+            --darwinkit-root .darwinkit \
+            --action setup-apple-sdk \
+            --input platform=macos \
+            --input sdk_mode=apple-clt \
+            --input accept_apple_clt_license=true
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: openjdk/jfx21u
