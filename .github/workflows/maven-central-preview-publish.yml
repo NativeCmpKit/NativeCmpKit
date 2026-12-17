@@ -357,29 +357,56 @@ jobs:
             -PnativecmpkitNativePrebuiltDir=build/native-prebuilt \
             "-PnativeCmpkit.version=$PUBLISH_VERSION" \
             "${extra_args[@]}"
+      - name: Stage nativecmpkit-webview iosSimulatorArm64 publication (darwinkit#60 dual-target pass)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py prepare-ios-kmp \
+            --darwinkit-root .darwinkit \
+            --target ios_simulator_arm64
+      - name: Publish nativecmpkit-webview iosSimulatorArm64 into local verification repo
+        run: |
+          set -euo pipefail
+          extra_args=()
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+            extra_args+=("-Prelease.tag=${GITHUB_REF_NAME}" "-Prelease.revision=${GITHUB_SHA}")
+          fi
+          bash scripts/ci/darwinkit-gradle-bridge.sh \
+            :nativecmpkit-webview:publishIosSimulatorArm64PublicationToNativecmpkitVerificationRepository \
+            --max-workers=2 --console=plain \
+            -PnativecmpkitVerification=true \
+            -PnativecmpkitVerificationTargets=all \
+            -PnativecmpkitNativeMode=release \
+            -PnativecmpkitNativePrebuiltDir=build/native-prebuilt \
+            "-PnativeCmpkit.version=$PUBLISH_VERSION" \
+            "${extra_args[@]}"
       - name: Verify staged artifacts, POMs, Gradle metadata, slim notices, all five native binaries, and wave footprint
         run: |
           set -euo pipefail
           mkdir -p build/publication-verification
+          verify_status=0
           python -B tests/consumer/verify_artifacts.py \
             --repository build/verification-repo \
             --version "$PUBLISH_VERSION" \
             --expected-native-revision "$GITHUB_SHA" \
-            --output build/publication-verification/publication-artifacts.json
+            --output build/publication-verification/publication-artifacts.json || verify_status=$?
           python -B scripts/ci/maven_publish_waves.py report \
             --repository build/verification-repo \
             --version "$PUBLISH_VERSION" \
             --output build/publication-verification/release-footprint-report.json \
             --markdown-output build/publication-verification/release-footprint-report.md
           cat build/publication-verification/release-footprint-report.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+          exit "$verify_status"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: maven-central-staged-verification-${{ github.run_attempt }}
           path: |
             build/publication-verification/publication-artifacts.json
             build/publication-verification/release-footprint-report.json
             build/publication-verification/release-footprint-report.md
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
 
   stage-verify-and-upload:
@@ -502,29 +529,56 @@ jobs:
             -PnativecmpkitNativePrebuiltDir=build/native-prebuilt \
             "-PnativeCmpkit.version=$PUBLISH_VERSION" \
             "${extra_args[@]}"
+      - name: Stage nativecmpkit-webview iosSimulatorArm64 publication (darwinkit#60 dual-target pass)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py prepare-ios-kmp \
+            --darwinkit-root .darwinkit \
+            --target ios_simulator_arm64
+      - name: Publish nativecmpkit-webview iosSimulatorArm64 into local verification repo
+        run: |
+          set -euo pipefail
+          extra_args=()
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+            extra_args+=("-Prelease.tag=${GITHUB_REF_NAME}" "-Prelease.revision=${GITHUB_SHA}")
+          fi
+          bash scripts/ci/darwinkit-gradle-bridge.sh \
+            :nativecmpkit-webview:publishIosSimulatorArm64PublicationToNativecmpkitVerificationRepository \
+            --max-workers=2 --console=plain \
+            -PnativecmpkitVerification=true \
+            -PnativecmpkitVerificationTargets=all \
+            -PnativecmpkitNativeMode=release \
+            -PnativecmpkitNativePrebuiltDir=build/native-prebuilt \
+            "-PnativeCmpkit.version=$PUBLISH_VERSION" \
+            "${extra_args[@]}"
       - name: Verify staged artifacts, POMs, Gradle metadata, notices, all five native binaries, and wave footprint
         run: |
           set -euo pipefail
           mkdir -p build/publication-verification
+          verify_status=0
           python -B tests/consumer/verify_artifacts.py \
             --repository build/verification-repo \
             --version "$PUBLISH_VERSION" \
             --expected-native-revision "$GITHUB_SHA" \
-            --output build/publication-verification/publication-artifacts.json
+            --output build/publication-verification/publication-artifacts.json || verify_status=$?
           python -B scripts/ci/maven_publish_waves.py report \
             --repository build/verification-repo \
             --version "$PUBLISH_VERSION" \
             --output build/publication-verification/release-footprint-report.json \
             --markdown-output build/publication-verification/release-footprint-report.md
           cat build/publication-verification/release-footprint-report.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+          exit "$verify_status"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: maven-central-staged-verification-${{ github.run_attempt }}
           path: |
             build/publication-verification/publication-artifacts.json
             build/publication-verification/release-footprint-report.json
             build/publication-verification/release-footprint-report.md
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
       - name: Re-verify Sonatype Central Portal credentials, namespace, GPG key, and release config
         env:

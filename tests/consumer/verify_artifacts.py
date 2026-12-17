@@ -975,7 +975,14 @@ def main() -> int:
         result = {"schema_version": 1, "success": False, "release_readiness_certified": False, "error": str(exc)}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
-    print(json.dumps({key: result[key] for key in ("success", "check_count", "failed_check_count", "release_readiness_certified", "error") if key in result}))
+    summary = {key: result[key] for key in ("success", "check_count", "failed_check_count", "release_readiness_certified", "error") if key in result}
+    if not result.get("success") and "checks" in result:
+        summary["failed_checks_sample"] = [
+            {"name": row["name"], "detail": row["detail"]}
+            for row in result["checks"]
+            if not row["passed"]
+        ][:15]
+    print(json.dumps(summary))
     return 0 if result["success"] else 1
 
 
