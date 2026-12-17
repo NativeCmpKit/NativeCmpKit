@@ -240,7 +240,13 @@ jobs:
 
   dry-run-stage-verify:
     needs: [dry-run-preflight, build-native-matrix]
-    if: github.repository == 'NativeCmpKit/NativeCmpKit' && inputs.dry_run == true && inputs.diagnose_quota != true
+    if: >-
+      always() &&
+      github.repository == 'NativeCmpKit/NativeCmpKit' &&
+      inputs.dry_run == true &&
+      inputs.diagnose_quota != true &&
+      needs.dry-run-preflight.result == 'success' &&
+      needs.build-native-matrix.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
@@ -378,7 +384,13 @@ jobs:
 
   stage-verify-and-upload:
     needs: [preflight, build-native-matrix]
-    if: github.repository == 'NativeCmpKit/NativeCmpKit' && inputs.dry_run != true && inputs.diagnose_quota != true
+    if: >-
+      always() &&
+      github.repository == 'NativeCmpKit/NativeCmpKit' &&
+      inputs.dry_run != true &&
+      inputs.diagnose_quota != true &&
+      needs.preflight.result == 'success' &&
+      needs.build-native-matrix.result == 'success'
     runs-on: ubuntu-24.04
     environment: maven-central
     timeout-minutes: 90
