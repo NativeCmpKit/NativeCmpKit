@@ -72,6 +72,8 @@ def capture(ui, out_dir: Path, name: str, record: dict) -> None:
 
 def run_showcase_audit(ui, out_dir: Path, record: dict) -> None:
     print("=== Auditing Component Showcase ===", flush=True)
+    if not tour.home_visible(ui):
+        tour.restart_to_home(ui)
     tour.scroll_to_top(ui)
     capture(ui, out_dir, "00-home-top", record)
 

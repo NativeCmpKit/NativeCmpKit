@@ -95,6 +95,7 @@ def find_search(ui, timeout_ms: int = 2500):
 
 
 def click_text_scroll(ui, text, scrolls=14):
+    _, height = screen_size(ui)
     for _ in range(scrolls):
         observation = soft_find(ui, {"label": text}, timeout_ms=1000)
         if not (observation.get("satisfied") and observation.get("nodes")):
@@ -102,6 +103,11 @@ def click_text_scroll(ui, text, scrolls=14):
         if not (observation.get("satisfied") and observation.get("nodes")):
             observation = soft_find(ui, {"name": text}, timeout_ms=1000)
         if observation.get("satisfied") and observation.get("nodes"):
+            bounds = next((n.get("bounds") for n in observation["nodes"] if n.get("bounds")), None)
+            if bounds and bounds.get("y", 0) + bounds.get("height", 0) > height - 110:
+                scroll_list(ui, 30)
+                time.sleep(0.35)
+                continue
             time.sleep(0.4)  # do not click while the list is still decelerating
             click_text(ui, text)
             return
@@ -230,6 +236,17 @@ def click_result(ui, text: str):
 
 
 _SCREEN = None
+_COMMANDS = None
+
+
+def has_command(ui, name: str) -> bool:
+    global _COMMANDS
+    if _COMMANDS is None:
+        try:
+            _COMMANDS = set((ui.capabilities().get("commands") or {}).keys())
+        except Exception:  # noqa: BLE001
+            _COMMANDS = set()
+    return name in _COMMANDS
 
 
 def screen_size(ui):
@@ -242,7 +259,22 @@ def screen_size(ui):
 
 def scroll_list(ui, dy: int):
     width, height = screen_size(ui)
-    ui.action("pointer.scroll", {"x": width // 2, "y": height // 2, "dx": 0, "dy": dy})
+    if has_command(ui, "pointer.scroll"):
+        ui.action("pointer.scroll", {"x": width // 2, "y": height // 2, "dx": 0, "dy": dy})
+        return
+    # ios_x86sim omits pointer.scroll (ui-test-actions#140); synthesize via pointer.swipe.
+    if dy >= 0:
+        ui.action("pointer.swipe", {
+            "x": width // 2, "y": int(height * 0.72),
+            "end_x": width // 2, "end_y": int(height * 0.44),
+            "duration_ms": 420,
+        })
+    else:
+        ui.action("pointer.swipe", {
+            "x": width // 2, "y": int(height * 0.44),
+            "end_x": width // 2, "end_y": int(height * 0.72),
+            "duration_ms": 420,
+        })
 
 
 def scroll_to_top(ui):
@@ -251,13 +283,13 @@ def scroll_to_top(ui):
     # A single drag covers most of the viewport, while pointer.scroll is clamped
     # to 30 points per call and needs ~40 calls to cross the list.
     width, height = screen_size(ui)
-    for attempt in range(12):
+    for attempt in range(20):
         if attempt % 2 == 0 and soft_find(
                 ui, {"text_contains": "All adaptive components in a single view"},
                 timeout_ms=500).get("satisfied"):
             return
         ui.action("pointer.swipe", {
-            "x": width // 2, "y": int(height * 0.42),
+            "x": width // 2, "y": int(height * 0.36),
             "end_x": width // 2, "end_y": int(height * 0.85),
             "duration_ms": 400,
         })
@@ -320,7 +352,7 @@ def _open_screen_once(ui, title: str, use_search: bool = True):
         except Exception:
             pass
     width, height = screen_size(ui)
-    for _ in range(40 if use_search else 18):
+    for _ in range(40 if use_search else 28):
         node = _entry_node(ui, title)
         if node is not None:
             # A card that is only half visible at the bottom is under the system
@@ -341,6 +373,8 @@ def _open_screen_once(ui, title: str, use_search: bool = True):
                 _click_entry(ui, node)
                 try:
                     find(ui, {"text_contains": "component screens"}, state="absent", timeout_ms=6000)
+                    if not use_search:
+                        time.sleep(1.2)
                     return
                 except Exception:
                     # One retry: a tap that lands exactly as the scroll settles can
@@ -349,6 +383,8 @@ def _open_screen_once(ui, title: str, use_search: bool = True):
                     node = _entry_node(ui, title) or node
                     _click_entry(ui, node)
                     find(ui, {"text_contains": "component screens"}, state="absent", timeout_ms=8000)
+                    if not use_search:
+                        time.sleep(1.2)
                     return
         if use_search:
             scroll_list(ui, 30)
@@ -356,7 +392,7 @@ def _open_screen_once(ui, title: str, use_search: bool = True):
             # Overlap viewports and start below Home's fixed search controls.
             ui.action("pointer.swipe", {
                 "x": width // 2, "y": int(height * 0.78),
-                "end_x": width // 2, "end_y": int(height * 0.48), "duration_ms": 500,
+                "end_x": width // 2, "end_y": int(height * 0.42), "duration_ms": 480,
             })
         time.sleep(0.35)
     raise RuntimeError(f"Could not find the Home entry for {title!r}")
@@ -426,8 +462,10 @@ def main() -> None:
     }
 
     def shot(component: str, scenario: str) -> str:
+        if args.platform == "ios":
+            time.sleep(0.8)
         try:
-            result = ui.screenshot(wait_stable_ms=250, bind_snapshot=True)
+            result = ui.screenshot(wait_stable_ms=600, bind_snapshot=True)
             png = result["png"] if isinstance(result, dict) else result
         except TypeError:
             png = ui.screenshot()
@@ -478,7 +516,13 @@ def main() -> None:
             elif title == "Adaptive Drop Down":
                 click_text(ui, "More options")
                 shot("ui-adaptive-dropdown", "menu")
-                ui.action("keyboard.press", {"keys": ["BACK"] if args.platform == "android" else ["ESCAPE"]})
+                if args.platform == "android":
+                    ui.action("keyboard.press", {"keys": ["BACK"]})
+                else:
+                    # ios_x86sim rejects keyboard.press(["ESCAPE"]) (ui-test-actions#140);
+                    # dismiss UIMenu popover by tapping outside the menu surface.
+                    ui.action("pointer.click", {"x": 16, "y": 130})
+                    time.sleep(0.4)
             elif title == "Web View":
                 step_errors = []
                 try:

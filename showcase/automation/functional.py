@@ -53,11 +53,21 @@ def wait_for(observe, timeout_ms):
 
 
 def tap_bounds(ui, bounds, **params):
-    ui.action("pointer.click", {
-        "x": int(bounds["x"] + bounds["width"] / 2),
-        "y": int(bounds["y"] + bounds["height"] / 2),
-        **params,
-    })
+    x = int(bounds["x"] + bounds["width"] / 2)
+    y = int(bounds["y"] + bounds["height"] / 2)
+    hold_ms = params.pop("hold_ms", None)
+    if hold_ms is not None and not tour.has_command(ui, "pointer.scroll"):
+        # ios_x86sim rejects hold_ms on pointer.click (ui-test-actions#140);
+        # route long holds to pointer.long_press and normal taps to plain pointer.click.
+        if hold_ms >= 300 and tour.has_command(ui, "pointer.long_press"):
+            ui.action("pointer.long_press", {"x": x, "y": y, "duration_ms": int(hold_ms), **params})
+            return
+        ui.action("pointer.click", {"x": x, "y": y, **params})
+        return
+    payload = {"x": x, "y": y, **params}
+    if hold_ms is not None:
+        payload["hold_ms"] = hold_ms
+    ui.action("pointer.click", payload)
 
 
 def usable_bounds(bounds):
@@ -294,11 +304,7 @@ def tap_text(ui, text):
     bounds = next((node.get("bounds") for node in nodes if node.get("bounds")), None)
     if not bounds:
         raise AssertionError(f"no tappable bounds for {text!r}")
-    ui.action("pointer.click", {
-        "x": bounds["x"] + bounds["width"] // 2,
-        "y": bounds["y"] + bounds["height"] // 2,
-        "hold_ms": 120,
-    })
+    tap_bounds(ui, bounds, hold_ms=120)
 
 
 def tap_until(ui, text, expected, tries=2):
@@ -421,9 +427,15 @@ def find_any(ui, text, timeout_ms=3000):
 
 
 def click_text_scroll(ui, text, scrolls=14):
+    _, height = tour.screen_size(ui)
     for _ in range(scrolls):
         observation = find_any(ui, text, timeout_ms=1000)
         if observation.get("satisfied") and observation.get("nodes"):
+            bounds = next((n.get("bounds") for n in observation["nodes"] if n.get("bounds")), None)
+            if bounds and bounds.get("y", 0) + bounds.get("height", 0) > height - 110:
+                tour.scroll_list(ui, 30)
+                time.sleep(0.35)
+                continue
             time.sleep(0.3)
             tour.click_text(ui, text)
             return
@@ -459,6 +471,8 @@ def nav_restore(ui, platform):
         finally:
             ui.action("device.orientation", {"orientation": "portrait", "wait_settled_ms": 1200})
         return
+    if not tour.has_command(ui, "device.rotate"):
+        raise BlockedFlow("ios_x86sim backend does not support device.rotate/device.orientation (ui-test-actions#140)")
     try:
         ui.action("device.rotate", {"direction": "left", "wait_settled_ms": 1200})
         tour.find(ui, {"text_contains": "Geo Maths"}, timeout_ms=8000)
@@ -875,6 +889,8 @@ FLOWS = [
         (lambda value: (_ for _ in ()).throw(AssertionError("JS result leaked the title"))
          if "NativeCmpKit WebView Demo" in value else None)(text_value(ui, "JS:")),
         tour.click_text(ui, "JavaScript: off"),
+        assert_text(ui, "JavaScript: on", timeout_ms=6000),
+        time.sleep(0.5),
         tour.click_text(ui, "Evaluate JavaScript title"),
         (lambda value: None if "NativeCmpKit WebView Demo" in value
          else (_ for _ in ()).throw(AssertionError(f"JS on did not return the title: {value!r}")))(
