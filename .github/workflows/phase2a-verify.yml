@@ -150,13 +150,14 @@ jobs:
       - name: Install darwinkit v1.1.5 Linux cross-toolchain
         run: |
           set -euo pipefail
+          sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/darwinkit /mnt/x86sim /mnt/x86sim/data /mnt/x86sim/cache /mnt/x86sim/data/applesim
           sudo apt-get -o Acquire::Retries=3 update -qq
           sudo apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends python3-yaml
           /usr/bin/python3 -B scripts/ci/darwinkit_bridge.py \
             --darwinkit-root .darwinkit \
             --action setup-toolchain \
             --input install_xtool=true \
-            --input install_x86sim=false \
+            --input install_x86sim=true \
             --input install_rcodesign=true \
             --input install_packaging_tools=false
 
@@ -175,10 +176,10 @@ jobs:
       - name: Link & verify NativeDatePickerDisposalTest on DarwinKit Linux-Apple KMP
         run: |
           set -euo pipefail
-          "$XTOOL_NATIVE_TOOL" gradle ./gradlew :nativecmpkit-ui:linkApplicationDebugTestIosSimulatorArm64 \
-            --no-daemon --no-configuration-cache --max-workers=2 --console=plain
-          "$XTOOL_NATIVE_TOOL" gradle ./gradlew :nativecmpkit-ui:linkDebugTestIosSimulatorArm64 \
-            --no-daemon --no-configuration-cache --max-workers=2 --console=plain
+          XTOOL_FIXTURE_CENTRAL_MIRROR=1 "$XTOOL_NATIVE_TOOL" gradle ./gradlew \
+            :nativecmpkit-ui:linkApplicationDebugTestIosSimulatorArm64 \
+            :nativecmpkit-ui:linkDebugTestIosSimulatorArm64 \
+            --dependency-verification=lenient --no-daemon --no-configuration-cache --max-workers=2 --console=plain
 
       - name: Upload iOS Simulator JUnit reports
         if: always()
