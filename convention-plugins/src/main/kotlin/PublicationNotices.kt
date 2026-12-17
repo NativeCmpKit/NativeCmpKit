@@ -11,7 +11,7 @@ import org.gradle.kotlin.dsl.withType
 
 /**
  * Accompany every published coordinate with lightweight legal notices without duplicating
- * repository-only research archives (licenses/native-dependency-supplements/**) or bloated
+ * repository-only research archives (licenses/native-dependency-supplements) or bloated
  * javadoc bundles across Maven Central publications.
  */
 fun Project.configurePublicationNotices() {

@@ -27,10 +27,11 @@ extra_args=(
 
 delays=(20 60)
 for attempt in 1 2 3; do
-  if ./gradlew "${extra_args[@]}" "$@"; then
+  status=0
+  ./gradlew "${extra_args[@]}" "$@" || status=$?
+  if [[ "$status" == 0 ]]; then
     exit 0
   fi
-  status=$?
   if [[ "$attempt" == 3 ]]; then
     exit "$status"
   fi
