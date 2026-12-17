@@ -13,6 +13,11 @@ on:
         required: true
         type: boolean
         default: false
+      diagnose_quota:
+        description: Run lightweight Central Portal quota/deployment diagnostics and stale-deployment cleanup only (skips builds)
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -62,16 +67,27 @@ jobs:
             --version "$PUBLISH_VERSION" \
             --verify-gpg \
             --output build/maven-central-preflight.json
+          if [[ "${{ inputs.diagnose_quota }}" == "true" ]]; then
+            python -B scripts/ci/diagnose_central_portal_quota.py \
+              --namespace "$MAVEN_NAMESPACE" \
+              --version "0.1.0-alpha.1" \
+              --version "0.1.0-alpha.2" \
+              --version "$PUBLISH_VERSION" \
+              --cleanup-stale \
+              --output build/central-portal-quota-diagnosis.json
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: maven-central-preflight-${{ github.run_attempt }}
-          path: build/maven-central-preflight.json
+          path: |
+            build/maven-central-preflight.json
+            build/central-portal-quota-diagnosis.json
           if-no-files-found: error
           retention-days: 7
 
   build-native-matrix:
     needs: preflight
-    if: github.repository == 'NativeCmpKit/NativeCmpKit'
+    if: github.repository == 'NativeCmpKit/NativeCmpKit' && inputs.diagnose_quota != true
     strategy:
       fail-fast: true
       max-parallel: 5
@@ -182,7 +198,7 @@ jobs:
 
   stage-verify-and-upload:
     needs: [preflight, build-native-matrix]
-    if: github.repository == 'NativeCmpKit/NativeCmpKit'
+    if: github.repository == 'NativeCmpKit/NativeCmpKit' && inputs.diagnose_quota != true
     runs-on: ubuntu-24.04
     environment: maven-central
     timeout-minutes: 90
