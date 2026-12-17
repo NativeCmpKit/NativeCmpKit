@@ -9,6 +9,7 @@ cd "$ROOT"
 : "${XTOOL_WORK:?XTOOL_WORK must point to the prepared Kotlin/Native Linux->Apple directory}"
 : "${DARWINKIT_KMP_INIT_SCRIPT:?DARWINKIT_KMP_INIT_SCRIPT must point to repos.init.gradle}"
 
+export APP=nativecmpkit
 export XTOOL_FIXTURE_CENTRAL_MIRROR=1
 export GRADLE_OPTS="${GRADLE_OPTS:-} -Dorg.gradle.internal.repository.max.retries=10 -Dorg.gradle.internal.repository.initial.backoff=5000"
 
@@ -24,4 +25,16 @@ extra_args=(
   "-Pkotlin.native.home=$XTOOL_WORK/kn"
 )
 
-exec ./gradlew "${extra_args[@]}" "$@"
+delays=(20 60)
+for attempt in 1 2 3; do
+  if ./gradlew "${extra_args[@]}" "$@"; then
+    exit 0
+  fi
+  status=$?
+  if [[ "$attempt" == 3 ]]; then
+    exit "$status"
+  fi
+  delay="${delays[$((attempt - 1))]}"
+  echo "darwinkit-gradle-bridge: ./gradlew failed (attempt $attempt, exit $status); retrying in ${delay}s" >&2
+  sleep "$delay"
+done
