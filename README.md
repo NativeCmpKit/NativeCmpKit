@@ -11,10 +11,10 @@ branches, tags and an extensive public GitHub metadata snapshot are preserved
 here; [unavailable records and archive boundaries](docs/migration/metadata-coverage.md)
 are documented explicitly.
 
-**Status: early preview (`0.1.0-alpha.1`) published on Maven Central under `io.github.nativecmpkit`.**
+**Status: early preview (`0.1.0-alpha.2`) published on Maven Central under `io.github.nativecmpkit`.**
 All 23 multiplatform modules (`android`, `desktop`, `js`, `wasmJs`, `iosArm64`, `iosSimulatorArm64`)
-are published at version **`0.1.0-alpha.1`** from tag
-[`v0.1.0-alpha.1`](https://github.com/NativeCmpKit/NativeCmpKit/tree/v0.1.0-alpha.1)
+are published at version **`0.1.0-alpha.2`** from tag
+[`v0.1.0-alpha.2`](https://github.com/NativeCmpKit/NativeCmpKit/tree/v0.1.0-alpha.2)
 (the earlier [0.1.0-preview.1 release](https://github.com/NativeCmpKit/NativeCmpKit/releases/tag/v0.1.0-preview.1)
 belongs to the superseded Kira publication identity).
 This is an **early preview release** while platform hardening and physical-device verification
@@ -37,7 +37,7 @@ repositories {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            val nativeCmpKitVersion = "0.1.0-alpha.1"
+            val nativeCmpKitVersion = "0.1.0-alpha.2"
 
             implementation("io.github.nativecmpkit:nativecmpkit-ui:$nativeCmpKitVersion")
             implementation("io.github.nativecmpkit:nativecmpkit-file-picker:$nativeCmpKitVersion")
@@ -62,7 +62,7 @@ Or with a Gradle version catalog (`gradle/libs.versions.toml`):
 
 ```toml
 [versions]
-nativecmpkit = "0.1.0-alpha.1"
+nativecmpkit = "0.1.0-alpha.2"
 
 [libraries]
 nativecmpkit-ui = { module = "io.github.nativecmpkit:nativecmpkit-ui", version.ref = "nativecmpkit" }
@@ -103,7 +103,7 @@ native-UI or ABI certifications; see the [execution ledger](docs/testing/README.
 - Gradle project paths `:nativecmpkit-*`
 - Maven group `io.github.nativecmpkit` with 23 published modules such as
   `nativecmpkit-ui` and `nativecmpkit-file-picker`
-- Latest Maven Central early-preview release: **`0.1.0-alpha.1`** (branch development version: `0.1.0-SNAPSHOT`)
+- Latest Maven Central early-preview release: **`0.1.0-alpha.2`** (branch development version: `0.1.0-SNAPSHOT`)
 
 See [installation](docs/installation.md) and the
 [current artifact map](docs/migration/current-identity.json).

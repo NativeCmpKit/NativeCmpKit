@@ -3,19 +3,19 @@
 
 ## Publication status
 
-NativeCmpKit **`0.1.0-alpha.1`** (early preview) is published on **Maven Central** under group
+NativeCmpKit **`0.1.0-alpha.2`** (early preview) is published on **Maven Central** under group
 `io.github.nativecmpkit` across all 23 multiplatform modules (`android`, `desktop`, `js`, `wasmJs`,
 `iosArm64`, `iosSimulatorArm64`). Branch snapshots (`0.1.0-SNAPSHOT` on `development/preview-hardening`)
 remain unpublished. (For the older superseded Kira preview, see the
 [installation instructions for v0.1.0-preview.1](https://github.com/NativeCmpKit/NativeCmpKit/blob/v0.1.0-preview.1/docs/installation.md).)
 
 ```kotlin
-// Live Maven Central early-preview coordinates (0.1.0-alpha.1):
-implementation("io.github.nativecmpkit:nativecmpkit-ui:0.1.0-alpha.1")
-implementation("io.github.nativecmpkit:nativecmpkit-file-picker:0.1.0-alpha.1")
-implementation("io.github.nativecmpkit:nativecmpkit-permissions-camera:0.1.0-alpha.1")
-implementation("io.github.nativecmpkit:nativecmpkit-navigation:0.1.0-alpha.1")
-implementation("io.github.nativecmpkit:nativecmpkit-geo:0.1.0-alpha.1")
+// Live Maven Central early-preview coordinates (0.1.0-alpha.2):
+implementation("io.github.nativecmpkit:nativecmpkit-ui:0.1.0-alpha.2")
+implementation("io.github.nativecmpkit:nativecmpkit-file-picker:0.1.0-alpha.2")
+implementation("io.github.nativecmpkit:nativecmpkit-permissions-camera:0.1.0-alpha.2")
+implementation("io.github.nativecmpkit:nativecmpkit-navigation:0.1.0-alpha.2")
+implementation("io.github.nativecmpkit:nativecmpkit-geo:0.1.0-alpha.2")
 ```
 
 A future publication requires owner authorization, namespace verification,
