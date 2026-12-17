@@ -62,9 +62,10 @@ jobs:
               exit 1
               ;;
           esac
-          auth_file="$(mktemp)"
-          trap 'rm -f "$auth_file"' EXIT
-          chmod 600 "$auth_file"
+          auth_dir="$(mktemp -d)"
+          trap 'rm -rf "$auth_dir"' EXIT
+          chmod 700 "$auth_dir"
+          auth_file="${auth_dir}/auth.json"
           printf '%s' "$GHCR_MIRROR_PAT" | skopeo login ghcr.io --authfile "$auth_file" --username "$GITHUB_ACTOR" --password-stdin
           skopeo copy --all \
             --authfile "$auth_file" \
