@@ -436,6 +436,37 @@ def cmd_sign_ipa(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_patch_xtool_yml(args: argparse.Namespace) -> int:
+    import yaml  # pyyaml from /usr/bin/python3 (apt python3-yaml)
+
+    xtool_path = args.xtool_yml.resolve()
+    data = yaml.safe_load(xtool_path.read_text(encoding="utf-8"))
+    if args.bundle_id:
+        bundle_id = args.bundle_id.strip()
+        data["bundleID"] = bundle_id
+        overrides = data["host"].setdefault("infoOverrides", {})
+        overrides["CFBundleIdentifier"] = bundle_id
+        if args.display_name:
+            overrides["CFBundleDisplayName"] = args.display_name
+        for fw in data.get("frameworks", []):
+            fw["bundleID"] = f"{bundle_id}.framework"
+
+    sdk_root = Path(args.sdk_root).resolve() if args.sdk_root else None
+    extra = list(data["host"].get("extraLinkerFlags") or [])
+    if sdk_root:
+        for rel in ("System/Library/SubFrameworks", "System/Library/PrivateFrameworks"):
+            cand = sdk_root / rel
+            if cand.is_dir():
+                flag_pair = ["-F", str(cand)]
+                if str(cand) not in extra:
+                    extra.extend(flag_pair)
+    if extra:
+        data["host"]["extraLinkerFlags"] = extra
+    xtool_path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    print(f"Patched {xtool_path} (bundleID={data.get('bundleID')}, extraLinkerFlags={extra})")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -466,6 +497,13 @@ def main(argv: list[str] | None = None) -> int:
     p_ipa.add_argument("--bundle-id", required=True)
     p_ipa.add_argument("--output", type=Path, required=True)
     p_ipa.set_defaults(func=cmd_sign_ipa)
+
+    p_xtool = sub.add_parser("patch-xtool-yml")
+    p_xtool.add_argument("--xtool-yml", type=Path, default=Path("xtool.yml"))
+    p_xtool.add_argument("--sdk-root", default="")
+    p_xtool.add_argument("--bundle-id", default="")
+    p_xtool.add_argument("--display-name", default="")
+    p_xtool.set_defaults(func=cmd_patch_xtool_yml)
 
     args = parser.parse_args(argv)
     return args.func(args)

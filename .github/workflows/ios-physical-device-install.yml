@@ -101,20 +101,11 @@ jobs:
         run: |
           set +x
           set -euo pipefail
-          /usr/bin/python3 - "$IOS_BUNDLE_ID" <<'PY'
-          import sys, yaml
-          bundle_id = sys.argv[1].strip()
-          with open("xtool.yml", "r", encoding="utf-8") as fh:
-              data = yaml.safe_load(fh)
-          data["bundleID"] = bundle_id
-          overrides = data["host"].setdefault("infoOverrides", {})
-          overrides["CFBundleIdentifier"] = bundle_id
-          overrides["CFBundleDisplayName"] = "NativeCmpKit Debug"
-          for fw in data.get("frameworks", []):
-              fw["bundleID"] = f"{bundle_id}.framework"
-          with open("xtool.yml", "w", encoding="utf-8") as fh:
-              yaml.safe_dump(data, fh, sort_keys=False)
-          PY
+          /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py patch-xtool-yml \
+            --xtool-yml xtool.yml \
+            --sdk-root "$IPHONEOS_SDKROOT" \
+            --bundle-id "$IOS_BUNDLE_ID" \
+            --display-name "NativeCmpKit Debug"
           rm -rf xtool/NativeCmpKit.app
           TERM=dumb xtool dev build --configuration debug --triple arm64-apple-ios </dev/null
           app_bundle="$PWD/xtool/NativeCmpKit.app"

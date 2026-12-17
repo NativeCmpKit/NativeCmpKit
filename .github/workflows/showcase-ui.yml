@@ -474,6 +474,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py patch-xtool-yml \
+            --xtool-yml xtool.yml \
+            --sdk-root "$IPHONESIMULATOR_SDKROOT"
           rm -rf xtool/NativeCmpKit.app
           TERM=dumb xtool dev build --configuration debug --triple arm64-apple-ios-simulator </dev/null
           app="$PWD/xtool/NativeCmpKit.app"
