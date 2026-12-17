@@ -129,6 +129,8 @@ class IosLaneTests(unittest.TestCase):
         env = execute.call_args.kwargs["env"]
         self.assertIn("/tmp/repos.init.gradle", cmd)
         self.assertIn("--dependency-verification=lenient", cmd)
+        self.assertIn("-Pkotlin.native.cacheKind=none", cmd)
+        self.assertIn("-Pkotlin.native.binary.enableDebugTransparentStepping=false", cmd)
         self.assertIn("-Pkotlin.disableSwiftPMImport=true", cmd)
         self.assertIn("-Pkotlin.native.home=/tmp/xtool/kn", cmd)
         self.assertEqual(env["APP"], "nativecmpkit")

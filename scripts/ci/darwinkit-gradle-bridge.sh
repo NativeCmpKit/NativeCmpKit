@@ -23,6 +23,9 @@ extra_args=(
   -Porg.gradle.java.installations.auto-download=false
   -Pkotlin.compiler.execution.strategy=in-process
   -Pkotlin.native.disableCompilerDaemon=true
+  -Pkotlin.native.jvmArgs=-Xmx4g
+  -Pkotlin.native.cacheKind=none
+  -Pkotlin.native.binary.enableDebugTransparentStepping=false
   -Pkotlin.disableSwiftPMImport=true
   "-Pkotlin.native.home=$XTOOL_WORK/kn"
 )
