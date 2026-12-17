@@ -102,6 +102,7 @@ jobs:
       - name: Install darwinkit v1.1.5 Linux toolchain (xtool + x86sim + rcodesign)
         run: |
           set -euo pipefail
+          sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/darwinkit /mnt/x86sim /mnt/x86sim/data /mnt/x86sim/cache /mnt/x86sim/data/applesim
           sudo apt-get -o Acquire::Retries=3 update -qq
           sudo apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends python3-yaml
           /usr/bin/python3 -B scripts/ci/darwinkit_bridge.py \
