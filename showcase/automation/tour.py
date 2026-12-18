@@ -106,13 +106,13 @@ def click_text_scroll(ui, text, scrolls=14):
             bounds = next((n.get("bounds") for n in observation["nodes"] if n.get("bounds")), None)
             if bounds and bounds.get("y", 0) + bounds.get("height", 0) > height - 110:
                 scroll_list(ui, 30)
-                time.sleep(0.35)
+                time.sleep(0.5)
                 continue
-            time.sleep(0.4)  # do not click while the list is still decelerating
+            time.sleep(0.6)  # do not click while the list is still decelerating
             click_text(ui, text)
             return
         scroll_list(ui, 30)
-        time.sleep(0.35)
+        time.sleep(0.45)
     raise RuntimeError(f"could not scroll to {text!r}")
 
 
@@ -499,22 +499,33 @@ def main() -> None:
     for title, component, scenario in SCREENS:
         try:
             open_screen(ui, title, use_search=args.platform == "android")
+            if args.platform == "ios" and home_visible(ui):
+                time.sleep(0.8)
+                open_screen(ui, title, use_search=False)
             shot(component, scenario)
 
             if title == "Adaptive Alert Dialog":
                 click_text(ui, "Show Alert Dialog")
                 shot("ui-adaptive-alert-dialog", "simple")
+                if args.platform == "ios":
+                    time.sleep(0.4)
                 click_text(ui, "Cancel")
                 if args.platform == "ios":
+                    time.sleep(0.5)
                     click_text_scroll(ui, "Show ActionSheet")
                     shot("ui-adaptive-alert-dialog", "action-sheet")
+                    time.sleep(0.4)
                     click_text(ui, "Cancel")
             elif title == "Adaptive Bottom Sheet":
                 click_text(ui, "Show Bottom Sheet")
                 shot("ui-adaptive-bottom-sheet", "expanded")
+                if args.platform == "ios":
+                    time.sleep(0.4)
                 click_text(ui, "Close")
             elif title == "Adaptive Drop Down":
                 click_text(ui, "More options")
+                if args.platform == "ios":
+                    soft_find(ui, {"text_contains": "Duplicate"}, timeout_ms=4000)
                 shot("ui-adaptive-dropdown", "menu")
                 if args.platform == "android":
                     ui.action("keyboard.press", {"keys": ["BACK"]})

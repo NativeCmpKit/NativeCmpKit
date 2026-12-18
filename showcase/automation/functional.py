@@ -192,6 +192,40 @@ def ios_share_surface(ui):
             ],
             "from_window": True,
         }
+    # Single-window backends (e.g. ios_x86sim) flatten UIActivityViewController
+    # nodes without marking a separate modal window. Require both native iOS
+    # share actions ("Copy" and "Save to Files") to be visibly present together.
+    visible = [
+        node for node in tree.get("nodes", [])
+        if node.get("visible", True) and not node.get("occluded")
+    ]
+    visible_labels = {label.casefold() for node in visible for label in node_labels(node)}
+    if visible_labels >= IOS_SHARE_ACTIONS:
+        action_nodes = [
+            node for node in visible
+            if any(label.casefold() in IOS_SHARE_ACTIONS or label == "Hello from Nativra!"
+                   for label in node_labels(node))
+            and usable_bounds(node.get("bounds"))
+        ]
+        bounds = None
+        if action_nodes:
+            x0 = min(n["bounds"]["x"] for n in action_nodes)
+            y0 = min(n["bounds"]["y"] for n in action_nodes)
+            x1 = max(n["bounds"]["x"] + n["bounds"]["width"] for n in action_nodes)
+            y1 = max(n["bounds"]["y"] + n["bounds"]["height"] for n in action_nodes)
+            bounds = {"x": x0, "y": max(80, y0 - 20), "width": max(1, x1 - x0), "height": max(1, y1 - y0 + 20)}
+        return {
+            "present": True,
+            "type": "sheet",
+            "window_id": "ios:x86sim:share",
+            "bounds": bounds,
+            "buttons": [
+                {"label": label, "bounds": node.get("bounds"), "enabled": node.get("enabled", True)}
+                for node in visible for label in sorted(node_labels(node))
+                if node.get("role") == "button" and label
+            ],
+            "from_window": True,
+        }
     return None
 
 
@@ -328,12 +362,18 @@ def pick_image(ui, platform, device):
     # The picker is a separate PhotosUI surface: on iPad it is a centered form
     # sheet, so the semantic lookup only resolves on iPhone. Both paths click
     # the seeded `Nativra fixture` tile and then assert the in-app result.
+    time.sleep(1.2)
     try:
-        tour.find(ui, {"label_contains": "Nativra fixture"}, timeout_ms=8000)
+        tour.find(ui, {"label_contains": "Nativra fixture"}, timeout_ms=5000)
         ui.action("element.click", {"selector": {"label": "Nativra fixture"}, "index": 0})
     except Exception:
-        ui.action("pointer.click", {"x": 470, "y": 585} if "ipad" in device
-                  else {"x": 85, "y": 360})
+        if "ipad" in device:
+            ui.action("pointer.click", {"x": 470, "y": 585})
+        else:
+            width, height = tour.screen_size(ui)
+            ui.action("pointer.click", {"x": int(width * 0.17), "y": int(height * 0.48)})
+            if not wait_for(lambda: text_matches(ui, "1 image picked:"), timeout_ms=4000):
+                ui.action("pointer.click", {"x": int(width * 0.50), "y": int(height * 0.48)})
     assert_text(ui, "1 image picked:", timeout_ms=15000)
 
 
@@ -360,8 +400,25 @@ def _ios_action_sheet(ui):
         assert_no_alert(ui)
         return
     assert_text(ui, "Cancel")
-    tour.click_text(ui, "Cancel")
-    assert_absent(ui, "This is a native alert dialog from Nativra")
+    click_modal_action(ui, "ios", "Cancel", absent_text="This is a native alert dialog from Nativra")
+
+
+def click_modal_action(ui, platform, label, *, absent_text=None):
+    """Click a button inside a presented alert/sheet after modal transition settles."""
+    if platform == "ios":
+        time.sleep(0.8)
+    tour.click_text(ui, label)
+    if absent_text is None:
+        return
+    if not wait_for(lambda: not text_matches(ui, absent_text), timeout_ms=2500):
+        # Retry once if the first tap landed while the modal transition was finishing.
+        if platform == "ios":
+            time.sleep(0.5)
+        try:
+            tour.click_text(ui, label)
+        except Exception:
+            pass
+    assert_absent(ui, absent_text)
 
 
 def deny_permission_dialogs(ui, platform):
@@ -434,13 +491,13 @@ def click_text_scroll(ui, text, scrolls=14):
             bounds = next((n.get("bounds") for n in observation["nodes"] if n.get("bounds")), None)
             if bounds and bounds.get("y", 0) + bounds.get("height", 0) > height - 110:
                 tour.scroll_list(ui, 30)
-                time.sleep(0.35)
+                time.sleep(0.5)
                 continue
-            time.sleep(0.3)
+            time.sleep(0.6)
             tour.click_text(ui, text)
             return
         tour.scroll_list(ui, 30)
-        time.sleep(0.3)
+        time.sleep(0.4)
     raise AssertionError(f"could not scroll to {text!r}")
 
 
@@ -458,8 +515,13 @@ def count_text(ui, text):
     observation = find_any(ui, text, timeout_ms=3000)
     return sum(
         1 for node in observation.get("nodes", [])
-        if node.get("text") == text or node.get("name") == text
+        if node.get("text") == text or node.get("name") == text or node.get("label") == text
     )
+
+
+def wait_text_count(ui, text, minimum, timeout_ms=6000):
+    if not wait_for(lambda: len(text_matches(ui, text, exact=True)) >= minimum, timeout_ms):
+        raise AssertionError("tab title did not update")
 
 
 def nav_restore(ui, platform):
@@ -651,19 +713,31 @@ def check_camera_permission(ui, _platform):
     if "Is permission granted: false" not in labels:
         raise AssertionError(f"Camera permission must start ungranted: {sorted(labels)!r}")
     tap_bounds(ui, request)
-    tap_bounds(ui, android_control(ui, ANDROID_PERMISSION_OWNERS, {"Don't allow", "Don’t allow"},
-                                   ":id/permission_deny_button"))
+    deny_bounds = android_control(ui, ANDROID_PERMISSION_OWNERS, {"Don't allow", "Don’t allow"},
+                                  ":id/permission_deny_button")
+    time.sleep(0.4)
+    tap_bounds(ui, deny_bounds)
 
     def row_with(expected):
         current = camera_permission_row(ui)
         return current if current and expected in current[1] else None
 
-    denied = wait_for(lambda: row_with("Status: Denied(shouldShowRationale=true)"), timeout_ms=8000)
+    denied = wait_for(lambda: row_with("Status: Denied(shouldShowRationale=true)"), timeout_ms=4000)
+    if not denied:
+        try:
+            retry_deny = android_control(ui, ANDROID_PERMISSION_OWNERS, {"Don't allow", "Don’t allow"},
+                                         ":id/permission_deny_button", timeout_ms=1500)
+            tap_bounds(ui, retry_deny)
+        except AssertionError:
+            pass
+        denied = wait_for(lambda: row_with("Status: Denied(shouldShowRationale=true)"), timeout_ms=8000)
     if not denied:
         raise AssertionError("Camera denial did not expose the OS rationale state")
     tap_bounds(ui, denied[0])
-    tap_bounds(ui, android_control(ui, ANDROID_PERMISSION_OWNERS, {"While using the app"},
-                                   ":id/permission_allow_foreground_only_button"))
+    allow_bounds = android_control(ui, ANDROID_PERMISSION_OWNERS, {"While using the app"},
+                                   ":id/permission_allow_foreground_only_button")
+    time.sleep(0.4)
+    tap_bounds(ui, allow_bounds)
     if not wait_for(lambda: row_with("Is permission granted: true"), timeout_ms=8000):
         raise AssertionError("Camera grant did not update the Showcase row")
 
@@ -718,6 +792,8 @@ def check_sheet_veto(ui, platform):
     assert_text(ui, "Sheet dismissals: 0")
     tour.click_text(ui, "Show Bottom Sheet")
     assert_text(ui, "Allow swipe to hide: on")
+    if platform == "ios":
+        time.sleep(0.8)
     click_node(ui, "Allow swipe to hide: on")
     assert_text(ui, "Allow swipe to hide: off")
     if platform == "ios":
@@ -804,27 +880,24 @@ FLOWS = [
     ("alert-cancel", "Adaptive Alert Dialog", lambda ui, p: (
         tour.click_text(ui, "Show Alert Dialog"),
         assert_text(ui, "This is a native alert dialog from Nativra"),
-        tour.click_text(ui, "Cancel"),
-        assert_absent(ui, "This is a native alert dialog from Nativra"),
+        click_modal_action(ui, p, "Cancel", absent_text="This is a native alert dialog from Nativra"),
         assert_text(ui, "Alert dismissed"),
     )),
     ("alert-text-field", "Adaptive Alert Dialog", lambda ui, p: (
         click_text_scroll(ui, "Show Text Field Dialog"),
         (assert_text(ui, "Enter Name") if p == "ios" else assert_text(ui, "Confirm")),
-        (tour.click_text(ui, "Cancel") if p == "ios" else tour.click_text(ui, "Confirm")),
+        (click_modal_action(ui, p, "Cancel", absent_text="Enter Name") if p == "ios" else tour.click_text(ui, "Confirm")),
     )),
     ("alert-confirm", "Adaptive Alert Dialog", lambda ui, p: (
         tour.click_text(ui, "Show Alert Dialog"),
         assert_text(ui, "This is a native alert dialog from Nativra"),
-        tour.click_text(ui, "Ok"),
-        assert_absent(ui, "This is a native alert dialog from Nativra"),
+        click_modal_action(ui, p, "Ok", absent_text="This is a native alert dialog from Nativra"),
         assert_text(ui, "Alert confirmed"),
     )),
     ("alert-progress", "Adaptive Alert Dialog", lambda ui, p: (
         click_text_scroll(ui, "Show Progress Dialog"),
         assert_text(ui, "Please wait"),
-        tour.click_text(ui, "Close"),
-        assert_absent(ui, "Please wait"),
+        click_modal_action(ui, p, "Close", absent_text="Please wait"),
         assert_text(ui, "Progress dialog dismissed"),
     )),
     ("date-bounds", "Adaptive Date Picker", lambda ui, p: (
@@ -834,13 +907,12 @@ FLOWS = [
     )),
     ("scaffold-tab", "Adaptive Scaffold", lambda ui, p: (
         tour.click_text(ui, "Favorites"),
-        (lambda count: (_ for _ in ()).throw(AssertionError("tab title did not update"))
-         if count < 2 else None)(count_text(ui, "Favorites")),
+        wait_text_count(ui, "Favorites", 2),
         assert_text(ui, "This demonstrates AdaptiveScaffold"),
     )),
     ("action-sheet", "Adaptive Alert Dialog", lambda ui, p: (
         click_text_scroll(ui, "Show ActionSheet"),
-        assert_text(ui, "Alert Dialog"),
+        assert_text(ui, "This is a native alert dialog from Nativra") if p == "ios" else assert_text(ui, "Confirm"),
         _ios_action_sheet(ui) if p == "ios" else
         (assert_text(ui, "Confirm"), tour.click_text(ui, "Confirm")),
     )),
@@ -851,7 +923,7 @@ FLOWS = [
         (tour.click_text(ui, "While using the app")
          if tour.soft_find(ui, {"text_contains": "take pictures"}, timeout_ms=8000).get("satisfied") else None),
         tour.find(ui, {"label_contains": "Shutter"}, timeout_ms=12000),
-        ui.action("element.click", {"selector": {"label": "Shutter"}, "index": 0}),
+        ui.action("element.click", {"selector": {"label_contains": "Shutter"}, "index": 0}),
         tour.find(ui, {"label": "Done"}, timeout_ms=10000),
         ui.action("element.click", {"selector": {"label": "Done"}, "index": 0}),
         assert_text(ui, "Name:", timeout_ms=20000),
@@ -900,8 +972,7 @@ FLOWS = [
     ("sheet", "Adaptive Bottom Sheet", lambda ui, p: (
         tour.click_text(ui, "Show Bottom Sheet"),
         assert_text(ui, "Bottom Sheet"),
-        tour.click_text(ui, "Close"),
-        assert_absent(ui, "Allow swipe to hide"),
+        click_modal_action(ui, p, "Close", absent_text="Allow swipe to hide"),
         assert_text(ui, "Sheet dismissals: 1"),
     )),
     ("topbar", "Adaptive Top Bar", lambda ui, p: (
@@ -930,7 +1001,8 @@ FLOWS = [
     )),
     ("limitations", "Known Limitations", lambda ui, p: (
         assert_text(ui, "Expandable FAB is internal"),
-        assert_text(ui, "No determinate circular progress"),
+        assert_text(ui, "Buttons have no size or selected state"),
+        assert_absent(ui, "No determinate circular progress", timeout_ms=2000),
     )),
     ("liquidglass", "Liquid Glass", lambda ui, p: (
         (find_any(ui, "LiquidGlassButton") if p == "ios" else assert_text(ui, "Liquid Glass is iOS 26 only")),

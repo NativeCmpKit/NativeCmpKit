@@ -70,7 +70,7 @@ def capture(ui, out_dir: Path, name: str, record: dict) -> None:
     print(f"captured {name} ({len(png)} bytes, {tree.get('visible_labeled', 0)} labeled nodes)", flush=True)
 
 
-def run_showcase_audit(ui, out_dir: Path, record: dict) -> None:
+def run_showcase_audit(ui, out_dir: Path, record: dict, platform: str = "ios") -> None:
     print("=== Auditing Component Showcase ===", flush=True)
     if not tour.home_visible(ui):
         tour.restart_to_home(ui)
@@ -137,20 +137,38 @@ def run_showcase_audit(ui, out_dir: Path, record: dict) -> None:
 
     # Return to Home
     try:
-        tour.back(ui, "ios")
+        tour.back(ui, platform)
     except Exception as exc:  # noqa: BLE001
         record["errors"].append({"screen": "Component Showcase", "error": f"back failed: {exc!r}"})
         ui.action("app.restart", {"id": tour.APP_ID})
         tour.find(ui, {"text_contains": "component screens"}, timeout_ms=15000)
 
 
-def run_extra_screens(ui, out_dir: Path, record: dict) -> None:
-    print("=== Auditing Extra Sample Screens ===", flush=True)
+def run_extra_screens(ui, out_dir: Path, record: dict, platform: str = "ios") -> None:
+    print("=== Auditing Determinate Progress Bar & Extra Sample Screens ===", flush=True)
+    # Interactive check for determinate AdaptiveCircularProgressIndicator
+    try:
+        tour.open_screen(ui, "Adaptive Progress Bar", use_search=(platform == "android"))
+        tour.find(ui, {"text_contains": "Determinate Progress (65%)"}, timeout_ms=6000)
+        tour.click_text(ui, "+25%")
+        tour.find(ui, {"text_contains": "Determinate Progress (90%)"}, timeout_ms=6000)
+        capture(ui, out_dir, "extra-progress-determinate-90", record)
+        tour.back(ui, platform)
+        record["checks"].append({"id": "extra-progress-determinate", "screen": "Adaptive Progress Bar", "status": "passed"})
+    except Exception as exc:  # noqa: BLE001
+        record["checks"].append({"id": "extra-progress-determinate", "screen": "Adaptive Progress Bar", "status": "failed", "error": repr(exc)})
+        record["errors"].append({"screen": "Adaptive Progress Bar", "error": repr(exc)})
+        try:
+            ui.action("app.restart", {"id": tour.APP_ID})
+            tour.find(ui, {"text_contains": "component screens"}, timeout_ms=15000)
+        except Exception:
+            pass
+
     for title, slug in EXTRA_SCREENS:
         try:
-            tour.open_screen(ui, title, use_search=False)
+            tour.open_screen(ui, title, use_search=(platform == "android"))
             capture(ui, out_dir, slug, record)
-            tour.back(ui, "ios")
+            tour.back(ui, platform)
             record["checks"].append({"id": slug, "screen": title, "status": "passed"})
         except Exception as exc:  # noqa: BLE001
             record["checks"].append({"id": slug, "screen": title, "status": "failed", "error": repr(exc)})
@@ -182,10 +200,11 @@ def main() -> int:
         "errors": [],
     }
     with LiveUI.open(args.connection, args.token_file) as ui:
-        ui.identify()
+        identity = ui.identify()
+        platform = identity.get("target") if identity.get("target") in ("android", "ios") else "ios"
         record["capabilities"] = ui.capabilities()
         try:
-            run_showcase_audit(ui, args.output_dir, record)
+            run_showcase_audit(ui, args.output_dir, record, platform=platform)
         except Exception as exc:  # noqa: BLE001
             record["errors"].append({"screen": "Component Showcase", "error": repr(exc)})
             print(f"Showcase audit error: {exc}", file=sys.stderr, flush=True)
@@ -194,7 +213,7 @@ def main() -> int:
                 tour.find(ui, {"text_contains": "component screens"}, timeout_ms=15000)
             except Exception:
                 pass
-        run_extra_screens(ui, args.output_dir, record)
+        run_extra_screens(ui, args.output_dir, record, platform=platform)
 
     failed_checks = [c for c in record["checks"] if c.get("status") != "passed"]
     record["ok"] = not record["errors"] and not failed_checks

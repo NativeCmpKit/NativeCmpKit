@@ -129,7 +129,7 @@ fun ShowcaseScreen(
                 },
                 actions = {
                     AdaptiveIconButton(onClick = { showShareDialog = true }) {
-                        Icon(Icons.Outlined.Share, contentDescription = "Share")
+                        Icon(Icons.Outlined.Share, contentDescription = "Share showcase")
                     }
                     Box {
                         AdaptiveIconButton(onClick = { topBarMenuExpanded = true }) {
