@@ -173,10 +173,19 @@ class IosWebViewGestureAndMediaAcceptanceTest {
             }
             assertEquals(JavascriptResult.Value((!inline).toString()), evaluate(state, "Boolean(v.webkitDisplayingFullscreen)"))
             onApplicationMain {
-                assertEquals(!inline, window.rootViewController?.presentedViewController != null)
+                // On iOS 18, WKWebView fullscreen presents a modal view controller on rootViewController;
+                // on iOS 26/27, AVKit presents fullscreen video in a separate key UIWindow above the app window.
+                val hasNativeFullscreenHost = window.rootViewController?.presentedViewController != null ||
+                    !window.isKeyWindow()
+                assertEquals(!inline, hasNativeFullscreenHost)
             }
             assertIs<JavascriptResult.Value>(evaluate(state, "v.pause(); if(v.webkitDisplayingFullscreen) v.webkitExitFullscreen(); true"))
-            waitForNative { window.rootViewController?.presentedViewController == null }
+            val exitDeadline = NSProcessInfo.processInfo.systemUptime + 15.0
+            while (evaluate(state, "Boolean(v.webkitDisplayingFullscreen)") != JavascriptResult.Value("false")) {
+                check(NSProcessInfo.processInfo.systemUptime < exitDeadline) { "Native fullscreen player did not exit" }
+                usleep(10000u)
+            }
+            waitForNative { window.rootViewController?.presentedViewController == null && window.isKeyWindow() }
         }
     }
 
