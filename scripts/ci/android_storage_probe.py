@@ -523,7 +523,7 @@ class OwnedStorageProbe(OwnedShareRecipient):
         request_nonce = uuid.uuid4().hex
         result = self.control("shell", "content", "call", "--uri", "content://" + AUTHORITY,
                               "--method", operation, "--arg", self.receipt["case_nonce"], "--user", "0",
-                              "--extra", "s:request_nonce:" + request_nonce, timeout=30)
+                              "--extra", "request_nonce:s:" + request_nonce, timeout=30)
         require(result.returncode == 0 and not result.stderr.strip(), "Native control call unavailable")
         # The human content-call output is NEVER a success witness. Read the
         # helper-UID AtomicFile JSON bound to this operation, nonce and APK.

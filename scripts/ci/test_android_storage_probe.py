@@ -471,7 +471,7 @@ class StorageOperationalGuards(unittest.TestCase):
         helper = self.helper(); status = self.status(self.row())
         def control(*arguments, **options):
             if arguments[:3] == ("shell", "content", "call"):
-                status["request_nonce"] = arguments[arguments.index("--extra") + 1].removeprefix("s:request_nonce:")
+                status["request_nonce"] = arguments[arguments.index("--extra") + 1].removeprefix("request_nonce:s:")
                 return subprocess.CompletedProcess([], 0, b"Bundle[{published=true}]", b"")
             self.assertEqual(("shell", "run-as", s.PACKAGE, "cat", "files/storage-control-" + "1" * 32 + ".json"), arguments)
             return subprocess.CompletedProcess([], 0, json.dumps(status).encode(), b"")

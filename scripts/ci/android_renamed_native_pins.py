@@ -28,7 +28,7 @@ CAMERA_CALLBACK = {
     "nativra-camera-picker/src/commonTest/kotlin/io/github/nativra/camerapicker/SettingsHomeTaskBaseline.kt": "eba7de397585c32ab6c58f2e6d8657cea5bcb5f690879f224d41c73676efa64a",
     "nativra-camera-picker/src/commonTest/kotlin/io/github/nativra/camerapicker/SettingsHomeTaskBaselineTest.kt": "b332970d1d442477a59b9000ed030c95fbb6f7a904acf0fcf12c0b02b575c1e9",
     "scripts/ci/android_camera_callback_native_focus.py": "d53c3c861b1fdf6be2379ce6facb16f71ee1db0e12c0b21fe66d292a94aebb0d",
-    "scripts/ci/android_camera_developer_prerequisite.py": "6f8902c928064a3b925609d64fa84a4b304926eb0fa3b526d2e3421b6e56cfbe",
+    "scripts/ci/android_camera_developer_prerequisite.py": "14ece4da408534f4301adb1d5364accfc8ab1a832afb45479ab4a8a0484b446d",
     "scripts/ci/android_camera_receiver.py": "7cac93b85c8b6300663d5f5efda098bff599c37d7c1396771f67afa4858c9358",
     "scripts/ci/android_device_tests.py": "83054d61ce75d5ec16621ff6aa40f96cfa8c51fddfb19d7017214c96310ef7ad",
     "scripts/ci/android_geo_probe.py": "8a8bdc2613450113d95022a0351fcc4d69cb3e91061cdca9aa9149258ffc86d5",

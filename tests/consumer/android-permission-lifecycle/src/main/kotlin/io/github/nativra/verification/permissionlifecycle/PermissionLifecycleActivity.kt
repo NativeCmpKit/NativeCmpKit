@@ -104,7 +104,7 @@ class PermissionLifecycleActivity : ComponentActivity() {
 
     @Deprecated("Observe and delegate the genuine framework callback only")
     override fun onRequestPermissionsResult(
-        requestCode: Int, permissions: Array<out String>, grantResults: IntArray,
+        requestCode: Int, permissions: Array<String>, grantResults: IntArray,
     ) {
         check(permissions.size == grantResults.size && permissions.size <= 5 && nativePermissionResults.size < 8)
         check(permissions.toSet().size == permissions.size && permissions.all { it in NATIVE_PERMISSIONS })

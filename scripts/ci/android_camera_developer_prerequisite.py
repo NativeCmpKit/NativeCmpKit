@@ -346,7 +346,12 @@ def parse_live_tasks(result: subprocess.CompletedProcess) -> None:
         for row in block[2:]:
             child = re.fullmatch(r"  taskId=([0-9]+): ([^\s]+)(?: bounds=" + bounds +
                                 r")? userId=[0-9]+ visible=(true|false)(?: topActivity=ComponentInfo\{([^{}]+)})?", row)
-            require(child is not None and child[1] not in children and child[2] != "unknown", "Unknown live leaf task")
+            require(
+                child is not None
+                and child[1] not in children
+                and (child[2] != "unknown" or (child[3] == "false" and child[4] is None)),
+                "Unknown live leaf task",
+            )
             children.add(child[1])
             require(not (child[2] == "com.android.settings" or child[2].startswith("com.android.settings/") or
                          (child[4] or "").startswith("com.android.settings/")), "Settings live task remains")

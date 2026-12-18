@@ -384,7 +384,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check out pinned ios-linux/darwinkit (v1.1.5)
+      - name: Check out pinned ios-linux/darwinkit (v1.1.9)
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, allowlisted
         with:
           repository: ios-linux/darwinkit
@@ -392,7 +392,7 @@ jobs:
           path: .darwinkit
           persist-credentials: false
 
-      - name: Check out pinned ui-test-actions (v5.4.3 with ios_x86sim)
+      - name: Check out pinned ui-test-actions (v5.6.0 with ios_x86sim)
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, allowlisted
         with:
           repository: ui-test-actions/ui-test-actions
@@ -430,7 +430,7 @@ jobs:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: false
 
-      - name: Install darwinkit v1.1.5 Linux toolchain (xtool + x86sim + rcodesign)
+      - name: Install darwinkit v1.1.9 Linux toolchain (xtool + x86sim + rcodesign)
         shell: bash
         run: |
           set -euo pipefail
@@ -508,6 +508,8 @@ jobs:
           x86sim --phone ci-device fidelity 1x
           timeout 300 x86sim start ci-device --wait 120 > "$RUNNER_TEMP/x86sim-boot.log" 2>&1
           timeout 620 x86sim --phone ci-device wait home 600
+          x86sim --phone ci-device ui reduce_transparency disabled
+          x86sim --phone ci-device ui reduce_motion disabled
           x86sim --phone ci-device install "$SHOWCASE_IOS_APP"
           x86sim --phone ci-device launch "$IOS_BUNDLE_ID"
           sleep 5
