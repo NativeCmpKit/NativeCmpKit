@@ -83,7 +83,7 @@ def swipe_vertical(ui, *, down: bool = True, fraction: float = 0.54) -> None:
     """Fast left-margin vertical swipe that scrolls Compose lists without focusing center text fields."""
     screen = ui.capabilities()["screen"]
     h = int(screen["height"])
-    x = 18
+    x = 6
     if down:
         y1 = int(h * 0.78)
         y2 = max(120, int(y1 - h * fraction))
@@ -296,7 +296,7 @@ def verify_physical_webview_camera_168(ui, out_dir: Path, record: dict, details:
             if by > 230:
                 start_y = max(200, int(by - 20))
                 end_y = max(120, start_y - 340)
-                ui.action("pointer.swipe", {"x": 18, "y": start_y, "end_x": 18, "end_y": end_y, "duration_ms": 340})
+                ui.action("pointer.swipe", {"x": 6, "y": start_y, "end_x": 6, "end_y": end_y, "duration_ms": 450})
                 time.sleep(0.55)
             else:
                 swipe_vertical(ui, down=False, fraction=0.25)
