@@ -37,6 +37,13 @@ internal fun visibleNativeAccessibilityElements(root: UIView): List<NSObject> {
                 if (!item.accessibilityLabel.isNullOrBlank()) elements += item
             }
         }
+        if (node is UITabBar) {
+            // On iOS 26 Liquid Glass tab bars, UITabBarItem exposes its accessibility label
+            // on the attached bar item before VoiceOver activates private platter subviews.
+            node.items.orEmpty().filterIsInstance<NSObject>().forEach { item ->
+                if (!item.accessibilityLabel.isNullOrBlank()) elements += item
+            }
+        }
         val explicitChildren = node.accessibilityElements
         if (!explicitChildren.isNullOrEmpty()) {
             check(explicitChildren.size <= 512) { "Accessibility child list exceeded the inspection bound" }

@@ -116,6 +116,7 @@ private fun UIKitUITabBarItem.toUITabBarItem(tag: Long, density: Float, layoutDi
         image = image?.toUIImage(density, layoutDirection),
         tag = tag,
     )
+    title.takeIf { it.isNotBlank() }?.let { item.setAccessibilityLabel(it) }
     selectedImage?.toUIImage(density, layoutDirection)?.let { item.selectedImage = it }
     return item
 }

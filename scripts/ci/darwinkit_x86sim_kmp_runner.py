@@ -897,7 +897,23 @@ def _webview_xcui_driver(
                     errors.append(f"Missing 'Play fixture video' button for {step_id}")
                     return
                 _tap_ax_element(x86sim_bin, device, play_el)
-                steps_log.append({"step": step_id, "gesture": "tap", "target": "Play fixture video"})
+                play_frame = play_el.get("frame")
+                steps_log.append({
+                    "step": step_id,
+                    "gesture": "tap",
+                    "target": "Play fixture video",
+                    "ref": play_el.get("ref"),
+                    "frame": play_frame,
+                })
+                # If @ref accessibility tap did not trigger WKWebView DOM click, follow up
+                # with a real screen-coordinate touch at the element's center.
+                time.sleep(1.5)
+                if not stop_event.is_set() and _find_ax_element(_x86sim_snapshot(x86sim_bin, device), target_label) is not None:
+                    if isinstance(play_frame, list) and len(play_frame) == 4 and float(play_frame[2]) > 0 and float(play_frame[3]) > 0:
+                        cx = max(1, round(float(play_frame[0]) + float(play_frame[2]) / 2.0))
+                        cy = max(1, round(float(play_frame[1]) + float(play_frame[3]) / 2.0))
+                        _run_checked([x86sim_bin, "--phone", device, "tap", f"{cx} {cy}", "--after", "none"], timeout=20)
+                        steps_log.append({"step": step_id, "gesture": "tap-coord", "x": cx, "y": cy})
 
             gone_deadline = time.monotonic() + 45.0
             while not stop_event.is_set() and time.monotonic() < gone_deadline:

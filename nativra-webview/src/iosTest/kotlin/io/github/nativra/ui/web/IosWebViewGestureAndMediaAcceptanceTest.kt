@@ -165,7 +165,7 @@ class IosWebViewGestureAndMediaAcceptanceTest {
                 if (NSProcessInfo.processInfo.systemUptime >= deadline) {
                     val diag = evaluate(
                         state,
-                        "JSON.stringify({playResult: window.playResult, paused: v.paused, readyState: v.readyState, networkState: v.networkState, currentTime: v.currentTime, duration: v.duration, fullscreen: Boolean(v.webkitDisplayingFullscreen), err: v.error ? v.error.code : null})",
+                        "JSON.stringify({clicks: window.clicks || 0, playResult: window.playResult, playErr: window.playErr || null, paused: v.paused, readyState: v.readyState, networkState: v.networkState, currentTime: v.currentTime, duration: v.duration, fullscreen: Boolean(v.webkitDisplayingFullscreen), err: v.error ? v.error.code : null, btn: (() => { const r = document.querySelector('button').getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; })()})",
                     )
                     error("Real embedded MP4 did not advance (inline=$inline, step=$step, diag=$diag)")
                 }
@@ -223,7 +223,7 @@ class IosWebViewGestureAndMediaAcceptanceTest {
     private fun mediaState(inline: Boolean) = WebViewState(WebContent.Data("""
         <!doctype html><title>media</title><meta name="viewport" content="width=device-width,initial-scale=1">
         <body style="margin:0;padding:120px 24px 24px 24px;">
-        <button aria-label="Play fixture video" style="display:block;width:240px;height:64px;font-size:20px;" onclick="v.play().then(()=>window.playResult='playing',()=>window.playResult='rejected')">Play fixture video</button>
+        <button aria-label="Play fixture video" style="display:block;width:240px;height:64px;font-size:20px;" onclick="window.clicks=(window.clicks||0)+1;v.play().then(()=>window.playResult='playing',e=>{window.playResult='rejected';window.playErr=String(e);})">Play fixture video</button>
         <video id="video" playsinline muted loop preload="auto" width="160" height="160" src="data:video/mp4;base64,$MP4"></video>
         <script>window.v=document.getElementById('video');v.muted=true;window.playResult='idle';</script>
         </body>
