@@ -781,7 +781,7 @@ def build006():
     repo = Path("build/verification-repo")
     version = "0.1.0-preview.1"
     desktop_task, modules = CONTRACT["desktop"]
-    tests = gradle(*(project_task(module, desktop_task) for module in modules))
+    tests = gradle(*(project_task(module, desktop_task) for module in modules), ":sample:common:desktopTest")
     env = os.environ.copy()
     cargo_home = Path(env.get("CARGO_HOME") or Path.home() / ".cargo")
     env["PATH"] = os.pathsep.join(filter(None, (str(cargo_home / "bin"), env.get("PATH"))))
