@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-"""Physical iPhone fresh-TCC multi-issue verification runner over Tailscale.
+"""Physical iPhone multi-issue verification runner over Tailscale.
 
-Drives the live ui-test-actions session (ios_backend=native via RemotePhysicalIosDriver)
-against a freshly installed Nativra Debug build on a real iPhone in strict TCC-safe order:
-  1. #111 Bluetooth LE (>2s delayed approval, granted state, reentrant/aliases/disposal, clipboard JSON)
-  2. #80  Physical Camera (fresh Allow, real photo capture, bytes/dimensions/latency, release, cancel)
-  3. #168 WKWebView Camera (trusted HTTPS GitHub Pages getUserMedia rear/front, inline toggle, dismiss)
-  4. #64  Physical iPhone WebView W1 matrix (inline, JS eval, fail->success reset, redirects, back, cookies)
-  5. #49 + #168 Physical Mobile Safari (small 4 KiB & large 3 MiB Blob download + camera comparison)
+Drives isolated live ui-test-actions sessions (ios_backend=native via RemotePhysicalIosDriver)
+against Nativra Debug on a real iPhone for the remaining physical-device suites:
+  1. #80 + #77 Physical Camera (real photo capture, bytes/dimensions/latency, Release File, Cancel)
+  2. #168 WKWebView Camera (trusted HTTPS GitHub Pages getUserMedia rear/front, stop, dismiss + JSON copy)
+  3. #64 Physical iPhone WebView W1 matrix (inline, JS eval, fail->success reset, W1 cookie/target/back/redirect, CookieManager)
 """
 
 from __future__ import annotations
@@ -24,7 +22,6 @@ sys.path.insert(0, str(REPO_ROOT / "showcase" / "automation"))
 import tour  # noqa: E402
 
 PAGES_BASE = "https://nativra.github.io/Nativra"
-SAFARI_ID = "com.apple.mobilesafari"
 
 
 def snapshot_tree(ui) -> dict:
@@ -75,14 +72,14 @@ def visible_texts(tree: dict) -> list[str]:
 def _dismiss_keyboard_if_present(ui, tree: dict) -> bool:
     texts = visible_texts(tree)
     if any(t in ("Next keyboard", "Dictate") for t in texts):
-        w, _ = ui.capabilities()["screen"]["width"], ui.capabilities()["screen"]["height"]
+        w = int(ui.capabilities()["screen"]["width"])
         ui.action("pointer.click", {"x": int(w * 0.50), "y": 72})
         time.sleep(0.5)
         return True
     return False
 
 
-def swipe_vertical(ui, *, down: bool = True, fraction: float = 0.56) -> None:
+def swipe_vertical(ui, *, down: bool = True, fraction: float = 0.54) -> None:
     """Fast left-margin vertical swipe that scrolls Compose lists without focusing center text fields."""
     screen = ui.capabilities()["screen"]
     h = int(screen["height"])
@@ -179,7 +176,6 @@ def scroll_and_tap(
                     ui.action("pointer.click", {"x": cx, "y": cy})
                     time.sleep(0.9)
                     return f"scroll-ax:{item.get('id') or item.get('text')}@{cx},{cy}"
-            # Element is partially clipped at top or bottom — nudge into clear viewport.
             swipe_vertical(ui, down=(y + bh > h - 68), fraction=0.25)
             continue
         if attempt < max_swipes:
@@ -188,119 +184,84 @@ def scroll_and_tap(
 
 
 def tap_ios27_standard_allow(ui) -> str | None:
-    """Tap 'Allow' / 'OK' on standard 2-button iOS 26/27 SpringBoard or WKWebView permission alert."""
-    return tap_button_by_candidates(ui, ["Allow", "OK", "Allow Once", "Allow While Using App"], fallback_xy=(0.68, 0.555))
+    """Tap 'Allow' / 'OK' on iOS 27 SpringBoard or WKWebView permission alert (Allow is at ~0.68, 0.625)."""
+    return tap_button_by_candidates(
+        ui,
+        ["Allow", "OK", "Allow Once", "Allow While Using App"],
+        fallback_xy=(0.68, 0.625),
+    )
 
 
-def restart_and_open(ui, title: str) -> str:
-    """Restart Nativra Debug to clean top of Home and open the requested screen via fast left-margin swipes."""
+def restart_and_open(ui, title: str, *, acc_ids: tuple[str, ...] = ()) -> str:
+    """Restart Nativra Debug to clean top of Home and open the requested screen."""
     try:
         ui.action("app.restart", {"id": tour.APP_ID, "wait_ready": True, "timeout_ms": 20000})
     except Exception:
         ui.action("app.launch", {"id": tour.APP_ID, "wait_ready": False})
     time.sleep(2.2)
-    tapped = scroll_and_tap(ui, labels=(title,), max_swipes=14)
+    tapped = scroll_and_tap(ui, acc_ids=acc_ids, labels=(title,), max_swipes=14)
     if not tapped:
-        raise RuntimeError(f"Could not find Home entry {title!r} after restart")
+        raise RuntimeError(f"Could not find Home entry {title!r} / {acc_ids!r} after restart")
     time.sleep(1.4)
     return tapped
 
 
-def verify_physical_bluetooth_111(ui, out_dir: Path, record: dict, details: dict) -> None:
-    """#111: Fresh TCC >2s delayed Bluetooth approval + granted state, reentrant, aliases, disposal."""
-    details["opened"] = restart_and_open(ui, "Physical Bluetooth Verification")
-    tree0 = capture(ui, out_dir, "01a-ble-passive", record)
-    details["passive_texts"] = visible_texts(tree0)[:25]
-
-    details["ran_passive"] = scroll_and_tap(ui, acc_ids=("physical.run.passive",), labels=("Run: Passive Status Check",), max_swipes=10)
-    time.sleep(1.0)
-
-    # Trigger ">2s Delayed Consent Timer" which starts the 5s observation timer AND calls BluetoothLe.launchPermissionRequest()!
-    details["ran_delayed_request"] = scroll_and_tap(
-        ui,
-        acc_ids=("physical.run.delayed", "physical.run.request"),
-        labels=("Run: >2s Delayed Consent Timer", "Run: Explicit BLE Request"),
-        max_swipes=8,
-    )
-    # Explicitly delay > 2s before approving the fresh native Bluetooth prompt (#111 criterion).
-    time.sleep(2.8)
-    capture(ui, out_dir, "01b1-ble-fresh-prompt-delayed", record)
-    details["allow_tap"] = tap_ios27_standard_allow(ui)
-    time.sleep(3.2)
-    tree1 = capture(ui, out_dir, "01b2-ble-after-allow", record)
-    details["after_request_texts"] = visible_texts(tree1)[:30]
-
-    details["ran_reentrant"] = scroll_and_tap(ui, acc_ids=("physical.run.reentrant",), labels=("Run: Reentrant / Repeated Request Guard",), max_swipes=8)
-    time.sleep(2.0)
-    details["ran_aliases"] = scroll_and_tap(ui, acc_ids=("physical.run.aliases",), labels=("Run: BluetoothConnect / BluetoothScan",), max_swipes=8)
-    time.sleep(1.8)
-    details["ran_dispose"] = scroll_and_tap(ui, acc_ids=("physical.run.dispose",), labels=("Run: Disposal & Remount Lifecycle Test",), max_swipes=8)
-    time.sleep(3.2)
-
-    # Scroll to Copy button & Diagnostic log
-    details["copy_tap"] = scroll_and_tap(ui, labels=("Copy",), max_swipes=10)
-    time.sleep(0.8)
-    try:
-        clip = ui.action("clipboard.get", {}).get("result", {})
-        if clip.get("text"):
-            details["clipboard_report"] = clip["text"][:16000]
-    except Exception as exc:  # noqa: BLE001
-        details["clipboard_note"] = repr(exc)
-
-    swipe_vertical(ui, down=True, fraction=0.50)
-    tree_log = capture(ui, out_dir, "01c-ble-diagnostics", record)
-    details["diagnostic_log_lines"] = visible_texts(tree_log)[:60]
-    # Also scroll back up briefly to show updated Granted status card
-    for _ in range(8):
-        swipe_vertical(ui, down=False, fraction=0.65)
-    tree_top = capture(ui, out_dir, "01d-ble-granted-status", record)
-    details["granted_status_texts"] = visible_texts(tree_top)[:20]
-
-
 def verify_physical_camera_80(ui, out_dir: Path, record: dict, details: dict) -> None:
-    """#80 & #77: Fresh Camera TCC approval, real hardware capture (bytes/dims/latency), release, and cancel."""
-    details["opened"] = restart_and_open(ui, "Camera Picker")
+    """#80 & #77: Real physical camera capture (bytes/dims/latency), Release File, and Cancel."""
+    details["opened"] = restart_and_open(ui, "Camera Picker", acc_ids=("home.entry.CameraPickerScreen",))
     tree0 = capture(ui, out_dir, "02a-camera-initial", record)
     details["initial_texts"] = visible_texts(tree0)[:20]
 
     details["open_camera_tap"] = tap_button_by_candidates(ui, ["Open Camera"])
-    time.sleep(2.2)
-    capture(ui, out_dir, "02b-camera-permission-prompt", record)
-    details["camera_allow_tap"] = tap_ios27_standard_allow(ui)
-    time.sleep(2.8)
-
+    time.sleep(3.0)
     tree_cam = capture(ui, out_dir, "02c-camera-live-viewfinder", record)
     details["viewfinder_texts"] = visible_texts(tree_cam)[:25]
 
+    # If the native camera permission prompt happened to appear (e.g. after reinstall), approve at iOS 27 Allow coords
+    if any("Permission: Denied" in t for t in details["viewfinder_texts"]):
+        details["camera_allow_tap"] = tap_ios27_standard_allow(ui)
+        time.sleep(3.0)
+        tree_cam = capture(ui, out_dir, "02c2-camera-live-viewfinder-post-allow", record)
+        details["viewfinder_post_allow_texts"] = visible_texts(tree_cam)[:25]
+
+    # Capture a real photo using the native shutter button
     details["shutter_tap"] = tap_button_by_candidates(
         ui,
         ["PhotoCapture", "Take Picture", "Take Photo", "Capture", "Shutter"],
         fallback_xy=(0.50, 0.855),
     )
-    time.sleep(2.5)
+    time.sleep(3.0)
     tree_review = capture(ui, out_dir, "02d-camera-review", record)
     details["review_texts"] = visible_texts(tree_review)[:25]
 
+    # Accept captured photo ("Use Photo") — check both bottom-right standard iOS 27 and Liquid Glass checkmark positions
     details["use_photo_tap"] = tap_button_by_candidates(
         ui,
-        ["Use Photo", "Done", "Keep"],
+        ["Use Photo", "Done", "Keep", "Confirm"],
         fallback_xy=(0.82, 0.90),
     )
     time.sleep(2.5)
     tree_cap = capture(ui, out_dir, "02e-camera-captured-receipt", record)
     cap_texts = visible_texts(tree_cap)
+    # If review screen was still up (e.g. Use Photo slightly higher on iOS 27), try alternative right-side coords
+    if not any("Captured (" in t for t in cap_texts) and not any("Open Camera" in t for t in cap_texts):
+        details["use_photo_retry"] = tap_button_by_candidates(ui, ["Use Photo", "Done"], fallback_xy=(0.84, 0.855))
+        time.sleep(2.5)
+        tree_cap = capture(ui, out_dir, "02e2-camera-captured-receipt", record)
+        cap_texts = visible_texts(tree_cap)
     details["captured_texts"] = cap_texts[:30]
     details["captured_ok"] = any("Captured (" in t for t in cap_texts) and any("Size:" in t for t in cap_texts)
 
+    # Release temporary capture file & verify existsAfterRelease=false
     if any("Release File" in t for t in cap_texts):
         details["release_tap"] = tap_button_by_candidates(ui, ["Release File"])
-        time.sleep(1.0)
+        time.sleep(1.2)
         tree_rel = capture(ui, out_dir, "02f-camera-released", record)
-        details["released_texts"] = visible_texts(tree_rel)[:20]
+        details["released_texts"] = visible_texts(tree_rel)[:25]
 
     # Verify native camera Cancel path returns cleanly to live app
     details["reopen_tap"] = tap_button_by_candidates(ui, ["Open Camera"])
-    time.sleep(2.4)
+    time.sleep(2.5)
     details["cancel_tap"] = tap_button_by_candidates(ui, ["Cancel", "Close"], fallback_xy=(0.15, 0.90))
     time.sleep(1.5)
     tree_cancel = capture(ui, out_dir, "02g-camera-cancelled", record)
@@ -309,45 +270,83 @@ def verify_physical_camera_80(ui, out_dir: Path, record: dict, details: dict) ->
 
 def verify_physical_webview_camera_168(ui, out_dir: Path, record: dict, details: dict) -> None:
     """#168: WKWebView trusted HTTPS GitHub Pages camera (rear/front getUserMedia, stop, dismiss)."""
-    details["opened"] = restart_and_open(ui, "Physical WebView Camera")
+    details["opened"] = restart_and_open(
+        ui,
+        "Physical WebView Camera Verification",
+        acc_ids=("home.entry.PhysicalWebViewCameraVerification",),
+    )
     capture(ui, out_dir, "03a-wvcam-initial", record)
 
     details["load_https_tap"] = scroll_and_tap(ui, labels=("Load trusted HTTPS page",), max_swipes=10)
-    time.sleep(4.0)
-    # Scroll down to bring the embedded 420dp WebView into full view
-    swipe_vertical(ui, down=True, fraction=0.45)
+    time.sleep(4.5)
+
+    # Position "Dismiss WebView" near the top of the viewport so the 420dp WKWebView below it is fully visible
+    dismiss_bounds = None
+    for _ in range(6):
+        tree_pos = snapshot_tree(ui)
+        _dismiss_keyboard_if_present(ui, tree_pos)
+        item = _match_item(tree_pos, labels=("Dismiss WebView",))
+        if item and item.get("bounds"):
+            b = item["bounds"]
+            if 95 <= float(b["y"]) <= 220:
+                dismiss_bounds = b
+                break
+            swipe_vertical(ui, down=(float(b["y"]) > 220), fraction=0.30)
+        else:
+            swipe_vertical(ui, down=True, fraction=0.45)
+
     tree_loaded = capture(ui, out_dir, "03b-wvcam-https-loaded", record)
     details["loaded_texts"] = visible_texts(tree_loaded)[:30]
+    details["dismiss_bounds"] = dismiss_bounds
 
-    details["rear_click"] = scroll_and_tap(ui, labels=("Start Rear Camera",), max_swipes=6)
+    # Compute WKWebView top edge right below Dismiss WebView button (+12dp Arrangement.spacedBy)
+    wy = int(float(dismiss_bounds["y"]) + float(dismiss_bounds["height"]) + 12) if dismiss_bounds else 240
+    # Tap Start Rear Camera inside camera.html (padding 16, h1 ~36, button center ~wy+74)
+    rear_x, rear_y = 105, wy + 74
+    ui.action("pointer.click", {"x": rear_x, "y": rear_y})
+    details["rear_click"] = f"webview-coord@{rear_x},{rear_y}"
     time.sleep(2.5)
     capture(ui, out_dir, "03c-wvcam-site-prompt", record)
+    # WKWebView site camera permission sheet ("Allow" at right button)
     details["site_allow_tap"] = tap_ios27_standard_allow(ui)
-    time.sleep(3.5)
+    time.sleep(4.0)
     tree_rear = capture(ui, out_dir, "03d-wvcam-rear-playing", record)
     details["rear_texts"] = visible_texts(tree_rear)[:40]
 
-    details["front_click"] = tap_button_by_candidates(ui, ["Start Front Camera"], fallback_xy=None)
-    if details["front_click"] is None:
-        details["front_click"] = scroll_and_tap(ui, labels=("Start Front Camera",), max_swipes=3)
-    time.sleep(3.0)
+    # Tap Start Front Camera (next to Rear Camera, ~x=275, y=wy+74)
+    front_x, front_y = 275, wy + 74
+    ui.action("pointer.click", {"x": front_x, "y": front_y})
+    details["front_click"] = f"webview-coord@{front_x},{front_y}"
+    time.sleep(3.5)
     tree_front = capture(ui, out_dir, "03e-wvcam-front-playing", record)
     details["front_texts"] = visible_texts(tree_front)[:40]
 
-    details["stop_click"] = tap_button_by_candidates(ui, ["Stop Video"], fallback_xy=None)
-    time.sleep(1.5)
+    # Tap Stop Video (wrapped to row 2 of .row at x=82, y=wy+126)
+    stop_x, stop_y = 82, wy + 126
+    ui.action("pointer.click", {"x": stop_x, "y": stop_y})
+    details["stop_click"] = f"webview-coord@{stop_x},{stop_y}"
+    time.sleep(1.8)
 
-    # Dismiss WebView and confirm disposal counter increments cleanly without crash
-    swipe_vertical(ui, down=False, fraction=0.45)
+    # Dismiss WebView and verify disposal counter increments without crash
     details["dismiss_tap"] = tap_button_by_candidates(ui, ["Dismiss WebView"], fallback_xy=None)
-    time.sleep(1.5)
+    time.sleep(1.8)
     tree_dismiss = capture(ui, out_dir, "03f-wvcam-dismissed", record)
-    details["dismissed_texts"] = visible_texts(tree_dismiss)[:30]
+    details["dismissed_texts"] = visible_texts(tree_dismiss)[:35]
+
+    # Copy structured diagnostic report containing all JS camera snapshots & webview lifecycle events
+    details["copy_tap"] = scroll_and_tap(ui, labels=("Copy",), max_swipes=12)
+    time.sleep(0.8)
+    try:
+        clip = ui.action("clipboard.get", {}).get("result", {})
+        if clip.get("text"):
+            details["clipboard_report"] = clip["text"][:16000]
+    except Exception as exc:  # noqa: BLE001
+        details["clipboard_note"] = repr(exc)
 
 
 def verify_physical_webview_w1_64(ui, out_dir: Path, record: dict, details: dict) -> None:
-    """#64: Physical iPhone W1 matrix (inline HTML, JS eval, fail->success reset, redirects, back/forward, cookies)."""
-    details["opened"] = restart_and_open(ui, "Web View")
+    """#64: Physical iPhone W1 matrix (inline HTML, JS eval, fail->success reset, W1 cookie/target/back/redirect, CookieManager)."""
+    details["opened"] = restart_and_open(ui, "Web View", acc_ids=("home.entry.WebView",))
     time.sleep(2.2)
     tree0 = capture(ui, out_dir, "04a-w1-inline-html", record)
     details["inline_texts"] = visible_texts(tree0)[:25]
@@ -369,20 +368,28 @@ def verify_physical_webview_w1_64(ui, out_dir: Path, record: dict, details: dict
     tree_w1 = capture(ui, out_dir, "04d-w1-https-recovered", record)
     details["w1_home_texts"] = visible_texts(tree_w1)[:30]
 
-    details["set_w1_cookie_tap"] = tap_button_by_candidates(ui, ["Set W1 Cookie"])
-    time.sleep(1.0)
-    details["go_target_tap"] = tap_button_by_candidates(ui, ["Go to W1 Target"])
+    # Exact calibrated W1 HTML button coords from physical iPhone 402x874 capture 04d:
+    # Set W1 Cookie=(0.73, 0.55), Go to W1 Target=(0.26, 0.47), Trigger W1 Redirect=(0.29, 0.55)
+    details["set_w1_cookie_tap"] = tap_button_by_candidates(ui, ["Set W1 Cookie"], fallback_xy=(0.73, 0.55))
+    time.sleep(1.2)
+    details["go_target_tap"] = tap_button_by_candidates(ui, ["Go to W1 Target"], fallback_xy=(0.26, 0.47))
     time.sleep(3.0)
     tree_target = capture(ui, out_dir, "04e-w1-target", record)
     details["w1_target_texts"] = visible_texts(tree_target)[:30]
 
     details["back_tap"] = tap_button_by_candidates(ui, ["Navigate Back"])
     time.sleep(2.5)
-    details["redirect_tap"] = tap_button_by_candidates(ui, ["Trigger W1 Redirect"])
+    details["redirect_tap"] = tap_button_by_candidates(ui, ["Trigger W1 Redirect"], fallback_xy=(0.29, 0.55))
     time.sleep(3.0)
     tree_redir = capture(ui, out_dir, "04f-w1-redirect", record)
     details["w1_redirect_texts"] = visible_texts(tree_redir)[:30]
 
+    # Re-ensure Nativra Debug is foreground (guards against transient notification banners at top bar)
+    try:
+        ui.action("app.foreground", {"id": tour.APP_ID})
+    except Exception:
+        pass
+    time.sleep(1.0)
     details["cookie_set_tap"] = tap_button_by_candidates(ui, ["Set and read cookie"])
     time.sleep(1.5)
     tree_ck = capture(ui, out_dir, "04g-w1-cookie-set", record)
@@ -391,59 +398,6 @@ def verify_physical_webview_w1_64(ui, out_dir: Path, record: dict, details: dict
     time.sleep(1.2)
     tree_clr = capture(ui, out_dir, "04h-w1-cookie-cleared", record)
     details["cookie_clear_texts"] = visible_texts(tree_clr)[:25]
-
-
-def _safari_navigate(ui, url: str) -> str | None:
-    tapped = tap_button_by_candidates(
-        ui,
-        ["Address", "TabBarItemTitle", "URL", "Search or enter website name"],
-        fallback_xy=(0.50, 0.89),
-    )
-    print(f"safari address bar tap: {tapped}", flush=True)
-    time.sleep(1.0)
-    try:
-        ui.action("text.replace", {"text": url})
-    except Exception:
-        ui.action("text.insert", {"text": url})
-    time.sleep(0.5)
-    ui.action("keyboard.press", {"keys": ["RETURN"]})
-    time.sleep(4.5)
-    return tapped
-
-
-def verify_physical_mobile_safari_49_168(ui, out_dir: Path, record: dict, details: dict) -> None:
-    """#49 & #168: Physical Mobile Safari small (4 KiB) + large (3 MiB) Blob downloads and camera comparison."""
-    ui.action("app.launch", {"id": SAFARI_ID})
-    time.sleep(2.5)
-    capture(ui, out_dir, "05a-safari-launched", record)
-
-    details["blob_nav"] = _safari_navigate(ui, f"{PAGES_BASE}/blob-download.html")
-    tree_blob0 = capture(ui, out_dir, "05b-safari-blob-page", record)
-    details["blob_page_texts"] = visible_texts(tree_blob0)[:25]
-
-    details["small_btn"] = tap_button_by_candidates(ui, ["Run Small Blob Download (4 KiB)", "Run Small Blob Download"])
-    time.sleep(2.0)
-    details["small_download_confirm"] = tap_button_by_candidates(ui, ["Download"], fallback_xy=None)
-    time.sleep(2.5)
-    tree_small = capture(ui, out_dir, "05c-safari-blob-small", record)
-    details["blob_small_texts"] = visible_texts(tree_small)[:30]
-
-    details["large_btn"] = tap_button_by_candidates(ui, ["Run Large Blob Download (3 MiB)", "Run Large Blob Download"])
-    time.sleep(2.5)
-    details["large_download_confirm"] = tap_button_by_candidates(ui, ["Download"], fallback_xy=None)
-    time.sleep(3.5)
-    tree_large = capture(ui, out_dir, "05d-safari-blob-large", record)
-    details["blob_large_texts"] = visible_texts(tree_large)[:35]
-
-    details["camera_nav"] = _safari_navigate(ui, f"{PAGES_BASE}/camera.html")
-    time.sleep(1.5)
-    details["safari_rear_btn"] = tap_button_by_candidates(ui, ["Start Rear Camera"])
-    time.sleep(2.5)
-    details["safari_camera_allow"] = tap_ios27_standard_allow(ui)
-    time.sleep(3.0)
-    tree_scam = capture(ui, out_dir, "05e-safari-camera-comparison", record)
-    details["safari_camera_texts"] = visible_texts(tree_scam)[:35]
-    tap_button_by_candidates(ui, ["Stop Video"], fallback_xy=None)
 
 
 def run_isolated_suite(
@@ -487,12 +441,9 @@ def main() -> int:
         "suites": [],
     }
 
-    # Strict fresh-TCC order, each suite in its own clean ui-test-actions session!
-    run_isolated_suite(LiveUI, args, "physical-bluetooth-111", [111], record, lambda ui, d: verify_physical_bluetooth_111(ui, args.output_dir, record, d))
-    run_isolated_suite(LiveUI, args, "physical-camera-80", [80], record, lambda ui, d: verify_physical_camera_80(ui, args.output_dir, record, d))
+    run_isolated_suite(LiveUI, args, "physical-camera-80", [80, 77], record, lambda ui, d: verify_physical_camera_80(ui, args.output_dir, record, d))
     run_isolated_suite(LiveUI, args, "physical-webview-camera-168", [168], record, lambda ui, d: verify_physical_webview_camera_168(ui, args.output_dir, record, d))
     run_isolated_suite(LiveUI, args, "physical-webview-w1-64", [64], record, lambda ui, d: verify_physical_webview_w1_64(ui, args.output_dir, record, d))
-    run_isolated_suite(LiveUI, args, "physical-safari-49-168", [49, 168], record, lambda ui, d: verify_physical_mobile_safari_49_168(ui, args.output_dir, record, d))
 
     summary_path = args.output_dir / "physical-verify-summary.json"
     summary_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
