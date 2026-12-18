@@ -599,8 +599,9 @@ def desktop_lane(lane):
 
 
 def linux_wayland_lane():
-    """Run WebView Wayland/XWayland startup witness and live GTK FileChooser portal tests."""
+    """Run WebView & picker witnesses on Weston Wayland/XWayland, plus live GTK FileChooser portal tests on owned Xvfb."""
     import picker_dialog_context as portal_context
+    import time
 
     env = os.environ.copy()
     cargo_bin = Path(env.get("CARGO_HOME") or Path.home() / ".cargo") / "bin"
@@ -610,6 +611,23 @@ def linux_wayland_lane():
         *test_options(["*DesktopWebViewStartupTest*"]),
         env=env,
     )
+    wayland_picker = gradle(
+        task("file-picker", "desktopTest"),
+        *test_options([
+            "*LinuxPickerBackendWitnessTest*",
+            "*MimeFilterRegressionTest*",
+            "*NativeMimeFilterBoundaryTest*",
+            "*DocumentFilterBoundaryAcceptanceTest*",
+        ]),
+        env=env,
+    )
+    wayland_xml_dir = OUTPUT / "wayland-picker-junit"
+    wayland_xml_dir.mkdir(parents=True, exist_ok=True)
+    for xml_file in sorted((ROOT / "nativra-file-picker/build/test-results/desktopTest").glob("TEST-*.xml")):
+        shutil.copyfile(xml_file, wayland_xml_dir / xml_file.name)
+    # Run the interactive xdotool/XTEST GTK FileChooser portal tests on an owned Xvfb
+    # display so XSetInputFocus / getwindowfocus / XTEST work deterministically without
+    # disturbing the Weston Wayland compositor used by the Wayland witnesses above.
     portal_output = ROOT / "build/ci-verification/platform-acceptance-linux-wayland-portal"
     portal_output.mkdir(parents=True, exist_ok=True)
     plan = {
@@ -617,43 +635,64 @@ def linux_wayland_lane():
         "explicit_test_focus": "picker-linux-portal-functionality",
         "expected": [{"module": "nativra-file-picker", "test_source_files": [portal_context.SOURCE]}],
     }
+    xvfb_display = ":99"
+    xvfb_proc = subprocess.Popen(
+        ["Xvfb", xvfb_display, "-screen", "0", "1280x800x24", "-nolisten", "tcp"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    prior_display = os.environ.get("DISPLAY")
     prior_gdk = os.environ.get("GDK_BACKEND")
-    os.environ["GDK_BACKEND"] = "x11"
-    portal = portal_context.OwnedPickerPortal(ROOT, portal_output, plan)
     picker_status = 1
+    portal = None
     try:
+        for _ in range(100):
+            if subprocess.run(["xdpyinfo", "-display", xvfb_display], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+                break
+            time.sleep(0.05)
+        os.environ["DISPLAY"] = xvfb_display
+        os.environ["GDK_BACKEND"] = "x11"
+        portal = portal_context.OwnedPickerPortal(ROOT, portal_output, plan)
         portal.start()
         portal_env = dict(portal.environment or env)
         portal_env["PATH"] = env["PATH"]
+        portal_env["DISPLAY"] = xvfb_display
         portal_env["NATIVRA_NATIVE_UI_TESTS"] = "true"
         picker_status = gradle(
             task("file-picker", "desktopTest"),
             *test_options([
                 "*NativeLinuxPortalFunctionalityTest*",
-                "*LinuxPickerBackendWitnessTest*",
-                "*MimeFilterRegressionTest*",
-                "*NativeMimeFilterBoundaryTest*",
-                "*DocumentFilterBoundaryAcceptanceTest*",
                 "*NativePickerComposeLifetimeTest*",
             ]),
             env=portal_env,
         )
     finally:
         try:
-            portal.close()
+            if portal is not None:
+                portal.close()
         finally:
+            if prior_display is None:
+                os.environ.pop("DISPLAY", None)
+            else:
+                os.environ["DISPLAY"] = prior_display
             if prior_gdk is None:
                 os.environ.pop("GDK_BACKEND", None)
             else:
                 os.environ["GDK_BACKEND"] = prior_gdk
-        if portal.receipt is not None:
+            xvfb_proc.terminate()
+            try:
+                xvfb_proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                xvfb_proc.kill()
+                xvfb_proc.wait(timeout=5)
+        if portal is not None and portal.receipt is not None:
             OUTPUT.mkdir(parents=True, exist_ok=True)
             (OUTPUT / "linux-wayland-portal-receipt.json").write_text(
                 json.dumps(portal.receipt, indent=2) + "\n", encoding="utf-8",
             )
     picker_rust = execute("cargo", "test", "--locked", cwd=ROOT / "nativra-file-picker/native", env=env)
     share_rust = execute("cargo", "test", "--locked", cwd=ROOT / "nativra-share/native", env=env)
-    return webview or picker_status or picker_rust or share_rust
+    return webview or wayland_picker or picker_status or picker_rust or share_rust
 
 
 def retain_android_reports(module, selection, status):

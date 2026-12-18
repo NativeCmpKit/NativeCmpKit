@@ -152,7 +152,7 @@ jobs:
           mkdir -p build/platform-acceptance
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
-            weston xwayland libgtk-3-dev libwayland-dev xdg-desktop-portal xdg-desktop-portal-gtk xdotool dbus-x11 x11-utils
+            weston xwayland xvfb libgtk-3-dev libwayland-dev xdg-desktop-portal xdg-desktop-portal-gtk xdotool dbus-x11 x11-utils
           weston_runtime="$(mktemp -d /tmp/nck-weston-XXXXXX)"
           chmod 700 "$weston_runtime"
           before_x11="$(ls -1 /tmp/.X11-unix 2>/dev/null | sort || true)"
