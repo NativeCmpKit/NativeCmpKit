@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import time
@@ -53,7 +54,7 @@ SCREENS = [
 ]
 
 
-APP_ID = "io.github.nativra.sample"
+APP_ID = os.environ.get("SHOWCASE_APP_ID", "io.github.nativra.sample").strip() or "io.github.nativra.sample"
 
 
 def load_client(client_dir: Path):

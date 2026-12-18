@@ -8,6 +8,25 @@ on:
         type: boolean
         required: false
         default: true
+      skip_build:
+        description: Skip IPA build/install and test the already-installed app on the iPhone
+        type: boolean
+        required: false
+        default: false
+      run_ui_audit:
+        description: Run automated UI audit over Tailscale on the physical iPhone
+        type: boolean
+        required: false
+        default: false
+      ui_audit_scope:
+        description: Physical iPhone UI audit scope (showcase = fast Dark/Light showcase checks, audit = extra + functional, full = tour + functional + extra)
+        type: choice
+        required: false
+        default: showcase
+        options:
+          - showcase
+          - audit
+          - full
 
 concurrency:
   group: nativra-ios-physical-device-install
@@ -20,6 +39,7 @@ permissions:
 jobs:
   build-debug-ipa:
     name: Build & Sign Nativra Debug IPA (ubuntu-24.04 + darwinkit v1.1.5)
+    if: ${{ !inputs.skip_build }}
     runs-on: ubuntu-24.04
     environment: physical-devices
     timeout-minutes: 120
@@ -138,6 +158,7 @@ jobs:
 
   install-to-iphone:
     name: Install Nativra Debug onto iPhone (Tailscale)
+    if: ${{ !inputs.skip_build }}
     needs: build-debug-ipa
     runs-on: ubuntu-24.04
     environment: physical-devices
@@ -222,3 +243,161 @@ jobs:
           finally:
               driver.close()
           PY
+
+  test-on-iphone:
+    name: Test Nativra Debug on Physical iPhone (Tailscale + ui-test-actions)
+    if: ${{ always() && inputs.run_ui_audit && (inputs.skip_build || needs.install-to-iphone.result == 'success') }}
+    needs: [install-to-iphone]
+    runs-on: ubuntu-24.04
+    environment: physical-devices
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+
+      - name: Check out pinned ui-test-actions (v5.6.0)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: ui-test-actions/ui-test-actions
+          ref: aade6360de4e7c91c26607ce370ec293f663fd6a
+          path: .uita
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+
+      - name: Install pymobiledevice3 and Pillow
+        run: python3 -m pip install --no-cache-dir 'pymobiledevice3==11.69.1' 'pillow>=10.0.0'
+
+      - name: Join Tailscale tailnet
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: ${{ vars.TS_TAGS }}
+
+      - name: Run automated UI audit on physical iPhone over Tailscale
+        env:
+          IOS_DEVICE_IP: ${{ vars.IOS_DEVICE_IP }}
+          UITA_IOS_PAIRING_BUNDLE: ${{ secrets.UITA_IOS_PAIRING_BUNDLE }}
+          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'io.github.nativra.sample.debug' }}
+          UI_AUDIT_SCOPE: ${{ inputs.ui_audit_scope || 'showcase' }}
+        run: |
+          set +x
+          set -euo pipefail
+          echo "::add-mask::$IOS_DEVICE_IP"
+          out_dir="$GITHUB_WORKSPACE/build/physical-iphone-audit"
+          mkdir -p "$out_dir"
+
+          token_file="$RUNNER_TEMP/uita-local.token"
+          python3 -c 'import secrets, hashlib, sys; t=secrets.token_hex(32); open(sys.argv[1],"w").write(t); print(hashlib.sha256(t.encode()).hexdigest())' "$token_file" > "$RUNNER_TEMP/uita-token.sha256"
+          chmod 600 "$token_file"
+          token_sha256="$(cat "$RUNNER_TEMP/uita-token.sha256")"
+
+          out_kv="$RUNNER_TEMP/uita-start.out"
+          : > "$out_kv"
+          (
+            export GITHUB_OUTPUT="$out_kv"
+            export UI_TEST_TOKEN_SHA256="$token_sha256"
+            export UI_TEST_TARGET="ios"
+            export UI_TEST_IOS_BACKEND="native"
+            export UI_TEST_REMOTE_IOS_HOST="$IOS_DEVICE_IP"
+            export UI_TEST_IOS_PAIRING_BUNDLE_ENV="UITA_IOS_PAIRING_BUNDLE"
+            export UI_TEST_IOS_TARGET_APP="$IOS_BUNDLE_ID"
+            export UI_TEST_IOS_DEVICE_TRANSPORT="tailscale"
+            export UI_TEST_IOS_WAN_TUNING="1"
+            export UI_TEST_APP_IDS="$IOS_BUNDLE_ID"
+            export UI_TEST_TRANSPORT="local"
+            export UI_TEST_TRANSPORT_FALLBACK="none"
+            export UI_TEST_DURATION="25"
+            export UI_TEST_STARTUP_TIMEOUT="150"
+            cd .uita
+            python3 lifecycle.py start
+          )
+          conn_file="$(grep '^file=' "$out_kv" | cut -d= -f2-)"
+          session_dir="$(dirname "$conn_file")"
+          (
+            cd .uita
+            UI_TEST_CONNECTION_FILE="$conn_file" \
+            UI_TEST_PUBLISH_OUTCOME=success \
+            UI_TEST_JOB_STATUS=success \
+            UI_TEST_DURATION=25 \
+            python3 lifecycle.py hold
+          ) >/dev/null 2>&1 &
+          hb_pid=$!
+          cleanup() {
+            touch "$session_dir/stop" || true
+            kill "$hb_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          export SHOWCASE_APP_ID="$IOS_BUNDLE_ID"
+          if [[ "$UI_AUDIT_SCOPE" == "showcase" ]]; then
+            python3 -B scripts/ci/ios_sample_ui_audit.py \
+              --client-dir .uita \
+              --connection "$conn_file" \
+              --token-file "$token_file" \
+              --output-dir "$out_dir/showcase" \
+              --showcase-only \
+              --continue-on-error || true
+          elif [[ "$UI_AUDIT_SCOPE" == "audit" ]]; then
+            python3 -B scripts/ci/ios_sample_ui_audit.py \
+              --client-dir .uita \
+              --connection "$conn_file" \
+              --token-file "$token_file" \
+              --output-dir "$out_dir/extra" \
+              --continue-on-error || true
+            python3 -B showcase/automation/functional.py \
+              --client-dir .uita \
+              --connection "$conn_file" \
+              --token-file "$token_file" \
+              --platform ios \
+              --device "physical-iphone" \
+              --output-root "$out_dir/functional" || true
+          else
+            python3 -B showcase/automation/tour.py \
+              --client-dir .uita \
+              --connection "$conn_file" \
+              --token-file "$token_file" \
+              --platform ios \
+              --device "physical-iphone" \
+              --output-root "$out_dir/screenshots" \
+              --continue-on-error || true
+            python3 -B showcase/automation/functional.py \
+              --client-dir .uita \
+              --connection "$conn_file" \
+              --token-file "$token_file" \
+              --platform ios \
+              --device "physical-iphone" \
+              --output-root "$out_dir/functional" || true
+            python3 -B scripts/ci/ios_sample_ui_audit.py \
+              --client-dir .uita \
+              --connection "$conn_file" \
+              --token-file "$token_file" \
+              --output-dir "$out_dir/extra" \
+              --continue-on-error || true
+          fi
+
+          python3 -B scripts/ci/generate_visual_gallery.py \
+            --root "$out_dir" \
+            --title "Nativra Physical iPhone UI Audit (Tailscale)" \
+            --platform "ios-physical-iphone" \
+            --step-summary || true
+
+      - name: Upload physical iPhone UI audit screenshots and receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: nativra-physical-iphone-ui-audit-${{ github.run_attempt }}
+          path: build/physical-iphone-audit
+          if-no-files-found: warn
+          retention-days: 7
