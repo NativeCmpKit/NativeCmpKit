@@ -169,6 +169,7 @@ mod portable {
             wake: Condvar::new(),
         };
         let outcomes = [SUCCESS, DISMISSED, UNAVAILABLE, FAILED];
+        let barrier = std::sync::Barrier::new(WORKERS);
         std::thread::scope(|scope| {
             for cycle in 0..CYCLES {
                 let (id, completion) = shared.registry.lock().unwrap().begin().unwrap();
@@ -176,7 +177,6 @@ mod portable {
                 let mode = cycle % 5;
                 let primary = outcomes[cycle % outcomes.len()];
                 let late = outcomes[(cycle + 1) % outcomes.len()];
-                let barrier = std::sync::Barrier::new(WORKERS);
                 let mut handles = Vec::with_capacity(WORKERS);
                 for worker_idx in 0..WORKERS {
                     let shared = &shared;
@@ -271,6 +271,7 @@ mod portable {
         let outcomes = [SUCCESS, DISMISSED, UNAVAILABLE, FAILED];
         let mut rss_after_warmup = 0u64;
         let mut peak_rss = 0u64;
+        let barrier = std::sync::Barrier::new(WORKERS);
 
         std::thread::scope(|scope| {
             for cycle in 0..(WARMUP_CYCLES + SUSTAINED_CYCLES) {
@@ -278,7 +279,6 @@ mod portable {
                 let weak = Arc::downgrade(&completion);
                 let primary = outcomes[cycle % outcomes.len()];
                 let late = outcomes[(cycle + 1) % outcomes.len()];
-                let barrier = std::sync::Barrier::new(WORKERS);
                 let mut handles = Vec::with_capacity(WORKERS);
                 for worker_idx in 0..WORKERS {
                     let shared = &shared;
