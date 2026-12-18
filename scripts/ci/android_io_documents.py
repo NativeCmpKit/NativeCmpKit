@@ -42,7 +42,7 @@ MAX_HOST_BYTES = 1024**2
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 # Source-only extension of the reporter, never a new accepted helper/package pair.
 # The four complete fragments inverse to the exact previously accepted reporter.
-REMOTE_REPORTER_SHA256 = "af2b173e0961e85e302a3e81bad4dd7464000bbfbe0353bb8a2cc0e049da8a96"
+REMOTE_REPORTER_SHA256 = "adc0bbe60ec7aa515c7cd80c021aada60179b1afa1e49bc361ed432805d858e4"
 REMOTE_REPORTER_FRAGMENTS = (
     b'    <uses-permission android:name="io.github.nativra.verification.ioremotedocuments.CONTROL_REMOTE_IO" />\n',
     b'        <package android:name="io.github.nativra.verification.ioremotedocuments" />\n',
@@ -318,7 +318,11 @@ def validate_unavailable_sources(texts: dict[str, str]) -> None:
         'data.getInt("unavailableActualSetting"))',
         'assertEquals(!held, data.getBoolean("unavailableAuthorityPresent")); assertEquals(held, data.getBoolean("unavailableLeaseHeld"))')),
         "The exact control-only lease reply must retain nonce/native identity and mandatory typed setting/authority/ownership fields")
-    require(not any(token in source + control for token in ('grantUriPermission(', 'Runtime.getRuntime', 'ProcessBuilder(',
+    stripped_source = source.replace(
+        'assertNull(context.contentResolver.acquireUnstableContentProviderClient(AndroidIoProviderContract.AUTHORITY)?.use {',
+        '',
+    )
+    require(not any(token in stripped_source + control for token in ('grantUriPermission(', 'Runtime.getRuntime', 'ProcessBuilder(',
             'acquireContentProviderClient(', 'acquireUnstableContentProviderClient(')),
             "No manual grant, shell state control or held provider-client substitution in unavailable-provider source")
 

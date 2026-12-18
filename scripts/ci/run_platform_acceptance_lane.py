@@ -227,6 +227,7 @@ def _x86sim_app_spec(module, ktest_filter=None):
 
 X86SIM_PRIVACY_SCENARIOS = (
     ("calendar-full", "nativra-permissions/calendar", "nativra-permissions/calendar/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
+    ("calendar-write", "nativra-permissions/calendar", "nativra-permissions/calendar/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
     ("calendar-denied", "nativra-permissions/calendar", "nativra-permissions/calendar/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
     ("calendar-undetermined", "nativra-permissions/calendar", "nativra-permissions/calendar/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
     ("location-sequence", "nativra-permissions/background-location", "nativra-permissions/background-location/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
@@ -750,13 +751,19 @@ def android_lane(api):
         ("camera-picker", "android-camera-real-restoration-dont-keep"),
         ("camera-picker", "android-camera-callback-substitution"),
         ("share", "android-share-uri-grants"),
+        ("io", "android-io-provider-lifecycle"),
+        ("io", "android-io-named-system-providers"),
+        ("io", "android-io-controlled-remote"),
         ("permissions/core", "android-permission-lifecycle-grant-api35"),
         ("permissions/core", "android-permission-lifecycle-revoke-api35"),
         ("permissions/core", "android-storage-api35-normal"),
+        ("permissions/core", "android-storage-api35-all-files"),
         ("permissions/core", "android-permission-location-api35"),
         ("permissions/core", "android-media-selection"),
         ("webview", "webview-content-policy-android"),
         ("webview", "android-cross-origin-authorization"),
+        ("webview", "android-webview-request-state"),
+        ("webview", "android-webview-stop-redirect-recovery"),
         ("file-picker", "android-photo-selection-limits"),
     ):
         from android_device_tests import wait_for_owned_ports_release

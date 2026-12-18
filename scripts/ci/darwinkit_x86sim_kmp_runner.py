@@ -58,13 +58,20 @@ PRIVACY_USAGE_DESCRIPTIONS = {
     "NSMicrophoneUsageDescription": "Verify microphone permission state in disposable test app.",
 }
 
-# Privacy scenarios supported by x86sim v1.1.9 PRIVACY_SERVICES.
+# Privacy scenarios supported by x86sim v1.1.10 PRIVACY_SERVICES.
 PRIVACY_SCENARIOS: dict[str, dict] = {
     "calendar-full": {
         "filter": "io.github.nativra.permissions.helper.IosCalendarConfiguredPrivacyTest.configuredEventKitStateMatchesBothPublicCalendarCapabilities",
         "services": ("calendar",),
         "steps": (
             ("calendar-full", (("grant", "calendar"),)),
+        ),
+    },
+    "calendar-write": {
+        "filter": "io.github.nativra.permissions.helper.IosCalendarConfiguredPrivacyTest.configuredEventKitStateMatchesBothPublicCalendarCapabilities",
+        "services": ("calendar",),
+        "steps": (
+            ("calendar-write", (("grant", "calendar-add"),)),
         ),
     },
     "calendar-denied": {

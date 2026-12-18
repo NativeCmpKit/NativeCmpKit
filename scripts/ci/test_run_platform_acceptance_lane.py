@@ -143,10 +143,22 @@ class AndroidLaneTests(unittest.TestCase):
                 patch.object(lane, "execute", return_value=0) as execute, \
                 patch.object(lane, "retain_android_reports", return_value=0), patch.object(lane, "gradle", return_value=0):
             self.assertEqual(0, lane.android_lane(35))
-        self.assertEqual(12, wait.call_count)
+        self.assertEqual(18, wait.call_count)
         focuses = [call.args[call.args.index("--focus") + 1] for call in execute.call_args_list]
-        self.assertEqual(12, len(set(focuses)))
-        for focus in ("android-camera-callback-substitution", "android-cross-origin-authorization", "android-permission-location-api35", "android-media-selection", lt.ANDROID_PHOTO_LIMIT_FOCUS):
+        self.assertEqual(18, len(set(focuses)))
+        for focus in (
+            "android-camera-callback-substitution",
+            "android-io-provider-lifecycle",
+            "android-io-named-system-providers",
+            "android-io-controlled-remote",
+            "android-storage-api35-all-files",
+            "android-cross-origin-authorization",
+            "android-webview-request-state",
+            "android-webview-stop-redirect-recovery",
+            "android-permission-location-api35",
+            "android-media-selection",
+            lt.ANDROID_PHOTO_LIMIT_FOCUS,
+        ):
             self.assertIn(focus, focuses)
 
     def test_api35_port_timeout_stops_without_starting_the_next_emulator(self):

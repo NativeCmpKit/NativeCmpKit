@@ -35,7 +35,7 @@ FOCUSES = {"android-io-controlled-remote": METHODS,
            "android-io-controlled-remote-cancel": METHODS[1:]}
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 REPORTER_MANIFEST = "nativra-io/src/androidDeviceTest/AndroidManifest.xml"
-OLD_REPORTER_SHA256 = "af2b173e0961e85e302a3e81bad4dd7464000bbfbe0353bb8a2cc0e049da8a96"
+OLD_REPORTER_SHA256 = "adc0bbe60ec7aa515c7cd80c021aada60179b1afa1e49bc361ed432805d858e4"
 # Exactly four reversible additions; neither the old reporter nor the accepted helper is generically repinned.
 REPORTER_FRAGMENTS = (
     b'    <uses-permission android:name="io.github.nativra.verification.ioremotedocuments.CONTROL_REMOTE_IO" />\n',
@@ -45,10 +45,10 @@ REPORTER_FRAGMENTS = (
     b'            android:theme="@android:style/Theme.Material.Light.NoActionBar" />\n',
 )
 REUSED_PINS = {
-    KOTLIN + "NamedSystemDocumentsUi.kt": "cef0838a5a1841fd460ed05a7af6b87104cbe3a70bc5e19138088d94fa51a30c",
-    KOTLIN + "DeviceDescriptorProbe.kt": "b10b34dd13bde96b97f871e7e38b9a4cba3a1b039225ba8e6dbe2f0d93b907ff",
-    KOTLIN + "AndroidIoSystemTreeGrantActivity.kt": "5a8cb1a8257a2bf4e6e397f40699002f0e59bae0cae3dfd36f37233f595e6fbc",
-    KOTLIN + "OwnedIoEndpoint.kt": "99dc71b51ac5cd4de3f4ffd9dc0f03dc60da028a51532fad02be7fdc7ba8612b",
+    KOTLIN + "NamedSystemDocumentsUi.kt": "14ed8e29c1ec0a995eff5123777341a618c2921b521d88ef6fb87422172a4203",
+    KOTLIN + "DeviceDescriptorProbe.kt": "1c4b75ec138023a20a6c3437416f75526af7c40954d15019b0cbb3b5f522524e",
+    KOTLIN + "AndroidIoSystemTreeGrantActivity.kt": "4c39ed0cbac8b2ea58f25a602f97a4b436e742717488871ee83e6e4b7bc37a6b",
+    KOTLIN + "OwnedIoEndpoint.kt": "50c0e486c09c6bc52e31e054592de67500814793fa58f329a1084937da733850",
 }
 SOURCE_FILES = tuple(sorted((REPORTER_MANIFEST, "nativra-io/build.gradle.kts", "gradle/libs.versions.toml",
     FIXTURE + "/build.gradle.kts", FIXTURE + "/settings.gradle.kts", FIXTURE + "/gradle.properties",

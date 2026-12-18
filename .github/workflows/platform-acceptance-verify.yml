@@ -46,7 +46,7 @@ jobs:
         id: checkout
         with:
           persist-credentials: false
-      - name: Check out pinned ios-linux/darwinkit (v1.1.10 / 2a9c03f04) for Apple lanes on Linux
+      - name: Check out pinned ios-linux/darwinkit (v1.1.10 / 7aeb3aec0) for Apple lanes on Linux
         if: startsWith(inputs.lane, 'macos-') || inputs.lane == 'macos15-pre26-ios' || inputs.lane == 'build006-api-and-inventory'
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
