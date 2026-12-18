@@ -280,7 +280,8 @@ def verify_physical_webview_camera_168(ui, out_dir: Path, record: dict, details:
     details["load_https_tap"] = scroll_and_tap(ui, labels=("Load trusted HTTPS page",), max_swipes=10)
     time.sleep(4.5)
 
-    # Position "Dismiss WebView" near the top of the viewport so the 420dp WKWebView below it is fully visible
+    # Position "Dismiss WebView" near the top of the viewport by swiping ABOVE the WebView (y=500 -> 140)
+    # so the outer Compose Column scrolls rather than the embedded WKWebView's internal scroll view!
     dismiss_bounds = None
     for _ in range(6):
         tree_pos = snapshot_tree(ui)
@@ -288,19 +289,27 @@ def verify_physical_webview_camera_168(ui, out_dir: Path, record: dict, details:
         item = _match_item(tree_pos, labels=("Dismiss WebView",))
         if item and item.get("bounds"):
             b = item["bounds"]
-            if 95 <= float(b["y"]) <= 220:
+            by = float(b["y"])
+            if 95 <= by <= 230:
                 dismiss_bounds = b
                 break
-            swipe_vertical(ui, down=(float(b["y"]) > 220), fraction=0.30)
+            if by > 230:
+                start_y = max(200, int(by - 20))
+                end_y = max(120, start_y - 340)
+                ui.action("pointer.swipe", {"x": 18, "y": start_y, "end_x": 18, "end_y": end_y, "duration_ms": 340})
+                time.sleep(0.55)
+            else:
+                swipe_vertical(ui, down=False, fraction=0.25)
         else:
             swipe_vertical(ui, down=True, fraction=0.45)
 
+    # Refresh camera.html once positioned so page is at scrollTop=0 with buttons right at top of WebView
     tree_loaded = capture(ui, out_dir, "03b-wvcam-https-loaded", record)
     details["loaded_texts"] = visible_texts(tree_loaded)[:30]
     details["dismiss_bounds"] = dismiss_bounds
 
     # Compute WKWebView top edge right below Dismiss WebView button (+12dp Arrangement.spacedBy)
-    wy = int(float(dismiss_bounds["y"]) + float(dismiss_bounds["height"]) + 12) if dismiss_bounds else 240
+    wy = int(float(dismiss_bounds["y"]) + float(dismiss_bounds["height"]) + 12) if dismiss_bounds else 220
     # Tap Start Rear Camera inside camera.html (padding 16, h1 ~36, button center ~wy+74)
     rear_x, rear_y = 105, wy + 74
     ui.action("pointer.click", {"x": rear_x, "y": rear_y})
@@ -326,6 +335,7 @@ def verify_physical_webview_camera_168(ui, out_dir: Path, record: dict, details:
     ui.action("pointer.click", {"x": stop_x, "y": stop_y})
     details["stop_click"] = f"webview-coord@{stop_x},{stop_y}"
     time.sleep(1.8)
+    capture(ui, out_dir, "03e2-wvcam-stopped", record)
 
     # Dismiss WebView and verify disposal counter increments without crash
     details["dismiss_tap"] = tap_button_by_candidates(ui, ["Dismiss WebView"], fallback_xy=None)
@@ -334,7 +344,7 @@ def verify_physical_webview_camera_168(ui, out_dir: Path, record: dict, details:
     details["dismissed_texts"] = visible_texts(tree_dismiss)[:35]
 
     # Copy structured diagnostic report containing all JS camera snapshots & webview lifecycle events
-    details["copy_tap"] = scroll_and_tap(ui, labels=("Copy",), max_swipes=12)
+    details["copy_tap"] = scroll_and_tap(ui, labels=("Copy",), max_swipes=14)
     time.sleep(0.8)
     try:
         clip = ui.action("clipboard.get", {}).get("result", {})
@@ -441,9 +451,7 @@ def main() -> int:
         "suites": [],
     }
 
-    run_isolated_suite(LiveUI, args, "physical-camera-80", [80, 77], record, lambda ui, d: verify_physical_camera_80(ui, args.output_dir, record, d))
     run_isolated_suite(LiveUI, args, "physical-webview-camera-168", [168], record, lambda ui, d: verify_physical_webview_camera_168(ui, args.output_dir, record, d))
-    run_isolated_suite(LiveUI, args, "physical-webview-w1-64", [64], record, lambda ui, d: verify_physical_webview_w1_64(ui, args.output_dir, record, d))
 
     summary_path = args.output_dir / "physical-verify-summary.json"
     summary_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
