@@ -66,8 +66,9 @@ actual fun AdaptiveBottomSheet(
     val contentState = rememberUpdatedState(content)
     val onDismissRequestState = rememberUpdatedState(onDismissRequest)
 
-    val preferredCornerRadiusPt = remember(shape, density) {
-        if (shape == BottomSheetDefaults.ExpandedShape) {
+    val defaultSheetShape = BottomSheetDefaults.ExpandedShape
+    val preferredCornerRadiusPt = remember(shape, defaultSheetShape, density) {
+        if (shape == defaultSheetShape) {
             null
         } else {
             (shape as? CornerBasedShape)?.let { cornerShape ->
