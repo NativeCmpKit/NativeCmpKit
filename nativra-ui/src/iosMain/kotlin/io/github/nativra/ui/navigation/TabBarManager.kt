@@ -12,6 +12,7 @@ import platform.UIKit.UITabBar
 import platform.UIKit.UITabBarAppearance
 import platform.UIKit.UITabBarDelegateProtocol
 import platform.UIKit.UITabBarItem
+import platform.UIKit.setAccessibilityLabel
 import platform.darwin.NSObject
 
 /**
