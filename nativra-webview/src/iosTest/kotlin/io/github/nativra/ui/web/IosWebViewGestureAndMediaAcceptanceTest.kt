@@ -227,7 +227,13 @@ class IosWebViewGestureAndMediaAcceptanceTest {
     private fun NativeApplicationUiTest.evaluate(state: WebViewState, script: String): JavascriptResult {
         var result: JavascriptResult? = null
         state.evaluateJavascriptResult(script) { assertTrue(NSThread.isMainThread); assertNull(result); result = it }
-        waitForNative { result != null }
+        // Poll onApplicationMain directly rather than waitForNative/waitForIdle so JS evaluation
+        // still succeeds while AVKit's fullscreen UIWindow temporarily holds key-window focus.
+        val deadline = NSProcessInfo.processInfo.systemUptime + 15.0
+        while (onApplicationMain { result == null }) {
+            check(NSProcessInfo.processInfo.systemUptime < deadline) { "Timed out waiting for WebView JS evaluation" }
+            usleep(10000u)
+        }
         return onApplicationMain { assertNotNull(result) }
     }
     private fun awaitDriver(phase: String, predicate: () -> Boolean) {
