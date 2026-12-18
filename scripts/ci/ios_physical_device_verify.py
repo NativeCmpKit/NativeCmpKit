@@ -406,7 +406,7 @@ def main() -> int:
         "captures": [],
         "suites": [],
     }
-    with LiveUI.from_connection(args.connection, token_file=args.token_file) as ui:
+    with LiveUI.open(args.connection, args.token_file) as ui:
         record["capabilities"] = ui.capabilities()
         record["device_info"] = ui.action("device.info", {}).get("result", {})
         if not tour.home_visible(ui):
