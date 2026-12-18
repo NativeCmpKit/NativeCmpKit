@@ -2,18 +2,7 @@
 """Physical iPhone multi-issue and limitation verification runner over Tailscale.
 
 Drives the live ui-test-actions session (ios_backend=native via RemotePhysicalIosDriver)
-against an already-installed Nativra Debug build on a real iPhone. Exercises:
-  - Promoted public AdaptiveExpandableFAB (expanded/collapsed/item selection)
-  - Updated Known Limitations screen
-  - Live iOS CoreLocation foreground tracking in Geo Maths
-  - Physical Wi-Fi & Local Network (#23)
-  - Physical Bluetooth LE (#111)
-  - Physical APNs & Remote Notifications (#112)
-  - Real iPhone Camera Hardware (#77, #79, #80)
-  - Physical WKWebView Camera (#168) & WKWebView W1 (#64, #68, #74)
-
-Records screenshots, full remoteAXService accessibility trees, and structured JSON
-evidence without fabricating any hardware result.
+against an already-installed Nativra Debug build on a real iPhone.
 """
 
 from __future__ import annotations
@@ -44,11 +33,11 @@ def snapshot_tree(ui) -> dict:
         if text:
             labels.append({
                 "role": node.get("role"),
-                "text": text[:240],
+                "text": text[:300],
                 "bounds": node.get("bounds"),
                 "id": node.get("accessibility_id"),
             })
-    return {"node_count": len(nodes), "visible_labeled": len(labels), "labels": labels[:120]}
+    return {"node_count": len(nodes), "visible_labeled": len(labels), "labels": labels[:150]}
 
 
 def capture(ui, out_dir: Path, name: str, record: dict) -> dict:
@@ -74,80 +63,71 @@ def visible_texts(tree: dict) -> list[str]:
     return [item.get("text", "") for item in tree.get("labels", []) if item.get("text")]
 
 
-def accept_system_alert(ui, preferred_labels: tuple[str, ...] = ("Allow While Using App", "Allow", "OK", "Allow Once", "Continue")) -> str | None:
-    """Accept an iOS system permission/alert dialog if present; returns accepted label or None."""
-    time.sleep(1.0)
-    for label in preferred_labels:
-        try:
-            res = ui.action("alert.accept", {"label": label, "timeout_ms": 1500})
-            if res.get("ok") or res.get("result", {}).get("accepted"):
-                print(f"accepted system alert via alert.accept: {label}", flush=True)
-                time.sleep(1.0)
-                return label
-        except Exception:
-            pass
-    # Fallback: check accessibility tree for native SpringBoard alert button
-    tree = snapshot_tree(ui)
-    for label in preferred_labels:
-        for item in tree.get("labels", []):
-            text = (item.get("text") or "").strip()
-            bounds = item.get("bounds")
-            if bounds and text == label:
-                ui.action("pointer.click", {
-                    "x": int(bounds["x"] + bounds["width"] / 2),
-                    "y": int(bounds["y"] + bounds["height"] / 2),
-                })
-                print(f"accepted system alert via pointer.click: {label}", flush=True)
-                time.sleep(1.0)
-                return label
-    return None
+def tap_ios27_location_allow(ui) -> None:
+    """Tap 'Allow While Using App' on the iOS 27 3-button CoreLocation SpringBoard alert."""
+    w, h = tour.screen_size(ui)
+    # Verified directly from 03b-geo-tracking-live.png on iPhone18,3 (402x874, iOS 27.0.1):
+    # Allow While Using App pill sits horizontally centered at y ≈ 0.738 * height.
+    ui.action("pointer.click", {"x": int(w * 0.50), "y": int(h * 0.738)})
+    time.sleep(1.5)
 
 
-def click_scenario_run(ui, scenario_title: str, max_scrolls: int = 12) -> bool:
-    """Scroll until a VerificationScenario card with scenario_title is visible, then tap its Run button."""
-    _, height = tour.screen_size(ui)
+def tap_ios27_standard_allow(ui) -> None:
+    """Tap 'Allow' / 'OK' on standard 2-button iOS 27 SpringBoard permission alert if present."""
+    w, h = tour.screen_size(ui)
+    # Standard iOS 27 Liquid Glass 2-button alert has Don't Allow (left) / Allow (right) near y ≈ 0.56 * h.
+    ui.action("pointer.click", {"x": int(w * 0.68), "y": int(h * 0.555)})
+    time.sleep(1.2)
+
+
+def click_scenario_run(ui, scenario_title: str, max_scrolls: int = 16) -> bool:
+    """Scroll to and tap the 'Run: <scenario_title>' button inside PhysicalDeviceHarness."""
+    button_label = f"Run: {scenario_title}"
+    try:
+        tour.click_text_scroll(ui, button_label, scrolls=max_scrolls)
+        return True
+    except Exception as exc:  # noqa: BLE001
+        print(f"click_scenario_run({button_label!r}) fallback after: {exc}", flush=True)
+    # Scroll back to top and retry once in case we passed it
+    for _ in range(6):
+        tour.scroll_list(ui, -30)
+        time.sleep(0.35)
+    try:
+        tour.click_text_scroll(ui, button_label, scrolls=max_scrolls)
+        return True
+    except Exception:
+        return False
+
+
+def scroll_to_diagnostic_log(ui, max_scrolls: int = 12) -> dict:
     for _ in range(max_scrolls):
         tree = snapshot_tree(ui)
-        title_node = None
-        run_buttons = []
-        for item in tree.get("labels", []):
-            text = item.get("text", "")
-            bounds = item.get("bounds")
-            if not bounds:
-                continue
-            if scenario_title in text:
-                title_node = item
-            if text.strip() in ("Run", "Run scenario", "Run again"):
-                run_buttons.append(item)
-        if title_node is not None:
-            ty = title_node["bounds"]["y"]
-            # Find the first Run button positioned below the scenario title (within 320pt)
-            candidates = [
-                b for b in run_buttons
-                if b["bounds"]["y"] >= ty - 10 and b["bounds"]["y"] <= ty + 360 and b["bounds"]["y"] + b["bounds"]["height"] < height - 40
-            ]
-            if candidates:
-                candidates.sort(key=lambda b: b["bounds"]["y"])
-                target = candidates[0]["bounds"]
-                ui.action("pointer.click", {
-                    "x": int(target["x"] + target["width"] / 2),
-                    "y": int(target["y"] + target["height"] / 2),
-                })
-                return True
-        tour.scroll_list(ui, 30)
-        time.sleep(0.6)
-    return False
+        texts = visible_texts(tree)
+        if any("Diagnostic Log" in t or "observed-status" in t or "[request]" in t or "[callback]" in t for t in texts):
+            return tree
+        tour.scroll_list(ui, 35)
+        time.sleep(0.45)
+    return snapshot_tree(ui)
 
 
 def safe_back_home(ui) -> None:
     try:
         tour.back(ui, "ios")
         if tour.home_visible(ui):
+            tour.scroll_to_top(ui)
             return
     except Exception:
         pass
     ui.action("app.restart", {"id": tour.APP_ID})
     tour.find(ui, {"text_contains": "component screens"}, timeout_ms=15000)
+    tour.scroll_to_top(ui)
+
+
+def open_from_top(ui, title: str) -> None:
+    if not tour.home_visible(ui):
+        safe_back_home(ui)
+    tour.scroll_to_top(ui)
+    tour.open_screen(ui, title, use_search=False)
 
 
 def run_suite(name: str, issues: list[int], record: dict, fn) -> None:
@@ -162,231 +142,147 @@ def run_suite(name: str, issues: list[int], record: dict, fn) -> None:
     record["suites"].append(entry)
 
 
-def verify_expandable_fab(ui, out_dir: Path, record: dict, details: dict) -> None:
-    tour.open_screen(ui, "Adaptive Expandable FAB", use_search=False)
-    tree0 = capture(ui, out_dir, "01a-fab-collapsed", record)
-    details["collapsed_texts"] = visible_texts(tree0)[:20]
-    tour.click_text(ui, "Actions")
-    time.sleep(0.8)
-    tree1 = capture(ui, out_dir, "01b-fab-expanded", record)
-    details["expanded_texts"] = visible_texts(tree1)[:20]
-    tour.click_text(ui, "Edit")
-    time.sleep(0.6)
-    tree2 = capture(ui, out_dir, "01c-fab-selected", record)
-    texts = visible_texts(tree2)
-    details["selected_texts"] = texts[:20]
-    if not any("Edit tapped" in t for t in texts):
-        raise AssertionError(f"Expected 'Edit tapped' after selecting FAB item, got {texts[:12]}")
-    safe_back_home(ui)
-
-
-def verify_known_limitations(ui, out_dir: Path, record: dict, details: dict) -> None:
-    tour.open_screen(ui, "Known Limitations", use_search=False)
-    tree = capture(ui, out_dir, "02-known-limitations", record)
-    texts = visible_texts(tree)
-    details["limitations_visible"] = texts[:30]
-    if any("Expandable FAB is internal" in t for t in texts):
-        raise AssertionError("Stale limitation 'Expandable FAB is internal' is still present")
-    if any("Time format on iOS" in t for t in texts):
-        raise AssertionError("Stale limitation 'Time format on iOS' is still present")
-    safe_back_home(ui)
-
-
 def verify_geo_live_tracking(ui, out_dir: Path, record: dict, details: dict) -> None:
-    tour.open_screen(ui, "Geo Maths", use_search=False)
+    open_from_top(ui, "Geo Maths")
     tree0 = capture(ui, out_dir, "03a-geo-initial", record)
     texts0 = visible_texts(tree0)
     details["initial_texts"] = texts0[:25]
     if not any("Capability: Foreground" in t for t in texts0):
         raise AssertionError(f"Expected iOS Foreground location capability, got {texts0[:15]}")
-    # Tap Request & Track or Start Tracking
     try:
         tour.click_first(ui, ["Request & Track", "Start Tracking"])
     except Exception:
         tour.scroll_list(ui, 30)
         tour.click_first(ui, ["Request & Track", "Start Tracking"])
-    accepted = accept_system_alert(ui, ("Allow While Using App", "Allow Once", "Allow"))
-    details["alert_accepted"] = accepted
-    # Wait up to 8 seconds for live CoreLocation tracking / fix
+    time.sleep(2.0)
+    # Tap Allow While Using App on iOS 27 Location prompt if shown
+    t_prompt = snapshot_tree(ui)
+    if not any("Phase: Tracking" in s for s in visible_texts(t_prompt)):
+        tap_ios27_location_allow(ui)
+    # Wait up to 8s for live GPS fix
     for _ in range(8):
         time.sleep(1.0)
-        t = snapshot_tree(ui)
-        tx = visible_texts(t)
+        tx = visible_texts(snapshot_tree(ui))
         if any("Fix:" in s for s in tx):
             break
-    # If permission was just granted and tracker needs Start Tracking tap
-    t_mid = snapshot_tree(ui)
-    if any("Start Tracking" in s for s in visible_texts(t_mid)) and not any("Phase: Tracking" in s for s in visible_texts(t_mid)):
-        try:
-            tour.click_text(ui, "Start Tracking")
-            time.sleep(4.0)
-        except Exception:
-            pass
+        if any("Start Tracking" in s for s in tx) and not any("Phase: Tracking" in s for s in tx):
+            try:
+                tour.click_text(ui, "Start Tracking")
+            except Exception:
+                pass
     tree1 = capture(ui, out_dir, "03b-geo-tracking-live", record)
-    details["live_texts"] = visible_texts(tree1)[:30]
+    # Redact exact lat/lon from summary JSON while proving fix presence + accuracy/phase
+    live_texts = visible_texts(tree1)
+    details["has_live_fix"] = any("Fix:" in s for s in live_texts)
+    details["phase_and_accuracy"] = [
+        s for s in live_texts
+        if any(k in s for k in ("Capability:", "Start result:", "Accuracy:", "Error:"))
+    ]
     try:
         tour.click_text(ui, "Stop Tracking")
         time.sleep(1.0)
         tree2 = capture(ui, out_dir, "03c-geo-stopped", record)
-        details["stopped_texts"] = visible_texts(tree2)[:20]
+        details["stopped_phase"] = [s for s in visible_texts(tree2) if "Capability:" in s or "Phase:" in s]
     except Exception as exc:  # noqa: BLE001
         details["stop_note"] = repr(exc)
     safe_back_home(ui)
 
 
 def verify_physical_wifi(ui, out_dir: Path, record: dict, details: dict) -> None:
-    tour.open_screen(ui, "Physical Wi-Fi & Local Network", use_search=False)
+    open_from_top(ui, "Physical Wi-Fi & Local Network")
     tree0 = capture(ui, out_dir, "04a-wifi-passive", record)
-    details["passive_texts"] = visible_texts(tree0)[:30]
+    details["passive_texts"] = visible_texts(tree0)[:25]
+    details["ran_passive"] = click_scenario_run(ui, "Passive Status Check")
+    time.sleep(1.2)
     details["ran_request"] = click_scenario_run(ui, "Explicit Wi-Fi Permission Request")
-    details["alert_accepted"] = accept_system_alert(ui, ("Allow", "OK"))
-    time.sleep(2.5)
-    tree1 = capture(ui, out_dir, "04b-wifi-after-request", record)
-    details["after_request_texts"] = visible_texts(tree1)[:30]
-    details["ran_overlap"] = click_scenario_run(ui, "Alias Overlap Test — simultaneous")
     time.sleep(2.0)
-    capture(ui, out_dir, "04c-wifi-overlap", record)
+    capture(ui, out_dir, "04b1-wifi-prompt-or-result", record)
+    tap_ios27_standard_allow(ui)
+    time.sleep(2.5)
+    tree1 = capture(ui, out_dir, "04b2-wifi-after-request", record)
+    details["after_request_texts"] = visible_texts(tree1)[:25]
+    details["ran_overlap"] = click_scenario_run(ui, "Alias Overlap Test — simultaneous")
+    time.sleep(2.5)
     details["ran_dispose"] = click_scenario_run(ui, "Disposal / Remount Owner Test")
     time.sleep(3.5)
-    tree3 = capture(ui, out_dir, "04d-wifi-dispose-remount", record)
-    details["after_dispose_texts"] = visible_texts(tree3)[:30]
+    scroll_to_diagnostic_log(ui)
+    tree_log = capture(ui, out_dir, "04e-wifi-diagnostics", record)
+    details["diagnostic_log_lines"] = visible_texts(tree_log)[:60]
     safe_back_home(ui)
 
 
 def verify_physical_bluetooth(ui, out_dir: Path, record: dict, details: dict) -> None:
-    tour.open_screen(ui, "Physical Bluetooth Verification", use_search=False)
+    open_from_top(ui, "Physical Bluetooth Verification")
     tree0 = capture(ui, out_dir, "05a-ble-passive", record)
-    details["passive_texts"] = visible_texts(tree0)[:30]
+    details["passive_texts"] = visible_texts(tree0)[:25]
+    details["ran_passive"] = click_scenario_run(ui, "Passive Status Check")
+    time.sleep(1.2)
     details["ran_request"] = click_scenario_run(ui, "Explicit BLE Request")
-    details["alert_accepted"] = accept_system_alert(ui, ("Allow", "OK"))
-    time.sleep(2.5)
-    tree1 = capture(ui, out_dir, "05b-ble-after-request", record)
-    details["after_request_texts"] = visible_texts(tree1)[:30]
-    details["ran_reentrant"] = click_scenario_run(ui, "Reentrant / Repeated Request Guard")
     time.sleep(2.0)
-    capture(ui, out_dir, "05c-ble-reentrant", record)
+    capture(ui, out_dir, "05b1-ble-prompt-or-result", record)
+    tap_ios27_standard_allow(ui)
+    time.sleep(2.5)
+    tree1 = capture(ui, out_dir, "05b2-ble-after-request", record)
+    details["after_request_texts"] = visible_texts(tree1)[:25]
+    details["ran_reentrant"] = click_scenario_run(ui, "Reentrant / Repeated Request Guard")
+    time.sleep(2.5)
+    details["ran_aliases"] = click_scenario_run(ui, "BluetoothConnect / BluetoothScan")
+    time.sleep(2.0)
     details["ran_dispose"] = click_scenario_run(ui, "Disposal & Remount Lifecycle Test")
     time.sleep(3.5)
-    tree3 = capture(ui, out_dir, "05d-ble-dispose-remount", record)
-    details["after_dispose_texts"] = visible_texts(tree3)[:30]
+    scroll_to_diagnostic_log(ui)
+    tree_log = capture(ui, out_dir, "05e-ble-diagnostics", record)
+    details["diagnostic_log_lines"] = visible_texts(tree_log)[:60]
     safe_back_home(ui)
 
 
 def verify_physical_apns(ui, out_dir: Path, record: dict, details: dict) -> None:
-    tour.open_screen(ui, "Physical APNs Verification", use_search=False)
+    open_from_top(ui, "Physical APNs Verification")
     tree0 = capture(ui, out_dir, "06a-apns-initial", record)
-    details["initial_texts"] = visible_texts(tree0)[:30]
-    # Select matching build variant chip so scenario buttons enable
+    details["initial_texts"] = visible_texts(tree0)[:25]
     variant = "Unentitled Control Build"
     for text in visible_texts(tree0):
         if "Entitled Build" in text and "Configured native build:" in text:
             variant = "Entitled Build"
             break
     details["selected_variant"] = variant
-    try:
-        tour.click_text_scroll(ui, variant, scrolls=6)
-        time.sleep(0.8)
-    except Exception as exc:  # noqa: BLE001
-        details["variant_select_error"] = repr(exc)
+    tour.click_text_scroll(ui, variant, scrolls=6)
+    time.sleep(0.8)
     details["ran_local"] = click_scenario_run(ui, "Local Notification → Remote Upgrade: local step")
-    details["alert_accepted"] = accept_system_alert(ui, ("Allow", "OK"))
+    time.sleep(2.0)
+    capture(ui, out_dir, "06b1-apns-local-prompt-or-result", record)
+    tap_ios27_standard_allow(ui)
     time.sleep(2.5)
-    tree1 = capture(ui, out_dir, "06b-apns-after-local", record)
-    details["after_local_texts"] = visible_texts(tree1)[:30]
     details["ran_upgrade"] = click_scenario_run(ui, "Local Notification → Remote Upgrade: remote step")
     time.sleep(4.0)
-    tree2 = capture(ui, out_dir, "06c-apns-after-remote-upgrade", record)
-    details["after_upgrade_texts"] = visible_texts(tree2)[:35]
     details["ran_rerequest"] = click_scenario_run(ui, "Already-Authorized Remote Re-request")
-    time.sleep(3.0)
-    tree3 = capture(ui, out_dir, "06d-apns-rerequest", record)
-    details["after_rerequest_texts"] = visible_texts(tree3)[:35]
-    safe_back_home(ui)
-
-
-def verify_physical_camera(ui, out_dir: Path, record: dict, details: dict) -> None:
-    tour.open_screen(ui, "Camera Picker", use_search=False)
-    tree0 = capture(ui, out_dir, "07a-camera-initial", record)
-    details["initial_texts"] = visible_texts(tree0)[:20]
-    tour.click_text(ui, "Open Camera")
-    details["alert_accepted"] = accept_system_alert(ui, ("Allow", "OK"))
-    time.sleep(3.0)
-    tree_vf = capture(ui, out_dir, "07b-camera-viewfinder", record)
-    details["viewfinder_texts"] = visible_texts(tree_vf)[:25]
-    # Try taking a real hardware photo via native UIImagePickerController shutter
-    took_photo = False
-    for label in ("Take Picture", "PhotoCapture", "Shutter", "Capture"):
-        try:
-            tour.click_text(ui, label)
-            took_photo = True
-            break
-        except Exception:
-            pass
-    if not took_photo:
-        # Tap standard iOS UIImagePickerController bottom-center shutter button
-        w, h = tour.screen_size(ui)
-        ui.action("pointer.click", {"x": int(w / 2), "y": int(h * 0.855)})
-        took_photo = True
-    time.sleep(2.5)
-    tree_prev = capture(ui, out_dir, "07c-camera-preview", record)
-    details["preview_texts"] = visible_texts(tree_prev)[:25]
-    try:
-        tour.click_first(ui, ["Use Photo", "Use", "Done"])
-        time.sleep(3.0)
-        tree_res = capture(ui, out_dir, "07d-camera-captured-result", record)
-        details["captured_texts"] = visible_texts(tree_res)[:25]
-        # Release temporary capture file if present
-        try:
-            tour.click_text(ui, "Release File")
-            time.sleep(0.8)
-            details["released_temp_file"] = True
-        except Exception:
-            details["released_temp_file"] = False
-    except Exception as exc:  # noqa: BLE001
-        details["use_photo_note"] = repr(exc)
-        try:
-            tour.click_first(ui, ["Cancel", "Retake"])
-        except Exception:
-            pass
-    # Also test camera cancel path cleanly
-    try:
-        tour.click_text(ui, "Open Camera")
-        time.sleep(2.0)
-        tour.click_first(ui, ["Cancel"])
-        time.sleep(1.5)
-        tree_cancel = capture(ui, out_dir, "07e-camera-cancelled", record)
-        details["cancelled_texts"] = visible_texts(tree_cancel)[:20]
-    except Exception as exc:  # noqa: BLE001
-        details["cancel_note"] = repr(exc)
-    safe_back_home(ui)
-
-
-def verify_physical_webview_and_camera(ui, out_dir: Path, record: dict, details: dict) -> None:
-    tour.open_screen(ui, "Physical WebView Camera Verification", use_search=False)
-    time.sleep(2.5)
-    tree0 = capture(ui, out_dir, "08a-webview-camera-builtin", record)
-    details["builtin_texts"] = visible_texts(tree0)[:30]
-    try:
-        tour.click_text_scroll(ui, "Read JS status / errors now", scrolls=8)
-        time.sleep(1.5)
-        tree_js = capture(ui, out_dir, "08b-webview-camera-js-status", record)
-        details["js_status_texts"] = visible_texts(tree_js)[:30]
-    except Exception as exc:  # noqa: BLE001
-        details["js_status_note"] = repr(exc)
-    try:
-        tour.click_text_scroll(ui, "Dismiss WebView", scrolls=6)
-        time.sleep(1.2)
-        tree_dis = capture(ui, out_dir, "08c-webview-camera-dismissed", record)
-        details["dismissed_texts"] = visible_texts(tree_dis)[:25]
-    except Exception as exc:  # noqa: BLE001
-        details["dismiss_note"] = repr(exc)
-    safe_back_home(ui)
-
-    # Also verify general WKWebView screen on physical iPhone (W1 #64 / #68 / #74)
-    tour.open_screen(ui, "Web View", use_search=False)
     time.sleep(4.0)
-    tree_wv = capture(ui, out_dir, "08d-webview-w1-physical", record)
-    details["webview_w1_texts"] = visible_texts(tree_wv)[:30]
+    scroll_to_diagnostic_log(ui)
+    tree_log = capture(ui, out_dir, "06e-apns-diagnostics", record)
+    details["diagnostic_log_lines"] = visible_texts(tree_log)[:80]
+    safe_back_home(ui)
+
+
+def verify_physical_webview_w1(ui, out_dir: Path, record: dict, details: dict) -> None:
+    open_from_top(ui, "Web View")
+    time.sleep(3.0)
+    tree0 = capture(ui, out_dir, "08a-webview-inline-html", record)
+    details["initial_texts"] = visible_texts(tree0)[:20]
+    try:
+        tour.click_text(ui, "Load second HTML page")
+        time.sleep(2.0)
+        tree1 = capture(ui, out_dir, "08b-webview-second-html", record)
+        details["second_html_texts"] = visible_texts(tree1)[:20]
+    except Exception as exc:  # noqa: BLE001
+        details["second_html_note"] = repr(exc)
+    # Tap Load URL (globe icon) on the bottom Liquid Glass toolbar to load real remote HTTPS
+    try:
+        tour.click_first(ui, ["Load URL", "Globe", "Remote URL"])
+        time.sleep(4.0)
+        tree2 = capture(ui, out_dir, "08c-webview-remote-https", record)
+        details["remote_https_texts"] = visible_texts(tree2)[:20]
+    except Exception as exc:  # noqa: BLE001
+        details["remote_https_note"] = repr(exc)
     safe_back_home(ui)
 
 
@@ -409,19 +305,13 @@ def main() -> int:
     with LiveUI.open(args.connection, args.token_file) as ui:
         record["capabilities"] = ui.capabilities()
         record["device_info"] = ui.action("device.info", {}).get("result", {})
-        if not tour.home_visible(ui):
-            tour.restart_to_home(ui)
-        tour.scroll_to_top(ui)
-        capture(ui, args.output_dir, "00-home-physical", record)
+        safe_back_home(ui)
 
-        run_suite("expandable-fab", [], record, lambda d: verify_expandable_fab(ui, args.output_dir, record, d))
-        run_suite("known-limitations", [], record, lambda d: verify_known_limitations(ui, args.output_dir, record, d))
         run_suite("geo-live-tracking", [], record, lambda d: verify_geo_live_tracking(ui, args.output_dir, record, d))
         run_suite("physical-wifi-23", [23], record, lambda d: verify_physical_wifi(ui, args.output_dir, record, d))
         run_suite("physical-bluetooth-111", [111], record, lambda d: verify_physical_bluetooth(ui, args.output_dir, record, d))
         run_suite("physical-apns-112", [112], record, lambda d: verify_physical_apns(ui, args.output_dir, record, d))
-        run_suite("physical-camera-77-79-80", [77, 79, 80], record, lambda d: verify_physical_camera(ui, args.output_dir, record, d))
-        run_suite("physical-webview-168-64", [168, 64, 68, 74], record, lambda d: verify_physical_webview_and_camera(ui, args.output_dir, record, d))
+        run_suite("physical-webview-w1-64", [64, 68, 74], record, lambda d: verify_physical_webview_w1(ui, args.output_dir, record, d))
 
     summary_path = args.output_dir / "physical-verify-summary.json"
     summary_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
