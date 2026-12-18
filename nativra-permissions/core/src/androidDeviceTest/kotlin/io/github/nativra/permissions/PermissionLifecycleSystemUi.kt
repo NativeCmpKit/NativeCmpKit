@@ -26,8 +26,39 @@ internal class PermissionLifecycleSystemUi : AutoCloseable {
 
     fun locationGrant(precise: Boolean) {
         val deadline = SystemClock.elapsedRealtime() + 30000
-        clickIds(permissionPackages, deadline,
-            if (precise) "permission_location_accuracy_radio_fine" else "permission_location_accuracy_radio_coarse")
+        if (precise) {
+            // Fresh location dialogs expose the fine/coarse radio toggle; Android 15
+            // approximate->precise upgrade dialogs omit the radio and show
+            // permission_location_accuracy_fine_only directly above the confirm button.
+            awaitRoot(permissionPackages, deadline) { root, packageName ->
+                val namespaces = linkedSetOf(packageName)
+                if (packageName in permissionPackages) namespaces += "com.android.permissioncontroller"
+                val radios = namespaces.flatMap { root.findAccessibilityNodeInfosByViewId("$it:id/permission_location_accuracy_radio_fine") }
+                val fineOnly = namespaces.flatMap { root.findAccessibilityNodeInfosByViewId("$it:id/permission_location_accuracy_fine_only") }
+                try {
+                    val visibleRadio = radios.filter { it.refresh() && it.isVisibleToUser }
+                    if (visibleRadio.size == 1) {
+                        var node = visibleRadio.single()
+                        val ancestors = mutableListOf<AccessibilityNodeInfo>()
+                        try {
+                            while (!node.isClickable && ancestors.size < 6) {
+                                node = assertNotNull(node.parent).also { ancestors += it }
+                            }
+                            assertTrue(node.refresh() && node.isVisibleToUser && node.isEnabled && node.isClickable)
+                            assertTrue(node.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                            true
+                        } finally { ancestors.forEach { it.recycle() } }
+                    } else {
+                        fineOnly.any { it.refresh() && it.isVisibleToUser }
+                    }
+                } finally {
+                    radios.forEach { it.recycle() }
+                    fineOnly.forEach { it.recycle() }
+                }
+            }
+        } else {
+            clickIds(permissionPackages, deadline, "permission_location_accuracy_radio_coarse")
+        }
         clickIds(permissionPackages, deadline, "permission_allow_foreground_only_button")
     }
 
@@ -113,7 +144,39 @@ internal class PermissionLifecycleSystemUi : AutoCloseable {
         }, { node -> ids.any { node.viewIdResourceName?.endsWith(":id/$it") == true } })
 
     private fun clickText(packages: Set<String>, deadline: Long, label: String, allowScroll: Boolean = false) =
-        click(packages, deadline, { root, _ -> root.findAccessibilityNodeInfosByText(label) }, { node -> node.text?.toString() == label }, allowScroll = allowScroll)
+        click(packages, deadline, { root, _ ->
+            val direct = root.findAccessibilityNodeInfosByText(label)
+            if (direct.any { it.text?.toString() == label }) {
+                direct
+            } else {
+                direct.forEach { it.recycle() }
+                // Android 15 Jetpack Compose Settings (SPA) nodes are not always indexed by
+                // findAccessibilityNodeInfosByText; bounded tree traversal finds the exact node.
+                collectExactTextNodes(root, label)
+            }
+        }, { node -> node.text?.toString() == label }, allowScroll = allowScroll)
+
+    private fun collectExactTextNodes(root: AccessibilityNodeInfo, label: String): List<AccessibilityNodeInfo> {
+        val matches = mutableListOf<AccessibilityNodeInfo>()
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        for (i in 0 until root.childCount) root.getChild(i)?.let(queue::addLast)
+        var visited = 0
+        while (queue.isNotEmpty() && visited++ < 256) {
+            val node = queue.removeFirst()
+            var kept = false
+            try {
+                if (node.text?.toString() == label) {
+                    matches += node
+                    kept = true
+                }
+                for (i in 0 until node.childCount) node.getChild(i)?.let(queue::addLast)
+            } finally {
+                if (!kept) node.recycle()
+            }
+        }
+        queue.forEach { it.recycle() }
+        return matches
+    }
 
     private fun click(
         packages: Set<String>, deadline: Long,

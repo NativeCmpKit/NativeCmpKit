@@ -120,11 +120,15 @@ internal class OwnedStorageProbe(private val mode: String, private val target: I
     @Volatile private var protocolError: String? = null
     @Volatile private var endpoint: Messenger? = null
     private var binder: IBinder? = null
-    private val connected = CountDownLatch(1)
-    private val dead = CountDownLatch(1)
+    @Volatile private var connected = CountDownLatch(1)
+    @Volatile private var dead = CountDownLatch(1)
     private var bound = false
     private var sessionBegun = false
-    private val deathRecipient = IBinder.DeathRecipient { endpoint = null; dead.countDown() }
+    private val deathRecipient = IBinder.DeathRecipient {
+        endpoint = null
+        dead.countDown()
+        pending?.latch?.countDown()
+    }
     private val responses = Messenger(Handler(thread.looper) { message ->
         if (message.sendingUid != owner.uid) { protocolError = "Foreign storage response UID"; return@Handler true }
         val data = Bundle(message.data)
@@ -144,18 +148,44 @@ internal class OwnedStorageProbe(private val mode: String, private val target: I
             }
             connected.countDown()
         }
-        override fun onServiceDisconnected(name: ComponentName) { endpoint = null; dead.countDown() }
-        override fun onBindingDied(name: ComponentName) { endpoint = null; dead.countDown() }
+        override fun onServiceDisconnected(name: ComponentName) {
+            endpoint = null
+            dead.countDown()
+            pending?.latch?.countDown()
+        }
+        override fun onBindingDied(name: ComponentName) {
+            endpoint = null
+            dead.countDown()
+            pending?.latch?.countDown()
+        }
         override fun onNullBinding(name: ComponentName) { protocolError = "Null storage binding"; connected.countDown() }
     }
 
     fun connect() {
         assertFalse(bound)
+        connected = CountDownLatch(1)
+        dead = CountDownLatch(1)
         bound = context.bindService(Intent().setComponent(ComponentName(PACKAGE, PACKAGE + ".StorageProbeService")),
             connection, Context.BIND_AUTO_CREATE)
         assertTrue(bound)
         assertTrue(connected.await(15, TimeUnit.SECONDS))
         assertNull(protocolError); assertNotNull(endpoint)
+    }
+
+    /** Re-establish a fresh Binder/session if Android 15 killed the helper UID on app-op revocation. */
+    fun reconnectIfKilledAfterAppOpReset(caseNonce: String, documentUri: String) {
+        // Give ActivityManager a brief window to deliver Binder death if app-op revocation killed the UID.
+        dead.await(2, TimeUnit.SECONDS)
+        if (endpoint == null || binder?.isBinderAlive != true) {
+            try { binder?.unlinkToDeath(deathRecipient, 0) } catch (_: Throwable) {}
+            if (bound) {
+                try { context.unbindService(connection) } catch (_: Throwable) {}
+                bound = false
+            }
+            binder = null; endpoint = null; protocolError = null
+            connect()
+            request("begin", Bundle().apply { putString("case_nonce", caseNonce); putString("document_uri", documentUri) })
+        }
     }
 
     fun foreground() {

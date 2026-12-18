@@ -113,6 +113,7 @@ class AndroidStorageCompatibilityTest {
                 cleanup(failure) {
                     probe.removeOwnedActivityAndSaf()
                     setOwnedAllFiles("default")
+                    probe.reconnectIfKilledAfterAppOpReset(currentCaseNonce, currentDocumentUri)
                     probe.await { val state = probe.request("snapshot"); !state.getBoolean("manager") &&
                         state.getInt("managerMode") == AppOpsManager.MODE_DEFAULT }
                     assertManager(probe.request("snapshot"), allowed = false)
@@ -123,6 +124,9 @@ class AndroidStorageCompatibilityTest {
             appScopedAndSaf(probe)
         }
     }
+
+    private var currentCaseNonce: String = ""
+    private var currentDocumentUri: String = ""
 
     private fun case(mode: String, target: Int, body: (OwnedStorageProbe) -> Unit) {
         assertEquals(instrumentation.context.packageName, context.packageName)
@@ -153,6 +157,8 @@ class AndroidStorageCompatibilityTest {
             val document = File(root, caseNonce + ".bin")
             document.writeBytes(payload)
             val uri = DocumentsContract.buildDocumentUri(authority, document.name)
+            currentCaseNonce = caseNonce
+            currentDocumentUri = uri.toString()
             OwnedStorageProbe(mode, target).use { probe ->
                 probe.connect()
                 probe.request("begin", Bundle().apply { putString("case_nonce", caseNonce); putString("document_uri", uri.toString()) })
