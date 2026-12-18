@@ -730,6 +730,8 @@ def retain_android_reports(module, selection, status):
 
 def android_lane(api):
     device_task = "connectedAndroidDeviceTest"
+    raw_filter = os.environ.get("ANDROID_FOCUS_FILTER", "").strip()
+    focus_filter = {item.strip() for item in raw_filter.split(",") if item.strip()} if raw_filter else None
     if api == 34:
         serial = os.environ["ANDROID_SERIAL"]
         status = 0
@@ -750,18 +752,21 @@ def android_lane(api):
             ("ui", "api-34-date-transaction", "io.github.nativra.ui.datepicker.CompactDateTransactionAcceptanceTest"),
             ("ui", "api-34-dropdown", "io.github.nativra.ui.dropdown.MaterialDropdownAcceptanceTest"),
         ):
+            if focus_filter is not None and selection not in focus_filter:
+                continue
             result = gradle(f"-PnativraAndroidDeviceSerial={serial}",
                             f"-Pandroid.testInstrumentationRunnerArguments.class={classname}",
                             task(module, device_task))
             status |= retain_android_reports(module, selection, result)
-        camera_scenario = gradle(
-            "-I", "nativra-camera-picker/verification/camera.init.gradle",
-            "-PnativraCameraScenario=true",
-            f"-PnativraAndroidDeviceSerial={serial}",
-            "-Pandroid.testInstrumentationRunnerArguments.class=io.github.nativra.camerapicker.AndroidCameraScenarioTest",
-            f":nativra-camera-picker:{device_task}",
-        )
-        status |= retain_android_reports("camera-picker", "api-34-scenario", camera_scenario)
+        if focus_filter is None or "api-34-scenario" in focus_filter:
+            camera_scenario = gradle(
+                "-I", "nativra-camera-picker/verification/camera.init.gradle",
+                "-PnativraCameraScenario=true",
+                f"-PnativraAndroidDeviceSerial={serial}",
+                "-Pandroid.testInstrumentationRunnerArguments.class=io.github.nativra.camerapicker.AndroidCameraScenarioTest",
+                f":nativra-camera-picker:{device_task}",
+            )
+            status |= retain_android_reports("camera-picker", "api-34-scenario", camera_scenario)
         return status
 
     status = 0
@@ -771,7 +776,7 @@ def android_lane(api):
         ("camera-picker", "android-camera-callback-substitution"),
         ("share", "android-share-uri-grants"),
         ("io", "android-io-provider-lifecycle"),
-        ("io", "android-io-named-system-providers"),
+        ("io", "android-io-named-external-storage"),
         ("io", "android-io-controlled-remote"),
         ("permissions/core", "android-permission-lifecycle-grant-api35"),
         ("permissions/core", "android-permission-lifecycle-revoke-api35"),
@@ -785,6 +790,8 @@ def android_lane(api):
         ("webview", "android-webview-stop-redirect-recovery"),
         ("file-picker", "android-photo-selection-limits"),
     ):
+        if focus_filter is not None and focus not in focus_filter:
+            continue
         from android_device_tests import wait_for_owned_ports_release
         if not wait_for_owned_ports_release():
             print("Owned emulator ports did not release; stop the sequential lane", flush=True)
@@ -794,6 +801,8 @@ def android_lane(api):
                          "--module", f"nativra-{module}", "--focus", focus,
                          "--output", f"build/ci-verification/platform-acceptance-android-{safe_module}-{focus}")
         status |= retain_android_reports(module, f"api-35-{focus}", result)
+    if focus_filter is not None and "android-host-tests" not in focus_filter:
+        return status
     host_task, modules = CONTRACT["androidHostTest"]
     host = gradle(
         *(project_task(module, host_task) for module in modules

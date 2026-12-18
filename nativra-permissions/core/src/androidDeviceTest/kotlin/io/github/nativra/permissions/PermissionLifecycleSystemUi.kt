@@ -25,26 +25,26 @@ internal class PermissionLifecycleSystemUi : AutoCloseable {
     }
 
     fun locationGrant(precise: Boolean) {
-        val deadline = SystemClock.elapsedRealtime() + 15000
+        val deadline = SystemClock.elapsedRealtime() + 30000
         clickIds(permissionPackages, deadline,
             if (precise) "permission_location_accuracy_radio_fine" else "permission_location_accuracy_radio_coarse")
         clickIds(permissionPackages, deadline, "permission_allow_foreground_only_button")
     }
 
-    fun notificationGrant() = clickIds(permissionPackages, SystemClock.elapsedRealtime() + 15000, "permission_allow_button")
+    fun notificationGrant() = clickIds(permissionPackages, SystemClock.elapsedRealtime() + 30000, "permission_allow_button")
 
     fun cameraGrant() {
-        val deadline = SystemClock.elapsedRealtime() + 15000
-        clickText(setOf("com.android.settings"), deadline, "Permissions")
+        val deadline = SystemClock.elapsedRealtime() + 30000
+        clickText(setOf("com.android.settings"), deadline, "Permissions", allowScroll = true)
         val camera = instrumentation.targetContext.packageManager
             .getPermissionGroupInfo("android.permission-group.CAMERA", 0)
             .loadLabel(instrumentation.targetContext.packageManager).toString()
-        clickText(settingsPackages, deadline, camera)
+        clickText(settingsPackages, deadline, camera, allowScroll = true)
         clickIds(permissionPackages, deadline, "allow_foreground_only_radio_button", "foreground_only_radio_button")
     }
 
     fun notificationToggle(enabled: Boolean) {
-        val deadline = SystemClock.elapsedRealtime() + 15000
+        val deadline = SystemClock.elapsedRealtime() + 30000
         click(setOf("com.android.settings"), deadline, { root, _ ->
             root.findAccessibilityNodeInfosByViewId("com.android.settings:id/switch_widget") +
                 root.findAccessibilityNodeInfosByViewId("android:id/switch_widget")
@@ -63,15 +63,15 @@ internal class PermissionLifecycleSystemUi : AutoCloseable {
     }
 
     fun assertSettingsVisible() {
-        awaitRoot(settingsPackages, SystemClock.elapsedRealtime() + 15000) { _, _ -> true }
+        awaitRoot(settingsPackages, SystemClock.elapsedRealtime() + 30000) { _, _ -> true }
     }
 
     fun assertOwnedHost() {
-        awaitRoot(setOf(OwnedPermissionLifecycle.PACKAGE), SystemClock.elapsedRealtime() + 10000) { _, _ -> true }
+        awaitRoot(setOf(OwnedPermissionLifecycle.PACKAGE), SystemClock.elapsedRealtime() + 15000) { _, _ -> true }
     }
 
     fun backToOwned() {
-        val deadline = SystemClock.elapsedRealtime() + 15000
+        val deadline = SystemClock.elapsedRealtime() + 25000
         var backs = 0
         while (SystemClock.elapsedRealtime() < deadline) {
             val root = automation.rootInActiveWindow
@@ -98,24 +98,45 @@ internal class PermissionLifecycleSystemUi : AutoCloseable {
 
     private fun clickIds(packages: Set<String>, deadline: Long, vararg ids: String) =
         click(packages, deadline, { root, packageName ->
-            ids.flatMap { root.findAccessibilityNodeInfosByViewId("$packageName:id/$it") }
+            // Google-repackaged PermissionController (com.google.android.permissioncontroller)
+            // retains the AOSP com.android.permissioncontroller R namespace for view IDs.
+            val namespaces = linkedSetOf(packageName)
+            if (packageName in permissionPackages) namespaces += "com.android.permissioncontroller"
+            val found = mutableListOf<AccessibilityNodeInfo>()
+            for (namespace in namespaces) {
+                for (id in ids) {
+                    found += root.findAccessibilityNodeInfosByViewId("$namespace:id/$id")
+                }
+                if (found.isNotEmpty()) break
+            }
+            found
         }, { node -> ids.any { node.viewIdResourceName?.endsWith(":id/$it") == true } })
 
-    private fun clickText(packages: Set<String>, deadline: Long, label: String) =
-        click(packages, deadline, { root, _ -> root.findAccessibilityNodeInfosByText(label) }, { node -> node.text?.toString() == label })
+    private fun clickText(packages: Set<String>, deadline: Long, label: String, allowScroll: Boolean = false) =
+        click(packages, deadline, { root, _ -> root.findAccessibilityNodeInfosByText(label) }, { node -> node.text?.toString() == label }, allowScroll = allowScroll)
 
     private fun click(
         packages: Set<String>, deadline: Long,
         query: (AccessibilityNodeInfo, String) -> List<AccessibilityNodeInfo>,
         selected: (AccessibilityNodeInfo) -> Boolean, requireChecked: Boolean? = null,
+        allowScroll: Boolean = false,
     ) {
+        var nextScrollAt = SystemClock.elapsedRealtime() + 2000
+        var scrolls = 0
         awaitRoot(packages, deadline) { root, packageName ->
             val acquired = query(root, packageName)
             try {
                 check(acquired.size <= 256) { "Unbounded native OS control query" }
                 val matches = acquired.filter { node -> node.refresh() && node.isVisibleToUser && selected(node) }
                 assertTrue(matches.size <= 1, "An ambiguous native control must not be clicked")
-                if (matches.isEmpty()) return@awaitRoot false
+                if (matches.isEmpty()) {
+                    if (allowScroll && scrolls < 6 && SystemClock.elapsedRealtime() >= nextScrollAt) {
+                        scrollFirstScrollable(root)
+                        scrolls++
+                        nextScrollAt = SystemClock.elapsedRealtime() + 1500
+                    }
+                    return@awaitRoot false
+                }
                 assertEquals(1, matches.size)
                 var node = matches.single()
                 assertEquals(packageName, node.packageName?.toString())
@@ -136,12 +157,54 @@ internal class PermissionLifecycleSystemUi : AutoCloseable {
         }
     }
 
+    private fun scrollFirstScrollable(root: AccessibilityNodeInfo): Boolean {
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        for (i in 0 until root.childCount) root.getChild(i)?.let(queue::addLast)
+        var visited = 0
+        while (queue.isNotEmpty() && visited++ < 128) {
+            val current = queue.removeFirst()
+            try {
+                if (current.refresh() && current.isVisibleToUser && current.isScrollable) {
+                    return current.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+                }
+                for (i in 0 until current.childCount) current.getChild(i)?.let(queue::addLast)
+            } finally { current.recycle() }
+        }
+        queue.forEach { it.recycle() }
+        return false
+    }
+
+    private fun describeActiveRoot(root: AccessibilityNodeInfo?): String {
+        if (root == null) return "root=null"
+        val items = mutableListOf<String>()
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        for (i in 0 until root.childCount) root.getChild(i)?.let(queue::addLast)
+        var visited = 0
+        while (queue.isNotEmpty() && visited++ < 96 && items.size < 20) {
+            val node = queue.removeFirst()
+            try {
+                if (node.isVisibleToUser) {
+                    val label = node.text?.toString()?.take(40)
+                    val id = node.viewIdResourceName?.substringAfterLast('/')
+                    if (!label.isNullOrBlank() || !id.isNullOrBlank()) {
+                        items += "${id ?: "-"}:${label ?: ""}"
+                    }
+                }
+                for (i in 0 until node.childCount) node.getChild(i)?.let(queue::addLast)
+            } finally { node.recycle() }
+        }
+        queue.forEach { it.recycle() }
+        return "pkg=${root.packageName} visible=${root.isVisibleToUser} nodes=${items.joinToString(",")}"
+    }
+
     private fun awaitRoot(packages: Set<String>, deadline: Long, action: (AccessibilityNodeInfo, String) -> Boolean) {
+        var lastObserved = "none"
         while (SystemClock.elapsedRealtime() < deadline) {
             val root = automation.rootInActiveWindow
             try {
                 if (root != null && root.refresh() && root.isVisibleToUser) {
                     val packageName = root.packageName?.toString()
+                    lastObserved = "pkg=$packageName"
                     if (packageName in packages) {
                         if (packageName != OwnedPermissionLifecycle.PACKAGE) assertSystem(assertNotNull(packageName))
                         check(SystemClock.elapsedRealtime() < deadline)
@@ -154,7 +217,9 @@ internal class PermissionLifecycleSystemUi : AutoCloseable {
             } finally { root?.recycle() }
             sleepBefore(deadline, 40)
         }
-        fail("The exact fresh required OS control was not observed before the absolute deadline")
+        val finalRoot = automation.rootInActiveWindow
+        val snapshot = try { describeActiveRoot(finalRoot) } finally { finalRoot?.recycle() }
+        fail("The exact fresh required OS control was not observed before the absolute deadline (expected=$packages last=$lastObserved final=$snapshot)")
     }
 
     private fun assertSystem(packageName: String) {

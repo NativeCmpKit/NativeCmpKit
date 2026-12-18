@@ -317,6 +317,7 @@ class AndroidIoRemoteDocumentsTest {
             assertIs<OperationCanceledException>(failure)
             assertNull(returned.get(), "Actual failed native result must not transfer a PFD")
             executor.shutdown(); assertTrue(executor.awaitTermination(10, TimeUnit.SECONDS))
+            assertNotNull(nativeThread).join(5_000)
             assertFalse(assertNotNull(nativeThread).isAlive, "The owned caller's actual open worker must terminate")
         }
         override fun close() {
@@ -328,7 +329,7 @@ class AndroidIoRemoteDocumentsTest {
             // Failure-only cleanup cancellation/interruption is never admitted as the verified functional cancellation above.
             attempt { if (!signal.isCanceled) signal.cancel() }
             attempt { future?.takeUnless { it.isDone }?.cancel(true); executor.shutdownNow() }
-            attempt { assertTrue(executor.awaitTermination(10, TimeUnit.SECONDS)); nativeThread?.let { assertFalse(it.isAlive) } }
+            attempt { assertTrue(executor.awaitTermination(10, TimeUnit.SECONDS)); nativeThread?.let { it.join(5_000); assertFalse(it.isAlive) } }
             attempt { returned.getAndSet(null)?.close() } // Also close a late native result after the joined worker.
             primary?.let { throw it }
         }

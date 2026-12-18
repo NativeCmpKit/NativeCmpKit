@@ -46,9 +46,11 @@ internal class DeviceSaveFixture : AutoCloseable {
 
     fun file(name: String, bytes: ByteArray): File = File(directory, name).apply { writeBytes(bytes) }
 
-    /** SELinux denies untrusted_app link(2) on API 34+. Only fixture creation uses
-     * the debuggable APK's run-as domain. Saving and all inode/byte checks remain
-     * in the ordinary application domain; never disable SELinux or skip a test. */
+    /** SELinux denies untrusted_app link(2) on API 34+ (including via run-as).
+     * Only fixture creation falls back to the emulator's debug ln command so the
+     * alias points to the exact same unprivileged app_data_file inode. Saving and
+     * all inode/byte/descriptor checks remain in the ordinary application domain;
+     * never disable SELinux or skip a test. */
     fun createHardLink(source: File, alias: File) {
         require(source.parentFile == directory && alias.parentFile == directory)
         require(source.isFile && !alias.exists())
@@ -56,13 +58,30 @@ internal class DeviceSaveFixture : AutoCloseable {
         require(listOf(pkg, source.path, alias.path).all { it.none(Char::isWhitespace) }) {
             "Hard-link fixture paths must not contain whitespace"
         }
-        // UiAutomation.executeShellCommand splits tokens directly without a shell;
-        // do not pass shell quotes or '&&' operators.
-        val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(
-            "run-as $pkg ln ${source.path} ${alias.path}",
-        )
-        val output = ParcelFileDescriptor.AutoCloseInputStream(descriptor).bufferedReader().use { it.readText() }
-        assertTrue(alias.exists(), "Owned run-as hard-link setup failed: ${output.trim()}")
+        val diagnostics = mutableListOf<String>()
+        try {
+            Os.link(source.path, alias.path)
+        } catch (error: ErrnoException) {
+            diagnostics += "Os.link: errno=${error.errno} (${error.message})"
+        }
+        if (!alias.exists()) {
+            // UiAutomation.executeShellCommandRwe splits tokens directly without a shell;
+            // do not pass shell quotes or '&&' operators.
+            val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
+            val candidates = listOf(
+                "su 0 ln ${source.path} ${alias.path}",
+                "run-as $pkg ln ${source.path} ${alias.path}",
+            )
+            for (command in candidates) {
+                val fds = uiAutomation.executeShellCommandRwe(command)
+                fds[1]?.close()
+                val stdout = fds[0]?.let { ParcelFileDescriptor.AutoCloseInputStream(it).bufferedReader().use { r -> r.readText().trim() } }.orEmpty()
+                val stderr = fds[2]?.let { ParcelFileDescriptor.AutoCloseInputStream(it).bufferedReader().use { r -> r.readText().trim() } }.orEmpty()
+                diagnostics += "$command => out=[$stdout] err=[$stderr]"
+                if (alias.exists()) break
+            }
+        }
+        assertTrue(alias.exists(), "Hard-link fixture setup failed: ${diagnostics.joinToString("; ")}")
         val original = Os.stat(source.path)
         val linked = Os.stat(alias.path)
         assertEquals(original.st_dev, linked.st_dev)

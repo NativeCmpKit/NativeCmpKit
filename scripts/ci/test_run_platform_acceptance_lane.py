@@ -149,7 +149,7 @@ class AndroidLaneTests(unittest.TestCase):
         for focus in (
             "android-camera-callback-substitution",
             "android-io-provider-lifecycle",
-            "android-io-named-system-providers",
+            "android-io-named-external-storage",
             "android-io-controlled-remote",
             "android-storage-api35-all-files",
             "android-cross-origin-authorization",

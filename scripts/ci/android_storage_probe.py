@@ -235,7 +235,7 @@ def validate_reporter_manifest(payload: bytes) -> dict:
             "Reporter must be the actual min23/target37 library AndroidJUnitRunner")
     requested = [node.get(ANDROID + "name") for node in manifest.findall("uses-permission")]
     allowed = {PERMISSION, PERMISSION_DEMO_BIND, PERMISSION_LIFECYCLE_CONTROL, "android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE",
-               REPORTER + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"}
+               "android.permission.REORDER_TASKS", REPORTER + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"}
     require(PERMISSION in requested and len(requested) == len(set(requested)) and set(requested) <= allowed and
             not manifest.findall("uses-permission-sdk-23"), "Reporter cannot bypass another UID's native storage or SAF grant")
     app = applications[0]
@@ -592,6 +592,7 @@ class OwnedStorageProbe(OwnedShareRecipient):
             validate_prepared_receipt(self.receipt)
             return self.receipt
         except (OSError, ValueError, RuntimeError, TimeoutError, subprocess.SubprocessError, KeyboardInterrupt) as error:
+            print(f"[storage-probe] prepare_reporter failed ({type(error).__name__}): {error}", file=sys.stderr, flush=True)
             self.receipt.update(reporter_prepare_error=type(error).__name__)
             raise
         finally:
