@@ -451,7 +451,9 @@ def main() -> int:
         "suites": [],
     }
 
+    run_isolated_suite(LiveUI, args, "physical-camera-80", [80, 77], record, lambda ui, d: verify_physical_camera_80(ui, args.output_dir, record, d))
     run_isolated_suite(LiveUI, args, "physical-webview-camera-168", [168], record, lambda ui, d: verify_physical_webview_camera_168(ui, args.output_dir, record, d))
+    run_isolated_suite(LiveUI, args, "physical-webview-w1-64", [64], record, lambda ui, d: verify_physical_webview_w1_64(ui, args.output_dir, record, d))
 
     summary_path = args.output_dir / "physical-verify-summary.json"
     summary_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
