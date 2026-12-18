@@ -19,3 +19,22 @@ expect fun AdaptiveCircularProgressIndicator(
     strokeCap: StrokeCap = ProgressIndicatorDefaults.CircularIndeterminateStrokeCap,
     gapSize: Dp = ProgressIndicatorDefaults.CircularIndicatorTrackGapSize,
 )
+
+/**
+ * Determinate circular progress indicator displaying [progress] in `0f..1f`
+ * (values outside `0f..1f` or `NaN` are clamped safely).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+expect fun AdaptiveCircularProgressIndicator(
+    progress: () -> Float,
+    modifier: Modifier = Modifier,
+    color: Color = ProgressIndicatorDefaults.circularColor,
+    strokeWidth: Dp = ProgressIndicatorDefaults.CircularStrokeWidth,
+    trackColor: Color = ProgressIndicatorDefaults.circularDeterminateTrackColor,
+    strokeCap: StrokeCap = ProgressIndicatorDefaults.CircularDeterminateStrokeCap,
+    gapSize: Dp = ProgressIndicatorDefaults.CircularIndicatorTrackGapSize,
+)
+
+internal fun sanitizeProgressFraction(raw: Float): Float =
+    if (raw.isNaN()) 0f else raw.coerceIn(0f, 1f)

@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import uuid
 import xml.etree.ElementTree as ET
 
@@ -572,6 +573,7 @@ class OwnedStorageProbe(OwnedShareRecipient):
             validate_prepared_receipt(self.receipt, require_reporter=False)
             return self.receipt
         except (OSError, ValueError, RuntimeError, TimeoutError, subprocess.SubprocessError, KeyboardInterrupt) as error:
+            print(f"[storage-probe] prepare failed ({type(error).__name__}): {error}", file=sys.stderr, flush=True)
             self.receipt.update(prepare_status="failed", prepare_error=type(error).__name__)
             raise
         finally:
@@ -638,6 +640,7 @@ class OwnedStorageProbe(OwnedShareRecipient):
             self.receipt["cleanup_status"] = "passed"
             return self.receipt
         except (OSError, ValueError, RuntimeError, TimeoutError, subprocess.SubprocessError, KeyboardInterrupt) as error:
+            print(f"[storage-probe] cleanup failed ({type(error).__name__}): {error}", file=sys.stderr, flush=True)
             self.receipt.update(cleanup_status="failed", cleanup_error=type(error).__name__, owned_recipient_removed=False)
             raise
         finally:

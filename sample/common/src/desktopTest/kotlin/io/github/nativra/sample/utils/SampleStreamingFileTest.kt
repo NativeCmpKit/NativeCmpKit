@@ -86,4 +86,58 @@ class SampleStreamingFileTest {
             }
         } finally { releaseRead.countDown(); ownedSource?.close(); Files.delete(path) }
     }
+
+    @Test fun large64MiBStreamingMeasuresPeakHeapDeltaAndUiResponsiveness() = runBlocking {
+        val path = Files.createTempFile("nativra-sample-telemetry-", ".bin")
+        val fileBytes = 64L * 1024 * 1024
+        try {
+            RandomAccessFile(path.toFile(), "rw").use { it.setLength(fileBytes) }
+            val runtime = Runtime.getRuntime()
+            System.gc()
+            val baselineHeap = runtime.totalMemory() - runtime.freeMemory()
+            var peakHeapDelta = 0L
+            var maxUiTickMs = 0L
+            var uiTicks = 0
+            val done = java.util.concurrent.atomic.AtomicBoolean(false)
+
+            val uiSampler = launch(Dispatchers.Default) {
+                var lastNs = System.nanoTime()
+                while (!done.get()) {
+                    kotlinx.coroutines.delay(5)
+                    val nowNs = System.nanoTime()
+                    val tickMs = (nowNs - lastNs) / 1_000_000L
+                    if (tickMs > maxUiTickMs) maxUiTickMs = tickMs
+                    lastNs = nowNs
+                    uiTicks++
+                    val used = runtime.totalMemory() - runtime.freeMemory()
+                    val delta = (used - baselineHeap).coerceAtLeast(0L)
+                    if (delta > peakHeapDelta) peakHeapDelta = delta
+                }
+            }
+            val startNs = System.nanoTime()
+            val consumed = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                KmpFile(path.toFile()).source().consumeByteCount()
+            }
+            val elapsedMs = (System.nanoTime() - startNs) / 1_000_000L
+            done.set(true)
+            uiSampler.join()
+
+            assertEquals(fileBytes, consumed)
+            println(
+                "NATIVRA_SAMPLE_TELEMETRY file_bytes=$fileBytes elapsed_ms=$elapsedMs " +
+                    "baseline_heap_bytes=$baselineHeap peak_heap_delta_bytes=$peakHeapDelta " +
+                    "ui_ticks=$uiTicks max_ui_tick_ms=$maxUiTickMs"
+            )
+            // Streaming must not buffer the 64 MiB payload into heap (strictly < 32 MiB delta)
+            // and must keep concurrent UI-tick scheduling responsive (< 250 ms worst-case jitter).
+            assertTrue(
+                peakHeapDelta < 32L * 1024 * 1024,
+                "Peak heap delta ${peakHeapDelta}B exceeded bounded streaming limit for 64 MiB input",
+            )
+            assertTrue(
+                maxUiTickMs < 250L,
+                "Concurrent UI scheduler stall ${maxUiTickMs}ms exceeded responsiveness budget",
+            )
+        } finally { Files.deleteIfExists(path) }
+    }
 }

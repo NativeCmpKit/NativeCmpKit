@@ -246,6 +246,104 @@ mod portable {
             }
         });
     }
+
+    #[cfg(target_os = "linux")]
+    fn current_rss_bytes() -> u64 {
+        let statm = std::fs::read_to_string("/proc/self/statm").expect("read /proc/self/statm");
+        let resident_pages: u64 = statm
+            .split_whitespace()
+            .nth(1)
+            .expect("resident pages field")
+            .parse()
+            .expect("parse resident pages");
+        resident_pages.saturating_mul(4096)
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    pub(super) fn linux_sustained_registry_memory_and_leak_telemetry() {
+        const SUSTAINED_CYCLES: usize = 4096;
+        const WARMUP_CYCLES: usize = 256;
+        let shared = Shared {
+            registry: Mutex::new(Registry::default()),
+            wake: Condvar::new(),
+        };
+        let outcomes = [SUCCESS, DISMISSED, UNAVAILABLE, FAILED];
+        let mut rss_after_warmup = 0u64;
+        let mut peak_rss = 0u64;
+
+        std::thread::scope(|scope| {
+            for cycle in 0..(WARMUP_CYCLES + SUSTAINED_CYCLES) {
+                let (id, completion) = shared.registry.lock().unwrap().begin().unwrap();
+                let weak = Arc::downgrade(&completion);
+                let primary = outcomes[cycle % outcomes.len()];
+                let late = outcomes[(cycle + 1) % outcomes.len()];
+                let barrier = std::sync::Barrier::new(WORKERS);
+                let mut handles = Vec::with_capacity(WORKERS);
+                for worker_idx in 0..WORKERS {
+                    let shared = &shared;
+                    let barrier = &barrier;
+                    handles.push(scope.spawn(move || {
+                        barrier.wait();
+                        let mut registry = shared.registry.lock().unwrap();
+                        match (cycle % 4, worker_idx) {
+                            (0, 0) => {
+                                let _ = registry.observe(id, SUCCESS);
+                            }
+                            (1, 0) => {
+                                let _ = registry.cancel(id);
+                            }
+                            (2, 0) => {
+                                let _ = registry.observe(id, FAILED);
+                            }
+                            (_, 1) => {
+                                let _ = registry.observe(id, late);
+                            }
+                            _ => {
+                                let _ = registry.observe(id.saturating_sub(1), DISMISSED);
+                            }
+                        }
+                    }));
+                }
+                for handle in handles {
+                    handle.join().unwrap();
+                }
+                let mut registry = shared.registry.lock().unwrap();
+                registry.finish(id, primary);
+                registry.finish(id, late);
+                assert!(!registry.observe(id, late));
+                let terminal = registry.take(id);
+                assert!(matches!(terminal, SUCCESS | DISMISSED | UNAVAILABLE | FAILED));
+                assert_eq!(registry.take(id), UNAVAILABLE);
+                assert_eq!(registry.len(), 0);
+                assert_eq!(registry.active_count(), 0);
+                assert_eq!(Arc::strong_count(&completion), 1);
+                drop(completion);
+                assert!(weak.upgrade().is_none());
+
+                if cycle == WARMUP_CYCLES {
+                    rss_after_warmup = current_rss_bytes();
+                    peak_rss = rss_after_warmup;
+                } else if cycle > WARMUP_CYCLES && cycle % 256 == 0 {
+                    peak_rss = peak_rss.max(current_rss_bytes());
+                }
+            }
+        });
+
+        let rss_final = current_rss_bytes();
+        peak_rss = peak_rss.max(rss_final);
+        let rss_delta_bytes = peak_rss.saturating_sub(rss_after_warmup);
+        println!(
+            "NATIVRA_SHARE_TELEMETRY cycles={} rss_warmup_bytes={} rss_peak_bytes={} rss_final_bytes={} rss_delta_bytes={}",
+            SUSTAINED_CYCLES, rss_after_warmup, peak_rss, rss_final, rss_delta_bytes
+        );
+        assert!(
+            rss_delta_bytes <= 8 * 1024 * 1024,
+            "Sustained share registry RSS grew by {} bytes (> 8 MiB) across {} cycles",
+            rss_delta_bytes,
+            SUSTAINED_CYCLES
+        );
+    }
 }
 
 #[cfg(target_os = "macos")]

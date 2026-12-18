@@ -27,16 +27,8 @@ private val LIMITS = listOf(
         "AdaptiveExpandableFAB and UIKitExpandableFABItem are internal in this revision, so the showcase cannot present them as a public component.",
     ),
     Limit(
-        "No determinate circular progress",
-        "AdaptiveCircularProgressIndicator exposes only the indeterminate Material3/Cupertino spinner. A determinate value cannot be supplied through public API.",
-    ),
-    Limit(
         "Buttons have no size or selected state",
         "AdaptiveButton, AdaptiveIconButton and CupertinoButton expose color, shape and padding variants only. There is no S/M/L or selected API.",
-    ),
-    Limit(
-        "iOS 26 replaces some switch and slider parameters",
-        "AdaptiveSwitch ignores thumbContent and per-call colors on iOS 26. AdaptiveSlider silently drops steps on iOS 26. iOS below 26 keeps the Cupertino controls.",
     ),
     Limit(
         "Time format on iOS",

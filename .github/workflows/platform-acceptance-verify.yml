@@ -46,7 +46,7 @@ jobs:
         id: checkout
         with:
           persist-credentials: false
-      - name: Check out pinned ios-linux/darwinkit (v1.1.7 / 074decc24) for Apple lanes on Linux
+      - name: Check out pinned ios-linux/darwinkit (v1.1.9 / 2a9c03f04) for Apple lanes on Linux
         if: startsWith(inputs.lane, 'macos-') || inputs.lane == 'macos15-pre26-ios' || inputs.lane == 'build006-api-and-inventory'
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -74,7 +74,7 @@ jobs:
           rustup toolchain install "$channel" --profile minimal --no-self-update
           rustc --version
       - name: Install Linux DarwinKit toolchain
-        if: startsWith(inputs.lane, 'macos-') || inputs.lane == 'macos15-pre26-ios'
+        if: startsWith(inputs.lane, 'macos-') || inputs.lane == 'macos15-pre26-ios' || inputs.lane == 'build006-api-and-inventory'
         run: |
           set -euo pipefail
           sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/darwinkit /mnt/x86sim /mnt/x86sim/data /mnt/x86sim/cache /mnt/x86sim/data/applesim
@@ -82,11 +82,13 @@ jobs:
           sudo apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends python3-yaml
           if [[ "$LANE" == macos-desktop-and-appkit ]]; then
             /usr/bin/python3 -B scripts/ci/darwinkit_bridge.py --darwinkit-root .darwinkit --action setup-toolchain --input install_xtool=false --input install_x86sim=false --input install_rcodesign=true --input install_packaging_tools=false
+          elif [[ "$LANE" == build006-api-and-inventory ]]; then
+            /usr/bin/python3 -B scripts/ci/darwinkit_bridge.py --darwinkit-root .darwinkit --action setup-toolchain --input install_xtool=true --input install_x86sim=false --input install_rcodesign=false --input install_packaging_tools=false
           else
             /usr/bin/python3 -B scripts/ci/darwinkit_bridge.py --darwinkit-root .darwinkit --action setup-toolchain --input install_xtool=true --input install_x86sim=true --input install_rcodesign=true --input install_packaging_tools=false
           fi
       - name: Pull strictly private GHCR Apple SDK and prepare Kotlin/x86sim environment
-        if: startsWith(inputs.lane, 'macos-') || inputs.lane == 'macos15-pre26-ios'
+        if: startsWith(inputs.lane, 'macos-') || inputs.lane == 'macos15-pre26-ios' || inputs.lane == 'build006-api-and-inventory'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
@@ -94,6 +96,8 @@ jobs:
           set -euo pipefail
           if [[ "$LANE" == macos-desktop-and-appkit ]]; then
             /usr/bin/python3 -B scripts/ci/darwinkit_bridge.py --darwinkit-root .darwinkit --action setup-apple-sdk --input platform=macos --input sdk_mode=apple-clt --input accept_apple_clt_license=true
+          elif [[ "$LANE" == build006-api-and-inventory ]]; then
+            /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py prepare-ios-kmp --darwinkit-root .darwinkit --target ios_simulator_arm64
           else
             /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py prepare-ios-kmp --darwinkit-root .darwinkit --target ios_simulator_arm64 --keep-system-resources
             /usr/bin/python3 -B scripts/ci/darwinkit_linux_env.py prepare-x86sim --darwinkit-root .darwinkit

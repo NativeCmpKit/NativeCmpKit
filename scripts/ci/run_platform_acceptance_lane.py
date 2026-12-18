@@ -219,8 +219,23 @@ def _x86sim_target_spec(module, ktest_filter=None):
     return f"{module_dir}={kexe}::{ktest_filter}" if ktest_filter else f"{module_dir}={kexe}"
 
 
+def _x86sim_app_spec(module, ktest_filter=None):
+    module_dir = f"nativra-{module}"
+    kexe = f"{module_dir}/build/bin/iosSimulatorArm64/applicationDebugTest/application.kexe"
+    return f"{module_dir}={kexe}::{ktest_filter}" if ktest_filter else f"{module_dir}={kexe}"
+
+
+X86SIM_PRIVACY_SCENARIOS = (
+    ("calendar-full", "nativra-permissions/calendar", "nativra-permissions/calendar/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
+    ("calendar-denied", "nativra-permissions/calendar", "nativra-permissions/calendar/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
+    ("calendar-undetermined", "nativra-permissions/calendar", "nativra-permissions/calendar/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
+    ("location-sequence", "nativra-permissions/background-location", "nativra-permissions/background-location/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
+    ("batch-resume", "nativra-permissions", "nativra-permissions/build/bin/iosSimulatorArm64/debugTest/test.kexe"),
+)
+
+
 def darwinkit_x86sim_ios_lane(lane):
-    """Link and run iosSimulatorArm64 KMP test.kexe suites on ubuntu-24.04 via DarwinKit + x86sim."""
+    """Link and run iosSimulatorArm64 KMP test.kexe & foreground UIKit application.kexe suites on ubuntu-24.04 via DarwinKit + x86sim."""
     if lane == "macos-ios26-libraries":
         link_modules = (*IOS_LIBRARIES, "webview")
         link_rc = gradle(*(task(m, "linkDebugTestIosSimulatorArm64") for m in link_modules))
@@ -228,15 +243,18 @@ def darwinkit_x86sim_ios_lane(lane):
             return link_rc
         targets = [*(_x86sim_target_spec(m) for m in IOS_LIBRARIES),
                    _x86sim_target_spec("webview", "*CookieManagerMainThreadTest*")]
+        privacies = [f"{sc}={mod}={kexe}" for sc, mod, kexe in X86SIM_PRIVACY_SCENARIOS]
         return execute(
             sys.executable, "-B", "scripts/ci/darwinkit_x86sim_kmp_runner.py",
             *(arg for spec in targets for arg in ("--target", spec)),
+            *(arg for spec in privacies for arg in ("--privacy", spec)),
             "--receipt", OUTPUT / "darwinkit-x86sim-kmp-receipt.json",
         )
 
     if lane == "macos-ios26-focused":
         link_rc = gradle(
             task("file-picker", "linkDebugTestIosSimulatorArm64"),
+            task("file-picker", "linkApplicationDebugTestIosSimulatorArm64"),
             task("webview", "linkApplicationDebugTestIosSimulatorArm64"),
             task("ui", "linkDebugTestIosSimulatorArm64"),
             task("ui", "linkApplicationDebugTestIosSimulatorArm64"),
@@ -254,9 +272,15 @@ def darwinkit_x86sim_ios_lane(lane):
             _x86sim_target_spec("file-picker", picker_filter),
             _x86sim_target_spec("ui"),
         ]
+        apps = [
+            _x86sim_app_spec("file-picker", "*FileSaverStagingFailurePresentationTest*,*PhotoPickerCancellationTest*"),
+            _x86sim_app_spec("ui", "*UIImageMemoryDiagnosticsTest*,*DragAnimationAndHighlightTest*,*DampedDragLifecycleRegressionTest*,*LiquidGlassAccessibilityPolicyTest*,*NativeBarOwnershipTest*,*NativeBarPostSettleTest*,*NativeBarScrollAndKeyboardTest*,*TabBarAppearanceTest*,*TopBarTypographyTest*"),
+        ]
         return execute(
             sys.executable, "-B", "scripts/ci/darwinkit_x86sim_kmp_runner.py",
             *(arg for spec in targets for arg in ("--target", spec)),
+            *(arg for spec in apps for arg in ("--app", spec)),
+            "--timeout", "600",
             "--receipt", OUTPUT / "darwinkit-x86sim-kmp-receipt.json",
         )
 
@@ -269,18 +293,25 @@ def darwinkit_x86sim_ios_lane(lane):
         )
         if link_rc:
             return link_rc
+        import library_tests as lt
         targets = [
             _x86sim_target_spec("cupertino-icons"),
             _x86sim_target_spec("permissions/calendar"),
             _x86sim_target_spec("ui"),
         ]
+        apps = [
+            _x86sim_app_spec("ui", lt.ui_application_focus_filter("ui-native-adaptive-pre26")),
+        ]
         return execute(
             sys.executable, "-B", "scripts/ci/darwinkit_x86sim_kmp_runner.py",
             *(arg for spec in targets for arg in ("--target", spec)),
+            *(arg for spec in apps for arg in ("--app", spec)),
+            "--timeout", "600",
             "--receipt", OUTPUT / "darwinkit-x86sim-kmp-receipt.json",
         )
 
-    # macos-ios26-uikit-apps on Linux DarwinKit: verify application + debugTest linking and run debugTest suites.
+    # macos-ios26-uikit-apps on Linux DarwinKit: link and execute foreground UIKit .app suites + debugTest suites.
+    import library_tests as lt
     link_rc = gradle(
         *(task(m, "linkApplicationDebugTestIosSimulatorArm64") for m in ("webview", "share", "ui", "file-picker")),
         *(task(m, "linkDebugTestIosSimulatorArm64") for m in ("share", "ui", "file-picker")),
@@ -288,9 +319,17 @@ def darwinkit_x86sim_ios_lane(lane):
     if link_rc:
         return link_rc
     targets = [_x86sim_target_spec(m) for m in ("share", "ui", "file-picker")]
+    apps = [
+        _x86sim_app_spec("share"),
+        _x86sim_app_spec("webview", lt.ui_application_focus_filter(lt.IOS_WEBVIEW_UIKIT_FOCUS)),
+        _x86sim_app_spec("ui"),
+        _x86sim_app_spec("file-picker"),
+    ]
     return execute(
         sys.executable, "-B", "scripts/ci/darwinkit_x86sim_kmp_runner.py",
         *(arg for spec in targets for arg in ("--target", spec)),
+        *(arg for spec in apps for arg in ("--app", spec)),
+        "--timeout", "900",
         "--receipt", OUTPUT / "darwinkit-x86sim-kmp-receipt.json",
     )
 
@@ -735,7 +774,10 @@ def build006():
     sys.path.insert(0, str(ROOT / "tests/consumer"))
     from verify_artifacts import GROUP, native_filename
 
-    platform = {"ARM64": "macos-arm64", "X64": "macos-x64"}[os.environ["RUNNER_ARCH"]]
+    if sys.platform == "linux":
+        platform = {"ARM64": "linux-arm64", "X64": "linux-x64"}[os.environ["RUNNER_ARCH"]]
+    else:
+        platform = {"ARM64": "macos-arm64", "X64": "macos-x64"}[os.environ["RUNNER_ARCH"]]
     inventory = execute(sys.executable, "tests/consumer/verify_artifacts.py", "--repository", repo,
                         "--version", version, "--target", "desktop", "--native-platform", platform,
                         "--expected-native-revision", os.environ["GITHUB_SHA"],
@@ -751,7 +793,8 @@ def build006():
             with tempfile.TemporaryDirectory() as directory, zipfile.ZipFile(jar) as archive:
                 binary = Path(directory) / filename
                 binary.write_bytes(archive.read(f"native/{platform}/{filename}"))
-                symbols = subprocess.check_output(["xcrun", "nm", "-gU", binary], timeout=30)
+                nm_cmd = ["nm", "-D", "--defined-only", binary] if sys.platform == "linux" else ["xcrun", "nm", "-gU", binary]
+                symbols = subprocess.check_output(nm_cmd, timeout=30)
                 exports.write_bytes(symbols)
             arguments += [f"--{module}-exports", exports]
     api = execute(sys.executable, "tests/consumer/check_public_api_contract.py", *arguments)

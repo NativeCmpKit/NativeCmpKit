@@ -122,6 +122,122 @@ class DarwinKitX86SimKmpRunnerTests(unittest.TestCase):
             junit_file = root / data["results"][0]["junit_files"][0]
             self.assertTrue(junit_file.is_file())
 
+    def test_boot_x86sim_disables_reduce_transparency_and_reduce_motion(self):
+        cmds = []
+        def fake_run(cmd, **kwargs):
+            cmds.append(list(cmd))
+            return subprocess.CompletedProcess(cmd, 0)
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(runner.subprocess, "run", side_effect=fake_run):
+                runner.boot_x86sim("x86sim", "dev1", "iPhone 17 Pro", "24B8117", "1x", Path(tmp))
+        self.assertIn(["x86sim", "--phone", "dev1", "ui", "reduce_transparency", "disabled"], cmds)
+        self.assertIn(["x86sim", "--phone", "dev1", "ui", "reduce_motion", "disabled"], cmds)
+
+    def test_app_mode_bundles_launches_and_writes_application_junit(self):
+        tc_app = (
+            "io.github.nativra.verification.app.nativraui.abc123: 4242\n"
+            "##teamcity[testSuiteStarted name='io.github.nativra.ui.AppTest']\n"
+            "##teamcity[testStarted name='rendersInForeground']\n"
+            "##teamcity[testFinished name='rendersInForeground' duration='18']\n"
+            "##teamcity[testSuiteFinished name='io.github.nativra.ui.AppTest']\n"
+            "NATIVRA_UIKIT_COMPLETED runnerExit=0 workerTerminated=true\n"
+        )
+        calls = []
+        def fake_run(cmd, **kwargs):
+            calls.append(list(cmd))
+            if "ps" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, stdout='{"processes": []}', stderr="")
+            if "launch" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, stdout=tc_app, stderr="")
+            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            app_kexe = root / "nativra-ui/build/bin/iosSimulatorArm64/applicationDebugTest/application.kexe"
+            app_kexe.parent.mkdir(parents=True)
+            app_kexe.write_bytes(b"\xcf\xfa\xed\xfe")
+            receipt = root / "receipt.json"
+            with mock.patch.object(runner, "boot_x86sim"), \
+                    mock.patch.object(runner, "stop_x86sim"), \
+                    mock.patch.object(runner, "find_rcodesign", return_value=None), \
+                    mock.patch.object(runner.subprocess, "run", side_effect=fake_run):
+                rc = runner.main([
+                    "--root", str(root),
+                    "--receipt", str(receipt),
+                    "--app", "nativra-ui=nativra-ui/build/bin/iosSimulatorArm64/applicationDebugTest/application.kexe::*AppTest*",
+                ])
+            self.assertEqual(rc, 0)
+            data = json.loads(receipt.read_text(encoding="utf-8"))
+            self.assertTrue(data["overall_passed"])
+            res = data["results"][0]
+            self.assertEqual(res["mode"], "app")
+            self.assertTrue(res["worker_completed"])
+            self.assertEqual(res["passed"], 1)
+            self.assertIn("iosSimulatorArm64ApplicationTest", res["junit_files"][0])
+            self.assertTrue((root / res["junit_files"][0]).is_file())
+            self.assertTrue(any("install" in c for c in calls))
+            self.assertTrue(any("launch" in c and "--console" in c for c in calls))
+            self.assertTrue(any("uninstall" in c for c in calls))
+
+    def test_privacy_mode_executes_live_handshake_and_verifies_observations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            kexe = root / "nativra-permissions/background-location/build/bin/iosSimulatorArm64/debugTest/test.kexe"
+            kexe.parent.mkdir(parents=True)
+            kexe.write_bytes(b"\xcf\xfa\xed\xfe")
+            data_dir = root / "sim-data"
+            data_dir.mkdir()
+            receipt = root / "receipt.json"
+            privacy_cmds = []
+
+            def fake_run(cmd, **kwargs):
+                if "get_app_container" in cmd:
+                    return subprocess.CompletedProcess(cmd, 0, stdout=str(data_dir) + "\n", stderr="")
+                if "privacy" in cmd:
+                    privacy_cmds.append(list(cmd))
+                return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+            class FakePopen:
+                def __init__(self, cmd, **kwargs):
+                    nonce = kwargs["env"]["SIMCTL_CHILD_NATIVRA_PRIVACY_NONCE"]
+                    self._lines = [
+                        f"NATIVRA_PRIVACY phase=observed step=0 state=when-in-use pid=100 nonce={nonce}\n",
+                        f"NATIVRA_PRIVACY phase=ready step=1 state=always pid=100 nonce={nonce}\n",
+                        f"NATIVRA_PRIVACY phase=observed step=1 state=always pid=100 nonce={nonce}\n",
+                        f"NATIVRA_PRIVACY phase=ready step=2 state=denied pid=100 nonce={nonce}\n",
+                        f"NATIVRA_PRIVACY phase=observed step=2 state=denied pid=100 nonce={nonce}\n",
+                        "##teamcity[testSuiteStarted name='io.github.nativra.permissions.IosBackgroundLocationPrivacySequenceTest']\n",
+                        "##teamcity[testStarted name='sameHelperObservesWhenInUseAlwaysAndRevocation']\n",
+                        "##teamcity[testFinished name='sameHelperObservesWhenInUseAlwaysAndRevocation' duration='25']\n",
+                        "##teamcity[testSuiteFinished name='io.github.nativra.permissions.IosBackgroundLocationPrivacySequenceTest']\n",
+                    ]
+                    self.stdout = iter(self._lines)
+
+                def wait(self, timeout=None):
+                    return 0
+
+            with mock.patch.object(runner, "boot_x86sim"), \
+                    mock.patch.object(runner, "stop_x86sim"), \
+                    mock.patch.object(runner, "find_rcodesign", return_value=None), \
+                    mock.patch.object(runner.subprocess, "run", side_effect=fake_run), \
+                    mock.patch.object(runner.subprocess, "Popen", side_effect=FakePopen):
+                rc = runner.main([
+                    "--root", str(root),
+                    "--receipt", str(receipt),
+                    "--privacy", "location-sequence=nativra-permissions/background-location=nativra-permissions/background-location/build/bin/iosSimulatorArm64/debugTest/test.kexe",
+                ])
+            self.assertEqual(rc, 0)
+            data = json.loads(receipt.read_text(encoding="utf-8"))
+            self.assertTrue(data["overall_passed"])
+            res = data["results"][0]
+            self.assertEqual(res["observations"], 3)
+            self.assertEqual(res["expected_observations"], 3)
+            ack_files = list((data_dir / "Documents").glob("nativra-privacy-*.ack"))
+            self.assertEqual(len(ack_files), 2)
+            actions = [(c[4], c[5]) for c in privacy_cmds]
+            self.assertIn(("grant", "location"), actions)
+            self.assertIn(("grant", "location-always"), actions)
+            self.assertIn(("revoke", "location"), actions)
+
 
 if __name__ == "__main__":
     unittest.main()
