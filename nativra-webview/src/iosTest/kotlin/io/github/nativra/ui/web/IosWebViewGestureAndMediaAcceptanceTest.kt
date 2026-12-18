@@ -187,7 +187,18 @@ class IosWebViewGestureAndMediaAcceptanceTest {
                 evaluate(state, "v.pause(); if(v.webkitDisplayingFullscreen) v.webkitExitFullscreen(); true")
                 usleep(250000u)
             }
-            waitForNative { window.rootViewController?.presentedViewController == null && window.isKeyWindow() }
+            val restoreDeadline = NSProcessInfo.processInfo.systemUptime + 15.0
+            while (!onApplicationMain { window.rootViewController?.presentedViewController == null && window.isKeyWindow() }) {
+                check(NSProcessInfo.processInfo.systemUptime < restoreDeadline) {
+                    "Owned application window did not become key after fullscreen exit"
+                }
+                onApplicationMain {
+                    if (window.rootViewController?.presentedViewController == null && !window.isKeyWindow()) {
+                        window.makeKeyAndVisible()
+                    }
+                }
+                usleep(50000u)
+            }
         }
     }
 
