@@ -43,8 +43,8 @@ env:
   GRADLE_OPTS: >-
     -Dorg.gradle.internal.repository.max.retries=10
     -Dorg.gradle.internal.repository.initial.backoff=5000
-  UI_TEST_ACTIONS_REF: aade6360de4e7c91c26607ce370ec293f663fd6a
-  DARWINKIT_REF: 2a9c03f04665f5681d108af9d96fed87b7bb4eb6
+  UI_TEST_ACTIONS_REF: dd05e0ce109d30ab8c048ea5a8b80a5c1a037d74
+  DARWINKIT_REF: 7aeb3aec0f2c71bc880bfdb3f8019395b745ce2b
   DARWINKIT_IOS_BUILD: '24B8117'
   ANDROID_APP_ID: io.github.nativra.sample
   IOS_BUNDLE_ID: io.github.nativra.sample
@@ -384,7 +384,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check out pinned ios-linux/darwinkit (v1.1.9)
+      - name: Check out pinned ios-linux/darwinkit (v1.1.10)
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, allowlisted
         with:
           repository: ios-linux/darwinkit
@@ -392,7 +392,7 @@ jobs:
           path: .darwinkit
           persist-credentials: false
 
-      - name: Check out pinned ui-test-actions (v5.6.0 with ios_x86sim)
+      - name: Check out pinned ui-test-actions (v5.7.0 with ios_x86sim)
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, allowlisted
         with:
           repository: ui-test-actions/ui-test-actions
@@ -430,7 +430,7 @@ jobs:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: false
 
-      - name: Install darwinkit v1.1.9 Linux toolchain (xtool + x86sim + rcodesign)
+      - name: Install darwinkit v1.1.10 Linux toolchain (xtool + x86sim + rcodesign)
         shell: bash
         run: |
           set -euo pipefail

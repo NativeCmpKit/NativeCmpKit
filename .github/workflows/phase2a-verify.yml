@@ -107,7 +107,7 @@ jobs:
           retention-days: 7
 
   ios-datepicker-disposal-182:
-    name: "Verify #182 iOS AdaptiveDatePicker & AdaptiveCompactDatePicker native disposal (ubuntu-24.04 + darwinkit v1.1.9)"
+    name: "Verify #182 iOS AdaptiveDatePicker & AdaptiveCompactDatePicker native disposal (ubuntu-24.04 + darwinkit v1.1.10)"
     if: github.repository == 'Nativra/Nativra' && inputs.run_182 != false
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -119,11 +119,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check out pinned ios-linux/darwinkit (v1.1.9 / 2a9c03f04)
+      - name: Check out pinned ios-linux/darwinkit (v1.1.10 / 2a9c03f04)
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: ios-linux/darwinkit
-          ref: 2a9c03f04665f5681d108af9d96fed87b7bb4eb6
+          ref: 7aeb3aec0f2c71bc880bfdb3f8019395b745ce2b
           path: .darwinkit
           persist-credentials: false
 
@@ -147,7 +147,7 @@ jobs:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: false
 
-      - name: Install darwinkit v1.1.9 Linux cross-toolchain
+      - name: Install darwinkit v1.1.10 Linux cross-toolchain
         run: |
           set -euo pipefail
           sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/darwinkit /mnt/x86sim /mnt/x86sim/data /mnt/x86sim/cache /mnt/x86sim/data/applesim

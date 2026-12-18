@@ -39,14 +39,14 @@ env:
   GIT_CONFIG_KEY_1: core.longpaths
   GIT_CONFIG_VALUE_1: 'true'
   IOS_BUNDLE_ID: io.github.nativra.sample
-  UI_TEST_ACTIONS_REF: aade6360de4e7c91c26607ce370ec293f663fd6a
-  DARWINKIT_VERSION: v1.1.5
-  DARWINKIT_REF: 2a9c03f04665f5681d108af9d96fed87b7bb4eb6
+  UI_TEST_ACTIONS_REF: dd05e0ce109d30ab8c048ea5a8b80a5c1a037d74
+  DARWINKIT_VERSION: v1.1.10
+  DARWINKIT_REF: 7aeb3aec0f2c71bc880bfdb3f8019395b745ce2b
   DARWINKIT_IOS_BUILD: '24B8117'
 
 jobs:
   audit-darwinkit:
-    name: iOS Sample UI Audit on Linux (darwinkit v1.1.5 + x86sim + ui-test-actions v5.4.3)
+    name: iOS Sample UI Audit on Linux (darwinkit v1.1.10 + x86sim + ui-test-actions v5.7.0)
     if: github.repository == 'Nativra/Nativra' && inputs.backend == 'darwinkit'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -68,7 +68,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check out pinned ios-linux/darwinkit (v1.1.5)
+      - name: Check out pinned ios-linux/darwinkit (v1.1.10)
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: ios-linux/darwinkit
@@ -76,7 +76,7 @@ jobs:
           path: .darwinkit
           persist-credentials: false
 
-      - name: Check out pinned ui-test-actions (v5.4.3 with ios_x86sim driver)
+      - name: Check out pinned ui-test-actions (v5.7.0 with ios_x86sim driver)
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: ui-test-actions/ui-test-actions
@@ -97,7 +97,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
 
-      - name: Install darwinkit v1.1.5 Linux toolchain (xtool + x86sim + rcodesign)
+      - name: Install darwinkit v1.1.10 Linux toolchain (xtool + x86sim + rcodesign)
         run: |
           set -euo pipefail
           sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /mnt/darwinkit /mnt/x86sim /mnt/x86sim/data /mnt/x86sim/cache /mnt/x86sim/data/applesim
