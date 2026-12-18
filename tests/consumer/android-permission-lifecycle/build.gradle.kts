@@ -2,7 +2,6 @@
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
-    alias(libs.plugins.composeMultiplatform)
 }
 android {
     namespace = "io.github.nativra.verification.permissionlifecycle"
@@ -27,5 +26,6 @@ dependencies {
     implementation("verification.nativra:unpublished-permission-camera")
     implementation("verification.nativra:unpublished-permission-notifications")
     implementation(libs.activity.compose)
+    implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
 }

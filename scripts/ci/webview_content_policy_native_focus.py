@@ -113,25 +113,25 @@ SPECS = {'webview-content-policy-linux': {'profile': 'webview-content-policy-lin
                                             'nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/internal/NativeObjectIdentity.kt'),
                                 'report_directory': 'nativra-webview/build/test-results/iosSimulatorArm64ApplicationTest'}}
 
-SOURCE_SHA256 = {'nativra-webview/karma.config.d/nativra-content-policy-fixture.js': 'c78874d7622fa8a507d68735305a989a5fc21b0a072098532473e6c586212d81',
- 'nativra-webview/src/androidDeviceTest/AndroidManifest.xml': 'fdf8777e220cdc5f9e6ce133027821e3a908f1e144db0698ba1a89bcadc1e562',
- 'nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/AndroidContentPolicyVerificationFilter.kt': 'd8c6186d531c0ea9d7ba75b5a3afdef880e1ba0917c000d84b92099bd1ca718e',
- 'nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/AndroidWebViewContentPolicyAcceptanceTest.kt': 'a12bce44a6d62eb099a47455d419cdf35b33c241d6e62a08b0857672679592c2',
- 'nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/AndroidWebViewLifetimeDeviceTest.kt': '8b6d5b4f49d534391d5ba92cbd836bc26562caa034d040a4604884d79967de7b',
- 'nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/OwnedWebViewContentPolicyHttpFixture.kt': 'be3c9d172f7ce95bf070af874170db2ed262793ff483e457a91f1be3a78bb92e',
+SOURCE_SHA256 = {'nativra-webview/karma.config.d/nativra-content-policy-fixture.js': 'fdb7a5a7e53cb89f19907db2ea18996d34e962d7a32d448860ff617ff15f2f25',
+ 'nativra-webview/src/androidDeviceTest/AndroidManifest.xml': '01d599729273f5ef51bd783f1e89b98817167366de2f21bbeffbbe032b6e5ebf',
+ 'nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/AndroidContentPolicyVerificationFilter.kt': 'f325268cc09e4b948640d47c82ddb12d55873c9b0ca53e5cdfa8f1f6a3112243',
+ 'nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/AndroidWebViewContentPolicyAcceptanceTest.kt': '4802ddee4a0426a5dde135e83058712d980884f8a92cf4e27b101704bf458b6c',
+ 'nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/AndroidWebViewLifetimeDeviceTest.kt': '74a2a38ed517353fb7b5488b86289c35ce89b58213d7dda9771d5f8f00b66ac4',
+ 'nativra-webview/src/androidDeviceTest/kotlin/io/github/nativra/ui/web/OwnedWebViewContentPolicyHttpFixture.kt': '81bdcf7af5c58aa5f982f9eeeaffe040a42527a319a99117e68897079047e90d',
  'nativra-webview/src/androidDeviceTest/res/xml/nativra_webview_test_network_security.xml': 'd41572dbbaf67ec740c28ed69a8c5fce4223329c4c96d726f1df9a08f95de71d',
- 'nativra-webview/src/androidMain/kotlin/io/github/nativra/ui/web/WebView.android.kt': 'ba19ab57c1f219fbb9504cfd9e06dee1ab69c48b6e14e825f5e46ac0e57ee643',
- 'nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopContentPolicyWindow.kt': 'f12040dc853bbbee03b0e1ef7c589329482e97affd675cd6afa4f261cf9c4716',
- 'nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopWebViewContentPolicyAcceptanceTest.kt': 'c63654004d9594c71273e2d8e501010a373ccb043f367bba042aa65a38821d35',
- 'nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/OwnedWebViewContentPolicyHttpFixture.kt': 'be3c9d172f7ce95bf070af874170db2ed262793ff483e457a91f1be3a78bb92e',
- 'nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosContentPolicyFixture.kt': 'dd372e8d89e672a31aa14c8fe714894b111d149626c16918467ede1280f2a703',
- 'nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosWebViewContentPolicyAcceptanceTest.kt': '4faa0b1d794b40185d9796ba8404a133c6e9e376f25ad8d19c9350b9ff3f1452',
- 'nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/internal/NativeObjectIdentity.kt': 'cc9b988cc03586fa535bfa8f3be66e0581252611fdfb6db12fa2606b48d09ee6',
- 'nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/internal/NativeWebViewApplicationHost.kt': '4177b7ed6f2d0040ffe72545eea6f7a02ff002bc22cbba46026d937bceb06d50',
- 'nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/internal/NativeWebViewApplicationHostTest.kt': '24bdf9d5b96aaf13597e08f25be408d60b76311d3c30ad1726129e3205adc8c1',
- 'nativra-webview/src/webTest/kotlin/io/github/nativra/ui/web/BrowserContentPolicyFixture.kt': '513d9a85877761382e7af458b1bc3eccaadb3d8f921e6472789b9dbbaae55293',
- 'nativra-webview/src/webTest/kotlin/io/github/nativra/ui/web/BrowserWebViewContentPolicyAcceptanceTest.kt': '2acc1ff9fe88d113b6881ae80211f2046dd567ba5331b855ad3ab9f51e064b1b',
- 'scripts/ci/webview_content_policy_fixture.py': '21ee7d086ced676f5a2d3db8111fb72bb9e589b0042fbc7dfc86bcb7459ddfe9'}
+ 'nativra-webview/src/androidMain/kotlin/io/github/nativra/ui/web/WebView.android.kt': '40afe4abfa43b9acc8be45ca0610a35f9bc9fd87f986b62c5aa0ce6964269dba',
+ 'nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopContentPolicyWindow.kt': 'd6bd075a7349ff3898fb32ffc81e0c008cfb8141bb3f491e85ee7fc10b4ce59c',
+ 'nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/DesktopWebViewContentPolicyAcceptanceTest.kt': 'ca957966d6e28eaf99443a0b10860773d4a7aa47a6576092095443facde9d98d',
+ 'nativra-webview/src/desktopTest/kotlin/io/github/nativra/ui/web/OwnedWebViewContentPolicyHttpFixture.kt': '81bdcf7af5c58aa5f982f9eeeaffe040a42527a319a99117e68897079047e90d',
+ 'nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosContentPolicyFixture.kt': '2080f046cf165255db98ce74822e488a5ac3b658f7e9856b64c178a2bb4bd853',
+ 'nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/IosWebViewContentPolicyAcceptanceTest.kt': 'bb26f1b64d8b252cfcd2d52e6799d83538bb30c9efaa5fd6f9d7aac8ce341da7',
+ 'nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/internal/NativeObjectIdentity.kt': '7a4462002412c69fc9e1623187b111703aa424f2dc3232ef0c6f3794a6ba88fd',
+ 'nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/internal/NativeWebViewApplicationHost.kt': 'a4403c5e2c07791c48d9ac73427c70b62fd9e5e2bf644899c5b79df40f824b65',
+ 'nativra-webview/src/iosTest/kotlin/io/github/nativra/ui/web/internal/NativeWebViewApplicationHostTest.kt': 'c02bd51cf3aa3e567de9dc91e9a89fbbe0706dfe87b15187624aa84e645f5d34',
+ 'nativra-webview/src/webTest/kotlin/io/github/nativra/ui/web/BrowserContentPolicyFixture.kt': 'f0aa9e2822d38a5a8e6a14d11c0d02abb99bf9a8d179242e5354f97f749fa40f',
+ 'nativra-webview/src/webTest/kotlin/io/github/nativra/ui/web/BrowserWebViewContentPolicyAcceptanceTest.kt': '1dd36b96655f9d6891ea5e5de88504f66f43dfc4599c25597c042608d9d61eb4',
+ 'scripts/ci/webview_content_policy_fixture.py': 'e9388cf32a52204d5a7e5d82ebca952e4f05c2ee81d0f04dd1f1f27147138ba3'}
 
 
 def spec(focus: str) -> dict:

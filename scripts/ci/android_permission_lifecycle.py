@@ -101,6 +101,11 @@ class OwnedPermissionLifecycle(OwnedShareRecipient):
             self.receipt["prepare_phase"] = "source-app-assembly"
             execution = lt.execute(self.root, command, self.output / "source-apk-build.log", 900, 8192, env=self.environment)
             self.receipt.update(assembly_command=command, assembly=execution)
+            if execution["exit_code"] != 0 or execution.get("stop_reason"):
+                log_file = self.output / "source-apk-build.log"
+                if log_file.is_file():
+                    tail = "\n".join(log_file.read_text(encoding="utf-8", errors="replace").splitlines()[-80:])
+                    print(f"--- permission-lifecycle assembleDebug tail ---\n{tail}\n--- end tail ---", flush=True)
             require(execution["exit_code"] == 0 and not execution.get("stop_reason"), "Separate source app did not assemble")
             self.receipt["prepare_phase"] = "source-apk-policy"
             apk = self.metadata_apk()

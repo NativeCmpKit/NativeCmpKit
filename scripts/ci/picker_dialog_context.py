@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import signal
 import subprocess
@@ -85,7 +86,7 @@ class OwnedPickerPortal:
             backend = self._spawn([str(BACKEND)], "gtk")
             self._spawn([str(FRONTEND)], "portal")
             deadline = time.monotonic() + 20
-            reply = None
+            portal_version = None
             while time.monotonic() < deadline:
                 self._live()
                 response = subprocess.run(
@@ -93,15 +94,17 @@ class OwnedPickerPortal:
                      "--object-path", "/org/freedesktop/portal/desktop", "--method",
                      "org.freedesktop.DBus.Properties.Get", "org.freedesktop.portal.FileChooser", "version"],
                     env=env, capture_output=True, text=True, timeout=3)
-                if response.returncode == 0 and response.stdout.strip() == "(<uint32 3>,)":
-                    reply = response.stdout.strip()
-                    break
+                if response.returncode == 0:
+                    match = re.fullmatch(r"\(<uint32 (\d+)>,\)", response.stdout.strip())
+                    if match and int(match.group(1)) >= 3:
+                        portal_version = int(match.group(1))
+                        break
                 time.sleep(0.1)
-            if reply is None:
-                raise ValueError("Actual private GTK FileChooser v3 interface did not become ready; inspect private owned logs")
+            if portal_version is None:
+                raise ValueError("Actual private GTK FileChooser v3+ interface did not become ready; inspect private owned logs")
             self.environment["NATIVRA_PICKER_PORTAL_PID"] = str(backend.pid)
             self.environment["NATIVRA_PICKER_OWNED_DISPLAY"] = env["DISPLAY"]
-            self.receipt.update(actual_filechooser_version=3, ready=True, backend_pid=backend.pid,
+            self.receipt.update(actual_filechooser_version=portal_version, ready=True, backend_pid=backend.pid,
                                 owned_service_pids=[process.pid for process in self.processes])
             return self
         except BaseException as error:

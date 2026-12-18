@@ -82,7 +82,7 @@ class PickerDialogContextTests(unittest.TestCase):
                     with self.assertRaises(OSError): context.start()
                 elif wrong_version:
                     with patch.object(portal.time, "monotonic", side_effect=[0, 0, 21]):
-                        with self.assertRaisesRegex(ValueError, "v3 interface"): context.start()
+                        with self.assertRaisesRegex(ValueError, r"v3\+? interface"): context.start()
                 else:
                     context.start()
                     self.assertFalse(context.receipt["closed"])
