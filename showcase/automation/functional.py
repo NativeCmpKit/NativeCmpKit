@@ -571,10 +571,10 @@ def drag_from_text(ui, text, dy=300):
     bounds = node.get("bounds")
     if not bounds:
         raise AssertionError(f"no bounds for {text!r}")
-    x = bounds["x"] + bounds["width"] // 2
-    y = bounds["y"] + bounds["height"] // 2
+    x = int(bounds["x"] + bounds["width"] / 2)
+    y = int(bounds["y"] + bounds["height"] / 2)
     width, height = tour.screen_size(ui)
-    end_y = min(height - 8, y + dy)
+    end_y = int(min(height - 8, y + dy))
     ui.action("pointer.drag", {"x": x, "y": y, "end_x": x, "end_y": end_y, "duration_ms": 500})
 
 

@@ -154,8 +154,8 @@ def click_text(ui, text: str):
     bounds = next((node.get("bounds") for node in nodes if node.get("bounds")), None)
     if bounds:
         ui.action("pointer.click", {
-            "x": bounds["x"] + bounds["width"] // 2,
-            "y": bounds["y"] + bounds["height"] // 2,
+            "x": int(bounds["x"] + bounds["width"] / 2),
+            "y": int(bounds["y"] + bounds["height"] / 2),
         })
         return
     raise RuntimeError(f"No clickable element for {text!r}: {last}")
