@@ -165,7 +165,8 @@ jobs:
             rc=$?
             kill "$weston_pid" 2>/dev/null || true
             wait "$weston_pid" 2>/dev/null || true
-            rm -rf "$weston_runtime"
+            fusermount3 -u "$weston_runtime/doc" 2>/dev/null || true
+            rm -rf "$weston_runtime" 2>/dev/null || true
             exit "$rc"
           }
           trap cleanup EXIT
