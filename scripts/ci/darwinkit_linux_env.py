@@ -477,6 +477,15 @@ def cmd_sign_ipa(args: argparse.Namespace) -> int:
         "get-task-allow": True,
         "keychain-access-groups": [expected_app_id],
     }
+    aps_env = ent.get("aps-environment")
+    if isinstance(aps_env, str) and aps_env.strip():
+        dev_ent["aps-environment"] = aps_env.strip()
+        apns_variant = f"Entitled Build (aps-environment={aps_env.strip()})"
+    else:
+        apns_variant = "Unentitled Control Build"
+    info["NCKPhysicalApnsVariant"] = apns_variant
+    info_plist.write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_XML, sort_keys=True))
+    print(f"Signed IPA APNs variant: {apns_variant}", flush=True)
 
     with tempfile.TemporaryDirectory(prefix="nck-rcodesign-") as tmp:
         work = Path(tmp)

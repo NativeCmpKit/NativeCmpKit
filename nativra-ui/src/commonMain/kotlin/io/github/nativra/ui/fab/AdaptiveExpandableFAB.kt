@@ -16,7 +16,6 @@ import io.github.nativra.ui.ExperimentalNativraUiApi
  * On iOS 26+, nonempty [iosItems] are rendered as native buttons inside a Compose-sized
  * interop host. The caller positions the host and supplies any scaffold or safe-area insets
  * through [modifier]. Empty native items and older iOS versions use the Material-style FAB.
- * This experiment remains internal pending native interaction and accessibility qualification.
  *
  * @param expanded Whether the FAB menu is currently expanded.
  * @param onExpandedChange Callback invoked when the expanded state should change.
@@ -32,7 +31,7 @@ import io.github.nativra.ui.ExperimentalNativraUiApi
  */
 @ExperimentalNativraUiApi
 @Composable
-internal expect fun AdaptiveExpandableFAB(
+expect fun AdaptiveExpandableFAB(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     mainIcon: ImageVector,

@@ -262,6 +262,11 @@ private class ExpandableFABHostView : UIView(
 ) {
     var onLayout: (() -> Unit)? = null
 
+    init {
+        opaque = false
+        backgroundColor = UIColor.clearColor
+    }
+
     override fun layoutSubviews() {
         super.layoutSubviews()
         onLayout?.invoke()

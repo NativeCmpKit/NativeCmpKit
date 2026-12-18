@@ -1,6 +1,10 @@
+@file:OptIn(io.github.nativra.permissions.ExperimentalPermissionsApi::class)
+
 package io.github.nativra.sample.screens
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,20 +15,56 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.nativra.geo.LatLng
+import io.github.nativra.geo.LocationStartResult
+import io.github.nativra.geo.LocationTrackingCapability
+import io.github.nativra.geo.LocationTrackingPhase
+import io.github.nativra.geo.createLocationTracker
+import io.github.nativra.permissions.FineLocation
+import io.github.nativra.permissions.Permission
+import io.github.nativra.permissions.isGranted
+import io.github.nativra.permissions.rememberPermissionState
 import io.github.nativra.sample.components.SampleScreenScaffold
+import io.github.nativra.ui.button.AdaptiveButton
+import kotlinx.coroutines.launch
 
 @Composable
 fun GeoMathScreen(navigateBack: () -> Unit) {
     val origin = LatLng(0.0, 0.0)
     val east = LatLng(0.0, 1.0)
     val north = LatLng(1.0, 0.0)
+
+    val tracker = remember { createLocationTracker() }
+    DisposableEffect(tracker) {
+        onDispose { tracker.close() }
+    }
+    val snapshot = tracker.snapshotState.value
+    val fix = tracker.fixState.value
+    val scope = rememberCoroutineScope()
+    var lastStartResult by remember { mutableStateOf("Not started") }
+    val locationPermission = rememberPermissionState(
+        permission = Permission.FineLocation,
+        onPermissionResult = { granted ->
+            if (granted && tracker.capability == LocationTrackingCapability.Foreground) {
+                scope.launch {
+                    lastStartResult = tracker.startTrackingWithResult().toString()
+                }
+            }
+        },
+    )
 
     SampleScreenScaffold(
         title = "Geo Maths",
@@ -61,7 +101,7 @@ fun GeoMathScreen(navigateBack: () -> Unit) {
             )
             Card(
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ),
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier
@@ -70,17 +110,79 @@ fun GeoMathScreen(navigateBack: () -> Unit) {
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Live tracking: outside this demo",
+                        text = "Foreground Location Tracking",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Android supports foreground tracking through a bound lifecycle and location permission. The iOS, desktop and web trackers report an unsupported state.",
+                        text = "Capability: ${tracker.capability} • Phase: ${snapshot.phase} • Permission: ${locationPermission.status}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Start result: $lastStartResult",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (fix != null) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Fix: ${fix.coordinates.latitude}, ${fix.coordinates.longitude}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = "Accuracy: ${fix.coordinatesAccuracyMeters ?: "n/a"} m • Altitude: ${fix.altitudeMeters ?: "n/a"} m • Precision: ${snapshot.permissionAccuracy ?: "n/a"}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else if (snapshot.error != null) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Error: ${snapshot.error?.reason}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    } else {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = if (tracker.capability == LocationTrackingCapability.Foreground) {
+                                "Foreground tracking uses CoreLocation on iOS and FusedLocationProvider (with bound lifecycle) on Android."
+                            } else {
+                                "Desktop and web trackers explicitly report an unsupported state."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (tracker.capability == LocationTrackingCapability.Foreground) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            AdaptiveButton(
+                                onClick = {
+                                    if (locationPermission.status.isGranted) {
+                                        scope.launch {
+                                            lastStartResult = tracker.startTrackingWithResult().toString()
+                                        }
+                                    } else {
+                                        locationPermission.launchPermissionRequest()
+                                    }
+                                },
+                            ) {
+                                Text(
+                                    if (locationPermission.status.isGranted) "Start Tracking" else "Request & Track",
+                                )
+                            }
+                            if (snapshot.phase == LocationTrackingPhase.Tracking || snapshot.phase == LocationTrackingPhase.Starting) {
+                                OutlinedButton(onClick = { tracker.stopTracking() }) {
+                                    Text("Stop Tracking")
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

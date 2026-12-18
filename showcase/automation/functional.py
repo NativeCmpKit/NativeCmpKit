@@ -997,11 +997,11 @@ FLOWS = [
     ("nav-restore", "Geo Maths", lambda ui, p: nav_restore(ui, p)),
     ("geo-math", "Geo Maths", lambda ui, p: (
         assert_text(ui, "111.19"),
-        assert_text(ui, "Live tracking: outside this demo"),
+        assert_text(ui, "Foreground Location Tracking"),
     )),
     ("limitations", "Known Limitations", lambda ui, p: (
-        assert_text(ui, "Expandable FAB is internal"),
         assert_text(ui, "Buttons have no size or selected state"),
+        assert_absent(ui, "Expandable FAB is internal", timeout_ms=2000),
         assert_absent(ui, "No determinate circular progress", timeout_ms=2000),
     )),
     ("liquidglass", "Liquid Glass", lambda ui, p: (

@@ -209,12 +209,12 @@ enum class Screen(
         icon = Icons.Outlined.WebAsset,
         category = ScreenCategory.Navigation,
     ),
-//    ExpandableFAB(
-//        title = "Adaptive Expandable FAB",
-//        description = "Expandable floating action button with Liquid Glass on iOS and Material3 animation",
-//        icon = Icons.Outlined.Add,
-//        category = ScreenCategory.UIComponents,
-//    ),
+    ExpandableFAB(
+        title = "Adaptive Expandable FAB",
+        description = "Expandable floating action button with Liquid Glass on iOS and Material3 animation",
+        icon = Icons.Outlined.Add,
+        category = ScreenCategory.UIComponents,
+    ),
     Toolbar(
         title = "Adaptive Toolbar",
         description = "Floating toolbar with Liquid Glass on iOS and Material3 Expressive HorizontalFloatingToolbar",
@@ -229,7 +229,7 @@ enum class Screen(
     ),
     Geo(
         title = "Geo Maths",
-        description = "Deterministic LatLng distance and bearing; tracker limitations",
+        description = "Deterministic LatLng math and live foreground tracking on iOS and Android",
         icon = Icons.Outlined.Public,
         category = ScreenCategory.PlatformAPIs,
     ),

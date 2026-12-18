@@ -38,6 +38,7 @@ internal class BottomSheetManager(
     private var shownValue = SheetValue.Expanded
     private var skipPartial = false
     private var showHandle = true
+    private var preferredCornerRadiusPt: Double? = null
     var allowInteractiveDismiss = true
     private val waiters = mutableMapOf<CompletableDeferred<Unit>, Boolean>()
 
@@ -87,6 +88,13 @@ internal class BottomSheetManager(
         requireMain()
         containerColor = color
         controller?.view?.backgroundColor = color.toUIColor()
+    }
+
+    fun applyCornerRadius(radiusPt: Double?) {
+        requireMain()
+        preferredCornerRadiusPt = radiusPt
+        controller?.sheetPresentationController?.preferredCornerRadius =
+            radiusPt ?: UISheetPresentationControllerAutomaticDimension
     }
 
     suspend fun show(skipPartiallyExpanded: Boolean, showDragHandle: Boolean, initialValue: SheetValue) {
@@ -178,6 +186,7 @@ internal class BottomSheetManager(
                 )
                 selectedDetentIdentifier = shownValue.detentIdentifier()
                 prefersGrabberVisible = showHandle
+                preferredCornerRadius = preferredCornerRadiusPt ?: UISheetPresentationControllerAutomaticDimension
             }
             viewController.applyTheme(isDark)
             viewController.view.backgroundColor = containerColor.toUIColor()

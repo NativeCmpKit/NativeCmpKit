@@ -32,7 +32,7 @@ import io.github.nativra.ui.ExperimentalNativraUiApi
  */
 @ExperimentalNativraUiApi
 @Composable
-internal actual fun AdaptiveExpandableFAB(
+actual fun AdaptiveExpandableFAB(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     mainIcon: ImageVector,

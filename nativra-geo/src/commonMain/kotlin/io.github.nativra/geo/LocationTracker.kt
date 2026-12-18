@@ -5,7 +5,8 @@ import androidx.compose.runtime.State
 
 /**
  * Foreground location tracking. Android must be [bound][LocationTracker] to a
- * platform lifecycle before starting; other targets explicitly report unsupported.
+ * platform lifecycle before starting; iOS tracks foreground updates via CoreLocation;
+ * desktop and web targets explicitly report unsupported.
  * No method requests permissions or silently escalates to background access.
  *
  * Read [snapshotState] for both availability and a nullable, attributed fix. The
@@ -40,5 +41,5 @@ expect class LocationTracker {
     val extendedLocationState: State<ExtendedLocation>
 }
 
-/** Creates an unbound Android tracker, or an explicitly unsupported tracker elsewhere. */
+/** Creates an unbound Android tracker, a foreground iOS CoreLocation tracker, or an unsupported tracker on desktop/web. */
 expect fun createLocationTracker(): LocationTracker

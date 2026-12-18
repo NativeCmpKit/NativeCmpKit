@@ -2,11 +2,15 @@
 package io.github.nativra.ui.sheet
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalAbsoluteTonalElevation
 import androidx.compose.material3.ModalBottomSheetProperties
@@ -20,12 +24,16 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.isFinite
 import io.github.nativra.ui.utils.surfaceColorAtElevation
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -48,13 +56,26 @@ actual fun AdaptiveBottomSheet(
     val compositionLocalContext = rememberUpdatedState(currentCompositionLocalContext)
     val currentUIViewController = LocalUIViewController.current
     val layoutDirection = LocalLayoutDirection.current
+    val density = LocalDensity.current
 
     val modifierState = rememberUpdatedState(modifier)
+    val sheetMaxWidthState = rememberUpdatedState(sheetMaxWidth)
     val containerColorState = rememberUpdatedState(containerColor)
     val contentColorState = rememberUpdatedState(contentColor)
     val tonalElevationState = rememberUpdatedState(tonalElevation)
     val contentState = rememberUpdatedState(content)
     val onDismissRequestState = rememberUpdatedState(onDismissRequest)
+
+    val preferredCornerRadiusPt = remember(shape, density) {
+        if (shape == BottomSheetDefaults.ExpandedShape) {
+            null
+        } else {
+            (shape as? CornerBasedShape)?.let { cornerShape ->
+                val px = cornerShape.topStart.toPx(Size(1000f, 1000f), density)
+                if (px.isFinite() && px >= 0f && density.density > 0f) (px / density.density).toDouble() else null
+            }
+        }
+    }
 
     val isDark = isSystemInDarkTheme()
 
@@ -92,10 +113,21 @@ actual fun AdaptiveBottomSheet(
                             tonalElevation = tonalElevationState.value,
                             modifier = Modifier.fillMaxSize(),
                         ) {
-                            Column(
-                                modifier = modifierState.value.fillMaxWidth(),
-                                content = contentState.value,
-                            )
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.TopCenter,
+                            ) {
+                                val maxWidth = sheetMaxWidthState.value
+                                val widthModifier = if (maxWidth != Dp.Unspecified && maxWidth.isFinite) {
+                                    Modifier.widthIn(max = maxWidth).fillMaxWidth()
+                                } else {
+                                    Modifier.fillMaxWidth()
+                                }
+                                Column(
+                                    modifier = widthModifier.then(modifierState.value),
+                                    content = contentState.value,
+                                )
+                            }
                         }
                     }
                 }
@@ -126,6 +158,10 @@ actual fun AdaptiveBottomSheet(
 
     LaunchedEffect(sheetManager, containerColorAtElevation) {
         sheetManager.applyContainerColor(containerColorAtElevation)
+    }
+
+    LaunchedEffect(sheetManager, preferredCornerRadiusPt) {
+        sheetManager.applyCornerRadius(preferredCornerRadiusPt)
     }
 
     /**

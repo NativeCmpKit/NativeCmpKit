@@ -23,24 +23,16 @@ private data class Limit(val title: String, val detail: String)
 
 private val LIMITS = listOf(
     Limit(
-        "Expandable FAB is internal",
-        "AdaptiveExpandableFAB and UIKitExpandableFABItem are internal in this revision, so the showcase cannot present them as a public component.",
-    ),
-    Limit(
         "Buttons have no size or selected state",
         "AdaptiveButton, AdaptiveIconButton and CupertinoButton expose color, shape and padding variants only. There is no S/M/L or selected API.",
-    ),
-    Limit(
-        "Time format on iOS",
-        "AdaptiveTimePickerState.is24Hour applies explicit 12-hour or 24-hour formatting on UIKit UIDatePicker via locale hour-cycle keywords while preserving the host locale's localized glyphs.",
     ),
     Limit(
         "iOS menus use UIKit",
         "AdaptiveDropDown anchors to its enclosing view on iOS. Material shape, color, elevation and border settings apply to the Material menu.",
     ),
     Limit(
-        "Sheet inset and shape parameters are Material-only",
-        "AdaptiveBottomSheet ignores contentWindowInsets, sheetMaxWidth, shape, scrimColor and properties on iOS.",
+        "Sheet inset and scrim parameters are Material-only",
+        "AdaptiveBottomSheet applies corner radius (shape) and sheetMaxWidth on iOS; contentWindowInsets, scrimColor and Material-specific ModalBottomSheetProperties apply on Material platforms.",
     ),
     Limit(
         "iPad action sheets use popovers",
@@ -52,7 +44,7 @@ private val LIMITS = listOf(
     ),
     Limit(
         "Live location prerequisites",
-        "Android foreground tracking needs a bound lifecycle and location permission. Tracking on iOS, desktop and web is unsupported.",
+        "Foreground location tracking requires location permission on iOS (CoreLocation) and Android (with a bound lifecycle). Desktop and web trackers explicitly report unsupported.",
     ),
     Limit(
         "Maps, media and notification scheduling are excluded",
@@ -88,7 +80,7 @@ fun LimitationsScreen(navigateBack: () -> Unit) {
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
-                .testTag("limitations.list")
+                .testTag("limitations.list"),
         ) {
             LIMITS.forEach { limit ->
                 Card(

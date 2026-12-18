@@ -12,7 +12,7 @@ import io.github.nativra.sample.screens.CameraPickerScreen
 import io.github.nativra.sample.screens.ContactsOtpScreen
 import io.github.nativra.sample.screens.CupertinoIconsCatalogScreen
 import io.github.nativra.sample.screens.DropDownScreen
-//import io.github.nativra.sample.screens.ExpandableFABScreen
+import io.github.nativra.sample.screens.ExpandableFABScreen
 import io.github.nativra.sample.screens.DatePickerScreen
 import io.github.nativra.sample.screens.FilePickerScreen
 import io.github.nativra.sample.screens.FilePreviewScreen
@@ -226,13 +226,13 @@ fun AppNavGraph(
                 }
             )
         }
-//        composable(Screen.ExpandableFAB.name) {
-//            ExpandableFABScreen(
-//                navigateBack = {
-//                    navController.popBackStack()
-//                }
-//            )
-//        }
+        composable(Screen.ExpandableFAB.name) {
+            ExpandableFABScreen(
+                navigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
         composable(Screen.Toolbar.name) {
             ToolbarScreen(
                 navigateBack = {

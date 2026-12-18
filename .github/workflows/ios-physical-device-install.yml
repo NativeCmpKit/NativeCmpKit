@@ -19,12 +19,13 @@ on:
         required: false
         default: false
       ui_audit_scope:
-        description: Physical iPhone UI audit scope (showcase = fast Dark/Light showcase checks, audit = extra + functional, full = tour + functional + extra)
+        description: Physical iPhone UI audit scope (showcase = fast showcase checks, physical-issues = all physical-iOS issues & limitations, audit = extra + functional, full = tour + functional + extra)
         type: choice
         required: false
         default: showcase
         options:
           - showcase
+          - physical-issues
           - audit
           - full
 
@@ -349,6 +350,12 @@ jobs:
               --output-dir "$out_dir/showcase" \
               --showcase-only \
               --continue-on-error || true
+          elif [[ "$UI_AUDIT_SCOPE" == "physical-issues" ]]; then
+            python3 -B scripts/ci/ios_physical_device_verify.py \
+              --client-dir .uita \
+              --connection "$conn_file" \
+              --token-file "$token_file" \
+              --output-dir "$out_dir/physical-issues" || true
           elif [[ "$UI_AUDIT_SCOPE" == "audit" ]]; then
             python3 -B scripts/ci/ios_sample_ui_audit.py \
               --client-dir .uita \

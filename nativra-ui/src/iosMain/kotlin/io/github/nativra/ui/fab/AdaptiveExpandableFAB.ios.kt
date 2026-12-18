@@ -54,7 +54,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalForeignApi::class)
 @ExperimentalNativraUiApi
 @Composable
-internal actual fun AdaptiveExpandableFAB(
+actual fun AdaptiveExpandableFAB(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     mainIcon: ImageVector,
@@ -148,6 +148,7 @@ internal fun LiquidGlassExpandableFAB(
         properties = UIKitInteropProperties(
             interactionMode = UIKitInteropInteractionMode.NonCooperative,
             isNativeAccessibilityEnabled = true,
+            placedAsOverlay = true,
         ),
     )
 }

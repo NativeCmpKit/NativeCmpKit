@@ -22,7 +22,7 @@ class ShowcaseDesktopTest {
         onNodeWithTag("home.search").performTextInput("Known Limitations")
         onNodeWithTag("home.entry.Limitations").performClick()
         onNodeWithTag("limitations.list").assertIsDisplayed()
-        onNodeWithText("Expandable FAB is internal").assertIsDisplayed()
+        onNodeWithText("Buttons have no size or selected state").assertIsDisplayed()
     }
 
     @Test
