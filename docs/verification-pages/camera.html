@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Nativra Camera Diagnostic (#168)</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; padding: 16px; margin: 0; background: #111; color: #f5f5f5; }
+    h1 { font-size: 20px; margin: 0 0 12px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    button, label.file-btn {
+      font-size: 16px; padding: 12px 16px; border-radius: 10px; border: none;
+      background: #0a84ff; color: #fff; font-weight: 600; cursor: pointer; display: inline-block;
+    }
+    button.stop { background: #ff453a; }
+    input[type=file] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    video { width: 100%; max-width: 360px; height: 220px; background: #000; border-radius: 10px; border: 1px solid #333; object-fit: cover; }
+    pre { background: #1c1c1e; padding: 12px; border-radius: 10px; font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+  </style>
+</head>
+<body>
+  <h1>Nativra Camera Diagnostic (#168)</h1>
+  <div class="row">
+    <button id="btn-rear" type="button" aria-label="Start Rear Camera">Start Rear Camera</button>
+    <button id="btn-front" type="button" aria-label="Start Front Camera">Start Front Camera</button>
+    <button id="btn-stop" type="button" class="stop" aria-label="Stop Video">Stop Video</button>
+  </div>
+  <div class="row">
+    <label class="file-btn" for="file-rear">Rear File Capture
+      <input id="file-rear" type="file" accept="image/*" capture="environment" aria-label="Rear File Capture">
+    </label>
+    <label class="file-btn" for="file-front">Front File Capture
+      <input id="file-front" type="file" accept="image/*" capture="user" aria-label="Front File Capture">
+    </label>
+  </div>
+  <video id="preview" playsinline muted autoplay></video>
+  <pre id="status">Initializing...</pre>
+
+  <script>
+    (function () {
+      const video = document.getElementById('preview');
+      const statusEl = document.getElementById('status');
+      let stream = null;
+      const state = {
+        origin: window.location.origin,
+        secureContext: window.isSecureContext,
+        hasMediaDevices: Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+        userAgent: navigator.userAgent,
+        activeFacing: null,
+        playing: false,
+        videoWidth: 0,
+        videoHeight: 0,
+        readyState: 0,
+        currentTime: 0,
+        webkitDisplayingFullscreen: false,
+        trackCount: 0,
+        trackSettings: [],
+        fileCaptures: [],
+        events: [],
+        errors: []
+      };
+
+      function log(kind, detail) {
+        state.events.push({ t: Date.now(), kind, detail });
+        if (state.events.length > 40) state.events.shift();
+        render();
+      }
+
+      function snapshot() {
+        state.videoWidth = video.videoWidth || 0;
+        state.videoHeight = video.videoHeight || 0;
+        state.readyState = video.readyState || 0;
+        state.currentTime = Number((video.currentTime || 0).toFixed(3));
+        state.webkitDisplayingFullscreen = Boolean(video.webkitDisplayingFullscreen);
+        state.playing = !video.paused && state.readyState >= 2 && state.trackCount > 0;
+        return Object.assign({}, state);
+      }
+
+      function render() {
+        const snap = snapshot();
+        statusEl.textContent =
+          'CAMERA_STATUS secure=' + snap.secureContext +
+          ' playing=' + snap.playing +
+          ' facing=' + (snap.activeFacing || 'none') +
+          ' size=' + snap.videoWidth + 'x' + snap.videoHeight +
+          ' tracks=' + snap.trackCount +
+          ' fullscreen=' + snap.webkitDisplayingFullscreen +
+          ' files=' + snap.fileCaptures.length +
+          ' errors=' + snap.errors.length + '\n' +
+          JSON.stringify(snap, null, 2);
+      }
+
+      function stopStream(reason) {
+        if (stream) {
+          stream.getTracks().forEach(function (track) {
+            try { track.stop(); } catch (_) {}
+          });
+          stream = null;
+        }
+        video.srcObject = null;
+        state.trackCount = 0;
+        state.trackSettings = [];
+        state.activeFacing = null;
+        state.playing = false;
+        log('stopped', reason || 'user');
+      }
+
+      async function startCamera(facing) {
+        stopStream('restart-' + facing);
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          state.errors.push('getUserMedia unavailable');
+          log('error', 'getUserMedia unavailable');
+          return;
+        }
+        try {
+          log('request', facing);
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: facing } },
+            audio: false
+          });
+          const tracks = stream.getVideoTracks();
+          state.trackCount = tracks.length;
+          state.activeFacing = facing;
+          state.trackSettings = tracks.map(function (t) {
+            return {
+              label: t.label || '',
+              readyState: t.readyState,
+              settings: typeof t.getSettings === 'function' ? t.getSettings() : {}
+            };
+          });
+          video.srcObject = stream;
+          await video.play();
+          log('playing', facing + ' ' + video.videoWidth + 'x' + video.videoHeight);
+        } catch (err) {
+          const msg = (err && err.name ? err.name + ': ' : '') + (err && err.message ? err.message : String(err));
+          state.errors.push(msg);
+          log('error', msg);
+        }
+      }
+
+      function bindFile(id, label) {
+        document.getElementById(id).addEventListener('change', function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (!file) {
+            log('file-cancel', label);
+            return;
+          }
+          const rec = { label, name: file.name, type: file.type, size: file.size };
+          state.fileCaptures.push(rec);
+          log('file-captured', JSON.stringify(rec));
+        });
+      }
+
+      video.addEventListener('playing', function () { log('video-playing', video.videoWidth + 'x' + video.videoHeight); });
+      video.addEventListener('loadedmetadata', function () { render(); });
+      document.getElementById('btn-rear').addEventListener('click', function () { startCamera('environment'); });
+      document.getElementById('btn-front').addEventListener('click', function () { startCamera('user'); });
+      document.getElementById('btn-stop').addEventListener('click', function () { stopStream('button'); });
+      bindFile('file-rear', 'rear');
+      bindFile('file-front', 'front');
+
+      window.addEventListener('pagehide', function () { stopStream('pagehide'); });
+      window.__nckCamera = { snapshot: snapshot, stop: stopStream };
+      render();
+    })();
+  </script>
+</body>
+</html>

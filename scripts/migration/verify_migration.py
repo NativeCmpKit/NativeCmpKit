@@ -42,6 +42,9 @@ VERIFICATION_WORKFLOWS = DEPENDENCY_WORKFLOWS | {
     ".github/workflows/darwinkit-macos-jni-verify.yml",
     ".github/workflows/mirror-private-ghcr-sdk.yml",
 }
+PAGES_DIAGNOSTIC_WORKFLOWS = frozenset({
+    ".github/workflows/pages-diagnostic-harness.yml",
+})
 REMOTE_ACTION = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*@[0-9a-f]{40}")
 WORKFLOW_USES_KEY = re.compile(r"""(?<![\w-])(?:uses|'uses'|"uses")[ \t]*:""")
 WORKFLOW_ESCAPED_QUOTED_KEY = re.compile(r"""(?:^|[{\[, \t]|-[ \t]+)"([^"\r\n]*\\[^"\r\n]*)"[ \t]*:""")
@@ -260,13 +263,24 @@ def verify_checkout_workflows(check) -> set[str]:
     workflows = sorted(path for path in (ROOT / ".github/workflows").iterdir()
                        if path.suffix in {".yml", ".yaml"})
     actual = {path.relative_to(ROOT).as_posix() for path in workflows}
-    check("registered_workflow_sources", actual == VERIFICATION_WORKFLOWS,
-          {"missing": sorted(VERIFICATION_WORKFLOWS - actual), "unexpected": sorted(actual - VERIFICATION_WORKFLOWS)})
+    registered = VERIFICATION_WORKFLOWS | PAGES_DIAGNOSTIC_WORKFLOWS
+    check("registered_workflow_sources", actual == registered,
+          {"missing": sorted(registered - actual), "unexpected": sorted(actual - registered)})
     for workflow in workflows:
+        rel = workflow.relative_to(ROOT).as_posix()
         check("regular_workflow_source_" + workflow.name, not workflow.is_symlink() and workflow.is_file(), workflow.name)
         source = workflow.read_text()
-        check("read_only_workflow_" + workflow.name, read_only_verification_workflow(source),
-              "Lexical read-only/publication guard; executed source and actions still require review")
+        if rel in PAGES_DIAGNOSTIC_WORKFLOWS:
+            pages_ok = (
+                "workflow_dispatch:" in source
+                and "docs/verification-pages" in source
+                and not re.search(r"pull_request_target\s*:|workflow_run\s*:|push\s*:", source)
+            )
+            check("pages_diagnostic_workflow_" + workflow.name, pages_ok,
+                  "Manual workflow_dispatch synthetic diagnostic Pages deployment only")
+        else:
+            check("read_only_workflow_" + workflow.name, read_only_verification_workflow(source),
+                  "Lexical read-only/publication guard; executed source and actions still require review")
         references = workflow_action_references(source)
         check("workflow_action_references_" + workflow.name, bool(references), {"count": len(references)})
         for action in references:

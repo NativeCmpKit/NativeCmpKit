@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Nativra W1 Home</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; padding: 20px; background: #0f172a; color: #f8fafc; }
+    a, button { display: inline-block; margin: 8px 8px 8px 0; padding: 12px 16px; border-radius: 10px; background: #2563eb; color: #fff; text-decoration: none; border: none; font-size: 16px; font-weight: 600; }
+    pre { background: #1e293b; padding: 12px; border-radius: 10px; font-size: 13px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>W1_PAGE=1</h1>
+  <div>
+    <a id="link-target" href="webview-w1-target.html?from=w1">Go to W1 Target</a>
+    <a id="link-redirect" href="webview-w1-target.html?redirect=1">Trigger W1 Redirect</a>
+    <button id="btn-cookie" type="button">Set W1 Cookie</button>
+  </div>
+  <pre id="w1-status"></pre>
+  <script>
+    function render() {
+      document.getElementById('w1-status').textContent =
+        'W1_PAGE=1 origin=' + location.origin +
+        ' path=' + location.pathname +
+        ' history=' + history.length +
+        ' cookie=' + (document.cookie || '(empty)');
+    }
+    document.getElementById('btn-cookie').addEventListener('click', function () {
+      document.cookie = 'nativra_w1=ok; Path=/; SameSite=Lax';
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>

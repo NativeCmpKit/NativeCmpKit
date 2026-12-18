@@ -40,7 +40,7 @@ fun PhysicalWebViewCameraVerification(navigateBack: () -> Unit) {
 
 @Composable
 private fun WebCameraControls(session: VerificationSession, setStatus: (String) -> Unit) {
-    var url by remember { mutableStateOf("https://") }
+    var url by remember { mutableStateOf("https://nativra.github.io/Nativra/camera.html") }
     var loadedUrl by remember { mutableStateOf<String?>(null) }
     var inline by remember { mutableStateOf(true) }
     var mounted by remember { mutableStateOf(true) }

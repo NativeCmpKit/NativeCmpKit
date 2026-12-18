@@ -306,6 +306,14 @@ fun WebViewScreen(
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
+                TextButton(onClick = {
+                    navigator.loadUrl(
+                        url = "https://nativra.github.io/Nativra/webview-w1.html",
+                        additionalHttpHeaders = mapOf("X-Nativra-W1" to "1"),
+                    )
+                }) {
+                    Text("Load W1 HTTPS")
+                }
                 TextButton(onClick = { navigator.loadHtml(SECOND_HTML) }) {
                     Text("Load second HTML page")
                 }

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Nativra Mobile Safari Blob Download Verification (#49)</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; padding: 20px; margin: 0; background: #111; color: #f5f5f5; }
+    h1 { font-size: 20px; margin: 0 0 12px; }
+    .row { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+    button {
+      font-size: 17px; padding: 14px 18px; border-radius: 12px; border: none;
+      background: #0a84ff; color: #fff; font-weight: 600; cursor: pointer;
+    }
+    button.large { background: #30d158; color: #000; }
+    pre { background: #1c1c1e; padding: 12px; border-radius: 10px; font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+  </style>
+</head>
+<body>
+  <h1>Nativra Blob Download (#49)</h1>
+  <div class="row">
+    <button id="btn-small" type="button" aria-label="Run Small Blob Download">Run Small Blob Download (4 KiB)</button>
+    <button id="btn-large" type="button" class="large" aria-label="Run Large Blob Download">Run Large Blob Download (3 MiB)</button>
+  </div>
+  <pre id="report">BLOB_REPORT ready=true small=pending large=pending</pre>
+
+  <script>
+    (function () {
+      const reportEl = document.getElementById('report');
+      const report = {
+        origin: window.location.origin,
+        secureContext: window.isSecureContext,
+        userAgent: navigator.userAgent,
+        small: null,
+        large: null
+      };
+
+      function hex(buf) {
+        return Array.from(new Uint8Array(buf)).map(function (b) {
+          return b.toString(16).padStart(2, '0');
+        }).join('');
+      }
+
+      function makePayload(size) {
+        const bytes = new Uint8Array(size);
+        for (let i = 0; i < size; i++) {
+          bytes[i] = (i * 31 + 17) & 255;
+        }
+        return bytes;
+      }
+
+      function render() {
+        const smallStatus = report.small ? (report.small.passed ? 'PASS' : 'FAIL') : 'pending';
+        const largeStatus = report.large ? (report.large.passed ? 'PASS' : 'FAIL') : 'pending';
+        reportEl.textContent =
+          'BLOB_REPORT small=' + smallStatus + ' large=' + largeStatus + '\n' +
+          JSON.stringify(report, null, 2);
+        window.__nativraBlobReport = report;
+      }
+
+      async function runDownload(kind, size, fileName) {
+        const started = performance.now();
+        const bytes = makePayload(size);
+        const expectedSha = hex(await crypto.subtle.digest('SHA-256', bytes));
+        const blob = new Blob([bytes], { type: 'application/octet-stream' });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = fileName;
+        anchor.rel = 'noopener';
+        anchor.style.display = 'none';
+        document.body.appendChild(anchor);
+        let clickDispatched = false;
+        let readbackSha = null;
+        let readbackBytes = 0;
+        let revokedFetchFailed = false;
+        let error = null;
+        try {
+          anchor.click();
+          clickDispatched = true;
+          const resp = await fetch(url);
+          const buf = await resp.arrayBuffer();
+          readbackBytes = buf.byteLength;
+          readbackSha = hex(await crypto.subtle.digest('SHA-256', buf));
+          await new Promise(function (resolve) { setTimeout(resolve, 1200); });
+          URL.revokeObjectURL(url);
+          try {
+            await fetch(url);
+            revokedFetchFailed = false;
+          } catch (_) {
+            revokedFetchFailed = true;
+          }
+        } catch (err) {
+          error = String(err);
+        } finally {
+          if (anchor.parentNode) anchor.parentNode.removeChild(anchor);
+        }
+        const elapsedMs = Math.round(performance.now() - started);
+        report[kind] = {
+          fileName: fileName,
+          bytes: size,
+          readbackBytes: readbackBytes,
+          expectedSha256: expectedSha,
+          readbackSha256: readbackSha,
+          clickDispatched: clickDispatched,
+          immediateReadMatches: readbackBytes === size && readbackSha === expectedSha,
+          revokedAfterDelay: revokedFetchFailed,
+          elapsedMs: elapsedMs,
+          error: error,
+          passed: Boolean(clickDispatched && readbackBytes === size && readbackSha === expectedSha && revokedFetchFailed && !error)
+        };
+        render();
+      }
+
+      document.getElementById('btn-small').addEventListener('click', function () {
+        runDownload('small', 4096, 'nativra-small-4k.bin');
+      });
+      document.getElementById('btn-large').addEventListener('click', function () {
+        runDownload('large', 3145745, 'nativra-large-3m.bin');
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>

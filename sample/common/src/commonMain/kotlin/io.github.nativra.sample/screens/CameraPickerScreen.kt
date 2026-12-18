@@ -30,6 +30,7 @@ import io.github.nativra.camerapicker.CameraPickerResult
 import io.github.nativra.camerapicker.rememberCameraPickerResultLauncher
 import io.github.nativra.core.LocalPlatformContext
 import io.github.nativra.io.KmpFile
+import io.github.nativra.io.exists
 import io.github.nativra.io.getName
 import io.github.nativra.io.getPath
 import io.github.nativra.io.readByteArray
@@ -55,6 +56,7 @@ fun CameraPickerScreen(
     var fileName by remember { mutableStateOf("") }
     var path by remember { mutableStateOf("") }
     var byteCount by remember { mutableStateOf<Int?>(null) }
+    var imageDimensions by remember { mutableStateOf<String?>(null) }
     var latencyMs by remember { mutableStateOf<Long?>(null) }
     var lastOutcome by remember { mutableStateOf("Idle") }
     var capturedFile by remember { mutableStateOf<KmpFile?>(null) }
@@ -73,7 +75,9 @@ fun CameraPickerScreen(
                     latencyMs = elapsed
                     lastOutcome = "Captured (${elapsed ?: 0} ms)"
                     scope.launch {
-                        byteCount = runCatching { result.file.readByteArray(context).size }.getOrNull()
+                        val bytes = runCatching { result.file.readByteArray(context) }.getOrNull()
+                        byteCount = bytes?.size
+                        imageDimensions = bytes?.let(::parseImageDimensions)
                     }
                 }
                 CameraPickerResult.Cancelled -> {
@@ -141,13 +145,16 @@ fun CameraPickerScreen(
                 if (capturedFile != null) {
                     OutlinedButton(
                         onClick = {
-                            capturedFile?.releaseTemporaryCopy(context)
+                            val ref = capturedFile
+                            ref?.releaseTemporaryCopy(context)
+                            val stillExists = ref?.exists(context) == true
                             capturedFile = null
                             fileName = ""
                             path = ""
                             byteCount = null
+                            imageDimensions = null
                             latencyMs = null
-                            lastOutcome = "Temporary capture released"
+                            lastOutcome = "Temporary capture released (existsAfterRelease=$stillExists)"
                         },
                     ) {
                         Text("Release File")
@@ -191,8 +198,9 @@ fun CameraPickerScreen(
                         )
                         if (byteCount != null) {
                             Spacer(modifier = Modifier.height(4.dp))
+                            val dims = imageDimensions?.let { " • $it" }.orEmpty()
                             Text(
-                                text = "Size: $byteCount bytes • Elapsed: ${latencyMs ?: 0} ms",
+                                text = "Size: $byteCount bytes$dims • Elapsed: ${latencyMs ?: 0} ms",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary,
                             )
@@ -209,4 +217,34 @@ fun CameraPickerScreen(
             }
         }
     }
+}
+
+private fun parseImageDimensions(bytes: ByteArray): String? {
+    if (bytes.size >= 24 &&
+        bytes[0] == 0x89.toByte() && bytes[1] == 0x50.toByte() &&
+        bytes[2] == 0x4E.toByte() && bytes[3] == 0x47.toByte()
+    ) {
+        val w = ((bytes[16].toInt() and 0xFF) shl 24) or ((bytes[17].toInt() and 0xFF) shl 16) or
+            ((bytes[18].toInt() and 0xFF) shl 8) or (bytes[19].toInt() and 0xFF)
+        val h = ((bytes[20].toInt() and 0xFF) shl 24) or ((bytes[21].toInt() and 0xFF) shl 16) or
+            ((bytes[22].toInt() and 0xFF) shl 8) or (bytes[23].toInt() and 0xFF)
+        if (w > 0 && h > 0) return "PNG ${w}x${h}"
+    }
+    if (bytes.size >= 4 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte()) {
+        var i = 2
+        while (i + 9 < bytes.size) {
+            if (bytes[i] != 0xFF.toByte()) break
+            val marker = bytes[i + 1].toInt() and 0xFF
+            if (marker == 0xC0 || marker == 0xC1 || marker == 0xC2) {
+                val h = ((bytes[i + 5].toInt() and 0xFF) shl 8) or (bytes[i + 6].toInt() and 0xFF)
+                val w = ((bytes[i + 7].toInt() and 0xFF) shl 8) or (bytes[i + 8].toInt() and 0xFF)
+                if (w > 0 && h > 0) return "JPEG ${w}x${h}"
+                break
+            }
+            val segLen = ((bytes[i + 2].toInt() and 0xFF) shl 8) or (bytes[i + 3].toInt() and 0xFF)
+            if (segLen < 2) break
+            i += 2 + segLen
+        }
+    }
+    return null
 }
