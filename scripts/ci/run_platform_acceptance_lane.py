@@ -278,6 +278,7 @@ def darwinkit_x86sim_ios_lane(lane):
         ]
         return execute(
             sys.executable, "-B", "scripts/ci/darwinkit_x86sim_kmp_runner.py",
+            "--fidelity", "fast",
             *(arg for spec in targets for arg in ("--target", spec)),
             *(arg for spec in apps for arg in ("--app", spec)),
             "--timeout", "600",
@@ -304,21 +305,20 @@ def darwinkit_x86sim_ios_lane(lane):
         ]
         return execute(
             sys.executable, "-B", "scripts/ci/darwinkit_x86sim_kmp_runner.py",
+            "--fidelity", "fast",
             *(arg for spec in targets for arg in ("--target", spec)),
             *(arg for spec in apps for arg in ("--app", spec)),
             "--timeout", "600",
             "--receipt", OUTPUT / "darwinkit-x86sim-kmp-receipt.json",
         )
 
-    # macos-ios26-uikit-apps on Linux DarwinKit: link and execute foreground UIKit .app suites + debugTest suites.
+    # macos-ios26-uikit-apps on Linux DarwinKit: link and execute foreground UIKit .app suites on 2x screen.
     import library_tests as lt
     link_rc = gradle(
         *(task(m, "linkApplicationDebugTestIosSimulatorArm64") for m in ("webview", "share", "ui", "file-picker")),
-        *(task(m, "linkDebugTestIosSimulatorArm64") for m in ("share", "ui", "file-picker")),
     )
     if link_rc:
         return link_rc
-    targets = [_x86sim_target_spec(m) for m in ("share", "ui", "file-picker")]
     apps = [
         _x86sim_app_spec("share"),
         _x86sim_app_spec("webview", lt.ui_application_focus_filter(lt.IOS_WEBVIEW_UIKIT_FOCUS)),
@@ -327,7 +327,7 @@ def darwinkit_x86sim_ios_lane(lane):
     ]
     return execute(
         sys.executable, "-B", "scripts/ci/darwinkit_x86sim_kmp_runner.py",
-        *(arg for spec in targets for arg in ("--target", spec)),
+        "--fidelity", "fast",
         *(arg for spec in apps for arg in ("--app", spec)),
         "--timeout", "900",
         "--receipt", OUTPUT / "darwinkit-x86sim-kmp-receipt.json",

@@ -245,10 +245,11 @@ class DampedDragLifecycleRegressionTest {
                 assertEquals(1f, animation.value, .001f)
                 assertEquals(1f, animation.pressProgress, .001f)
                 assertTrue(observedJobs.size >= 1_000, "Trace must include the actual per-update jobs")
-                // 1,000 value jobs; five feedback owners with three children; four
-                // cancelled delayed releases; the caller's unrelated sibling.
-                assertTrue(observedJobs.size <= 1_000 + 5 * 4 + 4 + 1,
-                    "More jobs allocated than the two bounded animation lanes require")
+                // 1,000 value jobs (plus each Animatable.animateTo's internal MutatorMutex
+                // coroutineScope child); five feedback owners with three animateTo children
+                // each; four cancelled delayed releases; the caller's unrelated sibling.
+                assertTrue(observedJobs.size <= 2_000 + 5 * 7 + 4 + 1,
+                    "More jobs allocated than the two bounded animation lanes require: ${observedJobs.size}")
                 animation.cancel()
                 scheduler.runCurrent()
                 assertSame(sibling, owner.children.single())
