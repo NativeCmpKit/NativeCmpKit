@@ -83,7 +83,7 @@ fun CameraPickerScreen(
                     lastOutcome = "Busy (in-flight request active)"
                 }
                 is CameraPickerResult.Unavailable -> {
-                    lastOutcome = "Unavailable: ${result.message}"
+                    lastOutcome = "Unavailable: ${result.reason}"
                 }
                 is CameraPickerResult.Failed -> {
                     lastOutcome = "Failed(${result.reason}): ${result.message}"
