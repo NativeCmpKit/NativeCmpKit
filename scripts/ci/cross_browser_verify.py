@@ -635,7 +635,7 @@ SCROLL_SAMPLE_HOME = SAMPLE_DOM + """
 if (canvas) {
   const rect = canvas.getBoundingClientRect();
   canvas.dispatchEvent(new WheelEvent('wheel', {
-    bubbles: true, cancelable: true, composed: true, deltaY: 220,
+    bubbles: true, cancelable: true, composed: true, deltaY: 560,
     clientX: Math.round((Math.max(0, rect.left) + Math.min(innerWidth, rect.right)) / 2),
     clientY: Math.round((Math.max(0, rect.top) + Math.min(innerHeight, rect.bottom)) / 2)
   }));
@@ -763,10 +763,11 @@ def verify_sample_bundle(
     ) -> dict[str, Any]:
         canvas_seen_at: float | None = None
         focus_attempted = False
-        scroll_attempted = False
+        scroll_attempts = 0
+        next_scroll_at = 0.0
 
         def ready(state: dict[str, Any]) -> bool:
-            nonlocal canvas_seen_at, focus_attempted, scroll_attempted
+            nonlocal canvas_seen_at, focus_attempted, scroll_attempts, next_scroll_at
             if home_ready(state):
                 return ((base is None or backing_density_matches(state, base, 1.0))
                         and (resize_from is None or canvas_tracks_resize(resize_from, state, 1.0)))
@@ -775,6 +776,7 @@ def verify_sample_bundle(
             now = time.monotonic()
             if canvas_seen_at is None:
                 canvas_seen_at = now
+                next_scroll_at = now + 1.0
             elapsed = now - canvas_seen_at
             if focus_canvas and not focus_attempted and elapsed >= 5:
                 client.execute_sync(SAMPLE_DOM + "if (canvas) canvas.focus({preventScroll: true});")
@@ -783,11 +785,12 @@ def verify_sample_bundle(
                 return False
             center = state["homeButtonCenter"]
             height = state["viewportHeight"]
-            if (not scroll_attempted and elapsed >= 1 and (not focus_canvas or focus_attempted)
-                    and height < 820 and (center is None or center["y"] >= height)):
+            if (scroll_attempts < 5 and now >= next_scroll_at and (not focus_canvas or focus_attempted)
+                    and (center is None or (height and center["y"] >= height))):
                 client.execute_sync(SCROLL_SAMPLE_HOME)
-                scroll_attempted = True
+                scroll_attempts += 1
                 result["home_scroll_attempts"] += 1
+                next_scroll_at = now + 3.0
             return False
 
         return wait_for_sample_state(client, deadline, ready)

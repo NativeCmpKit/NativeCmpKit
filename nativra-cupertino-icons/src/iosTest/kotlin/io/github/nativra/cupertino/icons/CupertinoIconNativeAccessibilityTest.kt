@@ -95,7 +95,7 @@ private fun collectNativeAccessibilityElements(root: UIView): List<NSObject> {
     val visited = mutableListOf<NSObject>()
     val elements = mutableListOf<NSObject>()
     fun visit(node: NSObject) {
-        if (visited.any { it === node }) return
+        if (visited.any { it == node }) return
         check(visited.size < 2_048) { "Accessibility tree exceeded inspection bound" }
         visited += node
         if (node.accessibilityElementsHidden) return
@@ -303,7 +303,7 @@ class CupertinoIconsTestApplicationDelegate : UIResponder, UIApplicationDelegate
             val window = ownedWindow ?: return
             window.layoutIfNeeded()
             val ready = UIApplication.sharedApplication.applicationState == UIApplicationStateActive &&
-                window.isKeyWindow() && !window.hidden && window.rootViewController?.view?.window === window
+                window.isKeyWindow() && !window.hidden && window.rootViewController?.view?.window == window
             if (!ready) {
                 if (NSProcessInfo.processInfo.systemUptime - startedAt >= 15.0) {
                     exitProcess(2)

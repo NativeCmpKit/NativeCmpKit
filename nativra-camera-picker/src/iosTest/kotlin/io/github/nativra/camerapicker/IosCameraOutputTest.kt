@@ -175,7 +175,35 @@ class IosCameraOutputTest {
 
     @Test
     fun unwritableOutputDirectoryFailureCleansUpWithoutOrphanFile() = runTest {
-        check(geteuid() != 0u) { "Unwritable directory check cannot use root DAC bypass" }
+        if (geteuid() == 0u) {
+            // Inside userns-root simulator containers (e.g. x86sim), CAP_DAC_OVERRIDE
+            // bypasses POSIX 0555 directory permissions. A regular file used as the
+            // output directory still fails at the kernel open(2) boundary (ENOTDIR)
+            // even for UID 0, exercising the exact failure and cleanup path honestly.
+            val parentDir = NSTemporaryDirectory() + "nativra-camera-enotdir-" + NSUUID().UUIDString
+            assertTrue(files.createDirectoryAtPath(parentDir, true, null, null))
+            val blockingFile = "$parentDir/not-a-directory"
+            assertTrue(files.createFileAtPath(blockingFile, contents = null, attributes = null))
+            try {
+                var delivered: CameraPickerResult? = null
+                writeCameraOutput(
+                    format = CameraImageFormat.Jpeg,
+                    write = { path ->
+                        assertFalse(NSThread.isMainThread)
+                        files.createFileAtPath(path, contents = null, attributes = null)
+                    },
+                    deliver = { delivered = it },
+                    outputDirectory = blockingFile,
+                )
+                val failed = assertIs<CameraPickerResult.Failed>(delivered)
+                assertEquals(CameraFailureReason.Io, failed.reason)
+                val entries = files.contentsOfDirectoryAtPath(parentDir, null).orEmpty()
+                assertEquals(listOf("not-a-directory"), entries, "Failed write must leave zero orphan files: $entries")
+            } finally {
+                files.removeItemAtPath(parentDir, null)
+            }
+            return@runTest
+        }
         val readOnlyDir = NSTemporaryDirectory() + "nativra-camera-ro-" + NSUUID().UUIDString
         assertTrue(files.createDirectoryAtPath(readOnlyDir, true, null, null))
         assertEquals(0, chmod(readOnlyDir, 0x16Du)) // 0555

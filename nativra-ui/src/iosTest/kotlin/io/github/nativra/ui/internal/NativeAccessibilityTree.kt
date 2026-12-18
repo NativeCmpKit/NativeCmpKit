@@ -29,6 +29,11 @@ internal fun visibleNativeAccessibilityElements(root: UIView): List<NSObject> {
         if (!explicitChildren.isNullOrEmpty()) {
             check(explicitChildren.size <= 512) { "Accessibility child list exceeded the inspection bound" }
             explicitChildren.forEach { visit(checkNotNull(it as? NSObject)) }
+            if (node is UIView) {
+                // ComposeUIViewController exports Compose semantics via accessibilityElements,
+                // while embedded UIKitView hosts (UINavigationBar, UITabBar) live in subviews.
+                node.subviews.filterIsInstance<UIView>().forEach(::visit)
+            }
             return
         }
         val count = node.accessibilityElementCount()
@@ -40,7 +45,13 @@ internal fun visibleNativeAccessibilityElements(root: UIView): List<NSObject> {
                 }
                 visit(child)
             }
+            if (node is UIView) {
+                node.subviews.filterIsInstance<UIView>().forEach(::visit)
+            }
         } else if (node is UIView) {
+            if (!node.accessibilityLabel.isNullOrBlank() && node is UIControl) {
+                elements += node
+            }
             node.subviews.filterIsInstance<UIView>().forEach(::visit)
         }
     }

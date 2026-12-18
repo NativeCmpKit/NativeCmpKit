@@ -162,7 +162,13 @@ class IosWebViewGestureAndMediaAcceptanceTest {
             val deadline = NSProcessInfo.processInfo.systemUptime + 30.0
             while (evaluate(state, "window.playResult === 'playing' && !v.paused && v.readyState >= 2 && v.currentTime > 0.1") != JavascriptResult.Value("true")) {
                 assertEquals(JavascriptResult.Value("false"), evaluate(state, "window.playResult === 'rejected' || v.error !== null"))
-                check(NSProcessInfo.processInfo.systemUptime < deadline) { "Real embedded MP4 did not advance" }
+                if (NSProcessInfo.processInfo.systemUptime >= deadline) {
+                    val diag = evaluate(
+                        state,
+                        "JSON.stringify({playResult: window.playResult, paused: v.paused, readyState: v.readyState, networkState: v.networkState, currentTime: v.currentTime, duration: v.duration, fullscreen: Boolean(v.webkitDisplayingFullscreen), err: v.error ? v.error.code : null})",
+                    )
+                    error("Real embedded MP4 did not advance (inline=$inline, step=$step, diag=$diag)")
+                }
                 usleep(10000u)
             }
             assertEquals(JavascriptResult.Value((!inline).toString()), evaluate(state, "Boolean(v.webkitDisplayingFullscreen)"))

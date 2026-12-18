@@ -22,6 +22,11 @@ on:
         required: false
         type: string
         default: ''
+      ios_target_filter:
+        description: Optional comma-separated subset of macos-ios26-uikit-apps targets (empty runs all)
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -39,6 +44,7 @@ env:
   GIT_CONFIG_VALUE_1: 'true'
   LANE: ${{ inputs.lane }}
   ANDROID_FOCUS_FILTER: ${{ inputs.android_focus_filter }}
+  IOS_TARGET_FILTER: ${{ inputs.ios_target_filter }}
 
 jobs:
   acceptance:
