@@ -1,5 +1,7 @@
 // Modified for nativra migration (2026-10-24): declare the public Nativra resource package.
 import java.security.MessageDigest
+import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType.DEBUG
 
 plugins {
     id("compose.multiplatform")
@@ -64,5 +66,16 @@ kotlin {
         implementation(libs.compose.foundation)
         implementation(libs.compose.material3)
         implementation(libs.compose.components.resources)
+    }
+
+    targets.withType<KotlinNativeTarget>().matching { it.name == "iosSimulatorArm64" }.configureEach {
+        binaries.getTest(DEBUG).freeCompilerArgs += listOf(
+            "-entry", "io.github.nativra.cupertino.icons.cupertinoIconsSimulatorMain",
+        )
+        binaries.test("application", listOf(DEBUG)) {
+            freeCompilerArgs += listOf(
+                "-entry", "io.github.nativra.cupertino.icons.cupertinoIconsApplicationMain",
+            )
+        }
     }
 }

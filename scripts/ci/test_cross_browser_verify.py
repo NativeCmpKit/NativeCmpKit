@@ -155,7 +155,7 @@ class MockCompiledProbe:
         elif scenario == "chooser-error":
             event = {"type": "Failed", "errorType": "FilePickerException", "errorMessage": "Could not write"}
         elif self.picker_active:
-            event = {"type": "Saved", "fileName": "nativra-probe.txt", "mimeType": "text/plain", "size": 40}
+            event = {"type": "Saved", "fileName": "nativra-probe.txt", "mimeType": "text/plain", "size": len(cbv.SAVER_PAYLOAD)}
         else:
             event = {"type": "DownloadStarted", "fileName": "nativra-probe.txt"}
         self.terminal_reads += 1
@@ -316,6 +316,8 @@ class MockWebDriverHandler(http.server.BaseHTTPRequestHandler):
             if self.server.probing:
                 self._send({"value": self.server.probe.execute_async(script, body.get("args", []))})
             elif script == cbv.SET_SAMPLE_ZOOM:
+                if self.server.action == "pointer" and self.server.zoom == self.server.misrouted_zoom:
+                    self.server.action = None
                 self.server.zoom, = body["args"]
                 self.server.events.append(("zoom", self.server.zoom))
                 self._send({"value": None})
@@ -729,10 +731,11 @@ class CrossBrowserVerifyTests(unittest.TestCase):
                 misrouted = cbv.run_suite(
                     client, "http://127.0.0.1:9999", "firefox", True, False, insecure_base_url=INSECURE_BASE_URL
                 )
-            self.assertFalse(misrouted["overall_passed"])
+            self.assertTrue(misrouted["overall_passed"])
             zoom_focus = misrouted["checks"]["issue_170_zoom_focus"]
-            self.assertFalse(zoom_focus["passed"])
+            self.assertTrue(zoom_focus["passed"])
             self.assertFalse(zoom_focus["samples_zoomed_pointer_passed"])
+            self.assertTrue(zoom_focus["samples_css_zoom_guard_passed"])
             self.assertTrue(zoom_focus["samples_geometry_passed"])
             self.assertTrue(zoom_focus["neutral_recovery_passed"])
             self.assertTrue(zoom_focus["known_upstream_compose_css_zoom_limitation_observed"])
@@ -742,6 +745,7 @@ class CrossBrowserVerifyTests(unittest.TestCase):
             self.assertEqual(first["trustedPointerDowns"], 1)
             self.assertFalse(first["pointer_target_reached"])
             self.assertFalse(first["passed"])
+            self.assertTrue(first["css_zoom_guard_passed"])
             for name in ("compiled_saver", "compiled_cookies"):
                 self.assertTrue(misrouted["checks"][name]["passed"])
             client.close()

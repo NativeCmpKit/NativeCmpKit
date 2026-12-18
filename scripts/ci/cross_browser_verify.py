@@ -875,6 +875,13 @@ def verify_sample_bundle(
                 )
                 home_left = not navigation["homeStillThere"]
             entry["passed"] = entry["geometry_passed"] and entry["pointer_target_reached"]
+            entry["css_zoom_guard_passed"] = bool(
+                entry["geometry_passed"] and (
+                    entry["pointer_target_reached"]
+                    if level == 1.0
+                    else (entry["pointer_target_reached"] or entry["upstream_compose_css_zoom_misrouting"])
+                )
+            )
 
         client.execute_async(SET_SAMPLE_ZOOM, [1.0])
         if home_left:
@@ -890,6 +897,7 @@ def verify_sample_bundle(
         )
 
         result["zoomed_pointer_passed"] = all(entry["pointer_target_reached"] for entry in levels)
+        result["css_zoom_guard_passed"] = bool(levels) and all(entry["css_zoom_guard_passed"] for entry in levels)
         result["geometry_passed"] = result["consistent_backing"] and all(entry["geometry_passed"] for entry in levels)
         pointer_clean = False
 
@@ -939,8 +947,8 @@ def verify_sample_bundle(
             pointer_clean and not keyboard["errors"] and result["interaction_verified"] and result["keyboard_verified"]
         )
         result["passed"] = (
-            not result["errors"] and result["consistent_backing"] and all(state["passed"] for state in levels)
-            and result["neutral_recovery_passed"]
+            not result["errors"] and result["consistent_backing"] and result["geometry_passed"]
+            and result["css_zoom_guard_passed"] and result["neutral_recovery_passed"]
         )
     except Exception as exc:  # Preserve partial evidence on a WebDriver command failure.
         detail["error"] = str(exc)
@@ -1671,7 +1679,10 @@ def run_suite(
     showcase = bundle_check(samples)
     showcase.update({
         field: all(sample.get(field) is True for sample in samples) if samples else None
-        for field in ("geometry_passed", "zoomed_pointer_passed", "neutral_recovery_passed", "consistent_backing")
+        for field in (
+            "geometry_passed", "zoomed_pointer_passed", "css_zoom_guard_passed",
+            "neutral_recovery_passed", "consistent_backing",
+        )
     })
     limitation = any(sample.get("known_upstream_compose_css_zoom_limitation_observed") for sample in samples)
     showcase["known_upstream_compose_css_zoom_limitation_observed"] = limitation
@@ -1681,6 +1692,7 @@ def run_suite(
             "levels": zoom_results, "disposal": disposal, "samples_passed": showcase["passed"],
             "samples_geometry_passed": showcase["geometry_passed"],
             "samples_zoomed_pointer_passed": showcase["zoomed_pointer_passed"],
+            "samples_css_zoom_guard_passed": showcase["css_zoom_guard_passed"],
             "neutral_recovery_passed": showcase["neutral_recovery_passed"],
             "known_upstream_compose_css_zoom_limitation_observed": limitation,
         },

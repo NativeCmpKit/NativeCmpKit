@@ -316,20 +316,39 @@ def darwinkit_x86sim_ios_lane(lane):
     # macos-ios26-uikit-apps on Linux DarwinKit: link and execute foreground UIKit .app suites on 2x screen.
     import library_tests as lt
     link_rc = gradle(
-        *(task(m, "linkApplicationDebugTestIosSimulatorArm64") for m in ("webview", "share", "ui", "file-picker")),
+        *(task(m, "linkApplicationDebugTestIosSimulatorArm64") for m in ("webview", "share", "ui", "file-picker", "cupertino-icons")),
     )
     if link_rc:
         return link_rc
+    camera_link_rc = gradle(
+        "--init-script", "nativra-camera-picker/verification/camera.init.gradle",
+        "-PnativraCameraApplication=true",
+        task("camera-picker", "linkCameraVerificationDebugTestIosSimulatorArm64"),
+    )
+    if camera_link_rc:
+        return camera_link_rc
     apps = [
         _x86sim_app_spec("share"),
         _x86sim_app_spec("webview", lt.ui_application_focus_filter(lt.IOS_WEBVIEW_UIKIT_FOCUS)),
+        _x86sim_app_spec("cupertino-icons", "*CupertinoIconNativeAccessibilityTest*"),
+        "nativra-camera-picker=nativra-camera-picker/build/bin/iosSimulatorArm64/cameraVerificationDebugTest/cameraVerification.kexe::*IosCameraThreadingTest*,*IosCameraOutputTest*,*IosCameraAuthorizationAndBoundaryTest*",
         _x86sim_app_spec("ui"),
         _x86sim_app_spec("file-picker"),
+    ]
+    dropdown_apps = [
+        _x86sim_app_spec("ui", "*NativeDropDownOutsideInputTest*,*NativeDropDownLifecycleTest*"),
+    ]
+    webview_kexe = "nativra-webview/build/bin/iosSimulatorArm64/applicationDebugTest/application.kexe"
+    webview_xcuis = [
+        f"edge-swipes=nativra-webview={webview_kexe}",
+        f"inline-media=nativra-webview={webview_kexe}",
     ]
     return execute(
         sys.executable, "-B", "scripts/ci/darwinkit_x86sim_kmp_runner.py",
         "--fidelity", "fast",
         *(arg for spec in apps for arg in ("--app", spec)),
+        *(arg for spec in dropdown_apps for arg in ("--dropdown-app", spec)),
+        *(arg for spec in webview_xcuis for arg in ("--webview-xcui", spec)),
         "--timeout", "900",
         "--receipt", OUTPUT / "darwinkit-x86sim-kmp-receipt.json",
     )
