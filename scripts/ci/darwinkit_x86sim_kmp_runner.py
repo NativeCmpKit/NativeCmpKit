@@ -383,6 +383,9 @@ def build_simulator_app_bundle(
     exe_dst = app_dir / APP_EXECUTABLE
     shutil.copy2(binary, exe_dst)
     exe_dst.chmod(0o755)
+    compose_res = binary.parent / "compose-resources"
+    if compose_res.is_dir():
+        shutil.copytree(compose_res, app_dir / "compose-resources")
     info = {
         "CFBundleIdentifier": bundle_id,
         "CFBundleExecutable": APP_EXECUTABLE,

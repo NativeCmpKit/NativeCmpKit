@@ -47,6 +47,10 @@ tasks.matching {
     dependsOn(verifyCupertinoResourceNotices)
 }
 
+tasks.withType<Copy>().matching { it.name.startsWith("copyTestComposeResourcesFor") }.configureEach {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
 kotlin {
     sourceSets.iosTest.dependencies {
         implementation(projects.nativraUi)
