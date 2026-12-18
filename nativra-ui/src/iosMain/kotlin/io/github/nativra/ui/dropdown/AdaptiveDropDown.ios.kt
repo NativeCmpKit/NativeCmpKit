@@ -80,17 +80,25 @@ actual fun BoxScope.AdaptiveDropDown(
         button.setExpanded(expanded)
     }
     DisposableEffect(button) { onDispose { button.dispose() } }
-    // Keep the native anchor at 1.dp while collapsed so Compose does not punch an opaque
-    // interop cutout over sibling anchor icons while still preserving non-zero bounds and
-    // layout-offset tracking; expand to matchParentSize() when expanded.
+    // Place the transparent UIKit anchor as an overlay so Compose never punches a
+    // BlendMode.Clear rectangular cutout over sibling anchor icons (which renders as a
+    // solid black square in Dark Mode). Keep it at 1.dp while collapsed and expand to
+    // matchParentSize() when expanded so UIMenu anchors to the full trigger bounds.
     val anchorModifier = if (expanded) {
         modifier.matchParentSize().offset(offset.x, offset.y)
     } else {
         modifier.size(1.dp).offset(offset.x, offset.y)
     }
-    UIKitView(factory = { button }, modifier = anchorModifier,
-        properties = UIKitInteropProperties(interactionMode = null, isNativeAccessibilityEnabled = false),
-        onRelease = { it.dispose() })
+    UIKitView(
+        factory = { button },
+        modifier = anchorModifier,
+        properties = UIKitInteropProperties(
+            interactionMode = null,
+            isNativeAccessibilityEnabled = false,
+            placedAsOverlay = true,
+        ),
+        onRelease = { it.dispose() },
+    )
 }
 
 /** Public UIKit lifecycle callbacks, rather than fabricated private gesture recognizers. */
@@ -103,6 +111,7 @@ internal class DropDownMenuButton : UIButton(frame = CGRectMake(0.0, 0.0, 0.0, 0
     internal val isMenuPresented: Boolean get() = presentation.isPresented
 
     init {
+        opaque = false
         backgroundColor = UIColor.clearColor
         showsMenuAsPrimaryAction = true
         isAccessibilityElement = false

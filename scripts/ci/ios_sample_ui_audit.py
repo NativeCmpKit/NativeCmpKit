@@ -110,6 +110,24 @@ def run_showcase_audit(ui, out_dir: Path, record: dict, platform: str = "ios") -
         tour.click_text(ui, "Pickers")
         tour.find(ui, {"text_contains": "AdaptiveDropDown"}, timeout_ms=8000)
         capture(ui, out_dir, "04-showcase-pickers-top", record)
+        # Exercise inline AdaptiveDropDown (Context actions) open + dismiss to verify
+        # no opaque interop cutout covers the anchor icon in Light or Dark Mode.
+        try:
+            nodes = [
+                n for n in ui.action("tree.snapshot", {"include_hidden": False, "limit": 600}).get("result", {}).get("nodes", [])
+                if (n.get("label") or n.get("text") or n.get("name") or "") == "More options"
+                and n.get("bounds") and n["bounds"].get("y", 0) > 150
+            ]
+            if nodes:
+                b = nodes[0]["bounds"]
+                ui.action("pointer.click", {"x": int(b["x"] + b["width"] / 2), "y": int(b["y"] + b["height"] / 2)})
+                tour.soft_find(ui, {"text_contains": "Copy"}, timeout_ms=4000)
+                capture(ui, out_dir, "04b-showcase-pickers-dropdown-open", record)
+                ui.action("pointer.click", {"x": 24, "y": 140})
+                time.sleep(0.6)
+                capture(ui, out_dir, "04c-showcase-pickers-dropdown-closed", record)
+        except Exception:
+            pass
         tour.scroll_list(ui, 30)
         tour.scroll_list(ui, 30)
         capture(ui, out_dir, "05-showcase-pickers-scrolled", record)
@@ -188,6 +206,7 @@ def main() -> int:
     parser.add_argument("--connection", type=Path, required=True)
     parser.add_argument("--token-file", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--showcase-only", action="store_true")
     parser.add_argument("--continue-on-error", action="store_true")
     args = parser.parse_args()
 
@@ -213,7 +232,8 @@ def main() -> int:
                 tour.find(ui, {"text_contains": "component screens"}, timeout_ms=15000)
             except Exception:
                 pass
-        run_extra_screens(ui, args.output_dir, record, platform=platform)
+        if not args.showcase_only:
+            run_extra_screens(ui, args.output_dir, record, platform=platform)
 
     failed_checks = [c for c in record["checks"] if c.get("status") != "passed"]
     record["ok"] = not record["errors"] and not failed_checks

@@ -594,6 +594,18 @@ jobs:
             --output-dir "$out_dir/extra" \
             --continue-on-error || true
 
+          if x86sim --phone ci-device ui appearance dark; then
+            sleep 2
+            python3 -B scripts/ci/ios_sample_ui_audit.py \
+              --client-dir .uita \
+              --connection "$conn_file" \
+              --token-file "$token_file" \
+              --output-dir "$out_dir/extra-dark" \
+              --showcase-only \
+              --continue-on-error || true
+            x86sim --phone ci-device ui appearance light || true
+          fi
+
           python3 -B scripts/ci/generate_visual_gallery.py \
             --root "$out_dir" \
             --title "Nativra iOS Showcase UI Visual Gallery (x86sim ${{ inputs.device_class }})" \
