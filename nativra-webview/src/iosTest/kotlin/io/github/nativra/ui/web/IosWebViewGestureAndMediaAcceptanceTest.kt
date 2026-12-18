@@ -183,7 +183,9 @@ class IosWebViewGestureAndMediaAcceptanceTest {
             val exitDeadline = NSProcessInfo.processInfo.systemUptime + 15.0
             while (evaluate(state, "Boolean(v.webkitDisplayingFullscreen)") != JavascriptResult.Value("false")) {
                 check(NSProcessInfo.processInfo.systemUptime < exitDeadline) { "Native fullscreen player did not exit" }
-                usleep(10000u)
+                // Retry exit once AVKit's fullscreen presentation animation finishes.
+                evaluate(state, "v.pause(); if(v.webkitDisplayingFullscreen) v.webkitExitFullscreen(); true")
+                usleep(250000u)
             }
             waitForNative { window.rootViewController?.presentedViewController == null && window.isKeyWindow() }
         }
