@@ -25,6 +25,18 @@ internal fun visibleNativeAccessibilityElements(root: UIView): List<NSObject> {
             elements += node
             return
         }
+        if (node is UINavigationBar) {
+            // On iOS 26, UIBarButtonItem accessibilityLabel lives on the attached bar item
+            // even when UIKit's private button wrapper delays exposing isAccessibilityElement
+            // until VoiceOver attaches. Only visible, window-attached bars reach here.
+            val itemLists = listOfNotNull(
+                node.topItem?.leftBarButtonItems,
+                node.topItem?.rightBarButtonItems,
+            )
+            itemLists.flatten().filterIsInstance<NSObject>().forEach { item ->
+                if (!item.accessibilityLabel.isNullOrBlank()) elements += item
+            }
+        }
         val explicitChildren = node.accessibilityElements
         if (!explicitChildren.isNullOrEmpty()) {
             check(explicitChildren.size <= 512) { "Accessibility child list exceeded the inspection bound" }
@@ -49,7 +61,7 @@ internal fun visibleNativeAccessibilityElements(root: UIView): List<NSObject> {
                 node.subviews.filterIsInstance<UIView>().forEach(::visit)
             }
         } else if (node is UIView) {
-            if (!node.accessibilityLabel.isNullOrBlank() && node is UIControl) {
+            if (!node.accessibilityLabel.isNullOrBlank()) {
                 elements += node
             }
             node.subviews.filterIsInstance<UIView>().forEach(::visit)

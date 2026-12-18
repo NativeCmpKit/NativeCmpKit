@@ -222,9 +222,11 @@ class IosWebViewGestureAndMediaAcceptanceTest {
     private fun page(title: String) = "data:text/html,%3Ctitle%3E$title%3C%2Ftitle%3E%3Cbody%3E$title%3C%2Fbody%3E"
     private fun mediaState(inline: Boolean) = WebViewState(WebContent.Data("""
         <!doctype html><title>media</title><meta name="viewport" content="width=device-width,initial-scale=1">
-        <button aria-label="Play fixture video" onclick="v.play().then(()=>window.playResult='playing',()=>window.playResult='rejected')">Play fixture video</button>
+        <body style="margin:0;padding:120px 24px 24px 24px;">
+        <button aria-label="Play fixture video" style="display:block;width:240px;height:64px;font-size:20px;" onclick="v.play().then(()=>window.playResult='playing',()=>window.playResult='rejected')">Play fixture video</button>
         <video id="video" playsinline muted loop preload="auto" width="160" height="160" src="data:video/mp4;base64,$MP4"></video>
         <script>window.v=document.getElementById('video');v.muted=true;window.playResult='idle';</script>
+        </body>
     """.trimIndent())).apply { settings.javaScriptEnabled = true; settings.iosSettings.allowsInlineMediaPlayback = inline }
     private fun withScope(block: (CoroutineScope) -> Unit) {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
