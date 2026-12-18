@@ -1020,16 +1020,17 @@ def run_webview_xcui_on_x86sim(
     junit_dir = root / module / "build" / "test-results" / f"iosSimulatorArm64WebViewXcui-{scenario}"
     junit_files = write_junit_xmls(parsed, junit_dir, fallback_suite=f"{module}.{scenario}") if parsed.total > 0 else []
 
+    completed_steps = len({s.get("step") for s in steps_log if s.get("step")})
     ok = (
         returncode == 0
         and parsed.failed == 0
         and parsed.total == 1
-        and len(steps_log) == len(spec["steps"])
+        and completed_steps == len(spec["steps"])
         and not driver_errors
     )
     print(
         f"[x86sim-webview-xcui] {scenario}: exit={returncode} total={parsed.total} "
-        f"passed={parsed.passed} failed={parsed.failed} steps={len(steps_log)}/{len(spec['steps'])} ok={ok}",
+        f"passed={parsed.passed} failed={parsed.failed} steps={completed_steps}/{len(spec['steps'])} ok={ok}",
         flush=True,
     )
     if not ok:
