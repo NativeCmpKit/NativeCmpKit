@@ -39,6 +39,10 @@ internal object StorageControlRecord {
     @Synchronized fun begin(context: Context, nonce: String, uri: Uri) {
         check(uri == ownedUri(nonce))
         val stored = preferences(context)
+        if (hasRecord(context, nonce)) {
+            check(context.contentResolver.persistedUriPermissions.isEmpty())
+            return
+        }
         check(stored.all.isEmpty())
         check(context.contentResolver.persistedUriPermissions.isEmpty())
         check(stored.edit().putString("nonce", nonce).putString("uri", uri.toString()).commit())

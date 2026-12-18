@@ -120,6 +120,18 @@ internal class PermissionLifecycleSystemUi : AutoCloseable {
                     // Observe actual OS idleness before another fresh root/Back. Never spam
                     // Back against a stale in-flight Settings transition and close the host.
                     automation.waitForIdle(250, minOf(4000L, remaining))
+                    // Allow Android 15 window transition animation to complete before issuing another Back
+                    // so a second Back never lands on the newly-resumed owned Activity and finishes it.
+                    val settleUntil = minOf(deadline, SystemClock.elapsedRealtime() + 1200L)
+                    while (SystemClock.elapsedRealtime() < settleUntil) {
+                        val after = automation.rootInActiveWindow
+                        val arrived = try {
+                            after != null && after.refresh() && after.isVisibleToUser &&
+                                after.packageName?.toString() == OwnedPermissionLifecycle.PACKAGE
+                        } finally { after?.recycle() }
+                        if (arrived) return
+                        sleepBefore(deadline, 60)
+                    }
                 }
             } finally { root?.recycle() }
             sleepBefore(deadline, 40)
